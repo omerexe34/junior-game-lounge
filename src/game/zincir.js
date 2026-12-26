@@ -33,7 +33,7 @@ export function createStairChain({ store, bus, pay }) {
     /** Yerdeyken basılan merdiveni aklında tutar. */
     update(dt, P) {
       if (P.mode !== 'ride') { since = 99; if (P.mode === 'walk') end(); return; } if (P.airborne) return;
-      t += dt; since += dt; const on = stairAt(P.pos, -0.5); if (on) { last = on; since = 0; } idle = Math.abs(P.speed) < 1 ? idle + dt : 0; if (t > LIFE || idle > IDLE) end();
+      t += dt; since += dt; const on = P.lift?.t < 0.25 ? '' : stairAt(P.pos, -0.5); /* zıplayıp kopan teker ilk basamağın üstünden geçer, ona basmış sayılmaz */ if (on) { last = on; since = 0; } idle = Math.abs(P.speed) < 1 ? idle + dt : 0; if (t > LIFE || idle > IDLE) end();
     },
     /** İniş; halka sayılırsa sırası (1, 2, ...), yoksa 0. */
     land(e) {

@@ -1,7 +1,7 @@
 import { ITEMS, byId } from '../data/catalog.js';
 import { coins, num, t, time, tn, upper } from '../i18n/index.js';
 import { h, text, reduced } from './dom.js';
-import { photo, setPhoto } from './foto.js';
+import { hasPhoto, photo, setPhoto } from './foto.js';
 import { thumb, warmThumbs } from './thumbs.js';
 import { MEDAL_NAME, wish } from './worldinfo.js';
 
@@ -17,9 +17,12 @@ export function createCard(ctx) {
   const slip = h('div.fis', null, name, h('div.kderece', null, value, seal), note, aim, teker, board, rows, h('div.ktoplam', null, sum, total), gift, next);
   let r = null, t0 = 0, told = true, hit = true, open = false, shown = -1;
   const go = fn => () => { if (performance.now() - t0 > GUARD) fn(); }, ready = () => !!ctx.missions?.nextBuy?.ok;
-  const again = ctx.btn('btn', t('Again'), go(() => (friends() ? offer(r.id) : ctx.leave(() => ctx.act(r.kind === 'race' ? 'lift' : 'startMission', r.id))))), garage = ctx.btn('btn', t('Garage'), go(() => ctx.open(ready() ? 'shop' : 'garage'))), free = ctx.btn('btn', t('Free ride'), go(() => ctx.leave()));
+  /** Koşu yarım kaldı ya da madalya gelmedi: başparmağın altındaki iş 'Bir daha' olur, sıradaki hat küçük düğmeye geçer. */
+  const retry = () => !friends() && (!!r.fail || r.kind === 'race' && !r.medal);
+  const same = () => (friends() ? offer(r.id) : ctx.leave(() => ctx.act(r.kind === 'race' ? 'lift' : 'startMission', r.id))), up = () => (friends() ? offer(r.up?.id) : ctx.leave(() => ctx.act('lift', r.up?.id)));
+  const again = ctx.btn('btn', '', go(() => (retry() ? up() : same()))), garage = ctx.btn('btn', t('Garage'), go(() => ctx.open(ready() ? 'shop' : 'garage'))), free = ctx.btn('btn', t('Free ride'), go(() => ctx.leave()));
   /** Odadaki yarışın kartından herkese yeni yarış önerilir: aynı hat ya da sıradaki. */
-  let mates = false; const offer = id => { if (ctx.together?.propose(id)) ctx.leave(); else ctx.toast({ text: t('No connection to the server'), kind: 'bad' }); }, friends = () => !!mates && !!ctx.net?.room && ctx.net.riders.size > 0, upBtn = ctx.btn('btn.yellow', t('To the top'), go(() => (friends() ? offer(r.up?.id) : ctx.leave(() => ctx.act('lift', r.up?.id)))), { 'data-focus': true }), rest = h('p.kbekle', { hidden: true });
+  let mates = false; const offer = id => { if (ctx.together?.propose(id)) ctx.leave(); else ctx.toast({ text: t('No connection to the server'), kind: 'bad' }); }, friends = () => !!mates && !!ctx.net?.room && ctx.net.riders.size > 0, upBtn = ctx.btn('btn.yellow', '', go(() => (retry() ? same() : up())), { 'data-focus': true }), rest = h('p.kbekle', { hidden: true });
   const pic = photo(''), upName = h('h3'), drop = h('p'), card = h('div.mkart.resimli', null, pic, h('div', null, upName, drop), upBtn);
   const el = h('section.screen.kart', { role: 'dialog', 'aria-label': t('Result') }, slip, h('div.kson', null, h('div.kkucuk', null, again, garage, free), rest, card));
 
@@ -50,10 +53,10 @@ export function createCard(ctx) {
     const L = T ? [{ label: t('Total'), money: r.money }] : shorten(r.parts), one = L.length === 1;
     rows.replaceChildren(...(one ? [] : L).map(p => h('div', null, h('span', null, p.label), h('b', null, coins(p.money))))); text(sum, one ? L[0].label : t('Total')); rows.hidden = total.parentNode.hidden = !r.money;
     gift.hidden = !g; if (g) gift.replaceChildren(...(g.kind === 'item' ? [thumb(g.id), h('span', null, t('Gift')), h('b', null, t(g.name))] : g.kind === 'level' ? opened(g.level) : [h('span', null, t('Goal reached')), h('b', null, t(g.name))]));
-    crowd(); if (r.up) { setPhoto(pic, r.up.id); text(upName, t(r.up.name)); text(drop, t('{m} m down', { m: r.up.drop })); }
+    crowd(); const line = retry() ? { id: r.id, name: r.name, drop: ctx.missions?.lines?.find(l => l.id === r.id)?.drop } : r.up; if (!line) return; pic.hidden = !hasPhoto(line.id); setPhoto(pic, line.id); text(upName, t(line.name)); text(drop, line.drop ? t('{m} m down', { m: line.drop }) : '');
   }
   /** Odadaki yarış bitene dek yenisi önerilemez: düğmelerin yerinde kimin beklendiği yazar. */
-  function crowd() { const wait = friends() && ctx.together.busy, n = wait ? ctx.together.still : 0; rest.hidden = !n; if (n) text(rest, tn('{n} rider is still on the way down|{n} riders are still on the way down', n)); again.hidden = wait; card.hidden = !r.up || wait; text(upBtn, friends() ? t('Race this next') : t('To the top')); }
+  function crowd() { const wait = friends() && ctx.together.busy, n = wait ? ctx.together.still : 0; rest.hidden = !n; if (n) text(rest, tn('{n} rider is still on the way down|{n} riders are still on the way down', n)); const re = retry(); again.hidden = wait || re && !r.up; card.hidden = !re && !r.up || wait; text(again, re ? t('Next line') : t('Again')); text(upBtn, friends() ? t('Race this next') : re ? t('Again') : t('To the top')); }
   ctx.bus.on('net', e => { if (mates && !el.hidden && ['race', 'room', 'riders'].includes(e.what)) { if (r.table?.friends) ranks(r.table); crowd(); } });
   /** Garajdan dönüşte de çağrılır: para ve bisiklet değişmiş olabilir. */
   const money = () => text(next, wish(ctx.missions?.piggy));

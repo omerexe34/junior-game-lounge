@@ -1,5 +1,5 @@
 import { clamp, smooth, wrap } from '../core/math.js';
-import { ALL_STAIRS as STAIRS } from '../world/macka-plan.js';
+import { ALL_STAIRS as STAIRS, FEAT } from '../world/macka-plan.js';
 
 /**
  * Merdivene oturan uçuş. İyi bir sürücü merdivenin başında zıplarken nereye ineceğini bilir: ne basamakları aşıp dipteki taşa çakılır
@@ -14,7 +14,7 @@ export const PUSH = 1.75; const LATE = 0.2; // PUSH: kısa kola hızlı giren s�
 /** Kasabanın bütün kolları: x, y, z üst kenarın ortası, (dx, dz) iniş yönü, tan eğim, half yarım en. */
 const FLIGHTS = STAIRS.flatMap(st => st._parts.filter(p => p.kind === 'flight').map((p, i) => {
   const dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), tan = (p.yTop - p.yBot) / p.len, cos = 1 / Math.hypot(1, tan);
-  return { id: st.id, i, yaw: p.yaw, dx, dz, x: p.x - dx * p.len / 2, y: p.yTop, z: p.z - dz * p.len / 2, len: p.len, tan, cos, sin: tan * cos, nx: dx * tan * cos, nz: dz * tan * cos, half: p.w / 2, run: p.run, steps: p.steps };
+  return { id: st.id, i, yaw: p.yaw, dx, dz, x: p.x - dx * p.len / 2, y: p.yTop, z: p.z - dz * p.len / 2, len: p.len, tan, cos, sin: tan * cos, nx: dx * tan * cos, nz: dz * tan * cos, half: p.w / 2, run: p.run, steps: p.steps, tail: FEAT.includes(st.id) && p === st._parts.at(-1) ? 1.9 : TAIL };
 }));
 
 export function createFit({ ground, player: P }) {
@@ -40,7 +40,7 @@ export function createFit({ ground, player: P }) {
     for (const F of FLIGHTS) {
       const dx = P.pos.x - F.x, dz = P.pos.z - F.z, k = hx * F.dx + hz * F.dz; if (dx * dx + dz * dz > 1200 || k < FACE || F.y - F.tan * F.len > y0 - 0.3) continue;
       const s0 = dx * F.dx + dz * F.dz, a0 = dx * F.dz - dz * F.dx, t = (hx * F.dz - hz * F.dx) / k, lim = F.half - Math.min(WIDE + 0.5, F.half * 0.4); if (s0 > F.len || (s0 < 0 && Math.abs(a0 - s0 * t) > F.half + 6)) continue;
-      for (let i = Math.ceil(HEAD / F.run); i * F.run <= F.len - TAIL; i++) {
+      for (let i = Math.ceil(HEAD / F.run); i * F.run <= F.len - F.tail; i++) {
         const b = i * F.run, d = b - s0; if (d < 1.6) continue; const a = a0 + d * t, bend = clamp(a - a0, -d * BEND, d * BEND), a1 = clamp(a - bend, -lim, lim), D = Math.hypot(d, a1 - a0), slip = Math.abs(a1 - a) * k / D; if (slip > side) continue;
         const y = F.y - F.tan * b, dy = y - y0, T0 = D / v, at = u => (u + Math.sqrt(Math.max(0, u * u - 2 * G * dy))) / G; if (dy > 0.3) continue;
         let T = T0, vy = dy / T + G / 2 * T, press = 1; if (vy > hi) { T = at(hi); vy = hi; } else if (vy < lo) { T = Math.min(at(lo), (T0 - LATE * along) / (1 - along)); vy = lo; press = Math.max(1, 2 * (lo * T - dy) / (G * T * T)); } if (T < LATE + 0.1) continue;

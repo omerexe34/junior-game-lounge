@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { LOADERS, workers } from '../tools/build.mjs';
+import { LOADERS, opening, workers } from '../tools/build.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright'), a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const out = resolve(opt('out', '.preview/arayuz')), sizes = opt('size', '844x390').split(','), cols = +opt('cols', 3); mkdirSync(out, { recursive: true });
@@ -17,7 +17,7 @@ const fake = { name: 'sahte-dil', setup: b => { if (FAKE) b.onLoad({ filter: /sr
 const js = (await build({ entryPoints: ['dev/ui-screens.js'], bundle: true, format: 'esm', write: false, target: 'es2021', logLevel: 'warning', loader: LOADERS, plugins: [fake, workers(false)] })).outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const names = [...readFileSync('dev/ui-screens.js', 'utf8').split('const VIEWS')[1].split('\n};')[0].matchAll(/(?:^ {2}|(?<=[)}], ))(\w+): (?:async )?e =>/gm)].map(m => m[1]), views = opt('v', names.join()).split(',');
 const dunya = execFileSync(process.execPath, ['--import', './tools/node-assets.mjs', 'dev/ui-dunya.mjs'], { maxBuffer: 1e7 }).toString();
-const acilis = readFileSync('src/index.html', 'utf8').match(/<div id="loading"[\s\S]*?(?=\s*<noscript>)/)[0].replace('role=', 'hidden style="display:none" role=');
+const acilis = opening(readFileSync('src/index.html', 'utf8')).match(/<div id="loading"[\s\S]*?(?=\s*<noscript>)/)[0].replace('role=', 'hidden style="display:none" role=');
 const face = (f, w, n) => `@font-face{font-family:'${f}';font-weight:${w};src:url(data:font/woff2;base64,${readFileSync(`src/fonts/${n}.woff2`).toString('base64')}) format('woff2')}`;
 const css = [face('Asap Condensed', 500, 'asap-condensed-500'), face('Asap Condensed', 700, 'asap-condensed-700'), face('Rowdies', 700, 'rowdies-700'), readFileSync('src/ui/style.css', 'utf8')].join('\n'), file = resolve(out, `tur-${process.pid}.html`);
 writeFileSync(file, `<!DOCTYPE html><html lang="${FAKE ? 'tr' : dil}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>${css}</style><div id=app><canvas id=game></canvas><div id=ui></div>${acilis}</div><script>window.__dunya=${dunya}</script><script type=module>${js}</script>`);
@@ -29,7 +29,7 @@ try {
     const [width, height] = size.split('x').map(Number), touch = width < 1000 && !a.includes('--fare'), ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +opt('dpr', 1) }), shots = [];
     const pay = opt('pay', '').split(',').filter(Boolean); if (pay.length) await ctx.addInitScript(l => { const put = () => ['--st', '--sr', '--sb', '--sl'].forEach((k, i) => document.documentElement.style.setProperty(k, l[i] + 'px')); document.documentElement ? put() : addEventListener('DOMContentLoaded', put, { once: true }); new MutationObserver((_, o) => { if (document.documentElement) { put(); o.disconnect(); } }).observe(document, { childList: true }); }, pay);
     for (const v of views) {
-      const page = await ctx.newPage(); page.on('pageerror', e => { bad++; console.log(`${size} ${v} HATA`, e.message); }); page.on('console', m => { if (m.type() === 'error') { bad++; console.log(`${size} ${v}`, m.text().slice(0, 500)); } });
+      const page = await ctx.newPage(); page.on('pageerror', e => { bad++; console.log(`${size} ${v} HATA`, e.message); }); page.on('console', m => { if (/error|warning/.test(m.type()) && !/GL Driver|GPU stall/.test(m.text())) { bad++; console.log(`${size} ${v}`, m.text().slice(0, 500)); } });
       await page.goto(pathToFileURL(file).href + `?v=${v}&dokun=${touch ? 1 : 0}&kabuk=${a.includes('--kabuk') ? 1 : 0}`); await page.waitForFunction('window.__done', null, { timeout: 60000 });
       if (pay.length) await page.addStyleTag({ content: `body::after{content:'';position:fixed;inset:0;z-index:99;pointer-events:none;border:solid #ff2d2d55;border-width:${pay.map(p => p + 'px').join(' ')}}` });
       for (const line of await page.evaluate('window.__denetle()')) { bad++; console.log(`${size} ${v}`, line); } if (dil === 'ham') for (const line of await page.evaluate(RAW)) { bad++; console.log(`${size} ${v} ham:`, line); } shots.push([v, (await page.screenshot({ path: `${out}/${v}-${size}.png` })).toString('base64')]); await page.close();

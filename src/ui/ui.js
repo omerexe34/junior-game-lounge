@@ -1,8 +1,8 @@
 import { t } from '../i18n/index.js';
 import { h, replay, toggler } from './dom.js';
 import { createTitle, createPause } from './menus.js';
-import { createLanguages, createSettings } from './settings.js';
-import { createMore } from './diger.js';
+import { createLanguages } from './settings.js';
+import { createSettings } from './diger.js';
 import { createArrange } from './duzen.js';
 import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
@@ -46,7 +46,7 @@ export function createUI(opts) {
 
   const ctx = {
     get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, /** Birlikte sürüş (net/index.js); açılışta bir an yoktur. */ get net() { return opts.net || null; }, /** Odadaki yarış, arkadaşının yanı (game/birlikte.js). */ get together() { return opts.together || null; },
-    get native() { return api.native; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
+    get native() { return api.native; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, /** Kask kamerasının kaydı (game/kask-kayit.js). */ get kask() { return opts.kask; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
     host, open, back, leave,
     /** Bütün ekranları kapatıp sürüşe geç; başlıktan gelindiyse oyunu başlatır. fn önce çalışır. */
@@ -75,7 +75,7 @@ export function createUI(opts) {
     clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
   }
   const S = {
-    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx), arrange: createArrange(ctx),
+    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), arrange: createArrange(ctx),
     garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
   }, lens = createPhoneView(ctx), filming = toggler(host, 'telefonda');
   hudEl.append(touch.el, hud.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir

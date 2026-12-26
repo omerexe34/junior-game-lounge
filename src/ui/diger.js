@@ -10,15 +10,16 @@ import { createGamepadPage } from './kol.js';
 import { createPads } from './pads.js';
 import { padLayout } from './padlayout.js';
 import { createChoices, ON, winds } from './secim.js';
+import { createBasics } from './settings.js';
 import { padOptions } from './touch.js';
 
 const KEYS = [
   [t('On the ground'), [['W ↑', t('Pedal')], ['S ↓', t('Brake')], ['A D ← →', t('Steer')], ['Space', s => (winds(s) ? t('Hold, let go to hop') : t('Hop, then hold in the air for a trick'))], ['Shift', t('Crouch, pump')],
     ['Q', t('Lift the front wheel')], ['F', t('Get off, get on')], ['E', t('Go in, pick up')]]],
   [t('In the air'), [['W S', t('Front flip, backflip')], ['A D', t('Spin')], ...[['J', 'tailwhip'], ['K', 'barspin'], ['L', 'superman'], ['U', 'nohander'], ['I', 'cancan'], ['O', 'tabletop'], ['P', 'xup'], ['N', 'nofoot']].map(([k, id]) => [k, t(TRICKS[id].name)])]],
-  [t('Getting around'), [['R', t('Get up, back on track')], ['T', t('Plant a flag')], ['G', t('Back to my flag')], ['C', t('Camera')], ['M', t('Map')], ['Tab', t('Challenges')], ['B', t('Bell')], ['Esc', t('Pause')]]],
+  [t('Getting around'), [['R', t('Get up, back on track')], ['T', t('Plant a flag')], ['G', t('Back to my flag')], ['C', t('Camera')], ['H', t('Film the ride')], ['M', t('Map')], ['Tab', t('Challenges')], ['B', t('Bell')], ['Esc', t('Pause')]]],
 ];
-const PAGES = [['ctl', t('Controls')], ['pad', t('Gamepad')], ['cam', t('Camera')], ['race', t('Races')], ['flow', t('Smoothness')], ['save', t('Save data')]];
+const PAGES = [['game', t('Game')], ['ctl', t('Controls')], ['pad', t('Gamepad')], ['cam', t('Camera')], ['sound', t('Sound')], ['flow', t('Graphics')], ['save', t('Save data')]];
 const CONTROLS = [['basit', t('Simple')], ['klasik', t('Classic')]], KIND = { basit: t('Ride with one thumb, hop with the other'), klasik: t('Pedal, brake and hop have their own buttons') };
 const PEDALS = [['elle', t('You')], ['oto', t('Automatic')]];
 const CAMS = CAM_MODES.map((name, i) => [i, t(name)]), FPS = [['auto', t('Auto')], ['30', '30'], ['60', '60'], ['max', t('Highest')]];
@@ -33,9 +34,9 @@ function demos(s, L) {
     [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Wheelie'), t('Lift with the blue button, then keep pedalling'), 'ride', ['teker'], { ...at, ky: -L.reach * 0.7, go: !tus }], [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
 }
 
-/** Diğer ayarlar: solda dört ad, sağda satırlar. Kontrollerin üstünde gerçek düzenin küçüğü durur, her işi sırayla gösterir. */
-export function createMore(ctx) {
-  const C = createChoices(ctx), { all, row } = C;
+/** Ayarlar: solda sayfaların adları (görevlerdeki gibi), sağda satırlar. Oyun kolunun sayfası yalnız bir kol görülünce durur. Kontrollerin üstünde gerçek düzenin küçüğü durur, her işi sırayla gösterir. */
+export function createSettings(ctx) {
+  const C = createChoices(ctx), { all, row } = C, basics = createBasics(ctx, C);
 
   // --- Kontroller ---
   const pads = createPads(), half = h('i.phalf'), doll = h('span.prider', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` }), scene = h('div.pscreen', null, half, doll, pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, scene);
@@ -53,7 +54,7 @@ export function createMore(ctx) {
   const seg = (pic, name) => [icon(pic), h('span', null, name)], steer = C.choice('steerBy', t('Steering'), [['cubuk', seg('cubuk', t('Stick'))], ['tus', seg('oklar', t('Arrows'))], ['egim', seg('egim', t('Tilt'))]], { after: () => { if (all().steerBy === 'egim') ctx.tilt?.ask(); drawPads(); view(demos(all(), L).findIndex(d => d[0] === t('Turn'))); } }); steer.classList.add('resimli', 'genis');
   const tiltSeg = steer.querySelector('.seg:last-child'); C.on(() => { const T = ctx.tilt; tiltSeg.hidden = !T || !T.seen && !T.asks; if (T && !T.seen) T.probe(() => { tiltSeg.hidden = false; }); }); // algılayıcısı olmayan telefonda seçenek hiç görünmez
   const touchPane = h('div.kontrol', null, preview, h('div.scroll', null,
-    steer, C.slider('steerPower', t('Steering strength'), [0.6, 1.5, 0.05], pct), feet, C.choice('controls', t('Layout'), CONTROLS, { note: kind, after: () => { mode(); drawPads(); } }),
+    steer, C.choice('hand', t('Hop button'), [['sol', t('Left|side')], ['sag', t('Right|side')]], { after: () => drawPads() }), C.slider('steerPower', t('Steering strength'), [0.6, 1.5, 0.05], pct), feet, C.choice('controls', t('Layout'), CONTROLS, { note: kind, after: () => { mode(); drawPads(); } }),
     C.slider('padScale', t('Button size'), [0.75, 1.5, 0.05], pct), C.slider('padAlpha', t('Visibility'), [0.25, 1, 0.05], pct), moves,
     row(t('Lessons'), ctx.btn('btn', t('Show again'), () => { ctx.hints?.reset(); ctx.toast({ text: t('Lessons start again while you ride') }); }))));
   ctx.bus.on('setting', ({ key }) => { if (!el.hidden && page === 'ctl' && (key === 'padScale' || key === 'padAlpha')) drawPads(); });
@@ -99,18 +100,20 @@ export function createMore(ctx) {
   const money = C.choice('bol', t('Unlimited money'), [['acik', t('On|setting')], ['kapali', t('Off|setting')]], { note: purse, at: () => (ctx.store.rich ? 'acik' : 'kapali'), after: told });
 
   const panes = {
-    ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', t('Camera'), CAMS), C.slider('bas', t('Head movement'), [0, 100, 10], v => t('{p} in the helmet camera. Turn it down if you get dizzy', { p: pct(v / 100) })), C.slider('sens', t('Look speed'), [0.2, 3, 0.1], v => num(v, 1) + '×'), C.choice('invert', t('Looking up and down'), [[false, t('Normal|look')], [true, t('Inverted|look')]]), C.choice('kmh', t('Speedometer'), ON, { at: s => !!s.kmh })),
-    race: h('div.scroll', null, C.choice('rivals', t('Rivals'), ON, { at: s => s.rivals !== false, note: h('span', null, t('Five riders race you down')) }), C.choice('ghost', t('Your best ride as a ghost'), ON, { at: s => s.ghost ?? s.rivals === false })),
-    flow: h('div.scroll', null, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
+    ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', t('Camera'), CAMS), C.slider('bas', t('Head movement'), [0, 100, 10], v => t('{p} in the helmet camera. Turn it down if you get dizzy', { p: pct(v / 100) })), C.slider('sens', t('Look speed'), [0.2, 3, 0.1], v => num(v, 1) + '×'), C.choice('invert', t('Looking up and down'), [[false, t('Normal|look')], [true, t('Inverted|look')]]), C.choice('kmh', t('Speedometer'), ON, { at: s => !!s.kmh }),
+      ctx.kask?.rec.type && [C.choice('kayit', t('Helmet camera films'), [['gor', t('What I see')], ['kask', t('Its own view')]]), C.choice('kayitsayi', t('Speed and height on the film'), ON, { at: s => !!s.kayitsayi }), ctx.kask.moments && C.choice('anlar', t('Catch good moments'), [['acik', t('On|setting')], ['kapali', t('Off|setting')]], { note: h('span', null, t('A button keeps the last seconds after a good trick')) })]),
+    game: h('div.scroll', null, basics.game), sound: h('div.scroll', null, basics.sound),
+    flow: h('div.scroll', null, basics.graphics, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
     pad: h('div'), save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), money, moving, wiping, row(t('Version'), version)),
   };
-  const kol = createGamepadPage(ctx); panes.pad.append(kol.el); let page = 'ctl'; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
+  const kol = createGamepadPage(ctx); panes.pad.append(kol.el); let page = 'game', kolla = !ctx.touch; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
+  const pads1 = () => { kolla ||= [...navigator.getGamepads?.() || []].some(Boolean); names[2].hidden = !kolla && page !== 'pad'; }; addEventListener('gamepadconnected', pads1);
   function show(id) {
-    page = id; PAGES.forEach(([k], i) => { panes[k].hidden = k !== id; names[i].setAttribute('aria-selected', k === id); });
+    page = id; PAGES.forEach(([k], i) => { panes[k].hidden = k !== id; names[i].setAttribute('aria-selected', k === id); }); pads1();
     clearInterval(timer); clearInterval(leaning); if (id === 'pad') kol.open(); else kol.close(); if (id !== 'ctl' || !ctx.touch) return; turn = 0; drawPads(); timer = setInterval(() => view(turn + 1), 2200);
     leaning = setInterval(() => { doll.style.transform = all().steerBy === 'egim' ? `rotate(${Math.round((ctx.tilt?.value(0.033, all().steerPower) || 0) * 28)}deg)` : ''; }, 33); // eğerek yönlenme burada hemen görülür
   }
-  const el = ctx.page('diger', t('More'), h('div.ggovde', null, h('div.gsol', { role: 'tablist' }, names), h('div.gliste', null, Object.values(panes))));
+  const el = ctx.page('diger', t('Settings'), h('div.ggovde', null, h('div.gsol.scroll', { role: 'tablist' }, names), h('div.gliste', null, Object.values(panes))));
   return {
     el, resize() { if (page === 'ctl' && ctx.touch) drawPads(); },
     /** id: açılacak bölüm (PAGES). */

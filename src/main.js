@@ -42,6 +42,7 @@ import { createUI } from './ui/ui.js';
 import { createLoadBar } from './ui/load-bar.js';
 import { freeImages } from './models/images.js';
 import { freePacks } from './models/packs.js';
+import { createKaskKayit } from './game/kask-kayit.js';
 import { createTelefon } from './game/telefon.js';
 import { createAlbum } from './game/telefon-album.js';
 import { createRoom } from './ui/room.js';
@@ -54,7 +55,7 @@ const $ = s => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced
 const BOL_PARA = true; // oyunun sahibinin isteği: para sınırsız gelir. Herkese açık yayında false olur; açık gelmiş telefonda açık kalır, oyuncu Ayarlar > Diğer > Kayıt'ta değiştirir (store.js `bol`)
 const TRY_TIME = 180, WAKE = 0.6; // WAKE sn: menü arkasında duran dünya, bir değişiklikten sonra bu kadar çizilir
 const ROOM = 13; // ms: dükkân açılırken ekranın bir yenilenişinde odanın kuruluşuna verilen süre
-const GLIDE = 0.9, SHOW = 3; // sn: başlıktan sürüşe süzülüş; sonuç kartının arkasında dünyanın yaşadığı süre (sular durulsun, konfeti insin)
+const SHOW = 3; // sn: sonuç kartının arkasında dünyanın yaşadığı süre (sular durulsun, konfeti insin)
 
 async function boot() {
   const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus, { bol: BOL_PARA }), query = new URLSearchParams(location.search), set0 = store.data.settings;
@@ -107,18 +108,18 @@ async function boot() {
     if (fromRoom && !room) tidy = true; if (tidy && !undressed && !room && !veiled) { tidy = false; tidyUp(); } // bakılan bütün malların çözülmüş verisi bellekte kalmasın
     fromRoom = room;
   }
-  /** Sürüşün başlayacağı yer: bu oturumda kalınan yer, yoksa sıradaki hattın başı. Başlık filmi de orada bekler. */
-  const start = () => resumeAt || missions.rollPoint(missions.nextLine()?.id) || sp;
   /** Odadaysa arkadaşlarının yanındaki kendi yeri. */
   let together = null; const beside = q => together?.spot(q) || q;
+  /** Başlıkta görev işaretleri (takılar, altın dişliler) çizilmez: film temiz kalır, 9 bin üçgen eksilir. İlk çizimleri açılış ısınmasında yapıldığı için geri gelirken takılma olmaz. */
+  const signs = on => { const g = scene.getObjectByName('isaretler'); if (g) g.visible = on; };
   function startDemo() {
     if (demo) return; missions.active && missions.abort(); missions.result(true); endCrash(); if (P.mode === 'walk') ph.dismount(); const q = finale.phase === 'sea' && finale.sea.shore; resumeAt = q ? { x: q[0], y: ground.height(q[0], q[1], 4), z: q[1], yaw: q[2] } : { x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.yaw };
-    finale.clear(); shots.drop(); playing = false; demo = true; flag.visible = false; cinema.start(start());
+    finale.clear(); shots.drop(); playing = false; demo = true; flag.visible = false; signs(false); cinema.start();
   }
   /** Hattın tepesinde, yuvarlanırken bırakır: ilk takı geçince süre işler. */
   function fly(id) { const q = beside(missions.rollPoint(id)); endCrash(); ph.clearSafe(); ph.place(q.x, q.y, q.z, q.yaw, q.v); bus.emit('respawn', { travel: true }); missions.fly(id); }
   function endDemo() {
-    if (!demo) return; cinema.stop(); demo = false; tricks.clear(); ph.clearSafe(); lessons.begin(); const q = beside(resumeAt || sp), l = !resumeAt && missions.nextLine(); if (l) fly(l.id); else { ph.place(q.x, q.y, q.z, q.yaw); bus.emit('respawn', { travel: true }); } flag.visible = !!marker; rider.group.visible = true;
+    if (!demo) return; cinema.stop(); demo = false; tricks.clear(); ph.clearSafe(); lessons.begin(); const q = beside(resumeAt || sp), l = !resumeAt && missions.nextLine(); if (l) fly(l.id); else { ph.place(q.x, q.y, q.z, q.yaw); bus.emit('respawn', { travel: true }); } flag.visible = !!marker; signs(true); rider.group.visible = true;
   }
 
   // İşaret (oturum noktası)
@@ -130,12 +131,12 @@ async function boot() {
   /** Perdeyi k saydamlığına ms sürede getirir (0: hemen). */
   const curtain = (k, ms) => { veil.style.transition = ms ? `opacity ${ms}ms` : 'none'; veil.style.opacity = k; void veil.offsetWidth; };
   const cut = (fn, ms = 240) => { if (veiled) return false; veiled = true; curtain(1, ms * 0.9); setTimeout(() => { fn(); if (undressed) dress(); cam.snap(P); setTimeout(() => { curtain(0, ms * 0.9); veiled = false; }, 60); }, ms); return true; };
-  /** Başlıktan sürüşe: kararma yok, sürücü beklediği yerden yola çıkar, kamera arkasına süzülür. Dükkândan yeni giysiyle gelindiyse giydirme perdenin arkasında yapılır. */
+  /** Başlıktan sürüşe: kısa bir perdeyle hattın başına. Dükkândan yeni giysiyle gelindiyse giydirme de o perdenin arkasında yapılır. */
   let warned = store.persistent; // tarayıcının deposu kapalıysa (gizli sekme, engellenmiş çerez) oyuncu bilsin
   function begin() {
     if (veiled) return void setTimeout(begin, 50);
-    if (!warned && !manualStep) { warned = true; setTimeout(() => bus.emit('toast', { text: t('This browser does not keep your save'), sub: t('Copy it before you leave: Settings, More, Save data'), kind: 'bad' }), 1500); }
-    const go = () => { pacer.settle(); cinema.settle(); shots.glide(GLIDE, P); endDemo(); playing = true; pacer.excuse(1); }; if (undressed && !manualStep) cut(go, 160); else go();
+    if (!warned && !manualStep) { warned = true; setTimeout(() => bus.emit('toast', { text: t('This browser does not keep your save'), sub: t('Copy it before you leave: Settings, Save data'), kind: 'bad' }), 1500); }
+    const go = () => { pacer.settle(); endDemo(); playing = true; pacer.excuse(1); if (document.hidden) pauseNow(); }; if (manualStep) go(); else cut(go, 160);
   }
 
   let net = null, others = null; const shopRoom = createRoom({ renderer, quality, scene, progress: k => ui.showroomWait(k) }), tidyUp = () => { freePacks(); freeImages(); freeThumbs(); };
@@ -147,11 +148,12 @@ async function boot() {
   let portraits = null; const portrait = async wear => { portraits ||= import('./game/portre.js').then(m => m.createPortraits({ stage, renderer, quality, calm: () => !!ui.screen })); return (await portraits)(wear); }; // oda sayfasındaki sürücü resimleri
   const arrows = scene.getObjectByName('yol-oklari') || {}; // yoldaki yön okları çekime girmez
   const tel = createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album: createAlbum(), sound: () => audio.tap(), draw: () => drawWorld(), others: load => (load ? drawOthers() : others), friends: () => net?.riders, moveTo: (q, then) => teleport(q.x, q.y, q.z, q.yaw, () => { ph.dismount(); P.pos.set(q.x, q.y, q.z); then(); }), place: () => zone });
+  const kask = createKaskKayit({ store, bus, album: tel.album, player: P, tel, sound: () => audio.tap(), place: () => zone, level: quality.level }); // kasktaki kamera
   const actions = {
     portrait, wear: () => wearOf(store.data),
     /** Dükkândaki bisikleti almadan dener. */
     tryBike(id) { if (byId[id]?.slot !== 'bike') return false; trial = { id, left: TRY_TIME }; dressSoon(); if (demo) return true; bus.emit('toast', { text: t(byId[id].name), sub: tn('Yours for {n} minute|Yours for {n} minutes', Math.round(TRY_TIME / 60)), kind: 'good' }); return true; }, endTry() { endTry(); }, get trial() { return trial; },
-    play() { audio.unlock(); hush(); begin(); }, resume() { audio.unlock(); hush(); }, /** Başlık ekranına dön (sinema yeniden başlar; Oyna deyince kalınan yerden sürer). */ title() { ui.open('title'); if (manualStep) startDemo(); else cut(startDemo, 160); }, respawn() { if (!demo) cut(() => { const c = P.mode === 'crash'; endCrash(); ph.respawn(c ? 1 : 2); }, P.mode === 'crash' ? 150 : 240); },
+    play() { audio.unlock(); hush(); begin(); }, resume() { audio.unlock(); hush(); }, /** Başlık ekranına dön (sinema yeniden başlar; Oyna deyince kalınan yerden sürer). */ title() { ui.open('title'); const go = () => { if (manualStep) startDemo(); else if (ui.screen && !cut(startDemo, 160)) setTimeout(go, 50); /* beklerken Sür'e basıldıysa film kurulmaz */ }; go(); }, respawn() { if (!demo) cut(() => { const c = P.mode === 'crash'; endCrash(); ph.respawn(c ? 1 : 2); }, P.mode === 'crash' ? 150 : 240); },
     setMarker() { if (demo) return; if (P.mode === 'crash' || !P.grounded) return bus.emit('toast', { text: t('Land first'), kind: 'bad' }); marker = { x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.yaw }; flag.position.copy(P.pos); flag.visible = true; bus.emit('toast', { text: t('Flag planted'), sub: TOUCH ? t('Come back here from the map') : t('Press G to come back here'), kind: 'info' }); },
     gotoMarker() { if (!marker) return bus.emit('toast', { text: t('Plant a flag first'), sub: TOUCH ? '' : t('Press T'), kind: 'bad' }); teleport(marker.x, marker.y, marker.z, marker.yaw); },
     /** Haritadan işaret. Denize konmaz: false döner. */
@@ -172,13 +174,13 @@ async function boot() {
     /** Sayfayı yeniler (dil ya da görüntü kalitesi değişti); oyuncu aynı yere, verilen ekrana döner. */ renew(screen) { store.save(); comeback.renew(screen, store.data.settings.lang); },
     drag(dx, dy) { shopRoom.show?.drag(dx, dy); }, zoom(d) { shopRoom.show?.zoom(d); }, inset(o) { shopRoom.show?.setInset(o); }, toggleBike() { ph.dismount(); }, clearMarker() { marker = null; flag.visible = false; }, get marker() { return marker; },
   };
-  ui = createUI({ root, store, bus, input, actions, missions, world, touch: TOUCH, tel }); stage.tap = tel.frame;
+  ui = createUI({ root, store, bus, input, actions, missions, world, touch: TOUCH, tel, kask }); stage.tap = (src, x, y, w, h) => { tel.frame(src, x, y, w, h); kask.frame(src, x, y, w, h); };
   bus.on('ui-open', d => ui.open(d.screen)); bus.on('goto', d => (d.stop ? actions.travel(d.stop) : teleport(d.x, d.y, d.z, d.yaw)));
 
   function onAction(a) {
     if (!ui || demo && !ui.screen) return; if (ui.screen) { if (a === 'pause' || (a === 'map' && ui.screen === 'map') || (a === 'missions' && ui.screen === 'missions')) ui.back ? ui.back() : ui.close(); return; }
     if (!playing) return;
-    if (a === 'phone') { if (!P.airborne && P.mode !== 'crash') tel.toggle(); return; } if (tel.up) { if (a === 'pause' || a === 'dismount') tel.close(); return; }
+    if (a === 'film') return kask.toggle(); if (a === 'phone') { if (!P.airborne && P.mode !== 'crash') tel.toggle(); return; } if (tel.up) { if (a === 'pause' || a === 'dismount') tel.close(); return; }
     if (a === 'pause' || a === 'map' || a === 'missions') return ui.open(a);
     if (a === 'camera') { cam.mode = cam.mode + 1; store.setting('cam', cam.mode); return bus.emit('toast', { text: t('Camera: {view}', { view: t(CAM_MODES[cam.mode]) }), kind: 'info' }); }
     if (a === 'marker') return actions.setMarker(); if (a === 'goto') return actions.gotoMarker(); if (a === 'bell') return bus.emit('bell', { pos: P.pos });
@@ -211,10 +213,10 @@ async function boot() {
   function resize() { sized = false; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); shopRoom.resize(innerWidth, innerHeight); wake(); }
   let resizeT = 0; const refit = () => { ceil = 0; pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
-  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush(), onLink: () => arrive(), onHush: () => tel.stop() }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
+  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush(), onLink: () => arrive(), onHush: () => { tel.stop(); kask.stop(); } }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
   /** Android geri tuşu: açık ekranı kapatır, oyundaysa molaya alır; başlıkta false döner (kabuk uygulamayı küçültür). */
   function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) return false; if (ui.screen) ui.back ? ui.back() : ui.close(); else if (tel.up) tel.close(); else ui.open('pause'); return true; }
-  const pauseNow = () => { tel.stop(); if (playing && !ui.screen) ui.open('pause'); };
+  const pauseNow = () => { tel.stop(); kask.stop(); if (playing && !ui.screen) ui.open('pause'); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseNow(); learn(); store.save(); } }); addEventListener('gamepaddisconnected', pauseNow);
   // Sayfa yenilenirse dönülecek yer (ui/donus.js). Havadaysa kalkışına, düştüyse yardımın seçtiği yere, denizdeyse rıhtıma dönülür
   ride = () => {
@@ -263,10 +265,10 @@ async function boot() {
       if (P.mode === 'crash' && assist.recover(inp, avatar.settled)) actions.respawn();
       if (trial && (trial.left -= real) <= 0) endTry(); guide.update(dt, marker); kutu.lap(1);
       pose(dt); fx.update(dt, P, 1 - 0.75 * (world.env.nightFactor || 0));
-      cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside && !tel.up; rider.see(view.inside ? camera : null); rider.group.visible = view.inside || shots.busy || !cam.near; tel.update(dt, real); if (view.filming !== tel.lens) arrows.visible = !(view.filming = tel.lens); kutu.lap(2);
+      cam.chin = kask.chin; cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside && !tel.up; rider.see(view.inside ? camera : null, cam.chin); rider.group.visible = view.inside || shots.busy || !cam.near; tel.update(dt, real); if (view.filming !== tel.lens) arrows.visible = !(view.filming = tel.lens); kutu.lap(2);
       if (!scr && !veiled) { if (finale.ready) ui.open('kart', missions.result()); else if (finale.over) ashore(); }
     }
-    if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
+    kask.update(real, !!scr || !!demo); pacer.film(kask.rec.on || tel.rec.on); if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
     camera.updateMatrixWorld(); others?.update(real, paused, demo); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= real; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z !== nearZone) { nearZone = z; zoneT = 0; } else if (z && z !== zone && playing && (zoneT += 0.4) > 1.5) { zone = z; bus.emit('zone', { name: z }); } } // köşeden geçen girmiş sayılmaz
@@ -295,20 +297,20 @@ async function boot() {
   /** Bu telefon bu sahneyi ne kadar sürede çiziyor? Kare hızı ve netlik buna göre bir kez, yükleme çubuğunun ardında seçilir (tempo.js boot). Önce kod ısınır: başlık filminin transferi perdenin ardında bir kez oynar. */
   async function measure() {
     const high = Math.min(1, most()), gl = renderer.getContext(), heat = createHeater(renderer), draw = mp => { stage.scale(mp); drawWorld(); }, empty = () => drain(gl); stage.fit(innerWidth, innerHeight, high); cinema.update(60);
-    const warm = await warmUp({ high, draw, heat, drain: empty, step: () => update(1 / 60), rest: () => new Promise(r => setTimeout(r)) }); cinema.start(start());
+    const warm = await warmUp({ high, draw, heat, drain: empty, step: () => update(1 / 60), rest: () => new Promise(r => setTimeout(r)) }); cinema.start();
     const b = bench({ high, draw, heat, drain: empty, warm }); heat.dispose(); if (TOUCH && b.B > 0 && b.F + 1.8 * b.B < 5.8) px = Math.max(px, 1.8e6), ceil = 0; return b;
   }
   // Son hazırlık: her şey bir kez çizilir, ekran kartı işini bitirir, ekranın yenilenme hızı ölçülür; başlık ekranı takılmadan başlar
-  audio.prepare(); await world.ready; renderer.compile(scene, camera); cinema.start(start()); ph.step(0.016, cinema.input()); cinema.update(0.016); pose(0.016); fx.burst(P.pos, 'dirt', 0.5, P); fx.update(0.016, P, 1); await step(0.97, t('Casting shadows'));
+  audio.prepare(); await world.ready; renderer.compile(scene, camera); cinema.start(); ph.step(0.016, cinema.input()); cinema.update(0.016); pose(0.016); fx.burst(P.pos, 'dirt', 0.5, P); fx.update(0.016, P, 1); await step(0.97, t('Casting shadows'));
   world.update(0.016, view); life.update(0.016, view); await life.ready; prewarm(renderer, scene, camera); keepPrograms(renderer); await step(1, t('Last checks')); drain(renderer.getContext());
   refit(); // dünya kurulurken telefon döndüyse olayı dinleyiciden önce geçti
   // Başlığın düzeni ölçüden ÖNCE kurulur, ilk kare ölçünün hemen ardından çizilir: arada boş bekleyen ekran kartı saatini düşürür, başlığın ilk yarım saniyesi titrerdi. Yükleme perdesi hâlâ önündedir
   const back = comeback.back?.at; if (!back) ui.ready ? ui.ready() : ui.open('title'); void $('#ui').offsetWidth; await pacer.calibrate();
   if (phone.tools) pacer.fix(most()); else { pacer.boot(await measure()); size(); if (!stage.works(drawWorld) && phone.flat()) return location.reload(); }
-  if (back) comeBack(comeback.back); if (comeback.back?.screen) ui.open(comeback.back.screen); $('#loading')?.remove(); bar.done(); phone.opened(); performance.mark('jf:baslik'); titled = true; arrive();
+  if (back) comeBack(comeback.back); if (comeback.back?.screen) ui.open(comeback.back.screen); { const l = $('#loading'); if (l) { l.classList.add('gitti'); setTimeout(() => l.remove(), manualStep ? 0 : 260); } } bar.done(); phone.opened(); performance.mark('jf:baslik'); titled = true; if (demo) signs(false); arrive();
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
   requestAnimationFrame(loop); kutu.open(); if (missions.seasoned) drawOthers();
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
-  window.__game = { tel, get net() { return net; }, get others() { return others; }, get together() { return together; }, drawOthers, lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, stage, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
+  window.__game = { tel, kask, get net() { return net; }, get others() { return others; }, get together() { return together; }, drawOthers, lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, stage, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
 }
 boot().catch(e => { console.error(e); const l = $('#load-text') || document.body; l.textContent = /webgl/i.test(e.message) ? t('This browser cannot draw the game. Try another one.') : t('The game could not start: {why}', { why: e.message }); });

@@ -1,5 +1,5 @@
 import { wrap } from '../core/math.js';
-import { coins, dist, num, t, time as clock, tn } from '../i18n/index.js';
+import { coins, dist, mark, num, t, time as clock, tn } from '../i18n/index.js';
 import { h, icon, quickTap, reduced, replay, writer, toggler, shower, styler } from './dom.js';
 import { createMinimap } from './minimap.js';
 import { createCalls } from './sozler.js';
@@ -43,12 +43,16 @@ export function createHud(ctx) {
   const liftTo = h('small'), setLiftTo = writer(liftTo), lift = tap('short', [h('b', null, t('To the top')), liftTo], () => (ctx.has('lift') ? ctx.act('lift') : ctx.open('quick')), t('To the top')), showLift = shower(lift);
   const garage = tap('short', h('b', null, t('Garage')), () => (ctx.has('garage') ? ctx.act('garage') : ctx.open('garage')), t('Garage')), showGarage = shower(garage);
   const phone = tap('short.cep', [icon('telefon'), h('b', null, t('Phone'))], () => ctx.tel?.open(), t('Take out your phone')), showPhone = shower(phone);
+  // Kaskın kamerası (game/kask-kayit.js): düğme yalnız kamera takılıyken durur, çekerken lamba yanar ve süre yazar
+  const kask = ctx.kask, filmT = h('b'), setFilmT = writer(filmT, s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`), showFilmT = shower(filmT), film = tap('mini-btn.cek', [h('i'), filmT], () => kask.toggle(), t('Film the ride'), 'none'), showFilm = shower(film), setFilming = toggler(film, 'cekiyor'), moment = tap('short.an', h('b', null, t('Keep this moment')), () => kask.take(), t('Keep this moment')), showMoment = shower(moment);
+  const FILM = { full: () => t('Your album is full. Delete something first.'), norec: () => t('This phone cannot film. Photos work.'), lost: () => t('That film could not be saved'), slow: () => t('Good moments are off, this phone gets slow') };
+  bus.on('film', e => { if (e.what === 'rec' || e.what === 'cut') { ctx.sfx('rec'); ctx.buzz(24); } if (e.what === 'kept') { say(t('Film saved'), 4); pat(film, 1.25); } if (e.what === 'rec' && e.top) say(t('Room for {time}', { time: `${Math.floor(e.top / 60)}:${String(e.top % 60).padStart(2, '0')}` }), 5, 2600); const s = FILM[e.what]?.(); if (s) bus.emit('toast', { text: s, kind: e.what === 'slow' ? 'info' : 'bad' }); });
   // Kapının önünde yavaşlayınca yapılacak iş düğmenin kendisidir
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
   const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);
   const calls = createCalls(ctx), keys = h('div.tus', { hidden: true }); let keysFor = null;
-  const denge = createBalance(ctx), el = h('div.hud', null, denge.el, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, gapBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, calls.btn, pause, calls.row), count, keys,
-    h('div.botmid', null, prompt, h('div.kestirme.sees', null, lift, garage, phone))), setStill = toggler(el, 'still');
+  const denge = createBalance(ctx), el = h('div.hud', null, denge.el, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, gapBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, film, calls.btn, pause, calls.row), count, keys,
+    h('div.botmid', null, moment, prompt, h('div.kestirme.sees', null, lift, garage, phone))), setStill = toggler(el, 'still');
 
   // --- Olaylar ---
   let gapTo = 0, placed = 0, counting = 0, popTo = 0, runTo = 0, dirty = false, total = 0, mult = 1, wordTo = 0, wordRank = 0, wake = '', kept = null, noteTo = 0;
@@ -64,7 +68,9 @@ export function createHud(ctx) {
   bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? digits(e.n) : t('Go!')); lamps.forEach((l, i) => { l.className = !e.n ? 'yesil' : i <= 3 - e.n ? 'kirmizi' : ''; }); pat(countN, e.n ? 1.35 : 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
   /** Kapıda önündekine (yoksa arkandakine) fark: iki saniye bile durmaz. */
   bus.on('checkpoint', e => { const r = e.rival; if (!r) return; setGap((r.s < 0 ? '−' : '+') + num(Math.abs(r.s), 1) + '  ' + r.name); gapBox.classList.toggle('iyi', r.s < 0); showGap(true); gapTo = performance.now() + GAP; pat(gapBox, 1.12); });
-  bus.on('transfer', e => { if (!e.link) say(t('Transfer!'), 4); });
+  /** Kaç kol birden aşıldığı adıyla söylenir; oyuncunun ilk üçlüsü ekranda uzun durur. */
+  const KOL = ['', mark('Single!'), mark('Double!'), mark('Triple!')];
+  bus.on('transfer', e => { if (e.size) say(t(e.size > 2 && e.first ? mark('Your first triple!') : KOL[e.size]), 5 + e.size, e.size > 2 ? LINK * (e.first ? 2 : 1.3) : LINK); else if (!e.link) say(t('Transfer!'), 4); });
   bus.on('chain', e => { if (e.phase !== 'link') { if (e.fell && runTo) runTo = 1; return; } say(e.best ? t('New best') : t('Stair to stair'), 5, LINK); if (e.n < 2) return; runTo = performance.now() + LINK; setRun(e.n); showRun(true); place.classList.remove('in'); popTo = popTo && 1; pat(halka, 1.35 + 0.05 * Math.min(7, e.n)); });
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(tn('{n} step|{n} steps', e.n), 3); });
   bus.on('land', e => { if (e.seat) say(e.chain > 1 ? t('Stomped it ×{n}', { n: e.chain }) : t('Stomped it'), 3); else if (e.quality === 'perfect' && e.airTime > 0.7) say(t('Perfect landing'), 2); });
@@ -120,7 +126,7 @@ export function createHud(ctx) {
       if (wordTo && now > wordTo) { wordTo = 0; showWord(false); } if (wake && mode === 'crash' && (crashT += dt) > 1) { say(wake, 1, 4000); wake = ''; } else if (mode !== 'crash') { if (wordTo > now + LINK) wordTo = now; wake = ''; }
       if (slow || still) paintChip(s); if (still) mini.draw(s, now); if (!slow && now - slowT < SLOW) return; slowT = now;
       paintPrompt(s, crawl && !counting); if (still) { paintPlate(s); paintLine(s, now); showLift(ride && (!!s.lift || !ctx.has('lift'))); setLiftTo(t(s.lift?.name || '')); showGarage(ride && !s.objective?.place); /* yarışta saat durmaz: çizgide duraksayana garaj önerilmez */ showPhone(!!ctx.tel?.can() && s.objective?.time == null); } paintPlace(s); paintKeys(s);
-      const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
+      const on = !!kask?.on; showFilm(on || !!kask?.ready && ride); setFilming(on); showFilmT(on); if (on) setFilmT(Math.floor(kask.time)); showMoment(!!kask?.offer); const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
     },
   };
 }

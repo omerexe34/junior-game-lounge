@@ -17,3 +17,10 @@ The player's words (26 December, 15:22 UTC): use his ElevenLabs account, "add vo
 6. **Languages:** those of docs/devir/gorev-dil.md, in the order of this list as far as the allowance reaches: English, Turkish, Spanish, Portuguese (Brazil), German, French, Italian, Polish, Russian, Indonesian, Japanese, Korean, Chinese, Arabic, Hindi, Vietnamese, Ukrainian, Dutch, Czech, Romanian. English and Turkish first; the coordinator and the player listen to them before the rest is made.
 
 Proof: a video with sound of the first two minutes in Turkish (lessons, jump, race start, fall), a list of all lines with length and loudness, characters used, tests green.
+
+# The player's choice (26 December, 18:05 UTC). It wins over the text above
+- About the first announcers he said: "must not sound like AI, very artificial, boring". Then he heard six livelier voices and chose: "number 4 is good, without 'dur dur'". **Turkish voice: Tugay, library id `0yPH5QBdN7W2kpLjfaL4`**, eleven_v4, stability 0.25, similarity 0.75, style 0.6.
+- **No announcer: a friend at the edge of the stairs who films you.** Everyday spoken Turkish with swallowed endings ("bi' daha", "nasıl indin öyle"), short, never a full written sentence, never the phrase "dur dur". Direct with tags ([shouting], [laughs], [out of breath], [whispers], [excited]) that fit the situation. Seldom rather than often: he says something at real moments, silence is fine. At least three variants for everything that happens often; the same variant never twice in a row; no variant again within five minutes where possible.
+- No swearing, no insults; children play. Seven tried lines in the scratch folder yap/seslendirme/deneme3.
+- First Turkish and English (an English voice with the same character: young, casual, not an advertisement), plus the expressions without words. The other languages follow with the translations. Text of the lines is spoken language in each language, not a translation word by word, so this table does not go through t().
+- Allowance now: about 19,700 characters. This job: at most 5,000.

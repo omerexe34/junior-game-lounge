@@ -22,6 +22,7 @@ export const SLOTS = [
   { id: 'pedals', name: 'Pedals', group: 'parca' },
   { id: 'helmet', name: 'Helmet', group: 'koruma' },
   { id: 'goggles', name: 'Goggles', group: 'koruma' },
+  { id: 'camera', name: 'Camera|on the helmet', group: 'koruma' },
   { id: 'armor', name: 'Chest guard', group: 'koruma' },
   { id: 'pads', name: 'Knee pads', group: 'koruma' },
   { id: 'jersey', name: 'Jersey', group: 'kiyafet' },
@@ -134,6 +135,13 @@ export const ITEMS = [
   { slot: 'goggles', id: 'go_altin', name: '99% Armeda, Gold', price: 1900, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#e0a526', lens: ['#d9951a', '#fff0a0'], strap: ['#f3f2ec', '#17181c', '#e0a526'] },
   { slot: 'goggles', id: 'go_alev', name: '99% Armeda, Ember', price: 2100, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#ff4a1c', arm: '#ff4a1c', accent: '#17181c', lens: ['#e8301a', '#b03cff'], strap: ['#ff4a1c', '#ffffff', '#17181c'] },
 
+  // Aksiyon kameraları: yalnız tam kaska takılır, sürüşü değiştirmez (models/gear/aksiyon.js, game/kask-kayit.js). colors: [gövde, ön yüz, mercek çevresi]; yazi: öndeki ad
+  { slot: 'camera', id: 'ca_yok', name: 'No camera', price: 0, style: 'none' },
+  { slot: 'camera', id: 'ca_mini', name: 'Instant 360 Mini', price: 600, desc: 'Films rides, thumb size', style: 'cam', model: 'mini', colors: ['#f1f1ee', '#f1f1ee', '#1b1d21'], yazi: 'INSTANT', ink: '#8d9299' },
+  { slot: 'camera', id: 'ca_hero12', name: 'Goride Hero 12 White', price: 1200, desc: 'Films rides, square lens', style: 'cam', model: 'hero', colors: ['#eceeef', '#e3e5e7', '#1a1c20'], yazi: 'GORIDE', ink: '#2a62c9' },
+  { slot: 'camera', id: 'ca_osmo', name: 'DGI Osmo Act 5', price: 1600, desc: 'Films rides, wide front screen', style: 'cam', model: 'osmo', colors: ['#3a3d42', '#2c2e33', '#17181b'], yazi: 'DGI', ink: '#c9ccd1' },
+  { slot: 'camera', id: 'ca_hero13', name: 'Goride Hero 13', price: 2000, desc: 'Films rides, square lens', style: 'cam', model: 'hero', colors: ['#26282c', '#1d1f23', '#121316'], yazi: 'GORIDE', ink: '#e9ebee' },
+  { slot: 'camera', id: 'ca_ace', name: 'Instant 360 Ace', price: 2500, desc: 'Films rides, big round lens', style: 'cam', model: 'ace', colors: ['#222428', '#191b1e', '#2e3036'], yazi: 'INSTANT 360', ink: '#d7ff2e' },
   // style: 'none' | 'vest' (forma altı ince yelek) | 'chest' (forma üstü sert göğüslük) | 'suit' (omuz+dirsek dahil)
   { slot: 'armor', id: 'ar_yok', name: 'Göğüslüksüz', price: 0, style: 'none', guard: 0 },
   { slot: 'armor', id: 'ar_yelek', name: 'İnce yelek', price: 1100, desc: 'Köpük dolgu, forma altına', style: 'vest', guard: 10, colors: ['#26292e', '#5a6068'] },
@@ -149,9 +157,9 @@ export const ITEMS = [
   { slot: 'pads', id: 'pa_sert', name: 'Uzun dizlik', price: 1900, desc: 'Diz ve kaval kemiği', style: 'hard', guard: 12, colors: ['#1a1c1f', '#d9532c'] },
   { slot: 'pads', id: 'pa_beyaz', name: 'Uzun dizlik beyaz', price: 2000, desc: 'Diz ve kaval kemiği', style: 'hard', guard: 12, colors: ['#efece3', '#1773b8'] },
 
-  // pattern: 'plain' | 'raglan' | 'stripe' | 'fade' | 'block' | 'logo'; sleeve 'short'|'long'; print: göğüs yazısı, no: sırt numarası (yoksa JUNIOR / 34)
+  // pattern: 'plain' | 'raglan' | 'stripe' | 'fade' | 'block' | 'logo'; sleeve 'short'|'long'; print: göğüs yazısı, no: sırt numarası (yoksa STEPDOWN / 34)
   // Oyuncu ekranda hep sırtından görünür: bedava forma da kasabanın taş ve sıva renklerinden (#b9b3a4 dolayı) uzak iki büyük renk taşır.
-  { slot: 'jersey', id: 'je_tisort', name: 'Junior T-shirt', price: 0, sleeve: 'short', pattern: 'raglan', no: '7', colors: ['#f7b718', '#1747a6'] },
+  { slot: 'jersey', id: 'je_tisort', name: 'Stepdown T-shirt', price: 0, sleeve: 'short', pattern: 'raglan', no: '7', colors: ['#f7b718', '#1747a6'] },
   { slot: 'jersey', id: 'je_simit', name: 'Bakery T-shirt', price: 250, sleeve: 'short', pattern: 'plain', print: ['FRESH', 'BREAD'], colors: ['#f3ead6', '#c8502b'] },
   { slot: 'jersey', id: 'je_koyu', name: 'Garage T-shirt', price: 250, sleeve: 'short', pattern: 'plain', print: ['GARAGE', '48'], colors: ['#24262b', '#c9c2b0'] },
   { slot: 'jersey', id: 'je_cizgi', name: 'Sailor stripes', price: 450, sleeve: 'long', pattern: 'stripe', colors: ['#f3efe4', '#1c3f73'] },
@@ -162,7 +170,7 @@ export const ITEMS = [
   { slot: 'jersey', id: 'je_zeytin', name: 'Olive jersey', price: 1300, sleeve: 'long', pattern: 'block', print: 'TERRACE', no: '10', colors: ['#7d8c3c', '#2a3324'] },
   { slot: 'jersey', id: 'je_begonvil', name: 'Blossom jersey', price: 1400, sleeve: 'long', pattern: 'fade', print: 'BLOSSOM', no: '07', colors: ['#e0508f', '#4b1f5c'] },
   { slot: 'jersey', id: 'je_emaye', name: 'Enamel jersey', price: 1500, sleeve: 'long', pattern: 'logo', print: 'COAST', no: '48', colors: ['#1747a6', '#fbf7ee'] },
-  { slot: 'jersey', id: 'je_junior', name: 'Junior jersey', price: 2200, sleeve: 'long', pattern: 'logo', colors: ['#f2c230', '#17181a'], level: 3 },
+  { slot: 'jersey', id: 'je_junior', name: 'Stepdown jersey', price: 2200, sleeve: 'long', pattern: 'logo', colors: ['#f2c230', '#17181a'], level: 3 },
   { slot: 'jersey', id: 'je_siyah', name: 'Midnight jersey', price: 1500, sleeve: 'long', pattern: 'logo', colors: ['#1a1c20', '#e9e2d0'] },
 
   { slot: 'pants', id: 'pt_junior', name: 'Striped shorts', price: 0, style: 'short', stripe: true, colors: ['#1c2a47', '#ff6a1f'] },
@@ -176,11 +184,11 @@ export const ITEMS = [
   { slot: 'pants', id: 'pt_mavi', name: 'Blue DH trousers', price: 1700, style: 'dh', colors: ['#1a4590', '#fbf7ee'] },
   { slot: 'pants', id: 'pt_gri', name: 'Grey DH trousers', price: 1700, style: 'dh', colors: ['#7b7f80', '#17181a'] },
 
-  { slot: 'gloves', id: 'gl_yok', name: 'Eldivensiz', price: 0, style: 'none' },
-  { slot: 'gloves', id: 'gl_siyah', name: 'Siyah eldiven', price: 250, style: 'glove', colors: ['#1c1e21', '#6a6f76'] },
-  { slot: 'gloves', id: 'gl_kor', name: 'Kor eldiven', price: 400, style: 'glove', colors: ['#d9532c', '#1c1e21'] },
-  { slot: 'gloves', id: 'gl_beyaz', name: 'Beyaz eldiven', price: 400, style: 'glove', colors: ['#f0ede4', '#1773b8'] },
-  { slot: 'gloves', id: 'gl_mavi', name: 'Turkuaz eldiven', price: 400, style: 'glove', colors: ['#12a0a8', '#17181a'] },
+  { slot: 'gloves', id: 'gl_yok', name: 'No gloves', price: 0, style: 'none' },
+  { slot: 'gloves', id: 'gl_siyah', name: 'Rox Warden Black', price: 250, style: 'glove', colors: ['#1c1e21', '#6a6f76'] },
+  { slot: 'gloves', id: 'gl_kor', name: 'Rox Warden Ember', price: 400, style: 'glove', colors: ['#d9532c', '#1c1e21'] },
+  { slot: 'gloves', id: 'gl_beyaz', name: 'ODE Palm White', price: 400, style: 'glove', colors: ['#f0ede4', '#1773b8'] },
+  { slot: 'gloves', id: 'gl_mavi', name: 'ODE Palm Teal', price: 400, style: 'glove', colors: ['#12a0a8', '#17181a'] },
 
   { slot: 'shoes', id: 'sh_spor', name: 'Spor ayakkabı', price: 0, desc: 'Pedalda kayar', grip: 40, colors: ['#e2481f', '#fbf3e2'] },
   { slot: 'shoes', id: 'sh_bez', name: 'Bez ayakkabı', price: 350, grip: 52, desc: 'Pedalda biraz kayar', colors: ['#c8502b', '#f4efe2'] },
@@ -192,9 +200,9 @@ export const ITEMS = [
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 /** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
-export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
+export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', camera: 'ca_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
-export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
+export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', camera: 'ca_yok', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 
 /** Bisikletin fabrikadan gelen freni, lastiği ya da göbeği; öteki yuvalarda fabrika parçasının kendisi. */
 export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || (slot === 'hub' ? stockHub(bike) : FACTORY[slot])];
@@ -208,6 +216,9 @@ export const choices = (bike, slot) => ITEMS.filter(i => i.slot === slot && (i.i
 
 /** l donanımında bisiklet id olunca takılacaklar: parçalar bisiklette kalır, binilen bisikletin kendi kurulumu (build, yoksa fabrika) gelir. */
 export const withBike = (l, id, build) => ({ ...l, ...FACTORY, ...build, bike: id });
+
+/** Takılı kamera: yalnız tam kaskın çenesinde durur, açık kaskta sahibinde bekler. Yoksa null. */
+export function kamerali(l) { const c = worn(l, 'camera'); return c.style !== 'none' && worn(l, 'helmet').style === 'full' ? c : null; }
 
 /** Kuşanılanlardan sürüş istatistikleri (0..100; iyi bisiklete iyi parça az aşabilir). calm 0..1: merdivenin ne kadarı ellere gelmeden yutulur. Fizik ve garajdaki çubuklar bunu kullanır. */
 export function deriveStats(l) {

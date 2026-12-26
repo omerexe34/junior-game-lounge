@@ -57,8 +57,8 @@ test('köprünün iki yakası aynı adları kullanır', () => {
   const called = [...read('android/app/src/main/java/com/juniorfreeride/game/MainActivity.java').matchAll(/js\("(\w+)\(/g)].map(x => x[1]);
   for (const k of new Set([...called, 'back'])) assert.match(js, new RegExp(`\\n  ${k}(\\(|:)|, ${k}\\(`), 'JFHost.' + k);
 });
-test('sayfa dışarıdan hiçbir şey istemez', () => {
-  const page = read('src/index.html') + read('src/ui/style.css'); assert.deepEqual(page.match(/(?:https?:)?\/\/[\w-]+\.\w[^\s"')]*/g) || [], []);
+test('sayfa dışarıdan hiçbir şey istemez', () => { // gömülü SVG'nin ad alanı bir adres değildir, istek doğurmaz
+  const page = read('src/index.html') + read('src/ui/style.css').replaceAll('http://www.w3.org/2000/svg', ''); assert.deepEqual(page.match(/(?:https?:)?\/\/[\w-]+\.\w[^\s"')]*/g) || [], []);
 });
 
 // En eski desteklenen WebView Chrome 88'dir (src/index.html içindeki ön denetim). Aşağıdakiler daha sonra geldi: kullanılırsa oyun Google'sız ya da

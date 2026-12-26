@@ -7,13 +7,13 @@ const MB = b => num(Math.max(0.1, Math.round(b / 1e5) / 10), 1), TILT = [-1.1, 0
 export function createGallery(ctx) {
   const album = () => ctx.tel?.album, urls = []; let open1 = null, url = '', busy = false, sure = 0;
   const url1 = b => { const u = URL.createObjectURL(b); urls.push(u); return u; }, free = () => { for (const u of urls.splice(0)) URL.revokeObjectURL(u); if (url) URL.revokeObjectURL(url); url = ''; };
-  const grid = h('div.cekimler.scroll'), room = h('p.cyer'), none = h('div.cbos', null, h('b', null, t('No shots yet')), h('p', null, t('Stand still and take out your phone. Film your friends, or ask someone to ride for you.')));
+  const grid = h('div.cekimler.scroll'), room = h('p.cyer'), none = h('div.cbos', null, h('b', null, t('No shots yet')), h('p', null, t('Stand still and take out your phone, or put a camera on your full face helmet.')));
   // --- Tek çekim ---
-  const frame = h('div.cbaski'), about = h('p.cbilgi'), share = ctx.btn('btn.yellow', t('Share'), () => send('share'), { 'data-focus': true }), keep = ctx.btn('btn', t('Save to my phone'), () => send('keep')), drop = ctx.btn('btn.sil', t('Delete'), () => erase()), one = h('div.ctek', { hidden: true }, frame, h('div.cyan', null, about, share, keep, drop));
+  const frame = h('div.cbaski'), about = h('p.cbilgi'), share = ctx.btn('btn.yellow', t('Share'), () => send('share'), { 'data-focus': true }), keep = ctx.btn('btn', t('Save to my phone'), () => send('keep')), drop = ctx.btn('btn.sil', t('Delete'), () => erase()), one = h('div.ctek', { hidden: true }, frame, h('div.cyan', null, about, drop, keep, share));
   const el = ctx.page('galeri', t('My shots'), h('div.cgovde', null, none, grid, one), room);
 
   el.addEventListener('click', e => { if (open1 && e.target.closest('.geri')) { e.stopPropagation(); ctx.sfx('close'); shut(); } }, true); // ok tabela tek çekimden önce panoya döner
-  const label = s => [s.who ? (s.kind === 'video' ? t('{name}, {time}', { name: s.who, time: time(s.ms / 1000, 0) }) : s.who) : s.kind === 'video' ? time(s.ms / 1000, 0) : '', t(s.place || '')].filter(Boolean).join(', ');
+  const label = s => [s.from === 'kask' ? t('Helmet camera') : '', s.who ? (s.kind === 'video' ? t('{name}, {time}', { name: s.who, time: time(s.ms / 1000, 0) }) : s.who) : s.kind === 'video' ? time(s.ms / 1000, 0) : '', t(s.place || '')].filter(Boolean).join(', ');
   function card(s, i) { return ctx.btn('cekim', [h('img', { src: url1(s.thumb), alt: '', draggable: 'false' }), s.kind === 'video' ? h('span.csure', null, h('i'), time(s.ms / 1000, 0)) : null], () => view(s), { style: `transform:rotate(${TILT[i % TILT.length]}deg)`, 'aria-label': label(s) || t('Photo') }); }
   function paint() {
     const A = album(), L = A?.list || [], r = A?.room; none.hidden = !!L.length || !!open1; grid.hidden = !L.length || !!open1; one.hidden = !open1; if (!open1) { free(); grid.replaceChildren(...L.map(card)); }

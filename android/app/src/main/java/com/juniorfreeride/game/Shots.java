@@ -31,7 +31,7 @@ import java.io.OutputStream;
  * Aynı zamanda paylaşılan dosyayı okutan sağlayıcıdır.
  */
 public final class Shots extends ContentProvider {
-    private static final String FOLDER = "paylas", ALBUM = "Junior Freeride";
+    private static final String FOLDER = "paylas", ALBUM = "Stepdown";
     private static final long MAX_AGE_MS = 24L * 60 * 60 * 1000;
 
     /** Yazılmakta olan dosya. Köprü yöntemleri tek iş parçacığında çağrılır. */
@@ -74,7 +74,7 @@ public final class Shots extends ContentProvider {
 
         static boolean gallery() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q; }
 
-        /** Dosyayı galeride "Junior Freeride" albümüne koyar. */
+        /** Dosyayı galeride "Stepdown" albümüne koyar. */
         @TargetApi(Build.VERSION_CODES.Q)
         boolean keep(int which) {
             if (which != id || out == null || !close()) return false;
