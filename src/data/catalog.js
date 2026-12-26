@@ -34,7 +34,7 @@ export const SLOTS = [
 // Eklem noktaları models/bike-spec.js'te. desc: ne işe yarar, en çok beş kelime.
 // Fabrika donanımı [fren, lastik]: br_orj ve ti_orj bu bisiklette hangi parçadır (worn). Sınıfına yakışanlar; yükseltmeye yer kalır.
 const KIT = {
-  marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_h2', 'ti_dirt'], sahin: ['br_h4', 'ti_dh'],
+  marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim_s'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_h2', 'ti_dirt'], sahin: ['br_h4', 'ti_dh'],
   kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim_s'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_tan'], ida: ['br_pro', 'ti_spear'],
 };
 const B = (id, name, price, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id], level });
@@ -44,11 +44,11 @@ export const ITEMS = [
   B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
     { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#009a60', accent: '#f3e3bb', fork: '#ecdcb4' }),
   B('keci', 'Ferrum Billy Goat', 8500, 'Jumps, barspins, tailwhips',
-    { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8e2d2', accent: '#d9532c', fork: '#17181a' }, 2),
+    { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8ecef', accent: '#f2560a', text: '#121214', fork: '#f2560a' }, 2),
   B('cakal', 'Aspire Jackal 24', 11000, 'Walls, rails, stair gaps',
     { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#e0b21c', accent: '#17181a', fork: '#17181a' }, 3),
   B('poyraz', 'DR Ibex', 14000, 'Pedal up, fly down',
-    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.264, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#5a189a', accent: '#dfe2e8', text: '#dfe2e8', fork: '#5a189a' }, 3),
+    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.264, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#650aa2', accent: '#141517', text: '#f4f6fa', fork: '#650aa2' }, 3),
   B('sahin', 'Trax Recess', 19000, 'Park laps, big jumps',
     { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.352, wheelbase: 1.245, hta: 63.8, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#bf8f3f', accent: '#17181a', fork: '#17181b' }, 4),
   B('kartal', 'Ravine Newton', 24000, 'Big drops, roof to roof',
@@ -65,19 +65,27 @@ export const ITEMS = [
   ...PARTS,
 
   // hat: 'cap' siperli şapka (yoksa bere). motif: kask deseni 'dalga' | 'simsek' | 'yaris' (yoksa düz kuşak); brand: yandaki yazı
-  // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; model: kaskın kalıbı (kask.js, kaskyarim.js); tones: bölge renkleri; guard: düşme toleransı katkısı
+  // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; model: kaskın kalıbı (gear/kask.js, kaskb.js, kaskc.js); tones: bölge renkleri; guard: düşme toleransı katkısı
   { slot: 'helmet', id: 'he_transit', name: 'Chime Transit Coast White', price: 0, desc: 'Light full face, every day', style: 'full', model: 'transit', guard: 8, colors: ['#f4f2ec', '#1747a6'] },
   { slot: 'helmet', id: 'he_mahalle', name: 'Rox Swiftframe Junior', price: 0, desc: 'Light, for the first rides', style: 'half', model: 'hiz', guard: 0, colors: ['#f6f4ee', '#1747a6'], tones: { shellE: '#1747a6', vida: '#ff5410' }, bitis: { shellB: 'saten', shellE: 'parlak' } },
   { slot: 'helmet', id: 'he_bere', name: 'Rox Beanie Navy', price: 0, desc: 'Warm, no protection', style: 'none', guard: 0, colors: ['#33475b', '#e9e2d0'] },
   { slot: 'helmet', id: 'he_bere_kor', name: 'Rox Beanie Rust', price: 120, desc: 'Warm, no protection', style: 'none', guard: 0, colors: ['#c8502b', '#2a2d31'] },
   { slot: 'helmet', id: 'he_sapka', name: 'Rox Cap Blue', price: 180, desc: 'Stops the sun, not rocks', style: 'none', hat: 'cap', guard: 0, colors: ['#1747a6', '#fbf7ee'] },
   { slot: 'helmet', id: 'he_sapka_siyah', name: 'Rox Cap Black', price: 180, desc: 'Stops the sun, not rocks', style: 'none', hat: 'cap', guard: 0, colors: ['#1f2125', '#d8a62a'] },
+  { slot: 'helmet', id: 'he_lc_siyah', name: 'Chime Local Matte Black', price: 250, desc: 'Round shell, street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#1c1e22', '#1c1e22', '#ff5a1f'] },
+  { slot: 'helmet', id: 'he_lc_nane', name: 'Chime Local Mint Cream', price: 300, desc: 'Round shell, street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#7fd8c0', '#f3efe2', '#ff5a3c'], tones: { shellE: '#7fd8c0', yazi: '#1f4f47' } },
+  { slot: 'helmet', id: 'he_lc_mercan', name: 'Chime Local Coral Navy', price: 300, desc: 'Round shell, street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#ff5b45', '#1c2b4a', '#ffd24a'] },
+  { slot: 'helmet', id: 'he_lc_leylak', name: 'Chime Local Lilac Pop', price: 400, desc: 'Round shell, street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#a98bf0', '#2a1f4d', '#e4ff3a'], tones: { shellE: '#e4ff3a' }, bitis: { shell: 'saten' } },
   { slot: 'helmet', id: 'he_yarim', name: 'Rox Swiftframe Sand', price: 700, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 8, colors: ['#d8c49a', '#23262b'], tones: { shellD: '#efe6d2', vida: '#ff5410' }, bitis: { shell: 'saten' } },
   // açık kask boyası: colors [ön kabuk, ikinci renk]; tones ve bitis bölge bölge değiştirir (gear/kaskc.js)
   { slot: 'helmet', id: 'he_yarim_kor', name: 'Rox Swiftframe Orange', price: 700, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 8, colors: ['#ff5410', '#191b1f'], tones: { shellD: '#f5f3ec' } },
   { slot: 'helmet', id: 'he_yarim_siyah', name: 'Rox Swiftframe Black', price: 850, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 9, colors: ['#1b1d21', '#1b1d21'], tones: { shellD: '#30343b', vida: '#dcf01a', yazi: '#dcf01a', amblem: '#dcf01a' }, bitis: { shell: 'saten', shellD: 'saten' } },
   { slot: 'helmet', id: 'he_hiz_beyaz', name: 'Rox Swiftframe White', price: 850, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 9, colors: ['#f6f4ee', '#11a7b8'], tones: { shellE: '#f6f4ee', vida: '#11a7b8' }, bitis: { shellB: 'saten' } },
   { slot: 'helmet', id: 'he_hiz_yaris', name: 'Rox Swiftframe Race Team', price: 1100, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 9, colors: ['#1238d8', '#f7f6f2'], tones: { shellD: '#ff2f6d', shellE: '#dff21c', vida: '#ff2f6d' }, bitis: { shellB: 'parlak', shellE: 'parlak' }, level: 2 },
+  { slot: 'helmet', id: 'he_vg_gece', name: 'Smythe Vanguard Black Lime', price: 1300, desc: 'Deep trail helmet, honeycomb core', style: 'half', model: 'onsoz', guard: 11, colors: ['#1d1f23', '#1d1f23', '#c6ff1f'], tones: { shellD: '#2b2e34', shellE: '#17191c' } },
+  { slot: 'helmet', id: 'he_vg_beyaz', name: 'Smythe Vanguard Cloud White', price: 1300, desc: 'Deep trail helmet, honeycomb core', style: 'half', model: 'onsoz', guard: 11, colors: ['#f4f3ee', '#2a3140', '#16d5ea'], tones: { shellD: '#dfe5ea' } },
+  { slot: 'helmet', id: 'he_vg_kor', name: 'Smythe Vanguard Burnt Orange', price: 1400, desc: 'Deep trail helmet, honeycomb core', style: 'half', model: 'onsoz', guard: 11, colors: ['#f2521b', '#23262b', '#ffc21f'], tones: { shellE: '#23262b' } },
+  { slot: 'helmet', id: 'he_vg_mor', name: 'Smythe Vanguard Violet Rush', price: 1600, desc: 'Deep trail helmet, honeycomb core', style: 'half', model: 'onsoz', guard: 11, colors: ['#5a2be0', '#ff3d8b', '#e2ff2a'], tones: { shellD: '#ff3d8b', shellE: '#5a2be0' }, bitis: { shell: 'sedef', shellD: 'parlak', shellB: 'parlak', shellE: 'sedef' }, level: 3 },
   { slot: 'helmet', id: 'he_transit_gece', name: 'Chime Transit Matte Black', price: 900, desc: 'Light full face, every day', style: 'full', model: 'transit', guard: 8, colors: ['#1c1e22', '#8d949e'] },
   { slot: 'helmet', id: 'he_transit_kor', name: 'Chime Transit Ember Orange', price: 950, desc: 'Light full face, every day', style: 'full', model: 'transit', guard: 8, colors: ['#ff5a1f', '#15161a'] },
   { slot: 'helmet', id: 'he_transit_retro', name: 'Chime Transit Retro Sunset', price: 1400, desc: 'Light full face, every day', style: 'full', model: 'transit', guard: 8, colors: ['#ffc91f', '#4a1fb8'] },

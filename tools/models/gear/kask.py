@@ -1,12 +1,11 @@
 """Tam kasklar: rampa (köşeli downhill kaskı), d4, anayol, acik. Hepsi 'head' kemiğine bağlı, bağlama uzayında (docs/MODELLER.md "Kask"); yontma aracı jf/heykel.py, ortak işler gear/kabuk.py.
 Her kalıp tarif(lv) işlevidir: kabuk ve siperlik ayrı katı; ayrıntı düzeyle azalır (1 yakın, 2 orta, 3 uzak). Çizgiler yan görünüşte yazılır; F noktaları bir ürün fotoğrafının pikselidir (1 px = 1,05 mm)."""
 import numpy as np
-from gear import kabuk as K, kaskeski as E, yuz
+from gear import kabuk as K, yuz
 from gear.gozluk import KH, KULAK
 from jf import heykel as Y, mesh as M
 from jf.soft import SPart
 
-PETEK = (.76, .01, .23, .115)  # resim karesinde petek (10 x 5 cm)
 YAZI = ((.01, .335, .48, .15), (.01, .175, .48, .15), (.01, .015, .48, .15))  # yazı kareleri
 SIPER = (.51, .51, .48, .48); SU, SZ = .125, (.03, .275)  # siperliğin karesi: üstten görünüş, enine ±SU, boyuna SZ
 O = .00105
@@ -128,9 +127,9 @@ def kask(H, ad): p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': [(1e-3, 1e-3)
 def kayis(H, ad): p = SPart(ad + '.kayis', H.rig); p.opt = {'ilk': 1, 'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}; f, yol = KAYIS_YOL[ad]; return K.kayis(p, f(), yol, KULAK, KH, .0020)
 MODEL = {'rampa': rampa}; EK = {'rampa': rampa_ek}; YAZILAR = {'rampa': RAMPA_YAZI}; KAYIS_YOL = {'rampa': (rampa_govde, [(-.11, 1.6640), (-.05, 1.6620), (.03, 1.6530), (.10, 1.6435)])}
 def yazilar(M): return {k: [[*[round(float(q), 4) for q in d['kare']], d['en'], d['boy'], d['ne'], d['mat']] for d in L] for k, L in M.items()}  # resmi çizen (src/models/gear/kask.js) için: kare, gerçek boyu, ne yazılacağı, altındaki bölge
-PARTS = {**{k: (lambda H, k=k: kask(H, k)) for k in MODEL}, **{k + '.kayis': (lambda H, k=k: kayis(H, k)) for k in MODEL}, **E.PARTS}
-KAYNAK = ('gear/kabuk.py', 'gear/kaskeski.py', 'gear/gozluk.py', 'gear/yuz.py', 'human/yuz.npz', 'jf/heykel.py')
-def META(P): return {'ilk': 1, 'daire': K.DISK, 'r': K.RAD, 'petek': PETEK, 'siper': SIPER, 'olcu': {**{k: [SU, *SZ] for k in MODEL}, **{k: [K.SU, .03, .27] for k in E.MODEL}}, 'kayis': K.KAYIS, 'yazi': {**yazilar(YAZILAR), **E.yazilar(E.MODEL)}, 'uc': {'rampa': .263, **{k: o['siper']['dis'][0][1] for k, o in E.MODEL.items()}}}
+PARTS = {**{k: (lambda H, k=k: kask(H, k)) for k in MODEL}, **{k + '.kayis': (lambda H, k=k: kayis(H, k)) for k in MODEL}}
+KAYNAK = ('gear/kabuk.py', 'gear/gozluk.py', 'gear/yuz.py', 'human/yuz.npz', 'jf/heykel.py')
+def META(P): return {'ilk': 1, 'daire': K.DISK, 'r': K.RAD, 'siper': SIPER, 'olcu': {k: [SU, *SZ] for k in MODEL}, 'kayis': K.KAYIS, 'yazi': yazilar(YAZILAR), 'uc': {'rampa': .263}}
 SKIN = True
 _g = lambda *e: (e, (0, 1.645, .070), 6.2, 'head')
 VIEWS = {'yan': _g(-4, 0, 0), 'on': _g(-2.3, .5, 3.2), 'cephe': _g(0, .1, 4), 'arka': _g(-2.1, .85, -3.2), 'sirt': _g(0, .5, -4), 'ust': _g(0, 4, -.01)}

@@ -1,4 +1,5 @@
 // tools/models/look.mjs'nin sahnesi: bir kuşanımı bisikletiyle birlikte birkaç kameradan tek resme çizer.
+import { studio } from '../../dev/bike-foto.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createBike } from '../../src/models/bike.js';
 import { image, imageNames } from '../../src/models/images.js';
@@ -14,7 +15,7 @@ export const CAMS = {
   bacak: [[1.3, 0.75, 0.9], [0.05, 0.55, -0.05], 26], bacakArka: [[-1.0, 0.8, -1.3], [0, 0.55, -0.1], 26], ayak: [[0.75, 0.55, 0.45], [0.12, 0.3, -0.1], 24], el: [[0.75, 1.3, 0.85], [0.3, 1.0, 0.35], 18],
 };
 /** head true: yalnız kask, gözlük ve yüz (başka parça yok), bağlama duruşunda. grid true: her kuşanım her kameradan ayrı karede (satır: kuşanım). */
-const HEAD = { kask: 1, kaskb: 1, kaskc: 1, kaskyarim: 1, gozluk: 1 };
+const HEAD = { kask: 1, kaskb: 1, kaskc: 1, gozluk: 1 };
 export default async function ({ THREE, scene, camera, renderer, size, Q }) {
   if (Q.head) Object.assign(Q, { bike: false, floor: false, bind: true, grid: true, step: 4, bg: Q.bg || '#e6e8ea', env: Q.env ?? 0.9 });
   await Promise.all(imageNames.map(n => image(n).ready));
@@ -22,7 +23,7 @@ export default async function ({ THREE, scene, camera, renderer, size, Q }) {
   const s = new THREE.DirectionalLight('#fff1d8', Q.sunK ?? 2.6); s.position.set(...(Q.sun || [2.6, 5, 3])); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); for (const e of ['left', 'right', 'top', 'bottom']) s.shadow.camera[e] = (e === 'left' || e === 'bottom' ? -1 : 1) * (Q.head ? 0.4 : 2); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.01; scene.add(s);
   if (Q.floor !== false) { const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#a9a294', roughness: 0.95 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; scene.add(f); }
   if (Q.hero) HERO.value.set(...(Array.isArray(Q.hero) ? Q.hero : [0.45, 0.24])); // oyundaki dolgu ve kenar ışığı
-  const sets = Q.sets || [Q.wear || {}], step = Q.step || 1.3, opt = { quality: { level: Q.lv || 'high' }, game: !!Q.game }, line = [];
+  const sets = Q.sets || [Q.wear || {}], step = Q.step || 1.3, lv = Q.lv || 'high', opt = { quality: { level: lv }, game: !!Q.game, ...(lv !== 'high' && { light: studio(Q.env ?? 0.62, Q.sunK ?? 2.6) }) }, line = [];
   for (const [i, w] of sets.entries()) {
     const l = { ...(Q.pro ? PRO_LOADOUT : DEFAULT_LOADOUT), ...w }; for (const [k, v] of Object.entries(l)) if (typeof v === 'string' && !byId[v]) console.warn('katalogda yok:', k, v); const x = (i - (sets.length - 1) / 2) * step, g = new THREE.Group(); g.position.x = x; scene.add(g);
     const bike = createBike(l, opt); bike.update({ crank: 0.3, ...Q.motion }); if (Q.bike !== false) g.add(bike.group); let r = null;

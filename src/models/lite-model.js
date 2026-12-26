@@ -10,7 +10,7 @@ import { Color, DataArrayTexture, DataTexture, DoubleSide, GLSL3, LinearFilter, 
 import { GLSL_OCT, GLSL_OUT } from '../world/lite-glsl.js';
 import { SCALE as BIKE_SCALE } from './builder.js';
 import { F, F_ROWS, noShade, V, V_ROWS } from './lite-light.js';
-import { GLSL_BRUSH, GLSL_FLEX, GLSL_TURNED } from './model-material.js';
+import { GLSL_BRUSH, GLSL_FLEX, GLSL_KROM, GLSL_TURNED } from './model-material.js';
 import { DUR, SCALE } from './rider-build.js';
 import { FLAP } from './rider-material.js';
 import { BONE_COUNT } from './rider-rig.js';
@@ -34,7 +34,7 @@ void place(vec3 P, vec3 N, float k, float lod, float r) {
   p.xyz += N * uL[${V.lift}].x; vS = vec3(dot(uL[${V.near}], p), dot(uL[${V.near + 1}], p), dot(uL[${V.near + 2}], p)); vR = vec3(dot(uL[${V.self}], p), dot(uL[${V.self + 1}], p), dot(uL[${V.self + 2}], p));
 }`;
 /**
- * Malzemenin pikselde değişmeyen sayıları köşede bir kez hesaplanır. vM: metalin (taban renginde) yansıması, öteki yüzeylerin dik ve eğik bakışta yansıması, desen gücü.
+ * Malzemenin pikselde değişmeyen sayıları köşede bir kez hesaplanır. vM: metalin (taban renginde) yansıması, öteki yüzeylerin dik ve eğik bakışta yansıması, krom mu (GLSL_KROM; 1 + çizginin yayılması).
  * vG: güneşin iki parıltısının sıklığı ve gücü: malzemenin kendi pürüzü ve üstteki verniğinki (vernik yoksa yine kendisininki). Gece parıldayan sokak lambasıdır: yakın ve
  * iridir, her yüzeyde geniş, sıcak bir leke bırakır; gücü bakış açısıyla büyümesin diye yansıma payına burada bölünür.
  */
@@ -43,7 +43,7 @@ out mediump vec4 vM, vG;
 float surface(float rough, float metal, float coat, float k) {
   float a = max(rough * rough, .02), q = 1. / (a * a); vec4 g = vec4(min(.36 * q, 450.), min(.28 * q, 60.) * (1. - .25 * rough), 420., 38.); if (coat < .05) g.zw = g.xy;
   float d = 1. - metal * (.92 - .5 * smoothstep(.2, .3, rough)); vA *= d; vO.x *= d; // fırçalanmış çelik (disk, kaset, krank) her yandan gelen ışığı dağıtır, parlatılmış krom yalnız yansıtır
-  vM = vec4(metal, .04 * max(coat, 1. - metal), (1. - rough) * .85 * (1. - .4 * metal) + .9 * coat, 1.) * k;
+  vM = vec4(metal, .04 * max(coat, 1. - metal), (1. - rough) * .85 * (1. - .4 * metal) + .9 * coat, 0.) * k; vM.w = step(.95, metal) * step(rough, .14) * (1. + min(14. * wide * wide, .5));
   if (uF[${F.gloss}].w > .5) { float n = .18 * mix(140., 5., sqrt(rough)), A = mix(1.1, .03, rough) * k, e = 1. - max(dot(vN, vV), 0.); e *= e * e; g = vec4(n, 1.6 * A, n, A / (vM.y + e * e * vM.z + .001)); }
   vec2 f = 1. / (1. + g.xz * min(wide * wide, .16)); vG = vec4(g.xz * f, g.yw * sqrt(f)).xzyw; return 0.;
 }
@@ -55,10 +55,11 @@ float sun() { float s = 1.; if (uF[${F.sun}].w > 0.) { s = textureLod(uSunT[0], 
 const LIT = `
 in vec4 vM, vG;
 ${GLSL_OCT}
+${GLSL_KROM}
 vec3 lit(vec3 base, vec3 N, float bump) {
   float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = max(dot(N, uF[${F.sun}].xyz) + bump, 0.) * s * vO.x;
   vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb, S = uF[${F.shine}].rgb * max(s, uF[${F.gloss}].w); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
-  return base * (vA + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z) + uF[${F.rim}].rgb * (vO.z * q3);
+  base *= mix(1., krom(R.y, vM.w - 1.), min(vM.w, 1.)); return base * (vA + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z) + uF[${F.rim}].rgb * (vO.z * q3);
 }`;
 
 // ---------------------------------------------------------------- sürücü: iki malzeme aynı kemikleri okur
@@ -155,12 +156,12 @@ const tiled = t => { t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFil
 /** Karbon örgünün parlaklığı; x, y: örgü gözü. */
 const twill = (x, y) => (((Math.floor(x) + Math.floor(y)) % 4) < 2 ? 1.38 : 0.62);
 let patterns = null;
-/** Takımın desenleri; değer 2'ye bölünmüştür, ortalaması 1'dir. R karbon örgü (4x4 göz), G fitilli örgü (2 fitil x 2 sıra), B delikli kumaş (2x2 delik). */
+/** Takımın desenleri; değer 2'ye bölünmüştür, ortalaması 1'dir. R karbon örgü (4x4 göz), G fitilli örgü (2 fitil x 2 sıra), B petek (2x2 altıgen göz: dibi gölgede, duvarı aydınlık; file ve delikli köpük). */
 const gearPatterns = () => {
   if (patterns) return patterns; const N = 64, d = new Uint8Array(N * N * 4), S = v => Math.max(0, Math.min(1, v)), put = v => Math.round(S(v / 2) * 255);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = (i + 0.5) / N * 2, y = (j + 0.5) / N * 2, f = (y + (Math.floor(x) % 2) * 0.5) % 1, u = (x + 0.5 * (Math.floor(y) % 2)) % 1 - 0.5, w = y % 1 - 0.5, q = S((Math.hypot(u, w) - 0.16) / 0.14), k = (j * N + i) * 4;
-    d[k] = put(twill(x * 2, y * 2)); d[k + 1] = put((0.55 + 0.5 * (0.5 + 0.5 * Math.sin(x * Math.PI * 2)) + 0.12 * Math.abs(f - 0.5) * 2) / 0.86); d[k + 2] = put((0.5 + 0.55 * q * q * (3 - 2 * q)) / 0.955); d[k + 3] = 255;
+    const x = (i + 0.5) / N * 2, y = (j + 0.5) / N * 2, f = (y + (Math.floor(x) % 2) * 0.5) % 1, [u, w] = [0, 1, 2].map(j => [x + 0.5 * j - Math.round(x + 0.5 * j), y - j]).reduce((a, b) => (Math.hypot(...b) < Math.hypot(...a) ? b : a)), q = S((Math.max(Math.abs(u), Math.abs(u) * 0.4 + Math.abs(w) * 0.8) - 0.37) / 0.07), h = q * q * (3 - 2 * q), k = (j * N + i) * 4;
+    d[k] = put(twill(x * 2, y * 2)); d[k + 1] = put((0.55 + 0.5 * (0.5 + 0.5 * Math.sin(x * Math.PI * 2)) + 0.12 * Math.abs(f - 0.5) * 2) / 0.86); d[k + 2] = put((0.74 - 0.34 * w) * (1 - h) + 1.45 * h); d[k + 3] = 255;
   }
   return patterns = tiled(new DataTexture(d, N, N));
 };
