@@ -69,8 +69,8 @@ def ridge(line, cut):
 
 
 # alt borunun önde kırılan yanağı: sırtı ışıkta, ön yüzü gölgede kalır
-DN = ip((0, -.004), (.3, -.004), (.7, -.006), (1, -.008)); _dc = lambda t, n: np.where((t > .16) & (t < .93), np.maximum(DN(t) - n, 0) * .92 * np.clip((t - .16) / .12, 0, 1) * np.clip((.93 - t) / .12, 0, 1), 0)
-TN = ip((0, .004), (.3, .0050), (.85, .0060), (1, .008)); _tc = lambda t, n: np.where((t > .12) & (t < .84), np.maximum(TN(t) - n, 0) * .52 * np.clip((t - .12) / .15, 0, 1) * np.clip((.84 - t) / .10, 0, 1) * np.clip((n + .042) / .014, 0, 1), 0)  # üst borunun altına kaçan yanağı
+DN = ip((0, -.004), (.3, -.004), (.7, -.006), (1, -.008)); _dc = lambda t, n: np.where((t > .16) & (t < .93), np.maximum(DN(t) - n, 0) * .92 * np.clip((t - .16) / .12, 0, 1) * np.clip((.93 - t) / .34, 0, 1), 0)
+TN = ip((0, .004), (.3, .0050), (.85, .0060), (1, .008)); _tc = lambda t, n: np.where((t > .12) & (t < .84), np.maximum(TN(t) - n, 0) * .52 * np.clip((t - .12) / .15, 0, 1) * np.clip((.84 - t) / .24, 0, 1) * np.clip((n + .042) / .014, 0, 1), 0)  # üst borunun altına kaçan yanağı
 LA, LB = V(.5905, .3720) + B2, H(L * .72, -.012) + B2; _lu = M.unit(LB - LA); _ll = np.linalg.norm(LB - LA)  # kafada üst borunun saçağı: altında gölge veren basamak
 def eave(y, z): t = ((y - LA[0]) * _lu[0] + (z - LA[1]) * _lu[1]) / _ll; n = (y - LA[0]) * _lu[1] - (z - LA[1]) * _lu[0]; d = np.interp(t, [0, .25, .85, 1.02], [0, .0062, .0062, 0]); return _val(W, y, z) - np.where(n < 0, d * np.interp(-n, [0, .0018, .012, .050], [0, 1, .85, 0]), 0)
 _arm = lambda a: shapely.affinity.rotate(hull((*Q1, .0155), (*Q2, .0140)), np.degrees(a), origin=(P1[1], P1[2]))  # alt kolun süpürdüğü yer: gövde orada incelir
@@ -126,7 +126,7 @@ def stay():
     ribs = K.fil([F.hull2([(q - u * .0085, .0068), (b(*g), .0090)]) for q, g in zip(sorted(c, key=lambda q: q[2]), ((.0500, -.4300), (.0960, -.3560)))] + [F.hull2([(c[0] - u * .0125, .0052), (c[1] - u * .0125, .0052)])], .0060)
     ears = [S.cyl(q - u * .013, q, .0078, round_=.0007) for q in c]
     s.add(solid(S.cut(S.union(S.slab(ribs, x - .0066, x + .0090, .0016), *ears, k=.003), *[S.cyl(q - u * .012, q + u * .01, .0031) for q in c], k=.0004), .0012), 'paintB')
-    K.pivot(s, P2, .0452, .0106); K.pivot(s, P3, .0438, .0112); s.add(M.rod(X(ax, -.0855), X(ax, .0855), .0060, seg=16), 'steel'); s.add(M.bolt(X(ax, .0861), (1, 0, 0), .0105, h=.0030, hexr=.0036, kind='dome'), 'ano')
+    K.pivot(s, P2, .0452, .0085); K.pivot(s, P3, .0438, .0088); s.add(M.rod(X(ax, -.0855), X(ax, .0855), .0060, seg=16), 'steel'); s.add(M.bolt(X(ax, .0861), (1, 0, 0), .0105, h=.0030, hexr=.0036, kind='dome'), 'ano')
     s.add(M.ring(X(ax, -.0874), X(ax, -.0856), .0140, .0058, 32), 'ano', 1); s.add(M.bolt(X(ax, -.0870), (-1, 0, 0), .0092, h=.0016, hexr=.0036, kind='flat'), 'steel')
     # zincir kolunun sırtını saran kauçuk
     T = .0018; z0 = poly((.06, -.1850, 0), (.0020, -.1850, .004), (.0110, -.3300, .004), (.0230, -.3420, .004), (.06, -.3420, 0)); R(STAY.buffer(T).intersection(z0).intersection(poly((.05, -.19, 0), (.0, -.10, 0), (-.02, -.40, 0), (.0405, -.3480, 0))), lambda y, z: _val(SW, y, z) + T, .0010).at(lambda y, z: -SX(y, z)).put(s, 'rubber', q=2.2)
@@ -140,7 +140,7 @@ def rock():
     r = M.Part('rock'); out = K.fil([hull((*Q3, .0145), (.2632, -.010, .0150)), hull((.2632, -.010, .0150), (.2672, .0350, .0118)), hull((.2672, .0350, .0118), (*Q5, .0128)), hull((*Q4, .0190), (*Q5, .0105)), hull((.2590, .0050, .0150), (*Q4, .0190)), hull((*Q3, .0140), (.2540, -.0050, .0160))], .022)
     win = poly((.2675, .0440, .004), (.2690, .0660, .006), (.2560, .0740, .006), (.2475, .0650, .004)); out = out.difference(win)
     f = lambda: R(out, .0043, .0014).chamfer(.0060, .0022, to=2); B = f().boss(p2(P4), .0165, .0052).boss(p2(P5), .0098, .0050).at(RKX, f().chamfer(.003, .001)); put(B, r, 'paintB', True, 2.0)
-    K.pivot(r, P4, .0320, .0140); K.pivot(r, P5, .0247, .0100); r.both(M.rod(X(P3, .0340), X(P3, .0362), .0120, seg=20), 'steel', 1)
+    K.pivot(r, P4, .0320, .0118, face='ano'); K.pivot(r, P5, .0247, .0078); r.both(M.rod(X(P3, .0340), X(P3, .0362), .0120, seg=20), 'steel', 1)
     return r
 
 
@@ -150,7 +150,7 @@ def arm():
     a = M.Part('arm'); out = K.fil([hull((*Q1, .0140), (.0470, .0100, .0105)), hull((.0470, .0100, .0105), (*Q2, .0125))], .03)
     put(R(out, .0040, .0010).chamfer(.0045, .0018, to=2).pocket(hull((.0500, .0420, .0055), (.0400, -.0350, .0055)), .0016, 1.3).boss(p2(P1), .0105, .0048).boss(p2(P2), .0100, .0044).at(ARX, R(out, .0040, .0010).chamfer(.003, .001)), a, 'link', True, 2.2)
     R(poly((.0470, -.0400, .004), (.0440, -.0580, .005), (.0270, -.0600, .005), (.0290, -.0400, .004)), .0300, .0014).put(a, 'link', q=2)
-    K.pivot(a, P1, .0326, .0108); return a
+    K.pivot(a, P1, .0326, .0092); return a
 
 
 def _open(a): """Takoz ile kablo ağzı gölge düşürmez."""; return (*a[:2], a[2][~np.isin(a[3][a[2][:, 0]], [M.MATS.index(q) for q in ('rubber', 'dark')])], *a[3:])

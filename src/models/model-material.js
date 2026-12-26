@@ -82,9 +82,9 @@ if (p1.z > .5) {
   if (p1.z > 3.5) { if (vLiv.y > .001) { const vec2 S = vec2(%SLICES%., 1.); vec4 t = textureGrad(uTread, vLiv.xy * S, dx * S, dy * S); float h = mix(t.b, t.a, uSpin); base *= .34 + .96 * h; mTilt = (t.rg * 2. - 1.) * vec2(1. - uSpin, 1.); } } else
 #endif
 #ifdef LIVERY
-  if (p1.z < 1.5) { // yandan izdüşümlü boya: B yumuşak geçiş, R keskin renk, G yazı (yüzey yana bakmıyorsa solar)
-    vec3 L = textureGrad(uLiv, vLiv.xy + vec2(vLiv.z < 0. ? .5 : 0., 0.), dx, dy).rgb; vec2 w = clamp(fwidth(L.rg) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, L.rg);
-    base = mix(base, c2, L.b); base = mix(base, c2, k.x); base = mix(base, c3, k.y * smoothstep(.10, .28, abs(vLiv.z)));
+  if (p1.z < 1.5) { // yandan izdüşümlü boya: B yumuşak geçiş, R keskin renk, G yazı (yüzey yana bakmıyorsa solar), A fırça gölgesi (1: gölgesiz)
+    vec4 L = textureGrad(uLiv, vLiv.xy + vec2(vLiv.z < 0. ? .5 : 0., 0.), dx, dy); vec2 w = clamp(fwidth(L.rg) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, L.rg);
+    base = mix(base, c2, L.b); base = mix(base, c2, k.x); base = mix(base, c3, k.y * smoothstep(.10, .28, abs(vLiv.z))); base *= L.a;
   } else if (p1.z > 2.5) { float g = textureGrad(uLiv, vLiv.xy, dx, dy).g, w = clamp(fwidth(g) * .75, .02, .5); base = mix(base, c3, smoothstep(.5 - w, .5 + w, g)); }
 #endif
   if (p1.z > 1.5 && p1.z < 2.5) { vec2 w = (abs(vLiv.z) > .5 ? vRest.zy : vRest.zx) * 520.; vec2 g = floor(w); float t = mod(g.x + g.y, 4.) < 2. ? 1. : 0.; float f = clamp(1.2 - fwidth(w.x) * 1.4, 0., 1.); base *= mix(1., .62 + .76 * t, f); mRough += (t - .5) * .12 * f; }
