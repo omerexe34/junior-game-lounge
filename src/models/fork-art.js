@@ -46,7 +46,7 @@ const ART = {
   /** Kalın model adı, ucunda iki satırlık künye: üstte marka, altında seri. Uzun ad, künye dingilin üstünde kalacak kadar daralır. */
   rokko(L, w, up, o) {
     if (o.wrap) { // Oyuncunun fotoğrafındaki düzen: dev model adı bacağın iç yüzünde, dışarıda yalnız altta iki satırlık beyaz kutu
-      const s = -0.0325 * L.r / 0.0245, t = 0.120, b = 0.0175; L.ink(w.model, '#0f0', 0.140 / glyphs(w.model).w, 0, 0, -0.0290 / CAP, T1 - 0.288 - up, s - 0.0145 - L.s0);
+      const s = -0.0325 * L.r / 0.0245, t = 0.112, b = 0.0175; L.ink(w.model, '#0f0', 0.140 / glyphs(w.model).w, 0, 0, -0.0290 / CAP, T1 - 0.288 - up, s - 0.0145 - L.s0);
       L.bar(t - 0.044, t, b - 0.0180, b + 0.0180); for (const [k, y] of [['ROK', t - 0.0210], ['KO', t - 0.0415]]) { const e = L.left ? 1 : -1, q = 0.0180 / CAP, n = glyphs(k), a = 0.0310 / n.w; L.ink(k, '#000', 0, a * e, q, 0, T1 - y, b - e * 0.0155 - L.s0); }
       L.bar(INK, T1, -1, 1); return; // köprü kolundaki seri adının mürekkebi (zek.yazi)
     }

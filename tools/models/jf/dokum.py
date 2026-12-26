@@ -66,6 +66,16 @@ def leg(d, foot, w, lip, neck=0.020, dz=0.0006, e=2.0):
     return S.union(body, ring, k=0.004)
 
 
+def sleeve(p, d, w, y0=-0.012, neck=0.024):
+    """Bacağın baskı düşen boyu torna halkadır: sadeleşen SDF yüzü geniş düzlüklere iner, üstündeki yazı kırık görünürdü. w: [(y, çap)]."""
+    ys, D = np.array(w, float).T
+    k = np.r_[y0, ys[(ys > y0 + 0.01) & (ys < d.S0 - neck - 0.01)], d.S0 - neck]
+    q = [(np.interp(y, ys, D) / 2 + 0.0004, y) for y in k]
+    for n, keep in ((44, NEAR), (24, 6)):
+        m = M.lathe(q, (d.X, 0, d.Z), (0, 1, 0), n)
+        p.ready += [(m, 'lowers', keep), (M.mirror(m), 'lowers', keep)]
+
+
 def plate(back=0.0042):
     """Köprü kesiti. Serbest sütunlar: 6 dış pahın eni, 7 dış pahın boyu, 8 iç pahın eni, 9 iç pahın boyu, 10 dış çıta, 11 iç çıta, 12 oyuğun derinliği, 13 arkadaki oyuğun derinliği."""
 

@@ -89,13 +89,15 @@ def zek_lowers():
     p = Cast('zek.lowers')
     d = ZEK
     S0, X, Z = d.S0, d.X, d.Z
-    column_ = leg(d, -0.0212, [(-0.0212, 0.0386), (0.02, 0.0402), (0.08, 0.0412), (0.16, 0.0424), (0.24, 0.0438), (0.31, 0.0454)], 0.0254, 0.018, e=2.12)
+    w = [(-0.0212, 0.0386), (0.02, 0.0402), (0.08, 0.0412), (0.16, 0.0424), (0.24, 0.0438), (0.31, 0.0454)]
+    column_ = leg(d, -0.0212, w, 0.0254, 0.018, e=2.04)
     foot = boot((0, d.rake, 0.0158), (-0.004, Z + 0.006, 0.0140), (0.044, Z + 0.004, 0.0140), 0.0556, 0.0716, 0.0028, 0.006)
     mount, holes = brake_mount(d, leg=(0.012, 0.002, 0.0100), up=(0.066, 0.004, 0.0115))
     legs = S.union(column_, foot, k=0.0045).mirror()
     body = S.union(legs, mount, k=0.005)
     lowers(p, d, 0.0254, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0112), *holes, leg=0.0225)
     p.strip(zek_arch(), FACE)
+    sleeve(p, d, w)
     wiper(p, d)
     axle_ends(p, d, 0.0460, 0.0722, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0738, mat='cap')
     feet(p, d, -0.0198, 0.0100, 0.0160, 'cap')
@@ -280,13 +282,15 @@ def lyrix_lowers():
     p = Cast('lyrix.lowers')
     d = LYR
     S0, X, Z = d.S0, d.X, d.Z
-    column_ = leg(d, -0.0212, [(-0.0212, 0.0358), (0.02, 0.0374), (0.08, 0.0384), (0.16, 0.0396), (0.24, 0.0410), (0.31, 0.0424)], 0.0238, 0.017, e=2.08)
+    w = [(-0.0212, 0.0358), (0.02, 0.0374), (0.08, 0.0384), (0.16, 0.0396), (0.24, 0.0410), (0.31, 0.0424)]
+    column_ = leg(d, -0.0212, w, 0.0238, 0.017, e=2.04)
     foot = boot((0, d.rake, 0.0150), (-0.004, Z + 0.006, 0.0130), (0.042, Z + 0.004, 0.0130), 0.0556, 0.0706, 0.0028, 0.006)
     mount, holes = brake_mount(d, leg=(0.012, 0.002, 0.0095), up=(0.066, 0.004, 0.0108))
     legs = S.union(column_, foot, k=0.0045).mirror()
     body = S.union(legs, mount, k=0.005)
     lowers(p, d, 0.0238, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0106), *holes, leg=0.0210)
     p.strip(serit.bridge(lyrix_arch(d), plate(), soft=0.0024), FACE)
+    sleeve(p, d, w)
     wiper(p, d)
     axle_ends(p, d, 0.0460, 0.0712, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0712 + 0.0016, mat='cap')
     feet(p, d, -0.0198, 0.0094, 0.0150)
@@ -324,13 +328,15 @@ def spike_lowers():
     p = Cast('spike.lowers')
     d = SPI
     S0, X, Z = d.S0, d.X, d.Z
-    column_ = leg(d, -0.0212, [(-0.0212, 0.0338), (0.02, 0.0354), (0.08, 0.0364), (0.16, 0.0376), (0.24, 0.0392), (0.31, 0.0408)], 0.0232, 0.015, e=2.08)
+    w = [(-0.0212, 0.0338), (0.02, 0.0354), (0.08, 0.0364), (0.16, 0.0376), (0.24, 0.0392), (0.31, 0.0408)]
+    column_ = leg(d, -0.0212, w, 0.0232, 0.015, e=2.04)
     foot = boot((0, d.rake, 0.0144), (-0.004, Z + 0.006, 0.0124), (0.040, Z + 0.004, 0.0124), 0.0556, 0.0696, 0.0026, 0.006)
     mount, holes = brake_mount(d, leg=(0.012, 0.002, 0.0090), up=(0.066, 0.004, 0.0102))
     legs = S.union(column_, foot, k=0.0045).mirror()
     body = S.union(legs, mount, k=0.005)
     lowers(p, d, 0.0232, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0100), *holes, leg=0.0202)
     p.strip(serit.bridge(spike_arch(d), plate(), soft=0.0028, mat=WINDOW, plug=(0.0375, 'leg', 0.0)), FACE)
+    sleeve(p, d, w)
     wiper(p, d)
     axle_ends(p, d, 0.0460, 0.0702, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0702 + 0.0016, mat='cap')
     feet(p, d, -0.0198, 0.0088, 0.0140)

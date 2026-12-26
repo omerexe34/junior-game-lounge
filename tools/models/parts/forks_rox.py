@@ -210,7 +210,7 @@ def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=
     if canal:
         a, y0, y1, r = canal
         R = D / 2 - 0.0010
-        q = [d.at(y, a, R + k) for y, k in ((y0 - 0.020, -0.0135), (y0 + 0.020, -0.0040), (y0 + 0.055, 0), (y1 - 0.080, 0.0004), (y1 - 0.040, -0.0040), (y1 + 0.004, -0.0135))]  # iki uçta uzun uzun bacağa batar: küt biterse telefon düzeyinde buruşur
+        q = [d.at(y, a, R + k) for y, k in ((y0 - 0.020, -0.0150), (y0 + 0.020, -0.0070), (y0 + 0.055, -0.0034), (y1 - 0.080, -0.0032), (y1 - 0.040, -0.0070), (y1 + 0.004, -0.0150))]  # iki uçta uzun uzun bacağa batar: küt biterse telefon düzeyinde buruşur
         legs = S.union(legs, S.Tube(q, 2 * r, 2 * r, 2.4, n=60, flat=False).mirror(), k=0.0060)
     hoop = bridge(d)
     post, holes = brake_mount(d, **{**dict(leg=(0.008, 0.012, 0.0100), up=(0.058, 0.018, 0.0125)), **mount})
@@ -220,6 +220,7 @@ def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=
     else:
         body, far = S.union(S.union(legs, S.cut(hoop[0], *hoop[1], k=0.0009), k=0.0070), post, k=0.006), S.union(legs, hoop[0], post, k=0.008)
     lowers(p, d, c, body, far, *bore(d, axle, -0.0205, 0.0112), *cuts, *holes, *[S.cyl((x, 0.0072, z), (x, 0.03, z), 0.0052) for x, z in bolts], leg=round(D / 2, 4))
+    sleeve(p, d, leg)
     wiper(p, d)
     axle_ends(p, d, 0.0500, x1 + 0.0004, r=axle - 0.00008, ri=axle - 0.0031, flange=axle + 0.0026, xr=x1 + 0.0030, mat='cap')
     foot(p, d, -0.0205, 0.0098, 0.0215)
