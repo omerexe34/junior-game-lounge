@@ -291,7 +291,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       out.trick = oto.pick(dt, input.trick || (rules.pop && input.jump && P.airborne && P.airTime > 0.1 ? 'oto' : null), L.push); // basılı tutulan Zıpla (tuş, oyun kolu) havada harekettir
       out.hop = out.leap = out.push = out.pivot = 0; out.rescue = out.loft = out.brace = false; cruise = level === 'pro' ? 99 : clamp(P.vmax * CRUISE[0], CRUISE[1], CRUISE[2]);
       if (P.mode !== 'crash') keys = bits(input); if (P.mode !== 'ride') { was = false; parked = false; return out; }
-      if (P.airborne) { buffer = input.jump && !pressed ? 0.12 : buffer - dt; pressed = !!input.jump; saved = false; if (level === 'pro') was = true; else airborne(input, dt); if (input.auto && !input.brake) out.pedal = false; } else { grounded(input, dt); curb(dt); }
+      if (P.airborne) { if (P.lift.t < 0.2) owed = 0; /* zıplama oldu: ağır telefonda bir sonraki kare zaten havadadır, alacak inişe kalmasın */ buffer = input.jump && !pressed ? 0.12 : buffer - dt; pressed = !!input.jump; saved = false; if (level === 'pro') was = true; else airborne(input, dt); if (input.auto && !input.brake) out.pedal = false; } else { grounded(input, dt); curb(dt); }
       return out;
     },
     /** Kazada: yeni bir dokunuş hemen, yoksa süre dolunca (kolayda 0,9 sn) true döner. settled: kaza bebeğinin durduğu süre. */
