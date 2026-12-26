@@ -246,7 +246,7 @@ export function buildHouse(o, K) {
   const wantBal = o.balcony ?? (floors > 1 && s.kind !== 'cumba' && r.chance(0.5)), wantCum = floors > 1 && !wantBal && o.cumba !== false && (o.cumba || s.kind === 'cumba');
   const sides = [['front', 0, w, d / 2], ['back', Math.PI, w, d / 2], ['left', Math.PI / 2, d, w / 2], ['right', -Math.PI / 2, d, w / 2]];
   for (const [name, a, W, half] of sides) S.within(Math.sin(a) * half, 0, Math.cos(a) * half, a, () => {
-    const front = name === 'front', blind = plain.includes(name), low = (hide[name] ?? -1e9) - y, n = Math.max(1, Math.floor((W - 0.3) / (front ? 2.2 : 2.7))), sp = W / n, o2 = { yaw: a, half, lite, W }, u = i => -W / 2 + (i + 0.5) * sp, dw = Math.min(s.kind === 'rum' ? 1.3 : 1.12, W - 0.9);
+    const front = name === 'front', blind = plain.includes(name) || o.mural?.face === name, low = (hide[name] ?? -1e9) - y, n = Math.max(1, Math.floor((W - 0.3) / (front ? 2.2 : 2.7))), sp = W / n, o2 = { yaw: a, half, lite, W }, u = i => -W / 2 + (i + 0.5) * sp, dw = Math.min(s.kind === 'rum' ? 1.3 : 1.12, W - 0.9);
     const dc = n > 2 ? (s.kind === 'rum' ? n >> 1 : r.int(0, n - 1)) : r.int(0, n - 1), bc = wantBal && front ? (n > 2 ? r.int(0, n - 1) : r.int(0, n - 1)) : -1, cw = wantCum && front ? Math.min(W - 0.9, n > 2 ? sp * 2 - 0.5 : Math.max(2.3, sp)) : 0, cc = cw ? (n > 2 ? clamp(u(dc), -W / 2 + cw / 2 + 0.3, W / 2 - cw / 2 - 0.3) : 0) : 0;
     for (let f = 0; f < floors; f++) {
       const y0 = f * FLOOR_H, y1 = f === floors - 1 ? wt : y0 + FLOOR_H, kb = f ? 0.97 : 0.8, kt = f === floors - 1 ? 0.88 : 1;
