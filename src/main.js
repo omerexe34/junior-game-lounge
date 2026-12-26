@@ -9,7 +9,7 @@ import { drain, keepPrograms, prewarm } from './core/prewarm.js';
 import { createFlow } from './core/flow.js';
 import { createBlackBox } from './core/karakutu.js';
 import { gpuName } from './core/device.js';
-import { bench, createGpuProbe, warmUp } from './core/bench.js';
+import { bench, createGpuProbe, createHeater, warmUp } from './core/bench.js';
 import { openPhone } from './core/phone.js';
 import { createLoop, createPacer } from './core/tempo.js';
 import { advance } from './core/slice.js';
@@ -250,16 +250,18 @@ async function boot() {
   }
   /** Bu telefon bu sahneyi ne kadar sürede çiziyor? Kare hızı ve netlik buna göre bir kez, yükleme çubuğunun ardında seçilir (tempo.js boot). Önce kod ısınır: başlık filminin transferi perdenin ardında bir kez oynar. */
   async function measure() {
-    const high = Math.min(1, most()), gl = renderer.getContext(); stage.fit(innerWidth, innerHeight, high); stage.scale(0.1); cinema.update(60);
-    await warmUp({ step: () => update(1 / 60), draw: drawWorld, rest: () => { drain(gl); return new Promise(r => setTimeout(r)); } }); cinema.start(start());
-    const b = bench({ high, draw: mp => { stage.scale(mp); drawWorld(); }, drain: () => drain(gl), step: () => update(1 / 60) }); if (TOUCH && b.B > 0 && b.F + 1.8 * b.B < 5.8) px = Math.max(px, 1.8e6); return b;
+    const high = Math.min(1, most()), gl = renderer.getContext(), heat = createHeater(renderer), draw = mp => { stage.scale(mp); drawWorld(); }, empty = () => drain(gl); stage.fit(innerWidth, innerHeight, high); cinema.update(60);
+    const warm = await warmUp({ high, draw, heat, drain: empty, step: () => update(1 / 60), rest: () => new Promise(r => setTimeout(r)) }); cinema.start(start());
+    const b = bench({ high, draw, heat, drain: empty, warm }); heat.dispose(); if (TOUCH && b.B > 0 && b.F + 1.8 * b.B < 5.8) px = Math.max(px, 1.8e6); return b;
   }
   // Son hazırlık: her şey bir kez çizilir, ekran kartı işini bitirir, ekranın yenilenme hızı ölçülür; başlık ekranı takılmadan başlar
   audio.prepare(); await world.ready; renderer.compile(scene, camera); cinema.start(start()); ph.step(0.016, cinema.input()); cinema.update(0.016); pose(0.016); fx.burst(P.pos, 'dirt', 0.5, P); fx.update(0.016, P, 1); await step(0.97, 'Gölgeler düşüyor');
-  world.update(0.016, view); life.update(0.016, view); await life.ready; prewarm(renderer, scene, camera); keepPrograms(renderer); await step(1, 'Son ayarlar'); drain(renderer.getContext()); await pacer.calibrate();
-  if (phone.tools) pacer.fix(most()); else { pacer.boot(await measure()); size(); if (!stage.works(drawWorld) && phone.flat()) return location.reload(); }
+  world.update(0.016, view); life.update(0.016, view); await life.ready; prewarm(renderer, scene, camera); keepPrograms(renderer); await step(1, 'Son ayarlar'); drain(renderer.getContext());
   refit(); // dünya kurulurken telefon döndüyse olayı dinleyiciden önce geçti
-  ui.ready ? ui.ready() : ui.open('title'); $('#loading')?.remove(); bar.done(); phone.opened(); performance.mark('jf:baslik');
+  // Başlığın düzeni ölçüden ÖNCE kurulur, ilk kare ölçünün hemen ardından çizilir: arada boş bekleyen ekran kartı saatini düşürür, başlığın ilk yarım saniyesi titrerdi. Yükleme perdesi hâlâ önündedir
+  ui.ready ? ui.ready() : ui.open('title'); void $('#ui').offsetWidth; await pacer.calibrate();
+  if (phone.tools) pacer.fix(most()); else { pacer.boot(await measure()); size(); if (!stage.works(drawWorld) && phone.flat()) return location.reload(); }
+  $('#loading')?.remove(); bar.done(); phone.opened(); performance.mark('jf:baslik');
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
   requestAnimationFrame(loop); kutu.open();
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
