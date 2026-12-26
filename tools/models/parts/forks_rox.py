@@ -229,6 +229,7 @@ def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=
 # ---------------------------------------------------------------- 38, 36, 34: tek taçlı üçlü
 HOSE38, HOSE36, HOSE34, HOSEDJ = (0.215, 212, 0.0226), (0.212, 212, 0.0214), (0.210, 212, 0.0196), (0.190, 212, 0.0216)
 MOUNT = dict(leg=(0.012, 0.004, 0.0098), up=(0.066, 0.006, 0.0112))
+POSTS = dict(leg=(0.004, 0.004, 0.0088), up=(-0.004, 0.004, 0.0104), split=True)  # fren kulakları: bacaktan yatay çıkan iki ayrı ayak
 
 
 def solo_top(id, R, base, *arm):
@@ -243,7 +244,7 @@ def solo_top(id, R, base, *arm):
 def rox38_lowers():
     """38: bacağı kalın, köprünün önü boydan boya oluklu, omuzda oluğu bölen dolu düğüm."""
     leg = [(-0.022, 0.0380), (0.0, 0.0400), (0.05, 0.0420), (0.14, 0.0436), (0.24, 0.0450), (0.37, 0.0460)]
-    return solo('rox38', HOSE38, leg, 0.0170, lambda d: serit.bridge(hoop(d), plate(), soft=0.0030), (168, 0.080, 0.314, 0.0110), out=0.0125, mount=MOUNT)
+    return solo('rox38', HOSE38, leg, 0.0170, lambda d: serit.bridge(hoop(d), plate(), soft=0.0030), (168, 0.080, 0.314, 0.0110), out=0.0125, mount=POSTS)
 
 
 def rox38_crown():
@@ -260,7 +261,7 @@ def rox36_lowers():
         q[3, 10:12] = q[7:, 10:12] = 0.05  # pencere yalnız kolda açılır
         return serit.bridge(q, plate(), soft=0.0028, mat=WINDOW, plug=(0.0400, 'leg', 0.0))
 
-    return solo('rox36', HOSE36, leg, 0.0160, bridge, (168, 0.084, 0.312, 0.0100), pinch=(), out=0.0118, mount={**MOUNT, 'win': 0.0105})
+    return solo('rox36', HOSE36, leg, 0.0160, bridge, (168, 0.084, 0.312, 0.0100), pinch=(), out=0.0118, mount=POSTS)
 
 
 def rox36_crown():
@@ -271,7 +272,7 @@ def rox34_lowers():
     """34: ince bacak, ince köprü; önünde tek ince oluk."""
     leg = [(-0.022, 0.0324), (0.0, 0.0342), (0.05, 0.0358), (0.14, 0.0374), (0.24, 0.0390), (0.37, 0.0400)]
     bridge = lambda d: serit.bridge(hoop(d, 0.0068, 0.0040, (0.0030, 0.0030, 0.0030, 0.0032, 0.0034, 0.0034, 0.0022, 0, 0, 0, 0)), plate(), soft=0.0036)
-    return solo('rox34', HOSE34, leg, 0.0150, bridge, (168, 0.110, 0.308, 0.0084), pinch=(), collar=0.0012, out=0.0108, mount=dict(leg=(0.012, 0.004, 0.0086), up=(0.064, 0.006, 0.0100), win=0.0095))
+    return solo('rox34', HOSE34, leg, 0.0150, bridge, (168, 0.110, 0.308, 0.0084), pinch=(), collar=0.0012, out=0.0108, mount=POSTS)
 
 
 def rox34_crown():

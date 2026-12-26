@@ -258,7 +258,7 @@ def lyrix_lowers():
     w = [(-0.0212, 0.0358), (0.02, 0.0374), (0.08, 0.0384), (0.16, 0.0396), (0.24, 0.0410), (0.31, 0.0424)]
     column_ = leg(d, -0.0212, w, 0.0238, 0.017, e=2.04)
     foot = boot((0, d.rake, 0.0150), (-0.004, Z + 0.006, 0.0130), (0.042, Z + 0.004, 0.0130), 0.0556, 0.0706, 0.0028, 0.006)
-    mount, holes = brake_mount(d, leg=(0.012, 0.002, 0.0095), up=(0.066, 0.004, 0.0108))
+    mount, holes = brake_mount(d, leg=(0.004, 0.004, 0.0084), up=(-0.004, 0.004, 0.0100), split=True)
     legs = S.union(column_, foot, k=0.0045).mirror()
     body = S.union(legs, mount, k=0.005)
     lowers(p, d, 0.0238, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0106), *holes, leg=0.0210)
@@ -304,7 +304,7 @@ def spike_lowers():
     w = [(-0.0212, 0.0338), (0.02, 0.0354), (0.08, 0.0364), (0.16, 0.0376), (0.24, 0.0392), (0.31, 0.0408)]
     column_ = leg(d, -0.0212, w, 0.0232, 0.015, e=2.04)
     foot = boot((0, d.rake, 0.0144), (-0.004, Z + 0.006, 0.0124), (0.040, Z + 0.004, 0.0124), 0.0556, 0.0696, 0.0026, 0.006)
-    mount, holes = brake_mount(d, leg=(0.012, 0.002, 0.0090), up=(0.066, 0.004, 0.0102))
+    mount, holes = brake_mount(d, leg=(0.004, 0.004, 0.0082), up=(-0.004, 0.004, 0.0096), split=True)
     legs = S.union(column_, foot, k=0.0045).mirror()
     body = S.union(legs, mount, k=0.005)
     lowers(p, d, 0.0232, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0100), *holes, leg=0.0202)
