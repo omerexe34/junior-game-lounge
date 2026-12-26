@@ -26,7 +26,7 @@ test('duruş: teker yolu kadar döner, havada, harekette, yürürken, düşerken
   finish(far.dressing(loadoutOf({}))); const pose = createOtherPose({ ground: flat, deck: flat }), dt = 1 / 60, ok = () => { for (const M of [pose.vf, pose.body, ...far.bike.bones]) assert.ok(M.elements.every(Number.isFinite)); assert.ok(far.rider.rig.skeleton.boneMatrices.every(Number.isFinite)); }; pose.use(far); let z = 0;
   const run = (o, n, near) => { for (let i = 0; i < n; i++) { z += 6 * dt; const v = view({ z, ...o }); pose.place(v, dt, near, 'marti'); pose.pose(v, dt, near, true); ok(); } };
   run({}, 60, true); run({ air: true, y: 1.5, vy: 2, trick: 'barspin', k: 1, spin: 2, pedal: false }, 30, true); run({ stairs: true, crouch: 0.5 }, 30, false); assert.ok(Math.abs(pose.vf.elements[14] - z) < 0.05);
-  run({ mode: 'crash', lean: 1.2, speed: 3 }, 60, true); assert.ok(pose.doll); assert.ok(pose.at.y > -0.2 && pose.at.y < 2); run({ mode: 'walk', speed: 0 }, 20, true); assert.ok(!pose.doll && !pose.bikeless); pose.reset(); run({ mode: 'walk', speed: 0 }, 2, false); assert.ok(pose.bikeless); run({}, 5, false);
+  run({ mode: 'crash', lean: 1.2, speed: 3 }, 60, true); assert.ok(pose.doll); assert.ok(pose.at.y > -0.2 && pose.at.y < 2); { far.place(pose.vf, pose.body, false, pose.at); const b = far.mesh.geometry.boundingSphere; assert.ok(b.containsPoint(pose.at) && Math.abs(b.center.z - z) < 6, 'düşen sürücü görüş dışında sanılıyor'); } run({ mode: 'walk', speed: 0 }, 20, true); assert.ok(!pose.doll && !pose.bikeless); pose.reset(); run({ mode: 'walk', speed: 0 }, 2, false); assert.ok(pose.bikeless); run({}, 5, false);
 });
 
 test('tek teker: ön kalkıkken arka teker yerde kalır, yakında da uzakta da', () => {

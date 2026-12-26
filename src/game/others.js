@@ -95,7 +95,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
       if (model) {
         const pair = full ? q.slot : far, bike = q.wear.bike; pose.use(pair); if (full) { pose.place(v, dt, true, bike); pose.pose(v, dt, true, dolls < DOLLS); q.gap = 0; } else { pose.place(v, dt, q.d < NEAR, bike); if (q.due < 0 || pose.doll || !q.posed) { pose.pose(v, q.gap, q.d < NEAR, dolls < DOLLS && q.d < 45); q.gap = 0; far.pose(); q.posed = true; if (q.due < 0) q.due = 0; } }
         if (solid) { q.slot.vf.matrix.copy(pose.vf); q.slot.body.matrix.copy(pose.body); q.slot.vf.matrixWorldNeedsUpdate = q.slot.body.matrixWorldNeedsUpdate = true; q.slot.vf.visible = !pose.bikeless; q.slot.body.visible = true; q.posed = false; }
-        else if (a > 0.02) { if (full) far.pose(q.slot); far.place(pose.vf, pose.body, pose.bikeless); far.tiny(q.d > TINY); far.show(a > 0.985 ? 1 : a); far.mesh.visible = true; }
+        else if (a > 0.02) { if (full) far.pose(q.slot); far.place(pose.vf, pose.body, pose.bikeless, pose.doll ? pose.at : null); far.tiny(q.d > TINY); far.show(a > 0.985 ? 1 : a); far.mesh.visible = true; }
         const s = q.shade, body = pose.doll ? pose.at : null; s.x = body ? body.x : v.x; s.y = body ? body.y : v.y; s.z = body ? body.z : v.z; s.yaw = v.yaw; s.k = a * sat((reach - q.d) / 10); s.ride = v.mode === 'ride'; shades.push(s);
       }
       const m = q.mark; m.x = v.x; m.z = v.z; m.yaw = v.yaw; m.y = v.y; marks.push(m);

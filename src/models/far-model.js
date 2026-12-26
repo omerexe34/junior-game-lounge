@@ -102,8 +102,8 @@ export function createFarRider({ quality }) {
     },
     /** Hesaplanan duruşu ağa yazar. from: duruşu başka bir çift hesapladıysa (tam model) o. */
     pose(from = this) { const G = from.bike.bones, R = from.rider.rig.skeleton.boneMatrices; for (let i = 0; i < NB; i++) row3(U, i, G[i].elements, 0); for (let i = 0; i < FROM.length; i++) row3(U, TO[FROM[i]], R, FROM[i] * 16); },
-    /** Her karede: bisikletin ve bedenin dünyadaki yeri. bikeless: bisikletinin yeri bilinmiyor, çizilmez. */
-    place(vf, body, bikeless = false) { if (bikeless) T.fill(0, 0, 12); else row3(T, 0, vf.elements, 0); row3(T, 1, at = body.elements, 0); ball.center.set(at[12], at[13] + 0.9, at[14]); },
+    /** Her karede: bisikletin ve bedenin dünyadaki yeri. bikeless: bisikletinin yeri bilinmiyor, çizilmez. doll: savrulan bedenin yeri (o zaman kemikleri dünyadadır, body birimdir). */
+    place(vf, body, bikeless = false, doll = null) { if (bikeless) T.fill(0, 0, 12); else row3(T, 0, vf.elements, 0); row3(T, 1, body.elements, 0); at = doll ? vf.elements : body.elements; if (doll) { ball.center.set((at[12] + doll.x) / 2, (at[13] + doll.y) / 2, (at[14] + doll.z) / 2); ball.radius = 1.8 + Math.hypot(at[12] - doll.x, at[13] - doll.y, at[14] - doll.z) / 2; } else { ball.center.set(at[12], at[13] + 0.9, at[14]); ball.radius = 1.6; } },
     /** Ekranda küçücük kalınca daha da sade düzey (aynı köşeler, başka sıra). */
     tiny(yes) { const g = mesh.geometry, [a, b] = g.userData.levels; if (yes) g.setDrawRange(a, b); else g.setDrawRange(0, a); },
     show(k) { show.value = k; mat.depthWrite = k > 0.05; },

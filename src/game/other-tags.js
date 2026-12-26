@@ -42,8 +42,8 @@ export function createTags(scene, seats) {
     end(dt, camera, width, height) {
       put.sort(byDist); m = 0;
       for (const o of put) {
-        v.set(o.x, o.y, o.z).project(camera); const i = o.i; if (v.z > 1 || Math.abs(v.x) > 1.08 || Math.abs(v.y) > 1.1) { lift[i] = 0.001; continue; } const big = o.d < NAMED || o.near, px = clamp(19 - o.d * 0.1, 13, 18), h = (big ? px : 17) / height, w = big ? h * height * wide[i] / CH / width : 17 / width; let y = v.y + h; const tall = h + (o.call >= 0 ? 62 / height : 0); // sözün çizimi de levhanın boyundandır
-        for (let j = 0; j < m; j++) { const q = list[j]; if (Math.abs(q.x - v.x) < q.w + w && y - h < q.hi && y + tall > q.lo) y = q.hi + h * 1.08; } const up = y - v.y - h; lift[i] = damp(lift[i], up, 10, dt); y = v.y + h + lift[i]; const q = list[m++]; q.x = v.x; q.w = w; q.lo = y - h; q.hi = y + tall;
+        v.set(o.x, o.y, o.z).project(camera); const i = o.i; if (v.z > 1 || Math.abs(v.x) > 1.08 || Math.abs(v.y) > 1.1) { lift[i] = -1; continue; } const big = o.d < NAMED || o.near, px = clamp(19 - o.d * 0.1, 13, 18), h = (big ? px : 17) / height, w = big ? h * height * wide[i] / CH / width : 17 / width; let y = v.y + h; const tall = h + (o.call >= 0 ? 62 / height : 0); // sözün çizimi de levhanın boyundandır
+        for (let j = 0; j < m; j++) { const q = list[j]; if (Math.abs(q.x - v.x) < q.w + w && y - h < q.hi - 1e-5 && y + tall > q.lo) { y = q.hi + h * 1.08; j = -1; } } // çıktığı yer de doluysa baştan const up = y - v.y - h; lift[i] = lift[i] < 0 ? up : damp(lift[i], up, 14, dt); y = v.y + h + lift[i]; const q = list[m++]; q.x = v.x; q.w = w; q.lo = y - h; q.hi = y + tall;
         const a = o.a * sat(1.25 - o.d / 420); if (big) { const [cx, cy] = cell(i); quad(v.x, y, w, h, cx, cy, wide[i], CH, a); } else quad(v.x, y, w, h, 6 * ICON + (o.s % 8) * PIN, ROW1 + Math.floor(o.s % 16 / 8) * PIN, PIN, PIN, a);
         pop[i] = o.call >= 0 ? Math.min(1, pop[i] + dt * 6) : 0; if (o.call >= 0) { const k = pop[i], e = k < 0.7 ? k / 0.7 * 1.15 : 1.15 - (k - 0.7) / 2, s = 30 * e; quad(v.x, y + h + s / height, s / width, s / height, o.call * ICON, ROW1, ICON, ICON, sat(o.a * 1.5)); }
       }
