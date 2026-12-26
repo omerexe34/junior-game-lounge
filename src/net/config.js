@@ -25,7 +25,7 @@ export function typedServer(text) {
   const plain = LOCAL.test(host) && !/^(https|wss)$/i.test(scheme); return `${plain ? 'ws' : 'wss'}://${host}${m[2] && +m[2] !== (plain ? 80 : 443) ? ':' + +m[2] : ''}`;
 }
 /** Herkese açık dosyanın yazısı -> adres; '' sunucu yok; null anlaşılmıyor (araya giren bir giriş sayfası da olabilir). Dosyayı sahibi telefonda elle düzeltir: kıvrık ya da unutulmuş tırnak, fazla virgül bütün oyunları sunucusuz bırakmasın. */
-export function readPointer(text) { const m = /^\s*\{[^{}]*?\bserver["'“”„]?\s*:\s*["'“”„]?([^"'“”„,{}]*)/i.exec(String(text ?? '')); return m && (m[1].trim() ? typedServer(m[1]) || null : ''); }
+export function readPointer(text) { const m = /^\s*\{[^{}]*?\bserver["'\u201c\u201d\u201e]?\s*:\s*["'\u201c\u201d\u201e]?([^"'\u201c\u201d\u201e,{}]*)/i.exec(String(text ?? '')); return m && (m[1].trim() ? typedServer(m[1]) || null : ''); }
 /** Bu oyuna derlenirken konan adres. */
 export const builtServer = () => readServer(BUILT) || readServer(SERVER);
 /** Aynı sunucunun HTTP kökü; ekranda gösterilen kısa adı. */

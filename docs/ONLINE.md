@@ -110,26 +110,28 @@ Oyunun geri kalanı yalnız `openNet(...)`'i çağırır (`index.js`, `main.js`'
 ### Oyun sunucusunu nasıl bulur (`src/net/server.js`, ekranlara `net.server`)
 Üç kaynak, bu sırayla; her biri kullanılmadan önce `/health` ile yoklanır, yanıt vermeyen atlanır:
 1. **Yazılan:** oyuncunun "Server address" kutusuna yazdığı.
-2. **Herkese açık dosya:** bu deponun kökündeki `online.json` (`{ "server": "" }`). Sahibi sunucuyu alınca yalnız bunu değiştirir, kurulu bütün oyunlar bulur. Yeri tek yerdedir: `config.js` `POINTER`, derlerken `POINTER=https://…`. Son görülen adres kayıtta durur; internet yoksa, dosya bozuksa ya da araya giren bir giriş sayfası çıkarsa o kalır. Dosyada adres boşsa sunucu kapanmış demektir, bilinen adres de unutulur.
+2. **Herkese açık dosya:** bu deponun kökündeki `online.json` (`{ "server": "" }`). Sahibi sunucuyu alınca yalnız bunu değiştirir, kurulu bütün oyunlar bulur. Yeri tek yerdedir: `config.js` `POINTER`, derlerken `POINTER=https://…`. Son görülen adres kayıtta durur; internet yoksa, dosya bozuksa ya da araya giren bir giriş sayfası çıkarsa o kalır. Dosyada adres boşsa sunucu kapanmış demektir, bilinen adres de unutulur. Dosya telefonda elle düzeltilir: kıvrık, eksik tırnak ve fazla virgül bağışlanır (`readPointer`).
 3. **Derlenen:** `config.js` `SERVER` ya da `ONLINE=wss://sunucu.adresi npm run app`.
+
+Yazılan adres dosyadakinin aynısıysa kutudan silinir, dosyanınki sayılır: sahibi taşınınca o telefon da ötekilerle gider.
 
 Ardından davetten öğrenilen adres gelir (bilinen başka sunucusu olmayan telefon için).
 
 | `net.server` | |
 |---|---|
 | `state` | `idle` daha bakılmadı · `busy` bakılıyor · `on` sunucu yanıt verdi · `none` bilinen sunucu yok ("daha açılmadı") · `down` adres var, yanıt yok |
-| `why` | `none`, `down` ve geri çevrilen `set` için neden: `typo` adres değil · `offline` telefonun interneti yok · `net` bilinen sunucu yanıt vermiyor · `silent` yazılan adreste yanıt veren yok · `other` orada başka bir site var · `version` (yanında `v`) sürüm tutmuyor · `''` |
+| `why` | `none`, `down` ve geri çevrilen `set` için neden (`none` yanında `net`: dosyaya ulaşılamadı, açılıp açılmadığı bilinmiyor): `typo` adres değil · `offline` telefonun interneti yok · `net` bilinen sunucu yanıt vermiyor · `silent` yazılan adreste yanıt veren yok · `other` orada başka bir site var · `restart` adresin kapısı (Caddy) açık, arkasındaki sunucu yenileniyor; kapı hata yanıtına da `access-control-allow-origin: *` koymalıdır, yoksa `other` sanılır · `version` (yanında `v`) sürüm tutmuyor · `''` |
 | `address`, `name` | kullanılan `wss://…` adresi; ekranda gösterilecek kısa hâli (`ride.example.com`). Yoksa `''` |
 | `from` | `typed`, `public`, `built`, `invite` ya da `''` |
 | `typed` | oyuncunun kayıtlı adresinin kısa hâli ya da `''` (kutunun içi ve "Clear" düğmesi için) |
 | `riders` | son yoklamada süren kişi sayısı |
-| `find(again)` | Online ekranı açılınca çağrılır. Aynı anda bir kez koşar, taze sonucu (1 dk) yeniden sormaz; `again: true` ("Try again") sorar. → `{ ok, why, … }` |
+| `find(again, quiet)` | Online ekranı açılınca çağrılır; `sunucu.js` açık durdukça 30 saniyede bir `find(true, true)` ile sessizce yine bakar. Aynı anda bir kez koşar, taze sonucu (1 dk) yeniden sormaz; `again: true` ("Try again") sorar. → `{ ok, why, … }` |
 | `set(yazı)` | yazılan adresi yoklar. Tutarsa saklar ve ona geçer (odadaysa çıkar); tutmazsa hiçbir şey değişmez. → `{ ok, why, … }`; söz `sentence(why, yanıt)`. Boşluk, büyük harf, virgül, `http(s)://`, `ws(s)://`, kapı, davet bağlantısı bağışlanır |
 | `clear()` | yazılanı siler, öbür kaynaklara döner. → `find` gibi |
 
 Her değişimde bus `'net' { what: 'server' }`. `net.enter(...)` sunucuyu kendisi de arar: ekran `find`'ı beklemek zorunda değildir; bulamazsa `no` olayının nedeni `closed` (hiç sunucu yok) ya da yukarıdakilerdir. Atmaz, oyunun açılışını bekletmez.
 
-Bilinen adres sürüş ortasında susarsa oyun dosyaya kendisi bakar; sahibi başka sunucuya geçmişse aynı oda koduyla oraya taşınır. Her sunucunun kimliği ayrı saklanır: başka sunucuya giden belirteç yoktur, eskisine dönen aynı adla döner. Yalnız herkese açık dosyanın gösterdiği iki sunucu arasında (sahibi aynıdır) belirteç de denenir: yedekten kurulan yeni sunucuda kimse yeniden giriş yapmaz.
+Bilinen adres sürüş ortasında susarsa oyun dosyaya kendisi bakar; sahibi başka sunucuya geçmişse aynı oda koduyla oraya taşınır. Yazılan adreste ve davetle gidilen başka sunucuda bakmaz. Her sunucunun kimliği ayrı saklanır: başka sunucuya giden belirteç yoktur, eskisine dönen aynı adla döner. Yalnız herkese açık dosyanın gösterdiği iki sunucu arasında (sahibi aynıdır) belirteç de denenir: yedekten kurulan yeni sunucuda kimse yeniden giriş yapmaz.
 
 ### Davet
 - `net.invitation()` → `{ code, link, text }` (odada değilse `null`): `text` paylaşılacak hazır söz, `link` `https://SUNUCU/k/KOD`. Düğme: `ctx.native.share(text)` → `'shared'` telefonun paylaş sayfası açıldı, `'copied'` panoya kondu (tarayıcı), `''` olmadı.
