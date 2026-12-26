@@ -3,9 +3,10 @@ dizde kırılıp orta göbeğin önüne yatan kalın alt boru; yukarı genişley
 Arka üçgen tek parçadır (öndeki dik ayağıyla), iki kısa kolla asılır: üstte pencereli salıncak, altta amortisörün alt mafsalını paylaşan kol."""
 import numpy as np
 import shapely
+import shapely.affinity
 from scipy.interpolate import PchipInterpolator, splev, splprep
 from scipy.ndimage import map_coordinates
-from jf import bake, hidroform as K, sdf as S, mesh as M, frame as F, marka
+from jf import bake, fast, hidroform as K, sdf as S, mesh as M, frame as F, marka
 from jf.frame import X
 from jf.kabartma import Relief as R
 from jf.hidroform import V, _val, clamp, collars, cups, post_ears, races, smax, solid
@@ -68,12 +69,14 @@ def ridge(line, cut):
 
 
 # alt borunun önde kırılan yanağı: sırtı ışıkta, ön yüzü gölgede kalır
-DN = ip((0, -.004), (.3, -.004), (.7, -.006), (1, -.008)); _dc = lambda t, n: np.where((t > .16) & (t < .93), np.maximum(DN(t) - n, 0) * .62 * np.clip((t - .16) / .12, 0, 1) * np.clip((.93 - t) / .12, 0, 1), 0)
-TN = ip((0, .004), (.3, .0050), (.85, .0060), (1, .008)); _tc = lambda t, n: np.where((t > .12) & (t < .84), np.maximum(TN(t) - n, 0) * .34 * np.clip((t - .12) / .15, 0, 1) * np.clip((.84 - t) / .10, 0, 1) * np.clip((n + .042) / .014, 0, 1), 0)  # üst borunun altına kaçan yanağı
+DN = ip((0, -.004), (.3, -.004), (.7, -.006), (1, -.008)); _dc = lambda t, n: np.where((t > .16) & (t < .93), np.maximum(DN(t) - n, 0) * .92 * np.clip((t - .16) / .12, 0, 1) * np.clip((.93 - t) / .12, 0, 1), 0)
+TN = ip((0, .004), (.3, .0050), (.85, .0060), (1, .008)); _tc = lambda t, n: np.where((t > .12) & (t < .84), np.maximum(TN(t) - n, 0) * .52 * np.clip((t - .12) / .15, 0, 1) * np.clip((.84 - t) / .10, 0, 1) * np.clip((n + .042) / .014, 0, 1), 0)  # üst borunun altına kaçan yanağı
 LA, LB = V(.5905, .3720) + B2, H(L * .72, -.012) + B2; _lu = M.unit(LB - LA); _ll = np.linalg.norm(LB - LA)  # kafada üst borunun saçağı: altında gölge veren basamak
-def eave(y, z): t = ((y - LA[0]) * _lu[0] + (z - LA[1]) * _lu[1]) / _ll; n = (y - LA[0]) * _lu[1] - (z - LA[1]) * _lu[0]; d = np.interp(t, [0, .25, .85, 1.02], [0, .0042, .0042, 0]); return _val(W, y, z) - np.where(n < 0, d * np.interp(-n, [0, .0018, .012, .050], [0, 1, .85, 0]), 0)
+def eave(y, z): t = ((y - LA[0]) * _lu[0] + (z - LA[1]) * _lu[1]) / _ll; n = (y - LA[0]) * _lu[1] - (z - LA[1]) * _lu[0]; d = np.interp(t, [0, .25, .85, 1.02], [0, .0062, .0062, 0]); return _val(W, y, z) - np.where(n < 0, d * np.interp(-n, [0, .0018, .012, .050], [0, 1, .85, 0]), 0)
+_arm = lambda a: shapely.affinity.rotate(hull((*Q1, .0155), (*Q2, .0140)), np.degrees(a), origin=(P1[1], P1[2]))  # alt kolun süpürdüğü yer: gövde orada incelir
+_link = fast.flat(shapely.unary_union([_arm(a) for a in np.linspace(0, o.sweep[-1]['arm'], 7)]), .001, .03)
 BODY = R(side(), W, .0026).cut(ridge(DT, _dc), shapely.LineString(DT.off(lambda t, _: DN(t), .17, .92))).cut(ridge(TT, _tc), shapely.LineString(TT.off(lambda t, _: TN(t), .14, .83)), to=2).cut(eave, shapely.LineString([LA, LB]), to=2)
-BODY = BODY.tube(p2(h(0)), p2(h(L)), HR0, .012, HR1).tube(p2(sp(.33)), p2(sp(YS)), .0195, .009).boss(p2(o.bb), .0245, HALF, to=3).boss(p2(P4), .0180, .0218)
+BODY = BODY.tube(p2(h(0)), p2(h(L)), HR0, .012, HR1).tube(p2(sp(.33)), p2(sp(YS)), .0195, .009).cut(lambda y, z: .0208 + np.maximum(_link(y, z) - .0008, 0) * 2.2).boss(p2(o.bb), .0245, HALF, to=3).boss(p2(P4), .0180, .0218)
 PORT = {'rear': (.5700, .4330, 1), 'drop': (.5700, .4330, -1)}
 
 
@@ -117,19 +120,16 @@ def stay():
     s = M.Part('stay'); f = lambda: R(STAY, SW, .0018).chamfer(.0095, .0030, to=2)
     fold = lambda y, z: (lambda t, n: _val(SW, y, z) - np.where((t > .03) & (n < .030) & (n > -.03), np.maximum(.0030 - n, 0) * .20, 0))(*SEATS(y, z))  # üst maşanın ışığı bölen çizgisi
     B = f().cut(fold, shapely.LineString(SEATS.off(lambda t, _: 0 * t + .0030, .05, .97)), to=2).boss(p2(P3), .0128, .0046).boss(p2(P2), .0118, .0054).boss(p2(ax), .0150, .0060).at(SX, f().boss(p2(ax), .0110, .0057).dip(p2(P2), .0150, .0036)); put(B, s, 'paint', True)
-    R(poly((.2120, -.0630, .006), (.2090, -.0760, .006), (.1480, -.0745, .006), (.1480, -.0625, .006)), .0390, .0024).put(s, 'paint', q=1.5)
+    R(poly((.2020, -.0680, .007), (.1990, -.0830, .007), (.1520, -.0810, .007), (.1520, -.0670, .007)), .0385, .0050).put(s, 'paint', q=1.5)
     # fren ayağı: üst maşanın sırtından kalkan iki kulak
     c, u, t = post_ears(o, META['caliper']); x = c[0][0]; dr = lambda y, z: ax + V(0, y, z)
     ribs = K.fil([F.hull2([(q - u * .0085, .0068), (b(*g), .0090)]) for q, g in zip(sorted(c, key=lambda q: q[2]), ((.0500, -.4300), (.0960, -.3560)))] + [F.hull2([(c[0] - u * .0125, .0052), (c[1] - u * .0125, .0052)])], .0060)
     ears = [S.cyl(q - u * .013, q, .0078, round_=.0007) for q in c]
     s.add(solid(S.cut(S.union(S.slab(ribs, x - .0066, x + .0090, .0016), *ears, k=.003), *[S.cyl(q - u * .012, q + u * .01, .0031) for q in c], k=.0004), .0012), 'paintB')
     K.pivot(s, P2, .0452, .0106); K.pivot(s, P3, .0438, .0112); s.add(M.rod(X(ax, -.0855), X(ax, .0855), .0060, seg=16), 'steel'); s.add(M.bolt(X(ax, .0861), (1, 0, 0), .0105, h=.0030, hexr=.0036, kind='dome'), 'ano')
-    Hn = dr(-.027, .010); s.add(M.plate(F.hull2([(dr(-.010, .003), .0112), (Hn, .0098)]).difference(F.disc2(Hn, .0045)), -(o.hub + .0094), -.0772, .0007), 'ano')  # aktarıcı kulağı
     s.add(M.ring(X(ax, -.0874), X(ax, -.0856), .0140, .0058, 32), 'ano', 1); s.add(M.bolt(X(ax, -.0870), (-1, 0, 0), .0092, h=.0016, hexr=.0036, kind='flat'), 'steel')
     # zincir kolunun sırtını saran kauçuk
     T = .0018; z0 = poly((.06, -.1850, 0), (.0020, -.1850, .004), (.0110, -.3300, .004), (.0230, -.3420, .004), (.06, -.3420, 0)); R(STAY.buffer(T).intersection(z0).intersection(poly((.05, -.19, 0), (.0, -.10, 0), (-.02, -.40, 0), (.0405, -.3480, 0))), lambda y, z: _val(SW, y, z) + T, .0010).at(lambda y, z: -SX(y, z)).put(s, 'rubber', q=2.2)
-    # telsiz aktarıcının arkasındaki pil
-    e, f_ = M.unit(V(0, -.62, .78)), M.unit(V(0, .78, .62)); c_ = X(dr(-.054, -.030), -.0935); s.add(solid(S.box(c_, (.0098, .0190, .0125), np.stack([V(1, 0, 0), e, f_]), .0030), .0010), 'ano', 2); s.add(M.rod(c_ + V(-.0094, 0, 0) - f_ * .0065, c_ + V(-.0104, 0, 0) - f_ * .0065, .0022, seg=10), 'alloy', 0)
     q, n = B.surf(*(B2 + V(*EXIT['rear'][:2])), 1); K.grommet(s, q, n, M.unit(V(0, .15, -1)), L=.0100, r=.0042); return s
 
 

@@ -17,7 +17,7 @@ export const toothR = t => PITCH / (2 * Math.sin(Math.PI / t));
 const STRETCH = [0.14, 0.26]; // bacağın uzayıp kısaldığı düz bölüm: kaliper kulağının üstü, kemerin altı
 /** Amortisörler: tür, yay var mı. */
 const S = {
-  // Eklemler orta göbeğe (BB) göre [y, z]; P2d arka dingile göredir. up: vitrinde sele borusunun açık durduğu fazlalık (inişte sele aşağıdadır). tall: çatalın taçla dingil arasında fazladan boyu. seat: inişte kalçaya yer açan alçak sele, borunun kadroya girdiği yere dek iner.
+  // Eklemler orta göbeğe (BB) göre [y, z]; P2d arka dingile göredir. up: vitrinde sele borusunun açık durduğu fazlalık (inişte sele aşağıdadır); iç borusu siyahtır. jock: makaraların dingile göre yeri (aktarıcısı farklı bisiklette). tall: çatalın taçla dingil arasında fazladan boyu. seat: inişte kalçaya yer açan alçak sele, borunun kadroya girdiği yere dek iner.
   firtina: { cs: 0.445, bb: 0.349, head: 0.110, fork: 'dh40', shock: 'dhz2', carbon: true, st: [[0.05, -0.003], [0.277, 0.010], [0.392, -0.010]], seat: [0.565, -0.12], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.0447, 0.0161], P2d: [-0.0066, 0.0802], P3: [0.1495, 0.0581], P4: [0.1510, 0.1766], P5: [0.0780, 0.0616], P6: [0.2851, 0.2023] },
   ida: { cs: 0.438, bb: 0.350, head: 0.105, fork: 'dh40', shock: 'dhz2', carbon: true, axleOn: 'arm', idler: 15, st: [[0.05, -0.030], [0.235, -0.024], [0.374, -0.044]], seat: [0.552, -0.120], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
@@ -30,7 +30,7 @@ const S = {
     P1: [0.052, 0.014], P2d: [-0.012, 0.048], P3: [0.280, -0.170], P4: [0.216, -0.0386], P5: [0.252, -0.128], P6: [0.3889, 0.1812] },
   kackar: { cs: 0.440, bb: 0.346, head: 0.112, fork: 'en38', shock: 'hx2', carbon: true, dropper: true, st: [[0.176, -0.0140], [0.30, -0.0460], [0.402, -0.0723]], seat: [0.515, -0.133], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6, shockOn: 'arm',
     P1: [0.0707, 0.0118], P2: [0.0240, -0.0580], P3: [0.2700, -0.1380], P4: [0.2815, -0.0390], P5: [0.0733, -0.0591], P6: [0.1875, 0.1405] },
-  devran: { cs: 0.438, bb: 0.3246, head: 0.104, tall: 0.010, fork: 'en38', shock: 'hx2', carbon: true, dropper: true, up: 0.172, st: [[0.09, 0.016], [0.30, -0.020], [0.415, -0.058]], seat: [0.545, -0.112], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6,
+  devran: { cs: 0.438, bb: 0.3246, head: 0.104, tall: 0.010, fork: 'en38', shock: 'hx2', carbon: true, dropper: true, up: 0.180, jock: [[-0.117, 0.044], [-0.212, 0.003]], st: [[0.09, 0.016], [0.30, -0.020], [0.415, -0.058]], seat: [0.545, -0.112], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6,
     P1: [0.0520, 0.0735], P2: [0.0340, -0.0680], P3: [0.2455, -0.0495], P4: [0.2205, 0.0370], P5: [0.2685, 0.0925], P6: [0.0520, 0.0735] },
   taklaci: { cs: 0.395, bb: 0.326, head: 0.112, fork: 'dj34', shock: 'airs', axleOn: 'arm', st: [[0, 0.005], [0.316, -0.074]], seat: [0.425, -0.11], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
     P1: [0.044, 0.032], P2d: [0.034, 0.030], P3: [0.228, -0.015], P4: [0.2808, -0.0206], P5: [0.228, -0.015], P6: [0.3094, 0.1534] },
@@ -64,7 +64,7 @@ export function makeSpec(item, { fork, shock, bar, show = false } = {}) {
   // Avara dişli: yüksek milli kadroda zincir aynakoldan ana mile çıkar, oradan rubleye iner. idler: diş sayısı (mil P1'de) ya da [diş, y, z]
   if (s.idler) { const [t, y, z] = [s.idler].flat(); o.idler = { p: z === undefined ? o.P1 : add(bb, [y, z]), r: toothR(t) }; }
   // Arka aktarıcı makaraları (arka dingile göre)
-  if (!o.single) { const big = toothR(s.cogs[0]), long = s.cogs.length > 9; o.jockR = toothR(long ? 13 : 12); o.jock0 = [axleR[0] - Math.max(big * 0.72, o.cogR) - 0.034, axleR[1] + 0.014]; o.jock1 = [o.jock0[0] - (long ? 0.09 : 0.062), o.jock0[1] + 0.028]; }
+  if (!o.single) { const big = toothR(s.cogs[0]), long = s.cogs.length > 9; o.jockR = toothR(long ? 13 : 12); o.jock0 = [axleR[0] - Math.max(big * 0.72, o.cogR) - 0.034, axleR[1] + 0.014]; o.jock1 = [o.jock0[0] - (long ? 0.09 : 0.062), o.jock0[1] + 0.028]; if (s.jock) { o.jock0 = add(axleR, s.jock[0]); o.jock1 = add(axleR, s.jock[1]); } }
   return o;
 }
 
