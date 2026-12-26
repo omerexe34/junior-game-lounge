@@ -3,6 +3,7 @@ import bisiklet from '../../assets/kart/bisiklet.webp';
 import fork from '../../assets/kart/fork.webp';
 import shock from '../../assets/kart/shock.webp';
 import brakes from '../../assets/kart/brakes.webp';
+import rotor from '../../assets/kart/rotor.webp';
 import tires from '../../assets/kart/tires.webp';
 import rims from '../../assets/kart/rims.webp';
 import bar from '../../assets/kart/bar.webp';
@@ -17,6 +18,7 @@ export const DIZGI = {
   fork: { bytes: fork, w: 176, h: 132, ids: 'ma_rox40 ma_rox40_kor ma_welter ma_welter_ay ma_nordin ma_rox38 ma_rox38_kor ma_okapi ma_bombard ma_rox36 ma_sonnet ma_lance ma_sunrise ma_carnival ma_lance_dj ma_rox_dj ma_orj.tr36 ma_orj.dj34 ma_orj.en38 ma_orj.dh38 ma_orj.rox40'.split(' ') },
   shock: { bytes: shock, w: 176, h: 132, ids: 'am_super_yay am_rox_yay am_typhoon am_nordin am_super_hava am_rox_hava am_rox_mini am_orj.air am_orj.coil am_orj.airs'.split(' ') },
   brakes: { bytes: brakes, w: 176, h: 132, ids: 'br_tel br_h2 br_h4 br_cipher br_magma br_pro br_pro_mor'.split(' ') },
+  rotor: { bytes: rotor, w: 176, h: 132, ids: 'di_freezer di_storma di_wave di_wave_kirmizi di_wave_mavi di_wave_yesil di_faith di_faith_gumus di_faith_mavi di_faith_kirmizi di_faith_kor di_faith_mor di_orj.factory'.split(' ') },
   tires: { bytes: tires, w: 176, h: 132, ids: 'ti_std ti_kaldirim ti_kaldirim_s ti_dirt ti_dh ti_spear ti_tan ti_molly'.split(' ') },
   rims: { bytes: rims, w: 176, h: 132, ids: 'ri_siyah ri_gumus ri_turuncu ri_kirmizi ri_beyaz ri_mavi ri_altin ri_synth ri_orj'.split(' ') },
   bar: { bytes: bar, w: 176, h: 132, ids: 'gi_ham gi_mor gi_kalin_siyah gi_kalin_altin gi_kalin_kor gi_yuksek gi_koprulu gi_karbon gi_orj.stem_trail gi_orj.stem_dj gi_orj.stem_dm'.split(' ') },

@@ -3,8 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LOADOUT, FACTORY, ITEMS, byId, choices, fits, frontTravel, partClass, worn } from '../src/data/catalog.js';
 import { PARTS } from '../src/data/parts.js';
+import { deriveStats } from '../src/data/catalog.js';
+import { repairSave } from '../src/game/store.js';
 import { BONE, makeSpec } from '../src/models/bike-spec.js';
 import { createBike } from '../src/models/bike.js';
+import { discPart, discSize } from '../src/models/disc-kit.js';
 import { SCALE } from '../src/models/builder.js';
 import { FORKS } from '../src/models/fork-kit.js';
 import { MATS } from '../src/models/lite-model.js';
@@ -92,6 +95,15 @@ test('renk değişince ağ yeniden kurulmaz: aynı biçimli iki parça yalnız p
   const b = build(byId.firtina, {}, 'low'), g = () => b.group.children[0].geometry, first = g(), wear = set => { b.apply({ ...DEFAULT_LOADOUT, ...FACTORY, bike: 'firtina', tires: 'ti_molly', ...set }); return g(); };
   for (const set of [{ paint: 'p_nar' }, { paint2: 'c2_altin' }, { fork: 'ma_rox40_kor' }, { shock: 'am_rox_yay' }, { bar: 'gi_mor' }, { grips: 'el_kirmizi' }, { rims: 'ri_altin' }, { pedals: 'pe_damga_mor' }, { saddle: 'se_mavi' }]) assert.equal(wear(set), first, JSON.stringify(set));
   assert.notEqual(wear({ fork: 'ma_welter' }), first); assert.notEqual(wear({ shock: 'am_nordin' }), first, 'markanın yazısı ağdadır'); b.dispose();
+});
+
+test('fren diski: her bisiklete uyar, dört düzeyde de ağı vardır, çapı sınıfından gelir; eski kayıt fabrika diskini alır', () => {
+  const P = pack('disk'), discs = ITEMS.filter(i => i.slot === 'rotor'), mm = (id, brake, disc) => Math.round(discSize(byId[id], byId[brake], byId[disc]) * 1000);
+  for (const d of discs) for (const bike of bikes) { assert.ok(fits(d, bike)); for (const s of [0.203, 0.22]) for (const L of [0, 1, 2, 3]) { const g = P.get(discPart(d, s), L); assert.ok(g.idx.length / 3 <= [14500, 4500, 1100, 360][L], `${d.id} ${L} ${g.idx.length / 3}`); } } P.free();
+  assert.deepEqual([mm('kartal', 'br_h4', 'di_storma'), mm('kartal', 'br_h4', 'di_orj'), mm('marti', 'br_tel', 'di_orj'), mm('marti', 'br_tel', 'di_wave'), mm('keci', 'br_h2', 'di_wave'), mm('keci', 'br_pro', 'di_wave')], [220, 203, 160, 203, 180, 220]);
+  const b = build(byId.kartal, {}, 'low'), geo = () => b.group.children[0].geometry, wear = rotor => { b.apply({ ...DEFAULT_LOADOUT, ...FACTORY, bike: 'kartal', tires: 'ti_molly', rotor }); return geo(); }, own = geo(), red = wear('di_wave_kirmizi'); assert.notEqual(red, own); assert.equal(wear('di_wave_mavi'), red, 'rengi değişen disk aynı ağdır'); b.dispose();
+  const L = { ...DEFAULT_LOADOUT, ...FACTORY, bike: 'kartal' }; for (const d of discs) assert.ok(deriveStats({ ...L, rotor: d.id }).brake - deriveStats(L).brake === (d.add?.brake || 0));
+  const old = repairSave({ v: 3, owned: ['kartal'], loadout: { bike: 'kartal' }, builds: { kartal: {} } }); assert.equal(old.loadout.rotor, 'di_orj'); assert.equal(repairSave({ v: 3, owned: ['kartal', 'di_wave'], loadout: { bike: 'kartal' }, builds: { kartal: { rotor: 'di_wave' } } }).loadout.rotor, 'di_wave');
 });
 
 test('hiçbir renk çiftinde yazı ve çizgi kaybolmaz', () => {
