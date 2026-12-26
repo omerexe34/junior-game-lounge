@@ -18,7 +18,9 @@ const STOCK = {
   stem_dm: 'Rendal Sport', stem_trail: 'Rendal Sport', stem_dj: 'Dayton Sport', stem_basic: 'Kubik City', grip_lock: 'ODE Lock-On Sport', grip_dj: 'ODE Gum Sport', grip_basic: 'Kubik City',
   saddle_dh: 'SGD Sport', saddle_trail: 'Chroma Sport', saddle_dj: 'Chroma Short Sport', saddle_basic: 'Kubik City', pedal_alloy: 'Crank Cousins Sport', pedal_comp: 'TwoUp Sport', pedal_basic: 'Kubik City',
 };
-export function stockName(item, slot) { const o = makeSpec(item), k = kitOf(item); return STOCK[{ fork: o.forkId, shock: o.shockId, bar: k.stem, grips: k.grip, saddle: k.saddle, pedals: k.pedal }[slot]]; }
+/** Bisikletin kendi parçasının modeli: aynı modeli taşıyan bisikletlerin parçası dükkânda aynı adla ve aynı resimle durur. */
+export function stockLook(item, slot) { const o = makeSpec(item), k = kitOf(item); return { fork: o.forkId, shock: o.shockId, bar: k.stem, grips: k.grip, saddle: k.saddle, pedals: k.pedal }[slot]; }
+export const stockName = (item, slot) => STOCK[stockLook(item, slot)];
 /** Fren türü -> kol, kaliper, disk deseni. */
 export const BRAKE = { mech: { lever: 'lever_mech', cal: 'cal_mech', rotor: 160 }, hyd2: { lever: 'lever_h2', cal: 'cal_h2', rotor: 180 }, hyd4: { lever: 'lever_h4', cal: 'cal_h4', rotor: 203 } };
 export const NATIVE_ROTOR = 0.203; // kadro ve çatal kulakları bu çapa göre; daha küçük disk bu çapa büyütülür, büyüğünde araya takoz girer
