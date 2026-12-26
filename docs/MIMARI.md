@@ -98,10 +98,20 @@ Görüntü sürücünün gözündendir. Ayrı kol modeli yoktur: `createRider(�
 - Siperliğin ucu ve gözlüğün süngeri takılı parçanın kendisidir; iskeletin dışındaki iki deri matrisiyle (`VISOR`, `RIM`, `rider-rig.js`) kameraya bağlanır. `BONE_COUNT` iskelettir, `SKIN_COUNT` gölgelendiriciye giden matris sayısı.
 - Omuzlar yalnız bu görünümde ekranın hemen altına alınır, dirsek yeniden çözülür (`Own.arms`); eller elcikte, harekette nerede ise orada kalır. Gövde, boyun, baş çizilmez. Gölge bütün bedenindir.
 - Eller ekranda kalsın diye baş gidona göre yer bulur: elcikler gözün çok altındaysa göz en çok 36 cm geri durur, bakış en çok `LOOK` kadar iner (`HANDS`, `head.bar`). Yavaş izler; havada, numarada ve tek tekerde son yerinde bekler. Bakışın eğimi her karede sarılır (takladan sonra tam tur birikmez).
+- Başın yeri (`avatar.headWorld`) o karenin yeridir, göz hızla `LAG` kadar geriden gelir; kare süresine bağlı değildir.
 - Gözden çıkılırken kamera kaskın içindeyken (`CLEAR`) sürücü çizilmez (`cam.near`).
 - `cam.inside`: kamera gözün içinde mi; `view.inside` ile ses yaklaşır (`audio/ride.js`, `ear`). Görünüm değişince, yayaya inince, kazada görüntü 0,4 sn'de süzülür.
 - Ayar `bas` (0..100, olağanı 50, Settings > More > Camera "Head movement"): basamak titremesi, iniş çöküşü, yatış ve salınım. Sıfırda ve "az hareket" isteyen telefonda baş sakindir.
 - Bakış: `dev/kask-kamera.mjs` (sekiz an, `SERIT=1` merdiven, `KASKLAR=` takımlar). Deneme: `tests/kask-kamera.test.mjs` (`OLC=1`: sallanma, °/sn).
+
+### Çenedeki kamera: `models/gear/aksiyon.js`, `game/kask-kayit.js`
+- Yuva `camera` (`data/catalog.js`; `ca_yok` boş hâli). `kamerali(kuşanım)` tek ölçüdür: kamera yalnız tam kaskla vardır, açık kaskta sahibinde kalır. Odadakiler de görür (`net/wear.js`, protokol değişmedi).
+- Modelin paketi yoktur, üçgenleri kurulur: yapışkan (`tutamak`) takılı kaskın kendi kabuğuna oturur. Yeni bir tam kask ek iş istemez, `tests/kask-kayit.test.mjs` hepsine bakar.
+- Kaydeden ve albüm telefonundur (`telefon-kayit.js`, `telefon-album.js`), filmde `from: 'kask'` yazar. En uzun 3 dakika; yer azsa film baştan kısadır. Kaydedici yazdığı baytı da sayar (`space`), albüme sığmayacak kadar uzamaz. Menü, telefon, arama, uygulamadan çıkış ve kask değişimi filmi bitirir ve saklar.
+- Film geçici bir yüktür: `pacer.film(true)` iken (`core/tempo.js`) telefon için hız ve kalite öğrenilmez, bitince önceki kare hızına dönülür.
+- Ses `audio.tap()`'tır: arkadaşların sesi (`net/voice.js`) doğrudan hoparlöre gider, filme girmez. Mikrofon da girmez.
+- Ayarlar (Settings > More > Camera, `kayit` ayrıca garajda kameranın künyesinde): `kayit` ('gor' ekranda görünen, 'kask' çekim boyunca ekran çeneye geçer: `cam.chin`), `kayitsayi` (filmde hız ve yükseklik), `anlar` (arkada dönen film, iyi bir andan sonra dört saniye saklama düğmesi; olağanı kapalı, oyunu yavaşlatırsa kendini kapatır, düşük kalitede hiç yoktur).
+- Bakış: `CENE=1` ile `dev/kask-kamera.mjs`, garaj ve gerçek kayıt `dev/kask-kayit.mjs`.
 
 ## Oyuncu durumu (physics çıktısı, herkes okur, kimse yazmaz)
 `player = {mode:'ride'|'walk'|'crash', pos:Vector3, vel:Vector3, yaw, pitch, lean, speed, grounded, airTime, height, mat, onStairs, brake, pedaling, steer, crouch, charge, trick, spin, flip}`
@@ -133,8 +143,13 @@ Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1
 - Yeni eşya rengi seçerken bak: ürünle aynı parlaklıkta ya da aynı doygunlukta hiçbir şey arkada durmamalı.
 
 ## `audio/audio.js`: `createAudio(bus, {level, bike, ...})`
-`{ unlock(), update(dt,{player,view,paused}), setVolume(k,v), play(name) }`. Tamamı WebAudio sentezi; örnekler açılışta ayrı işçide üretilir. `bike()` binilen bisikletin katalog kaydıdır: arkası sert kadro takırdar, uzun süspansiyon tok ve derin çalar.
+`{ unlock(), update(dt,{player,view,paused}), setVolume(k,v), play(name) }`. Müzik, ara yüz ve ortam WebAudio sentezidir; sürüşün sesleri gerçek kayıttır (`assets/ses.bin`, 773 KB). Örnekler açılışta ayrı işçide açılır ya da üretilir. `bike()` binilen bisikletin katalog kaydıdır: arkası sert kadro takırdar, uzun süspansiyon tok ve derin çalar.
 - Telefon hoparlörü 450 Hz'in altını çalmaz: her sesin asıl gücü 500-1500 Hz'dedir, altı yalnız kulaklık içindir. Yeni sesi `dev/ses-olcum.mjs` ile ölç; "hoparlör" sütunu telefonda duyulanı verir.
+- Gerçek kayıtlar: `ornek.js` açar (4 bitlik ADPCM, 32 kHz), `tools/ses-paketi.py <ham klasör>` yazar (vuruşları ayıklar, tayfını hedefe çeker, döngüleri dikişsiz yapar; varyant sayısı `bank.js` ile aynı olmalı). Döngünün kodu bir tur ısınmış başlar (başlıktaki son iki sayı), yoksa her başa sarışta çıtlar. Pakette olan ad üretilmez; paket açılmazsa bankanın sentezi çalar. Paketi elle değiştirme, betiği koş.
+- Basamağın malzemesi `stairs.js` `KIT`: taş `tac tok toc`, tuğla `tugon tugar`, ahşap `ahson ahsar`, saç `izgon izgar`. Fizik Maçka'nın tuğlasına taş der; `floorOf(P)` onu yerinden tanır, yuvarlanan lastik de (`brick`) bunu kullanır. Aradaki basamakların tıpırtısı da aynı malzemedendir. Takırtı (`takir`) yalnız ucuz bisiklettedir (`looseness`: fiyat 13 000'de sıfır).
+- `view.wet` 0..1 yolun ıslaklığıdır (yazan: yağmur; yoksa kuru): lastik su serper (`islak`), taşta kayarken ciyaklamaz. Kayma: sert zeminde `ciyak`, yumuşakta `kazi`; derin virajda ve sonuna dek frende kaymadan önce de fısıldar.
+- `mixer.front(k)`: merdivende ve hızda şehir 6 dB'ye, müzik 3,6 dB'ye kadar geri çekilir. Yolun dinlenme düzeyini yalnız `rest()` değiştirir: iniş kısması (`dip`) sürerken yeni düzey kısmanın dönüşüne yazılır.
+- Önce ve sonra dinletisi: `node dev/ses-film.mjs <audio-engine.js yolu> çıktı.wav` (merdiven yavaş ve hızlı, tuğla, ahşap, saç, bütün zeminler, kayma, iniş; eski sürümün ağacındaki motor da verilebilir).
 - `ride.js` süren sesler (rüzgâr 7 m/s'de başlar ve hızla büyür, lastik, gövde, göbek), `stairs.js` merdiven, `moves.js` havadaki hareketler, `shots.js` tek vuruşluklar ve olay bağları, `mixer.js` yollar, ses sınırı (zayıf 22, dokunmatik 30, masaüstü 56), iniş kısması (`dip`: 4 dB, 120 ms) ve havada açılan müzik süzgeci (`sky`). Ödül ve kombo notaları müziğin o anki makamındandır.
 - Arka göbek (`hub.js`, sesleri `data/parts.js` VOICE): sıklık = teker hızı × diş / 2,1 m. Kuru vuruşların 13 döngüsü (0,25-16 m/s, √2 aralıkla) ve ardında kovanın üç sabit süzgeci; hız sıklığı değiştirir, tınıyı değiştirmez. Bacaklar dönerken susar; tuş basılı olsa da bacakların durduğu yerde (basamak, dik iniş, tek teker, hava) öter, kavrayınca `clack` (duraklama kısaysa hafif), havada öndedir; Oniks'in dişi yoktur. Garajda `actions.spinHub(id)` arka tekeri kaldırıp döndürür ve ara yüz yolundan çalar; odada 12 m içinde kayan en yakın arkadaşınki kısık duyulur (`view.others` hub, v, free). Ayarı `settings.hub` 0-1,5. Yeni bisikletin fabrika göbeği `HUBS` tablosuna yazılır (yoksa 24 dişli).
 - Ortak basamak vuruşu (`game/stair-beat.js`): tekerler saniyede 17-37 basamağa vurur, tek tek çalınsa uğultu olur. Ses, görünen takırtı ve toz her n'inci basamakta birleşir (saniyede en çok 10,5), arka teker 0,4 vuruş sonra gelir. Merdivene tepki veren her şey bunu kullanır, kendi saatini kurmaz.

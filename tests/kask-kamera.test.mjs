@@ -13,7 +13,7 @@ const DUZ = [[10, 46.15, 4, 1.57, 6], () => ({ pedal: true }), 1.2];
 function play(name, { lo = {}, trick = null, head = 50, make = createCamera, mode = () => 3 } = {}, each) {
   const [place, input, sec] = SCENE[name] || DUZ, g = createGame(W, { level: 'kolay', auto: false, lo: { ...DEFAULT_LOADOUT, ...lo } }), P = g.P, camera = new PerspectiveCamera(60, 844 / 390, 0.12, 300), cam = make({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }); cam.head = head;
   const A = createAvatar({ scene: new Scene(), ground: W.ground, quality: { level: 'mid' }, player: P, loadout: { ...DEFAULT_LOADOUT, ...lo }, cam, fx: { scrape() {} }, isDemo: () => false }), dt = 1 / 60; g.ph.place(...place); cam.mode = mode(0); cam.snap(P);
-  for (let t = 0, i = 0; t < sec; t += dt, i++) { const x = input(P, t); if (trick && P.airborne) x.trick = trick; g.frame(x, dt); if (P.mode !== 'ride') break; A.pose(dt); A.vf.updateMatrixWorld(true); cam.mode = mode(t); cam.update(dt, P, A.headWorld()); A.rider.see(cam.inside ? camera : null); camera.updateMatrixWorld(); each({ P, A, cam, camera, t, i }); }
+  for (let t = 0, i = 0; t < sec; t += dt, i++) { const x = input(P, t); if (trick && P.airborne) x.trick = trick; g.frame(x, dt); if (P.mode !== 'ride') break; A.pose(dt); cam.mode = mode(t); cam.update(dt, P, A.headWorld()); A.rider.see(cam.inside ? camera : null); camera.updateMatrixWorld(); each({ P, A, cam, camera, t, i }); }
 }
 const p = new Vector3();
 /** Çizilen her köşeyi kameranın uzayına taşır: fn(x, y, z, kemik, üçgen sırası). */
@@ -73,4 +73,9 @@ test('takla ve geri geri iniş: baş gövdeyle döner, sonra yine yola bakar', (
     }
     assert.ok(!flip || roofs > 3, name + ': baş ters dönmedi'); assert.ok(w.y < 0 && w.y > -0.5 && w.z > 0.85, `${name}: ${w.toArray().map(v => v.toFixed(2))}`); assert.ok(side < 75, `${name}: baş gövdeden ${side.toFixed(0)}° geride`);
   }
+});
+test('göz bisikletle birlikte gider: kare hızı düşünce ya da düzensizleşince geride kalmaz', () => {
+  const g = createGame(W, { level: 'kolay', auto: false }), P = g.P, flat = { height: () => 0, normal: (x, z, y, n) => n.set(0, 1, 0), cover: () => 0, collide() {} }, A = createAvatar({ scene: new Scene(), ground: flat, quality: { level: 'low' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: {}, isDemo: () => false }), fark = [];
+  P.pos.set(0, 0, 0); P.vel.set(0, 0, 10); P.speed = 10; P.grounded = true; for (let i = 0; i < 200; i++) { const dt = i > 120 ? [1 / 60, 1 / 20, 1 / 30][i % 3] : 1 / 60; P.pos.z += 10 * dt; A.pose(dt); const h = A.headWorld(); if (i > 100) fark.push(h.z - P.pos.z); }
+  const oynama = Math.max(...fark) - Math.min(...fark); assert.ok(oynama < 0.03, `göz ${oynama.toFixed(3)} m ileri geri oynuyor`);
 });

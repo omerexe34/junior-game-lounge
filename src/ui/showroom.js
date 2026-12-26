@@ -13,7 +13,7 @@ import { bakeRoom, COOL, createShade, KEY, MIRROR, PANELS, RIMS, roomLight, SKY,
 import { buildSet, shine, surface, tint } from './showroom-set.js';
 import { reduced } from './dom.js';
 
-const FOV = 30, RIDER_VIEWS = new Set(['surucu', 'helmet', 'goggles', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes']);
+const FOV = 30, RIDER_VIEWS = new Set(['surucu', 'helmet', 'goggles', 'camera', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes']);
 /**
  * Odak: at = bakılan nokta, w/h = kadraja girecek alan (m), yaw = platform açısı, pitch = kamera eğimi (rad).
  * at işlevse bisikletin üstünde bir nokta (q: bike.points, o: bike.spec), 'el' ise sürücünün öndeki eli izlenir; sayı ise platformun ortasında o yükseklik.
@@ -26,7 +26,7 @@ const VIEW = {
   brakes: { at: (p, q) => p.copy(q.axleF), w: 0.4, h: 0.36, yaw: -1.95, pitch: 0.14 }, rotor: { at: (p, q) => p.copy(q.axleF), w: 0.36, h: 0.3, yaw: -1.38, pitch: 0.08 }, tires: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 0.75, pitch: 0.12 }, rims: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 1.3, pitch: 0.08 },
   hub: { at: (p, q) => p.copy(q.axleR).setY(q.axleR.y + 0.05), w: 0.38, h: 0.34, yaw: -2.45, pitch: 0.42 }, bar: { at: (p, q) => p.lerpVectors(q.gripL, q.gripR, 0.5), w: 0.98, h: 0.5, yaw: 0.45, pitch: 0.3 }, grips: { at: (p, q) => p.copy(q.gripL), w: 0.42, h: 0.3, yaw: -0.8, pitch: 0.32 }, saddle: { at: (p, q) => p.copy(q.seat), w: 0.52, h: 0.38, yaw: -1.05, pitch: 0.3 }, pedals: { at: (p, q) => p.copy(q.pedalL), w: 0.44, h: 0.34, yaw: -0.95, pitch: 0.55 },
   surucu: { at: 0.9, w: 1.05, h: 1.86, yaw: 0.4, pitch: 0.04 },
-  helmet: { at: 1.63, w: 0.56, h: 0.54, yaw: 0.6, pitch: 0.05 }, goggles: { at: 1.65, w: 0.44, h: 0.4, yaw: 0.35, pitch: 0.02 }, armor: { at: 1.27, w: 0.8, h: 0.8, yaw: 0.4, pitch: 0.06 }, pads: { at: 0.48, w: 0.9, h: 1, yaw: 0.45, pitch: 0.1 },
+  helmet: { at: 1.63, w: 0.56, h: 0.54, yaw: 0.6, pitch: 0.05 }, goggles: { at: 1.65, w: 0.44, h: 0.4, yaw: 0.35, pitch: 0.02 }, camera: { at: 1.58, w: 0.42, h: 0.38, yaw: 0.5, pitch: 0.02 }, armor: { at: 1.27, w: 0.8, h: 0.8, yaw: 0.4, pitch: 0.06 }, pads: { at: 0.48, w: 0.9, h: 1, yaw: 0.45, pitch: 0.1 },
   jersey: { at: 1.2, w: 0.92, h: 0.95, yaw: 0.35, pitch: 0.06 }, pants: { at: 0.62, w: 1, h: 1.3, yaw: 0.45, pitch: 0.08 }, gloves: { at: 'el', w: 0.5, h: 0.44, yaw: 1.2, pitch: 0.14 }, shoes: { at: 0.12, w: 0.6, h: 0.42, yaw: 0.6, pitch: 0.24 },
 };
 const MID = 0.24; // yakındaki yarı büyük görünür: çapraz duran bisiklet kadrajda bu kadar kaydırılıp ortalanır
@@ -34,7 +34,7 @@ const DECK = 0.14, ASIDE = { x: -2.05, z: -0.3, yaw: 0.75 }; // sürücünün bi
 const HOLD = 0.45; // giysi bölümlerinde platform bu açıda durur, yalnız sürücü döner: sırtına bakarken bisiklet araya girmez
 
 const SHARE = 7; // donanım değişirken kareden alınan süre (ms)
-const SAG = 0.04, REACH = 44, SMALL = { hub: 12, shock: 12, grips: 10, pedals: 10, brakes: 10, rotor: 8, saddle: 8, bar: 4, goggles: 8 }; // sıkışmanın duruş payı; dokunulan yerin parçaya en çok uzaklığı (px), küçük parçaya tanınan pay
+const SAG = 0.04, REACH = 44, SMALL = { hub: 12, shock: 12, grips: 10, pedals: 10, brakes: 10, rotor: 8, saddle: 8, bar: 4, goggles: 8, camera: 8 }; // sıkışmanın duruş payı; dokunulan yerin parçaya en çok uzaklığı (px), küçük parçaya tanınan pay
 
 /** Parçalar bisikletin neresinde: [yuva, nokta]. Dokunuş bunların en yakınına gider; ağda ışın aramak pahalıdır, parmak da kabadır. */
 function places({ points: q, spec: o }) {
@@ -46,7 +46,7 @@ function places({ points: q, spec: o }) {
 /** Aynısı, sürücünün üstünde. */
 function wearPlaces({ pos: p }) {
   const at = (slot, i, x = 0, y = 0, z = 0) => [slot, new THREE.Vector3(x, y, z).add(p[i])], both = (slot, n) => [at(slot, B[n]), at(slot, B[n] + SIDE_N)];
-  return [at('helmet', B.head, 0, 0.16), at('helmet', B.head, 0, 0.02, -0.06), at('goggles', B.head, 0, 0.07, 0.1), at('armor', B.chest, 0, 0.02, 0.1), at('jersey', B.spine), ...both('jersey', 'arm'), ...both('gloves', 'hand'), at('pants', B.pelvis), ...both('pants', 'thigh'), ...both('pads', 'knee'), ...both('shoes', 'foot'), ...both('shoes', 'toe')];
+  return [at('helmet', B.head, 0, 0.16), at('helmet', B.head, 0, 0.02, -0.06), at('goggles', B.head, 0, 0.07, 0.1), at('camera', B.head, 0, 0.01, 0.27), at('armor', B.chest, 0, 0.02, 0.1), at('jersey', B.spine), ...both('jersey', 'arm'), ...both('gloves', 'hand'), at('pants', B.pelvis), ...both('pants', 'thigh'), ...both('pads', 'knee'), ...both('shoes', 'foot'), ...both('shoes', 'toe')];
 }
 
 /**

@@ -69,6 +69,13 @@ kbd {
 .mini-btn::after { content: ''; position: absolute; inset: -8px; }
 .mini-btn:hover, .still .mini-btn { opacity: 1; }
 .mini-btn.mik { opacity: .8; }
+/* Kaskın kamerası: içi dolu yuvarlak çekmeye hazır, çekerken kare olur ve yanında süre yazar */
+.mini-btn.cek { display: flex; justify-content: center; align-items: center; gap: .4rem; width: auto; min-width: 40px; padding: 0 11px; opacity: .8; }
+.cek i { width: 18px; height: 18px; background: #ff3b24; border-radius: 50%; box-shadow: 0 0 0 2px var(--gece), 0 0 0 3.5px #fff; }
+.cek b { min-width: 2.1em; font: 700 var(--y2)/1 var(--yazi); }
+.mini-btn.cekiyor { opacity: 1; }
+.cekiyor i { width: 14px; height: 14px; border-radius: 2px; box-shadow: none; animation: vnokta 1s steps(2, jump-none) infinite; }
+.short.an { opacity: .9; }
 .mikres { position: relative; display: inline-grid; flex: none; }
 .mik.kapali .ic path:last-child, .btn.sesi.kapali .ic path:last-child { stroke: #ff6a4d; stroke-width: 2.8; }
 .mik.kapali .ic { color: #aab4bd; }
