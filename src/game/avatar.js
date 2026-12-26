@@ -16,9 +16,9 @@ const SAG = 0.006, BASE = 0.58, TIRE = 0.028;
  * vf: araç çerçevesi (docs/MIMARI.md). crashView: kazada kameranın izleyeceği sahte oyuncu durumu.
  */
 export function createAvatar({ scene, ground, quality, player: P, loadout, cam, fx, isDemo }) {
-  const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true }), lamps = createHeadlamp(bike);
+  const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true, own: true }), lamps = createHeadlamp(bike);
   vf.add(bike.group, rider.group); scene.add(vf);
-  const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
+  const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), grip = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3(), was = new THREE.Vector3();
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
   const wheels = createWheels({ ground, player: P });
@@ -132,8 +132,8 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       rp.pedaling = pedaling; rp.sprint = pedaling && hs < 7; rp.brake = P.brake; rp.look = clamp(wrap(cam.yaw - P.yaw) * 0.5 + (Y && Y.w > 0 ? clamp(wrap(Y.yaw - P.yaw), -0.7, 0.7) * 0.4 * Y.w : 0), -0.8, 0.8); rp.idle = riding && hs < 0.3 && P.grounded;
       rider.update(rp);
     },
-    /** Kask kamerası için baş konumu (dünya) ya da null. */
-    headWorld() { if (!rider.headPos || P.mode !== 'ride') return null; head.copy(rider.headPos); return rider.group.parent === vf ? head.applyMatrix4(vf.matrixWorld) : head; },
+    /** Kask kamerası için baş konumu (dünya) ya da null; bar: gidonun elcikleri arası, gaze: bakışın eğimi. */
+    headWorld() { if (!rider.headPos || P.mode !== 'ride') return null; head.gaze = gaze; head.copy(rider.headPos); if (rider.group.parent !== vf) { head.bar = null; return head; } head.bar = grip.addVectors(bike.points.gripL, bike.points.gripR).multiplyScalar(0.5).applyMatrix4(vf.matrixWorld); return head.applyMatrix4(vf.matrixWorld); },
   };
   return A;
 }

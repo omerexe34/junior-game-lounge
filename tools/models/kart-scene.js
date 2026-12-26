@@ -26,7 +26,7 @@ function partShot(i, dir, keep, { bring = null, roll = 0 } = {}) {
   }
   I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); return { group: b.group, dir, roll: typeof roll === 'function' ? roll(b.spec, pack(bike).meta) : roll, dispose: () => b.dispose() };
 }
-function bikeShot(l, dir) { const b = createBike({ ...DEFAULT_LOADOUT, ...l }, { quality: { level: 'high' } }); b.update({ crank: 0.55, steer: 0, wheelF: 0.2, wheelR: 0.2 }); return { group: b.group, dir, dispose: () => b.dispose() }; }
+function bikeShot(l, dir) { const b = createBike({ ...DEFAULT_LOADOUT, ...l }, { quality: { level: 'high' }, planted: true }); b.update({ crank: 0.55, steer: 0, wheelF: 0.2, wheelR: 0.2 }); return { group: b.group, dir, dispose: () => b.dispose() }; }
 /** Arka yüz (gözlük kayışının içi gibi) resimsiz kalır: yazı tersten okunmasın. */
 function plainBack(m) { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.fragmentShader = s.fragmentShader.replace('vec4 a = textureGrad(uArt, vArt, dx, dy);', 'vec4 a = textureGrad(uArt, vArt, dx, dy); if (!gl_FrontFacing) a.a = 0.;'); }; }
 
@@ -63,6 +63,7 @@ const SHOT = {
   tires: i => partShot(i, [0.62, 0.42, 0.66], (s, m, [, y, z], q) => s === 'wheels' && z > 0 && /^(tread|wall)$/.test(m) && Math.abs(Math.atan2(z - q.axleF.z, y - q.axleF.y) - 0.5) < 0.62),
   rims: i => partShot(i, [1, 0.06, 0.4], (s, m, [, , z]) => /^(wheels|rims)$/.test(s) && z > 0 && !/^(tread|wall)$/.test(m)),
   bar: i => partShot(i, [0.80, 0.42, 0.55], s => s === 'bar', { roll: 0.3 }),
+  hub: i => partShot(i, [0.85, 0.3, 0.45], (s, m, [, , z]) => s === 'rims' && z < 0),
   grips: i => partShot(i, [0.5, 0.35, 0.8], (s, m, [x]) => s === 'grips' && x > 0, { roll: 0.5 }),
   saddle: i => partShot(i, [0.9, 0.42, 0.35], s => s === 'saddle'),
   pedals: i => partShot(i, [0.75, 0.75, 0.5], (s, m, [x]) => s === 'pedals' && x > 0),

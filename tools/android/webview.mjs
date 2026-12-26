@@ -6,7 +6,7 @@
 //   İkisi de verilmezse oyun şimdiki kaynaktan derlenir, hazır dünya güncelse www/ klasöründen alınır; yoksa oyun dünyayı kendisi kurar
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { createServer as createTls } from 'node:tls';
@@ -40,8 +40,13 @@ function check(ok, text, got) {
   console.log(ok ? '  tamam ' : '  HATA  ', text, ok || got === undefined ? '' : '-> ' + JSON.stringify(got));
 }
 
+/** Sahte mikrofonun duyduğu: hece hece bir insan sesi (konuşma kapısı gürültüye açılmaz). */
+function talker() {
+  const RATE = 48000, b = Buffer.alloc(44 + RATE * 4), path = join(mkdtempSync(join(tmpdir(), 'jf-mik-')), 'ses.wav'); b.write('RIFF'); b.writeUInt32LE(b.length - 8, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(b.length - 44, 40);
+  for (let i = 0; i < RATE * 2; i++) { const t = i / RATE; let v = 0; for (let k = 1; k < 14; k++) v += Math.sin(2 * Math.PI * 130 * k * t + k) / (1 + Math.abs(k - 5)); b.writeInt16LE(Math.round(v * 2600 * (0.65 + 0.35 * Math.sin(2 * Math.PI * 4 * t))), 44 + i * 2); } writeFileSync(path, b); return path;
+}
 const browser = await chromium.launch({
-  args: ['--disable-features=LocalNetworkAccessChecks', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+  args: ['--disable-features=LocalNetworkAccessChecks', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + talker()],
 });
 
 /**
@@ -59,7 +64,7 @@ function mock({ backup, insets, old, noWebgl, chrome88, music = false, link = ''
     copy: text => { sessionStorage.setItem('pano', text); return true; }, paste: () => sessionStorage.getItem('pano') || '',
     save: (json, stamp) => { log('save'); sessionStorage.setItem('kabuk', JSON.stringify([json, stamp])); },
   };
-  Object.assign(JFNative, { reach: list => log('reach', list), share: text => { log('share', text); return true; }, link: () => { const was = link; link = ''; return was; } });
+  Object.assign(JFNative, { reach: list => log('reach', list), mic: on => log('mic', on), share: text => { log('share', text); return true; }, link: () => { const was = link; link = ''; return was; } });
   Object.defineProperty(window, 'JFNative', { value: JFNative });
   const of = name => calls.filter(c => c[0] === name);
   window.shell = { music, calls, count: name => of(name).length, last: name => of(name).pop()?.[1] };
@@ -274,6 +279,8 @@ const PARTS = {
       const b = await launch({ online: { pointer: '' }, link: `juniorfreeride://k/${code}?s=${encodeURIComponent(s.url)}` }); const there = await room(b).catch(() => b.ev(() => { const g = window.__game, n = g?.net; return [document.querySelector('#loading') ? 'yükleniyor' : 'açık', g?.ui.screen, n?.phase, n?.why, n?.server.state, n?.server.why, n?.address, !!n?.invite, shell.last('reach')].join(' | '); })); check(there === code, 'davet: oyunu yeni kuran arkadaş aynı odada', [there, ...b.errors, ...b.asked]); await b.page.waitForFunction(() => !__game.ui.screen, null, { timeout: 20000 }).catch(() => {}); check(await b.screen() === null, 'davetle gelen hemen sürer', await b.screen());
       await a.ev(() => __game.manual(false));
       await a.page.waitForFunction(() => __game.net.riders.size === 1, null, { timeout: 20000 }).catch(() => {}); await a.shot('online-iki'); check(await a.ev(() => __game.net.riders.size) === 1, 'ikisi birbirini görüyor'); await tap(a, 'Sür'); await a.page.waitForFunction(() => [...__game.net.riders.values()][0]?.track.live, null, { timeout: 30000 }).catch(() => {}); check(await a.ev(() => !!([...__game.net.riders.values()][0]?.track.live)), 'arkadaşın hareketi geliyor');
+      const till = (p, f) => p.page.waitForFunction(f, null, { timeout: 20000 }).then(() => true, () => false); check(await a.ev(() => __game.net.voice.state) === 'ask' && await a.ev(() => shell.count('mic')) === 0, 'mikrofon sorulmadan açılmaz'); await a.shot('ses-soru'); await tap(a, 'Evet'); check(await till(a, () => __game.net.voice.live && shell.last('mic') === true), 'evet deyince mikrofon açıldı, kabuk biliyor', await a.ev(() => [__game.net.voice.state, __game.net.voice.why]));
+      check(await till(b, () => [...__game.net.riders.values()][0].talks), 'kabuğun kökeninde ve kuralıyla ses ipi çalışıyor: arkadaş duyuldu', await b.ev(() => __game.net.voice.debug.ctx?.state)); await a.ev(() => __game.net.voice.toggle()); check(await till(a, () => !__game.net.voice.live && shell.last('mic') === false), 'düğmeyle mikrofon bırakıldı'); check(await till(b, () => ![...__game.net.riders.values()][0].talks), 'susunca işareti söndü');
       await b.close('davet: '); await a.close();
     } finally { await s.close(); }
   },

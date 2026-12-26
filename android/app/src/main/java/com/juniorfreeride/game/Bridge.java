@@ -39,6 +39,7 @@ final class Bridge {
         boolean otherMusic();
         String takeLink();
         void onShare(String text);
+        void onMic(boolean on);
     }
 
     private final Host host;
@@ -160,6 +161,9 @@ final class Bridge {
         host.onShare(text);
         return true;
     }
+
+    /** Sayfa mikrofonu açtı ya da bıraktı (GameSound.mic). */
+    @JavascriptInterface public void mic(boolean on) { host.onMic(on); }
 
     /** Uygulamayı açan davet bağlantısı, bir kez verilir; yoksa boş. Oyun sürerken gelen JFHost.link ile gider. */
     @JavascriptInterface public String link() { return host.takeLink(); }
