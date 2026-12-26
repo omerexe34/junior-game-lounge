@@ -101,7 +101,7 @@ def vva_shaft(): p = air_shaft('vva', 18.2, 22.8, 128, 13.6, True, wheels=2, tee
 
 
 # ---------------------------------------------------------------- yay ve baskılar
-def spring(name): p = M.Part(name + '.spring'); p.opt = {'scale': .5}; coil(p, **SPR[name], near=(19, 9, 12, 6)); return p
+def spring(name): p = M.Part(name + '.spring'); p.opt = {'scale': .5}; coil(p, **SPR[name], near=(26, 8, 13, 6)); return p
 
 
 def wire(name, rate):

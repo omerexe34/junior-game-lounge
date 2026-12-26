@@ -55,7 +55,7 @@ def ttz_shaft():
 
 
 def ttza_shaft(): p = air_shaft('ttza', 18.0, 22.4, 128, 13.2, True, teeth=18); gauge(p, 18.0, 35); return p
-def ttz_spring(): p = M.Part('ttz.spring'); p.opt = {'scale': .5}; coil(p, **SPR, near=(18, 9, 12, 6)); return p
+def ttz_spring(): p = M.Part('ttz.spring'); p.opt = {'scale': .5}; coil(p, **SPR, near=(25, 8, 13, 6)); return p
 
 
 def ttz_wire():
