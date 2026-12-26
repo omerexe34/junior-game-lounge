@@ -49,3 +49,10 @@ test('görünüm değişirken görüntü sıçramaz, baş ve gövde yalnız göz
   const w = new Vector3(), was = new Vector3(), at = new Vector3(); let far = 0, turn = 0, seen = 0; play('viraj', { mode: t => (t > 0.4 && t < 1 ? 3 : 0) }, ({ camera, cam, P, i }) => { camera.getWorldDirection(w); if (i > 5) { far = Math.max(far, camera.position.distanceTo(at)); turn = Math.max(turn, w.angleTo(was) * 57.3); } at.copy(camera.position); was.copy(w); if (cam.inside) { seen++; assert.ok(camera.position.distanceTo(P.pos) < 2.6); } });
   assert.ok(far < 0.75 && turn < 9, `bir karede ${far.toFixed(2)} m, ${turn.toFixed(1)}°`); assert.ok(seen > 15);
 });
+test('kazada görüntü gözden sıçramadan çıkar', () => {
+  const at = new Vector3(), w = new Vector3(), was = new Vector3(); let done = false; play('merdiven', {}, ({ camera, cam, P, i }) => {
+    if (i !== 60 || done) return; done = true; const F = { mode: 'crash', pos: P.pos.clone(), vel: P.vel.clone(), yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false }; at.copy(camera.position); camera.getWorldDirection(was); assert.ok(cam.inside);
+    for (let k = 0; k < 60; k++) { F.pos.addScaledVector(F.vel, 1 / 60); F.vel.multiplyScalar(0.95); cam.update(1 / 60, F, null); camera.getWorldDirection(w); const d = camera.position.distanceTo(at), a = w.angleTo(was) * 57.3; assert.ok(!cam.inside && d < 0.75 && a < 9, `${k}. karede ${d.toFixed(2)} m, ${a.toFixed(1)}°`); at.copy(camera.position); was.copy(w); }
+    assert.ok(at.distanceTo(F.pos) > 1.5);
+  }); assert.ok(done);
+});

@@ -96,7 +96,7 @@ export function createMore(ctx) {
   const money = C.choice('bol', t('Unlimited money'), [['acik', t('On|setting')], ['kapali', t('Off|setting')]], { note: purse, at: () => (ctx.store.rich ? 'acik' : 'kapali'), after: told });
 
   const panes = {
-    ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', t('Camera'), CAMS), C.slider('bas', t('Head movement'), [0, 100, 10], v => pct(v / 100), { note: h('span', null, t('Helmet camera. Turn it down if you get dizzy')) }), C.slider('sens', t('Look speed'), [0.2, 3, 0.1], v => num(v, 1) + '×'), C.choice('invert', t('Looking up and down'), [[false, t('Normal|look')], [true, t('Inverted|look')]]), C.choice('kmh', t('Speedometer'), ON, { at: s => !!s.kmh })),
+    ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', t('Camera'), CAMS), C.slider('bas', t('Head movement'), [0, 100, 10], v => t('{p} in the helmet camera. Turn it down if you get dizzy', { p: pct(v / 100) })), C.slider('sens', t('Look speed'), [0.2, 3, 0.1], v => num(v, 1) + '×'), C.choice('invert', t('Looking up and down'), [[false, t('Normal|look')], [true, t('Inverted|look')]]), C.choice('kmh', t('Speedometer'), ON, { at: s => !!s.kmh })),
     flow: h('div.scroll', null, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
     save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), money, moving, wiping, row(t('Version'), version)),
   };
