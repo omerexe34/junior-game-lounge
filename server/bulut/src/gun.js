@@ -4,7 +4,7 @@
  * Adresler yalnız bellektedir. Harcanan, nesne uyuyup uyansa da kalsın diye depoya yazılır.
  */
 const UNITS = 1e5, WRITES = 1e5, READS = 5e6, MESSAGE = 1 / 20;
-const SHARE = 0.3, NEWS = 0.6, STRANGERS = 0.75, END = 0.97, DAY = 86400; // bir adresin payı; yeni misafir ve bugün açılmış hesap içeri alınmaz; içeridekiler de çıkarılır; herkese kapanır
+const TALK = 0.55, SHARE = 0.3, NEWS = 0.6, STRANGERS = 0.75, END = 0.97, DAY = 86400; // önce konuşma kapanır (sürmek ondan önemlidir); bir adresin payı; yeni misafir ve bugün açılmış hesap içeri alınmaz; içeridekiler de çıkarılır; herkese kapanır
 export const today = () => Math.floor(Date.now() / 864e5);
 
 /** db: depo.js (used: okunan ve yazılan satır, note: küçük sayı defteri). */
@@ -16,7 +16,7 @@ export function createDay(db, times = 1) {
   function spend(address, n) { homes.set(address, (homes.get(address) || 0) + n); }
   const shut = address => { turn(); return level() >= END || times * (homes.get(address) || 0) > SHARE * UNITS ? more() : null; };
   return {
-    level, save, fresh, /** Bu adrese kapalı mı? null ya da { until }. */ shut,
+    level, save, fresh, TALK, /** Bu adrese kapalı mı? null ya da { until }. */ shut,
     /** İstek ya da bağlantı. f çalışırken yazılan ve okunan satırlar da adresin payına yazılır. */
     async request(address, f) { turn(); units++; const w = u.written, r = u.read; try { return await f(); } finally { spend(address, 1 + Math.max(0, u.written - w) + Math.max(0, u.read - r) / (READS / UNITS)); if (units - saved > 400) save(); } },
     message(address) { units += MESSAGE; spend(address, MESSAGE); },

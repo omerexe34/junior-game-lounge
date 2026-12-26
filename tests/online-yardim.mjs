@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'; import test from 'node:test'; import { 
 import { createApp } from '../server/src/app.js';
 import { peek } from '../server/bulut/src/deneme.js';
 import { createClock } from '../src/net/clock.js';
-import { PONG, PROTOCOL, SIZE, STATE, eachState, readState, writeState } from '../src/net/codec.js';
+import { PONG, PROTOCOL, SIZE, STATE, VOICES, eachState, readState, writeState } from '../src/net/codec.js';
 
 /**
  * Sınamaların ortak yardımcısı: gerçek sunucuyu rastgele bir kapıda açar, telefon yerine geçen küçük bir istemci verir.
@@ -44,7 +44,7 @@ export async function start(options = {}) {
       async sync() { for (let i = 0; i < 4; i++) { ws.send(clock.ping()); await sleep(10); } await until(() => clock.ready); }, drop() { ws.terminate(); },
     };
     ws.on('message', (d, binary) => {
-      p.bytes += d.length; if (!binary) return got.push(JSON.parse(d.toString())); if (d[0] === PONG) return clock.pong(new Uint8Array(d)); p.packets++; const at = eachState(d, (seat, o) => seats.set(seat, { ...readState(d, o, clock.now()), got: performance.now() })); if (at < 0) errors.push('bozuk STATES'); p.at = at;
+      p.bytes += d.length; if (!binary) return got.push(JSON.parse(d.toString())); if (d[0] === PONG) return clock.pong(new Uint8Array(d)); if (p.heard && d[0] === VOICES) return p.heard.push(new Uint8Array(d)); p.packets++; const at = eachState(d, (seat, o) => seats.set(seat, { ...readState(d, o, clock.now()), got: performance.now() })); if (at < 0) errors.push('bozuk STATES'); p.at = at;
     }); ws.on('close', (code, why) => { p.closed = [code, why.toString()]; open.delete(ws); }); ws.on('error', () => {}); await until(() => ws.readyState === 1 || p.closed, 'bağlanamadı');
     if (hello) { p.send({ t: 'hello', v: PROTOCOL, map, token: user.token, wear, back }); p.me = await p.next('hello'); } return p;
   }
