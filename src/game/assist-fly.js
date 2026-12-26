@@ -8,7 +8,7 @@ import { sea } from './assist-look.js';
  * Yardım tamken zıplayan suya ve duvara uçmaz: önünde yol bitiyorsa oradan önce inip durabileceği hıza havada düşer.
  */
 export const SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2; const G = 12;
-const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1, STRAIGHT = 0.035; // STRAIGHT: üçlüye en çok bu kadar çapraz kalkılır (sinüs); SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
+const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1, STRAIGHT = 0.02, HELD = 0.8; // STRAIGHT, HELD: üçlüye en çok bu kadar çapraz (sinüs) ve en az bu kadar kurulmuş kalkılır; SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
 // Denenecek düzeltmeler, küçükten büyüğe: [ileri, yana] (-1..1)
 const TRY = []; for (const a of [0, -0.5, 0.5, -1, 1]) for (const b of [0, -0.5, 0.5, -1, 1]) TRY.push([a, b]);
 TRY.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]));
@@ -42,8 +42,8 @@ export function createFlight({ ground, player: P, lines, fit }) {
   function feat() {
     for (const { t, lipX, lipZ, lipY, dirX, dirZ } of lines.transfers) {
       if (!t.feat || Math.abs(P.pos.x - lipX) > t.from.w / 2 || Math.abs(P.pos.z - lipZ) > 1.8) continue; const h = lipY - t.to.hi, d = t.to.z - t.to.d / 2 - P.pos.z;
-      if (t.size > 2 && Math.abs(P.vel.x * dirZ - P.vel.z * dirX) > STRAIGHT * Math.hypot(P.vel.x, P.vel.z)) return false; const tut = P.rules.pop ? P.lift.s : 0; /* kolayda uçuşu basılı tutmak uzatır: tutarsa yetecek olan kendi başına uçar, erken bırakan kısa düşer */
-      return P.vel.z * (tut + (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY + P.vel.y * tut))) / G) > d + (much >= 1 && !F.crisp ? 99 : t.size < 3 ? 0 : much < 1 ? 0.4 : 0.45); // kolayda tam kenarda basmak da gerekir; ikisinde de elin gücü yetmiyorsa yardım kısa bir basamağa indirir
+      if (t.size > 2 && !P.rules.pop && P.lift.k < HELD) return false; if (t.size > 2 && Math.abs(P.vel.x * dirZ - P.vel.z * dirX) > STRAIGHT * Math.hypot(P.vel.x, P.vel.z)) return false; const tut = P.rules.pop ? P.lift.s : 0; /* kolayda uçuşu basılı tutmak uzatır: tutarsa yetecek olan kendi başına uçar, erken bırakan kısa düşer */
+      return P.vel.z * (tut + (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY + P.vel.y * tut))) / G) > d + (much >= 1 && !F.crisp ? 99 : t.size < 3 ? 0 : much < 1 ? 0.2 : 0.45); // kolayda tam kenarda basmak da gerekir; ikisinde de elin gücü yetmiyorsa yardım kısa bir basamağa indirir
     } return false;
   }
   /** Bu hızla, en çok kaldırmayla bile kutunun yakın kenarına varılmıyorsa transfer değildir: uçuş yakına, denizden önce iner. */
