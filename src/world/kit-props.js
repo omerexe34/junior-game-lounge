@@ -7,7 +7,7 @@ import { PARK, parkBike } from './park-bikes.js';
  * Çok tekrarlanan eşyaların geometrileri. Hepsi 'fx' malzemesiyle, taban y=0, ön +z.
  * { build(S, far), far: uzak sürüm var mı, far2: çok uzak sürüm de var mı (build(S, 2)), keep: türetilmiş sade sürüm kullanılmaz (bayrağın ay yıldızı silinmesin), trim: far2'den sonra da türetilir, once: ilk sadeleşme düşük ayarda öne çekilmez (iri, yakından görülen eşya), d: görünürlük mesafesi, lod: yakın->uzak geçişi, shadow, front: duvara takılı, arkadan çizilmez (swarm.js) }
  */
-const WOOD = '#a5784c', DWOOD = '#7a5537', IRON = '#23292b', GREEN = '#24453a', TERRA = '#b9623d';
+const WOOD = '#98795b', DWOOD = '#705440', SLATS = ['#98795b', '#8b6c50', '#a18365', '#927358', '#9c7f63', '#87694e', '#977a5d'], IRON = '#23292b', GREEN = '#24453a', TERRA = '#b9623d';
 /** Sardunya: yaprağın üstünde ayrı ayrı duran 8-10 cm'lik çiçek başları. */
 const FLOWERS = (S, r, n, x, y, z, rx, ry, rz) => { S.at(); for (let i = 0; i < n; i++) { const a = r() * 6.283, q = Math.sqrt(r()), dx = Math.cos(a) * q, dz = Math.sin(a) * q; bloomHead(S, r, x + dx * rx, y + ry * Math.sqrt(Math.max(0, 1 - q * q)) + r.range(-0.02, 0.05), z + dz * rz, dx + r.range(-0.3, 0.3), 0.55, dz + r.range(-0.3, 0.3), r.range(0.055, 0.085)); } };
 
@@ -34,7 +34,7 @@ function fener(S, k, far = false) {
 function duvarLambasi(S) { S.at().brush(IRON, { gloss: 0.5 }).box(-0.05, 0.05, -0.12, 0.14, 0, 0.025, 'k').tube([[0, -0.05, 0.02], [0, 0.12, 0.12], [0, 0.18, 0.26], [0, 0.12, 0.3]], 0.012, 4, false); S.at(0, 0.12, 0.3); fener(S, 0.72); S.at(); }
 function bank(S) {
   S.at(); for (const x of [-0.68, 0.68]) { S.brush(IRON, { gloss: 0.4 }); S.beam(x, 0, 0.24, x, 0.42, 0.2, 0.05).beam(x, 0, -0.22, x, 0.42, -0.16, 0.05).beam(x, 0.4, 0.24, x, 0.4, -0.2, 0.05).beam(x, 0.4, -0.18, x, 0.88, -0.3, 0.05).beam(x, 0.62, 0.22, x, 0.62, -0.22, 0.045).beam(x, 0.42, 0.2, x, 0.62, 0.22, 0.04); }
-  S.brush(WOOD, { gloss: 0.3 }); for (const z of [0.2, 0.09, -0.02, -0.13]) S.box(-0.85, 0.85, 0.42, 0.455, z - 0.045, z + 0.045); for (const [y, z] of [[0.58, -0.2], [0.7, -0.23], [0.82, -0.26]]) S.at(0, y, z, 0, -0.24).box(-0.85, 0.85, -0.045, 0.045, 0, 0.03); S.at().contact(0.3, 0.75);
+  let i = 0; const slat = () => S.brush(SLATS[i++], { gloss: 0.3 }); for (const z of [0.2, 0.09, -0.02, -0.13]) slat().box(-0.85, 0.85, 0.42, 0.455, z - 0.045, z + 0.045); for (const [y, z] of [[0.58, -0.2], [0.7, -0.23], [0.82, -0.26]]) slat().at(0, y, z, 0, -0.24).box(-0.85, 0.85, -0.045, 0.045, 0, 0.03); S.at().contact(0.3, 0.75);
 }
 function bankFar(S) { S.at().brush(IRON, { gloss: 0.4 }); for (const x of [-0.68, 0.68]) { ayak(S, x, 0.24, 0, 0.64, 0.05, x, x, 0.2); ayak(S, x, -0.22, 0, 0.88, 0.05, -x, x, -0.28); } S.brush(WOOD, { gloss: 0.3 }).box(-0.85, 0.85, 0.42, 0.455, -0.175, 0.245, 'klrb'); lev(S, [-0.85, 0.535, -0.18], [0.85, 0.535, -0.18], [0.85, 0.865, -0.26], [-0.85, 0.865, -0.26]); S.contact(0.3, 0.75); }
 function saksi(S, far) {

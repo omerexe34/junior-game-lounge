@@ -39,10 +39,11 @@ export function coarsenSolid(B, thin, blobs) {
   }
   return O;
 }
-/** Yaprak tamponu dört köşeli kartlardan oluşur: her step karttan biri kalır ve kapladığı alanı korumak için büyür. */
+/** Yaprak tamponu dört köşeli kartlardan oluşur: her step karttan biri kalır ve kapladığı alanı korumak için büyür. Önce çiçek kartları sayılır: çiçeğin payı uzakta da aynı kalır, begonvil yaklaşınca birden pembeleşmez. */
 export function coarsenLeaves(B, step) {
-  const O = emptyLike(), k = Math.sqrt(step) * 0.94; for (let v = 0, n = 0; v < B.p.length / 3; v += 4, n++) {
-    if (n % step) continue; const o = O.p.length / 3, c = [0, 0, 0]; for (let j = 0; j < 4; j++) for (let a = 0; a < 3; a++) c[a] += B.p[(v + j) * 3 + a] / 4;
+  const O = emptyLike(), k = Math.sqrt(step) * 0.94, cards = [], rest = []; for (let v = 0; v < B.p.length / 3; v += 4) (B.u[v * 2] + B.u[v * 2 + 4] > 1 && B.u[v * 2 + 1] + B.u[v * 2 + 5] > 1 ? cards : rest).push(v); cards.push(...rest);
+  for (let n = 0; n < cards.length; n += step) {
+    const v = cards[n], o = O.p.length / 3, c = [0, 0, 0]; for (let j = 0; j < 4; j++) for (let a = 0; a < 3; a++) c[a] += B.p[(v + j) * 3 + a] / 4;
     for (let j = 0; j < 4; j++) { const q = copyVertex(B, O, v + j) * 3; for (let a = 0; a < 3; a++) O.p[q + a] = c[a] + (O.p[q + a] - c[a]) * k; } O.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
   return O;
