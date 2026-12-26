@@ -180,7 +180,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
     // 3) Tavır
     if (w.greet < 0 && d < 4.2 && now.sp < 1.2 && Math.abs(P.pos.y - w.y) < 1.5 && w.mode !== 'hop') {
       w.greet = r.range(14, 30); if (P.mode !== 'crash') { w.face = P.pos; w.act = 2.2; w.actK = 'wave'; if (w.mode === 'walk') { w.mode = 'stand'; w.timer = 2.6; } say('selam', w, false); }
-    } else if (w.d.voice === 'simitci' && w.greet < -6 && d < 18) { w.greet = r.range(10, 20); say('selam', w, false); }
+    } else if (w.d.voice === 'esnaf' && w.greet < -6 && d < 18) { w.greet = r.range(10, 20); say('selam', w, false); }
     if (w.act > 0 || w.cheer > 0) face = w.face; const want = face ? Math.atan2(face.x - w.x, face.z - w.z) : w.mode === 'walk' ? Math.atan2(to.x, to.z) : w.yaw; w.yaw = dampAngle(w.yaw, want, face ? 7 : 6, dt);
     // 4) Görünüş
     if (lod) pose(w, dt, aware, dx, dz, d); discs.cast(disc0 + w.id, w, 1.75 * w.d.scale, 0.3 * w.d.scale, lod ? 1 - w.hopY * 2 : 0, dc);

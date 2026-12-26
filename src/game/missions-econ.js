@@ -6,13 +6,12 @@ import { STOPS, WAYS } from './teslim-yol.js';
  * İlke: YENİ bir şey yapmak (yeni transfer, daha iyi madalya) iyi öder, aynısını tekrarlamak hızla azalır.
  */
 export const MEDALS = ['', 'bronze', 'silver', 'gold'];
-export const MEDAL_NAMES = ['', 'Bronz', 'Gümüş', 'Altın'];
 /** Hat: ilk iniş, sonraki inişler, bir üst madalya başına prim. xp: madalyaya göre, tekrarda çeyreği. */
 export const LINE_PAY = { first: 1500, again: 300, medal: 250, xp: [60, 90, 150, 240] };
 export const ZONE_PAY = { money: [0, 350, 600, 950], xp: [0, 60, 110, 170] };
 export const SIMIT_PAY = { each: 25, xp: 25, tenth: 250, all: 3000 };
 
-/** Bir inişin en iyi kombosu -> ₺: yüzde biri, en çok 300. Kombo inişe tat katar, gelir kapısı olmaz. */
+/** Bir inişin en iyi kombosu -> para: yüzde biri, en çok 300. Kombo inişe tat katar, gelir kapısı olmaz. */
 export const comboPay = (score, fatigue = 1) => Math.round(Math.min(300, Math.max(0, score) / 100) * fatigue);
 export const comboXp = (score, fatigue = 1) => Math.round(Math.min(40, Math.max(0, score) / 50) * fatigue);
 /** Aynı köşede art arda kombo: n = son 4 dakikada 25 m içinde bankalanan kombo sayısı. */
@@ -80,7 +79,7 @@ export function deliveryPay(plan, given, left) {
   const tip = Math.round(base * 0.45 * clamp(left / plan.limit * 1.6, 0, 1)), clean = sold === plan.simit ? Math.round(base * 0.15) : 0;
   return { money: Math.round(base) + tip + clean, tip, clean, sold, xp: 15 + 20 * plan.stops.length };
 }
-/** Altın simit: her biri + her onuncuda ikramiye + hepsinde büyük ödül. found: bununla birlikte toplam. */
+/** Altın dişli (kayıttaki ve verideki adı simit): her biri + her onuncuda ikramiye + hepsinde büyük ödül. found: bununla birlikte toplam. */
 export const simitPay = (found, total) => SIMIT_PAY.each + (found % 10 === 0 ? SIMIT_PAY.tenth : 0) + (found === total ? SIMIT_PAY.all : 0);
 /** Seviye atlayınca gelen sponsor zarfı. */
 export const levelGift = l => 100 * l;

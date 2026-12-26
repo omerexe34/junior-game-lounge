@@ -1,28 +1,29 @@
 import * as THREE from 'three';
 import { rng, clamp, damp } from '../core/math.js';
-/** Laf balonları. Kümeler: olay -> ses tipi. 'her' herkese uyar. Aynı söz kolay kolay tekrarlanmaz. */
+import { t } from '../i18n/index.js';
+/** Laf balonları. Kümeler: olay -> ses tipi. 'her' herkese uyar. Aynı söz kolay kolay tekrarlanmaz. Söz kısa tutulur (30 harfi geçmez): balon tek satırdır, uzun yazı küçülür. */
 export const LINES = {
   yakin: {
-    her: ['Hop hop hop!', 'Dikkat etsene!', 'Yavaş yahu!', 'Az kaldı!', 'Zilin yok mu senin?'],
-    teyze: ['Yavaş be evladım!', 'Annen biliyor mu?', 'Ay ödüm koptu!', 'Terlik geliyor bak!', 'Düşeceksin yavrum!', 'Tövbe tövbe!', 'Kaskını tak bari!'],
-    amca: ['Bu sokakta çocuk var!', 'Yavaş aslanım, yavaş!', 'Frenin yok mu be?', 'Merdivenden mi indin sen?', 'Az daha çarpıyordun!', 'Yol senin mi delikanlı?'],
-    dede: ['Bizim zamanımızda yürürdük!', 'Bastonumu yedirtme bana!', 'Acelen ne evlat?', 'Kalbime inecek!'],
-    cocuk: ['Oha!', 'Çok hızlısın abi!', 'Bir daha yap!', 'Ben de bineyim mi?', 'Uçtu resmen!'],
-    genc: ['Oha, sıyırdı!', 'Kanka yavaş!', 'Story atacaktım!', 'Deli misin sen?'],
-    turist: ['Oh là là!', 'Mamma mia!', 'Whoa, careful!', 'Çok hızlı! Çok!'],
-    simitci: ['Simitlere dikkat!', 'Tabla gidiyordu!', 'Simitçi var, yavaş!'],
+    her: ['Whoa, whoa, whoa!', 'Watch it!', 'Slow down!', 'That was close!', 'No bell on that thing?'],
+    teyze: ['Slow down, dear!', 'Does your mother know?', 'You scared me to death!', 'You’ll break something!', 'Careful, sweetheart!', 'Good heavens!', 'At least wear a helmet!'],
+    amca: ['Kids play on this street!', 'Easy, champ, easy!', 'No brakes on that?', 'Did you come down the stairs?', 'You nearly hit me!', 'Is this your road?'],
+    dede: ['We used to walk!', 'Mind my stick!', 'What’s the hurry, kid?', 'My poor old heart!'],
+    cocuk: ['Whoa!', 'You’re so fast!', 'Do it again!', 'Can I have a go?', 'That was flying!'],
+    genc: ['Whoa, so close!', 'Easy there!', 'I was filming that!', 'Are you crazy?'],
+    turist: ['Oh là là!', 'Mamma mia!', 'Whoa, careful!', 'So fast! So fast!'],
+    esnaf: ['Mind the bread!', 'Not through my shop!', 'Coming through, slow down!'],
   },
   alkis: {
-    her: ['Helal!', 'Bravo!', 'İşte bu!', 'Süpersin!'], teyze: ['Maşallah!', 'Aferin evladıma!', 'Nazar değmesin!'], amca: ['Helal olsun aslanım!', 'Vay be!', 'Koçum benim!'], dede: ['Gençliğimi hatırladım!', 'Aferin evlat!'],
-    cocuk: ['Vaaay!', 'Bana da öğret!', 'Bir daha, bir daha!'], genc: ['Efsane!', 'Yok artık!', 'Bunu çektim!'], turist: ['Bravo! Bravissimo!', 'Amazing!', 'Çok güzel!'], simitci: ['Bu inişe simit benden!', 'Helal be usta!'],
+    her: ['Nice one!', 'Bravo!', 'That’s it!', 'Brilliant!'], teyze: ['Well done, dear!', 'Wonderful!', 'What a jump!'], amca: ['Good on you, champ!', 'Would you look at that!', 'That’s the way!'], dede: ['I feel young again!', 'Well done, kid!'],
+    cocuk: ['Wooow!', 'Teach me that!', 'Again, again!'], genc: ['Legendary!', 'No way!', 'Got it on video!'], turist: ['Bravo! Bravissimo!', 'Amazing!', 'So beautiful!'], esnaf: ['Free roll for that landing!', 'Masterful!'],
   },
   kaza: {
-    her: ['Geçmiş olsun!', 'İyi misin?', 'Ah, acıdı mı?'], teyze: ['Amanın! İyi misin yavrum?', 'Ah canım, dizin mi?', 'Dedim ben sana!'], amca: ['Kalk aslanım, bir şey yok!', 'Kask hayat kurtarır.'], dede: ['Ah evlat ah!', 'Kemik sağlam mı?'], cocuk: ['Uf! Çok acıdı mı?', 'Kan var mı?'], genc: ['Eyvah, bisiklet sağlam mı?'], turist: ['Oh no!', 'You OK?'], simitci: ['Gel bir çay iç, geçer.'],
+    her: ['Are you all right?', 'Ouch, does it hurt?', 'Take it easy!'], teyze: ['Oh dear! Are you hurt?', 'Poor thing, is it your knee?', 'I told you so!'], amca: ['Up you get, champ!', 'Helmets save lives.'], dede: ['Oh, my dear kid!', 'Any broken bones?'], cocuk: ['Ouch! Did it hurt a lot?', 'Is there blood?'], genc: ['Is the bike OK?'], turist: ['Oh no!', 'You OK?'], esnaf: ['Sit down, have some water.'],
   },
   selam: {
-    her: ['Kolay gelsin!', 'Merhaba!', 'Hava ne güzel.'], teyze: ['Aç mısın evladım?', 'Üstün ince, üşütürsün.', 'Kimlerdensin sen?'], amca: ['Kaç para bu bisiklet?', 'Lastiğin inmiş gibi.', 'Gel çay içelim.'], dede: ['Benim de bisikletim vardı.', 'Otur iki lafın belini kıralım.'], cocuk: ['Abi kaç basıyor bu?', 'Ön kaldırsana!', 'Bir tur versene!'], genc: ['Fren hidrolik mi?', 'Tepeden indin mi hiç?'], turist: ['Deniz nerede?', 'Foto? One photo?'], simitci: ['Taze simit! Sıcak sıcak!', 'Simit var, çıtır çıtır!'],
+    her: ['Have a good ride!', 'Hello!', 'Lovely day today.'], teyze: ['Have you eaten, dear?', 'You’ll catch a cold.', 'Are you new here?'], amca: ['How much is a bike like that?', 'That tyre looks flat.', 'Come, have a coffee.'], dede: ['I had a bike once too.', 'Sit down, let’s talk.'], cocuk: ['How fast does it go?', 'Do a wheelie!', 'Can I ride it?'], genc: ['Hydraulic brakes?', 'Ever ridden from the top?'], turist: ['Where is the sea?', 'Photo? One photo?'], esnaf: ['Fresh bread, still warm!', 'Rolls, crispy rolls!'],
   },
-  kornaci: { her: ['Yol ver be kardeşim!', 'Kenara çek de geçelim!', 'Yolun ortasında durulur mu?', 'Servis bekliyor!'] },
+  kornaci: { her: ['Let me through!', 'Move over, please!', 'Don’t stop in the road!', 'The shuttle is waiting!'] },
 };
 export const lineCount = () => Object.values(LINES).reduce((n, g) => n + Object.values(g).reduce((m, l) => m + l.length, 0), 0);
 
@@ -44,7 +45,7 @@ export function createTalk({ scene, n = 3 }) {
     say(kind, voice, who, top = 1.95, urgent = false) {
       if (slots.some(b => b.t > 0 && b.who === who)) return false; let b = slots.find(q => q.t <= 0); if (!b) { if (!urgent) return false; b = slots.reduce((a, q) => (q.t < a.t ? q : a)); }
       const G = LINES[kind], own = G[voice] || [], set = own.length && (r() < 0.75 || !G.her) ? own : G.her; let text = r.pick(set); for (let i = 0; i < 6 && recent.includes(text); i++) text = r.pick(i < 3 ? set : G.her); recent.push(text); if (recent.length > 9) recent.shift();
-      paint(b, text); b.who = who; b.dy = top; b.max = b.t = 1.5 + text.length * 0.045; b.s.visible = true; b.text = text; b.n = ++turn; b.lift = 0; return true;
+      const said = t(text); paint(b, said); b.who = who; b.dy = top; b.max = b.t = 1.5 + said.length * 0.045; b.s.visible = true; b.text = said; b.n = ++turn; b.lift = 0; return true;
     },
     update(dt, cam) {
       for (const b of slots) if (b.t > 0) {

@@ -59,7 +59,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     if (!mesh || mesh.userData.shape !== shape) {
       const hit = lod ? geoCache.get(shape) : null, a = hit || (yield* assembleSteps(item, { brake, tire }, level, { shadow: lod ? 0 : shade, flex: !!flex, far: !!own && game && level < 3 })), art = item.id + tire.id; let fresh = null, done = false; if (lod && !hit) geoCache.set(shape, a);
       try {
-        if (art !== artKey && !lod) { yield; const q = a.o; fresh = yield* liverySteps(q, DESIGN[item.id] || DESIGN.firtina, { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27,5' : 29}` : ''), rimText: 'JUNIOR FREERIDE', forkText: `${q.dual ? 'ZİRVE' : 'YAMAÇ'} ${Math.round(q.geo.travelF * 1000)}`, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; }
+        if (art !== artKey && !lod) { yield; const q = a.o; fresh = yield* liverySteps(q, DESIGN[item.id] || DESIGN.firtina, { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: 'JUNIOR FREERIDE', forkText: `${q.dual ? 'VULPA' : 'ROKKO'} ${Math.round(q.geo.travelF * 1000)}`, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; }
         done = true;
       } finally { if (!done) { fresh?.dispose(); if (!lod) a.geometry.dispose(); } } // yarıda bırakıldı: başka parça seçildi
       clear(); A = a; o = a.o; if (art !== artKey && !lod) { livery?.dispose(); livery = fresh; artKey = art; }

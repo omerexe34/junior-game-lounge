@@ -5,15 +5,15 @@ import { parkBike } from './park-bikes.js';
 import { axles, parkCar } from './park-cars.js';
 import { hide, setRoot, skeleton, solve } from './life-rig.js';
 /** Ağır ağır dolaşan araçlar (oyuncunun ve yayaların önünde durur) ve körfezde salınan tekneler. Uzaktakiler seyrek düşünür. */
-const FLEET = [['sahin', '#c8302a', '34 JF 26'], ['kamyonet', '#1f5f8b', '35 KA 71'], ['hatch', '#e0a526', '07 TA 48'], ['dolmus', '#f4f1e8', '10 J 2026'], ['sahin', '#8fb4c4', '48 FT 09']];
+const FLEET = [['sahin', '#c8302a', 'SC 26 JF'], ['kamyonet', '#1f5f8b', 'SC 71 KA'], ['hatch', '#e0a526', 'SC 48 TA'], ['dolmus', '#f4f1e8', 'SC 2026'], ['sahin', '#8fb4c4', 'SC 09 FT']];
 const spec = k => (k === 'dolmus' ? { W: DOLMUS.W, L: 6.4, top: DOLMUS.top, plate: [[2.7, 0.42]] } : CARS[k]);
 /** Kitin boyanabilir yüzeyleri (aFx.y) burada köşe rengine işlenir. */
 function paint(B, from, hex) { const n = parseInt(hex.slice(1), 16), lin = v => Math.pow(v / 255, 2.2), c = [lin(n >> 16), lin((n >> 8) & 255), lin(n & 255)]; for (let i = from; i < B.p.length / 3; i++) if (B.f[i * 4 + 1] > 0.5) for (let j = 0; j < 3; j++) B.c[i * 3 + j] *= c[j]; }
 
-/** Plaka ve hat yazısı: çizgi çizgi harfler (0..1 x 0..1.6). Hareketli araca tabela dokusu bağlanmaz. */
+/** Plaka ve hat yazısı: çizgi çizgi harfler (0..1 x 0..1.6), yalnız burada geçenler. Hat adı dağın adıdır, her dilde aynı kalır. Hareketli araca tabela dokusu bağlanmaz. */
 const GLYPH = {
   0: '0,.3 0,1.3 .25,1.6 .75,1.6 1,1.3 1,.3 .75,0 .25,0 0,.3', 1: '.2,1.3 .55,1.6 .55,0', 2: '0,1.35 .25,1.6 .75,1.6 1,1.3 1,1 0,0 1,0', 3: '0,1.4 .3,1.6 .8,1.6 1,1.25 .7,.85 1,.4 .75,0 .25,0 0,.25', 4: '.8,0 .8,1.6 0,.45 1,.45', 5: '1,1.6 .1,1.6 .05,.95 .7,.98 1,.6 .9,.15 .6,0 0,.15', 6: '.9,1.5 .4,1.5 0,.9 0,.3 .3,0 .7,0 1,.3 .95,.75 .5,.95 0,.7', 7: '0,1.6 1,1.6 .4,0', 8: '.5,.85 .1,1.2 .3,1.6 .7,1.6 .9,1.2 .5,.85 0,.4 .25,0 .75,0 1,.4 .5,.85', 9: '.1,.1 .6,.1 1,.7 1,1.3 .7,1.6 .3,1.6 0,1.3 .05,.85 .5,.65 1,.9',
-  A: '0,0 .5,1.6 1,0/.2,.55 .8,.55', D: '0,0 0,1.6 .55,1.6 .95,1.2 .95,.4 .55,0 0,0', E: '.95,1.6 0,1.6 0,0 .95,0/0,.82 .8,.82', F: '0,0 0,1.6 .95,1.6/0,.85 .8,.85', Ğ: '1,1.25 .75,1.6 .25,1.6 0,1.25 0,.35 .25,0 .75,0 1,.35 1,.75 .6,.75/.2,2.05 .35,1.88 .65,1.88 .8,2.05', J: '0,.3 .25,0 .6,0 .85,.3 .85,1.6', K: '0,1.6 0,0/.9,1.6 0,.65/.3,.9 1,0', R: '0,0 0,1.6 .7,1.6 .95,1.3 .95,1.05 .7,.8 0,.8/.5,.8 1,0', S: '.95,1.4 .7,1.6 .25,1.6 0,1.35 .1,1 .9,.65 1,.3 .75,0 .25,0 0,.25', T: '0,1.6 1,1.6/.5,1.6 .5,0', V: '0,1.6 .5,0 1,1.6', İ: '.5,0 .5,1.6/.5,1.88 .5,2',
+  A: '0,0 .5,1.6 1,0/.2,.55 .8,.55', C: '1,1.25 .75,1.6 .25,1.6 0,1.25 0,.35 .25,0 .75,0 1,.35', E: '.95,1.6 0,1.6 0,0 .95,0/0,.82 .8,.82', F: '0,0 0,1.6 .95,1.6/0,.85 .8,.85', J: '0,.3 .25,0 .6,0 .85,.3 .85,1.6', K: '0,1.6 0,0/.9,1.6 0,.65/.3,.9 1,0', R: '0,0 0,1.6 .7,1.6 .95,1.3 .95,1.05 .7,.8 0,.8/.5,.8 1,0', S: '.95,1.4 .7,1.6 .25,1.6 0,1.35 .1,1 .9,.65 1,.3 .75,0 .25,0 0,.25', T: '0,1.6 1,1.6/.5,1.6 .5,0',
 };
 /** Ortalanmış yazı; o anki çerçevede +z yüzü. q: harf eni (m), w: çizgi yarı kalınlığı. */
 function script(S, text, cx, z, q, w) {
@@ -30,7 +30,7 @@ function route(S, text) { for (const s of [1, -1]) { S.at(0, 2.58, s > 0 ? 1.018
 function kademe(k, lod, color, text) {
   const S = new Sculpt(), marks = []; parkCar(S, k, lod, marks); paint(S.buf, 0, color); marks.push([S.buf.p.length / 3, 0]);
   if (k === 'dolmus' && lod < 2) for (const h of HANG) { const from = S.buf.p.length / 3; parkBike(S.at(...hangAt(h)), h.id, lod + 1, h.color).at(); paint(S.buf, from, h.color); }
-  if (k === 'dolmus' && lod < 2) route(S, 'DAĞ SERVİSİ'); if (!lod) for (const [z, y] of spec(k).plate) plate(S, text, z, y);
+  if (k === 'dolmus' && lod < 2) route(S, 'CRESTA'); if (!lod) for (const [z, y] of spec(k).plate) plate(S, text, z, y);
   const g = toFxGeometry(S.buf), A = g.attributes, nv = A.position.count, bone = new Uint8Array(nv), f = A.aFx.array; for (let i = 0; i < marks.length; i++) bone.fill(marks[i][1] || BODY, marks[i][0], marks[i + 1] ? marks[i + 1][0] : nv);
   for (let v = 0; v < nv; v++) f[v * 4 + 1] = f[v * 4 + 3] = 0; return { nv, p: A.position.array, n: A.normal.array, c: A.color.array, f, bone, i: g.index.array };
 }

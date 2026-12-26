@@ -27,7 +27,8 @@ export { kickerProfile, kickerCurve } from './kit-landmarks.js';
  */
 const SHOP_FLOWERS = ['#d8352f', '#e2557f', '#f4f1e8', '#c72a78', '#ffc629'];
 const CAR_COLORS = ['#f4f1e8', '#c9ccd0', '#c8302a', '#1f5f8b', '#2f6350', '#e0a526', '#7c2f34', '#8fb4c4', '#2b2d30'];
-const PLATES = ['10 ZY 482', '10 AB 317', '35 CUN 08', '10 KZD 64', '34 FR 526', '10 ME 971'];
+const PLATES = ['SC 482 ZY', 'SC 317 AB', 'SC 08 CUN', 'SC 64 KZD', 'SC 526 FR', 'SC 971 ME'];
+const BUNTING = ['#c8302a', '#ffc629', '#1747a6', '#f4f1e8', '#2f6350'];
 const HOUSE_MAT = { plaster: 'plaster', stoneWall: 'stoneWall', concrete: 'concrete' };
 
 export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
@@ -95,7 +96,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     /** kind: 'saksi' toprak saksı | 'teneke' zeytinyağı tenekesi */
     pot(o) { const s = o.s || 1, tin = o.kind ? o.kind === 'teneke' : seedOf(o) % 4 === 0; prop(tin ? 'teneke' : 'saksi', { ...o, yaw: o.yaw ?? seedOf(o) }, o.color || pick(o, SHOP_FLOWERS)); loc(o).pole(0, 0, (tin ? 0.15 : 0.22) * s, -0.1, 0.36 * s, 0, 'stone', false); return o; },
     bin(o) { if (o.kind === 'konteyner') return kit.container({ ...o, kind: 'cop' }); prop('cop', o); loc(o).pole(0, 0, 0.25, 0, 1.0, 0, 'metal', false); return o; },
-    /** kind: 'cay' (örtülü kare masa) | 'bistro'; chairs 0-4; umbrella true/renk */
+    /** kind: 'bistro' ya da (verilmezse) örtülü kare masa; chairs 0-4; umbrella true/renk */
     cafeTable(o) {
       const bis = o.kind === 'bistro', n = o.chairs ?? 4, r = rng(seedOf(o)), col = o.color || pick(o, ['#2d6ea6', '#2d6ea6', '#3f7a5c', '#8a5a35', '#c8502b']), K = loc(o), W = frame(o); prop(bis ? 'bistro' : 'masa', o); bis ? K.pole(0, 0, 0.35, 0, 0.75, 0, 'wood', false) : K.solid(0, 0, 0.8, 0.8, 0, 0.74, 'wood');
       for (let i = 0; i < n; i++) { const a = i * Math.PI / 2 + (bis ? 0.6 : 0) + r.range(-0.14, 0.14), d = 0.68 + r.range(0, 0.14), cx = Math.sin(a) * d, cz = Math.cos(a) * d, m = compose(new THREE.Matrix4(), cx, 0, cz, a + Math.PI + r.range(-0.2, 0.2)).premultiply(W), e = m.elements; addProp('sandalye', m, col); const C = local(m, Math.atan2(e[8], e[10]), o.y || 0); C.solid(0, 0, 0.4, 0.38, 0, 0.465, 'wood'); C.solid(0, -0.21, 0.4, 0.07, 0.46, 0.88, 'wood', 0, 0, true); }
@@ -139,7 +140,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     /** kind: 'tekne' 7 m balıkçı | 'sandal' 4 m. y su çizgisi (karada zemin + 0.6 / 0.22). */
     boat(o) { const small = o.kind === 'sandal'; prop(small ? 'sandal' : 'tekne', o, o.color || pick(o, ['#1f5f8b', '#2f6350', '#c8502b', '#e0a526', '#12a0a8'])); const K = loc(o); if (small) { K.solid(0, -0.45, 1.36, 2.9, -0.2, 0.46, 'wood'); K.solid(0, 1.4, 0.7, 0.8, -0.1, 0.62, 'wood'); } else { K.solid(0, -1.1, 2.3, 4.2, -0.5, 0.76, 'wood'); K.solid(0, 1.65, 1.6, 1.3, -0.4, 1.0, 'wood'); K.solid(0, 2.75, 0.7, 0.9, -0.1, 1.25, 'wood'); K.solid(0, -0.1, 1.74, 2.06, 0.76, 1.93, 'wood'); } return o; },
     /** Yokuş servisi: arkasında bisiklet askılı minibüs. Yokuşta dört tekeri de yola basar. */
-    shuttleVan(o) { const yaw = o.yaw || 0, [zf, , zr] = axles('dolmus').at.map(p => p[2]), [yf, yr] = [zf, zr].map(d => ground.height(o.x + Math.sin(yaw) * d, o.z + Math.cos(yaw) * d, (o.y || 0) + 1)), m = (yf - yr) / (zf - zr), y = yf - m * zf, W = compose(new THREE.Matrix4(), o.x, y, o.z, yaw, -Math.atan(m)), K = local(W, yaw, y); addProp('dolmus', W, o.color || '#fbf7ee'); for (const h of HANG) K.detail('bisiklet_' + h.id, compose(new THREE.Matrix4(), ...hangAt(h)), h.color); K.profile(0, DOLMUS.off, DOLMUS.W, DOLMUS.L, 0.2 - Math.abs(m) * DOLMUS.L / 2, sampleTop(DOLMUS.top.map(([z, h]) => [z - DOLMUS.off, h + m * z]), DOLMUS.L), 'metal'); const put = (x, y, z, yaw, s) => signs.add({ matrix: compose(new THREE.Matrix4(), x, y, z, yaw).premultiply(W), depth: 0.01, ...s }); const text = o.text || 'Dağ Servisi'; for (const s of [1, -1]) put(s * 1.022, 1.06, -0.4, s * Math.PI / 2, { w: 1.5, h: 0.24, style: 'service', text }); put(0, 2.58, 1.02, 0, { w: 1.24, h: 0.26, style: 'service', text, bg: '#1747a6', fg: '#ffffff' }); put(0, 2.58, 0.92, Math.PI, { w: 1.24, h: 0.26, style: 'service', text, bg: '#1747a6', fg: '#ffffff' }); put(0, 0.42, 2.7, 0, { w: 0.48, h: 0.11, style: 'plate', text: '10 J 2026' }); return o; },
+    shuttleVan(o) { const yaw = o.yaw || 0, [zf, , zr] = axles('dolmus').at.map(p => p[2]), [yf, yr] = [zf, zr].map(d => ground.height(o.x + Math.sin(yaw) * d, o.z + Math.cos(yaw) * d, (o.y || 0) + 1)), m = (yf - yr) / (zf - zr), y = yf - m * zf, W = compose(new THREE.Matrix4(), o.x, y, o.z, yaw, -Math.atan(m)), K = local(W, yaw, y); addProp('dolmus', W, o.color || '#fbf7ee'); for (const h of HANG) K.detail('bisiklet_' + h.id, compose(new THREE.Matrix4(), ...hangAt(h)), h.color); K.profile(0, DOLMUS.off, DOLMUS.W, DOLMUS.L, 0.2 - Math.abs(m) * DOLMUS.L / 2, sampleTop(DOLMUS.top.map(([z, h]) => [z - DOLMUS.off, h + m * z]), DOLMUS.L), 'metal'); const put = (x, y, z, yaw, s) => signs.add({ matrix: compose(new THREE.Matrix4(), x, y, z, yaw).premultiply(W), depth: 0.01, ...s }); const text = o.text || 'Cresta'; for (const s of [1, -1]) put(s * 1.022, 1.06, -0.4, s * Math.PI / 2, { w: 1.5, h: 0.24, style: 'service', text }); put(0, 2.58, 1.02, 0, { w: 1.24, h: 0.26, style: 'service', text, bg: '#1747a6', fg: '#ffffff' }); put(0, 2.58, 0.92, Math.PI, { w: 1.24, h: 0.26, style: 'service', text, bg: '#1747a6', fg: '#ffffff' }); put(0, 0.42, 2.7, 0, { w: 0.48, h: 0.11, style: 'plate', text: 'SC 2026' }); return o; },
 
     // ---- Tabelalar
     /**
@@ -161,14 +162,14 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
       const W = { tisort: 0.8, havlu: 0.62, carsaf: 1.65, pantolon: 0.55 }, col = ['#f4f1e8', '#f4f1e8', '#8fb4c4', '#d8352f', '#ffc629', '#2d6ea6', '#e2a4b4', '#6d9a86', '#e0662c']; for (let x = 0.35; x < len - 0.4;) { const k = r.pick(['tisort', 'tisort', 'havlu', 'carsaf', 'pantolon']), w = W[k]; if (x + w > len - 0.25) { x += 0.3; continue; } const t = (x + w / 2) / len; addProp(k, compose(new THREE.Matrix4(), from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - sag * 4 * t * (1 - t), from[2] + (to[2] - from[2]) * t, yaw), k === 'pantolon' ? r.pick(['#2f4a66', '#3a3f44', '#7d6a4c']) : r.pick(col)); x += w + r.range(0.08, 0.3); } return o; },
     /** Sokak üstü renkli flama dizisi. light: flamaların arasında gece yanan ampuller. */
     bunting(o) {
-      const [ax, ay, az] = o.from, [bx, by, bz] = o.to, len = Math.hypot(bx - ax, bz - az), sag = o.sag ?? len * 0.05, n = Math.round(len / 0.42), yaw = Math.atan2(-(bz - az), bx - ax), C = ['#c8302a', '#ffc629', '#1747a6', '#f4f1e8', '#2f6350'], y = t => ay + (by - ay) * t - sag * 4 * t * (1 - t); kit.cable({ ...o, sag, color: '#e8e2d2', r: 0.008 });
-      const S = new Sculpt(), W = new THREE.Matrix4().setPosition((ax + bx) / 2, 0, (az + bz) / 2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; S.at((bx - ax) * (t - 0.5), y(t), (bz - az) * (t - 0.5), yaw); flama(S, C[i % 5]); } emit(S, W);
+      const [ax, ay, az] = o.from, [bx, by, bz] = o.to, len = Math.hypot(bx - ax, bz - az), sag = o.sag ?? len * 0.05, n = Math.round(len / 0.42), yaw = Math.atan2(-(bz - az), bx - ax), y = t => ay + (by - ay) * t - sag * 4 * t * (1 - t); kit.cable({ ...o, sag, color: '#e8e2d2', r: 0.008 });
+      const S = new Sculpt(), W = new THREE.Matrix4().setPosition((ax + bx) / 2, 0, (az + bz) / 2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; S.at((bx - ax) * (t - 0.5), y(t), (bz - az) * (t - 0.5), yaw); flama(S, BUNTING[i % 5]); } emit(S, W);
       if (o.light) for (let i = 5; i + 4 < n; i += 9) { const t = i / n; addProp('ampul', compose(new THREE.Matrix4(), ax + (bx - ax) * t, y(t), az + (bz - az) * t, yaw, 0, Math.atan2(by - ay - sag * 4 * (1 - 2 * t), len))); } return o;
     },
     /** Tente. y duvara bağlanma yüksekliği (zeminden > 1.2 m); y zemindeyse 2.5 m'ye direkli kurulur. */
     awning(o) { const free = !(o.wall ?? hung(o)), W = compose(new THREE.Matrix4(), o.x, (o.y || 0) + (free ? 2.5 : 0), o.z, o.yaw || 0), S = new Sculpt(); L.awning(S, local(W, o.yaw || 0, (o.y || 0) + (free ? 2.5 : 0)), { ...o, depth: o.depth || o.d || 1.3, posts: free ? 2.5 : false }); emit(S, W); return o; },
-    /** Türk bayrağı; color verilirse o renkte düz bayrak. pole false ise yalnız kumaş (y üst kenar). */
-    flag(o) { const h = o.h || 6, s = o.s || 1; if (o.pole !== false) { const S = new Sculpt(); S.use('plaster').brush('#dcc49a').box(-0.3, 0.3, -0.4, 0.3, -0.3, 0.3, 'b').use('fx').at(0, h, 0).brush('#c99a35', { gloss: 0.9 }).blob(0.07); emit(S, frame(o)); addProp('direk', compose(new THREE.Matrix4(), 0, 0.3, 0).scale(new THREE.Vector3(1, (h - 0.3) / 3, 1)).premultiply(frame(o))); const K = loc(o); K.solid(0, 0, 0.6, 0.6, -0.4, 0.3, 'stone'); K.pole(0, 0, 0.05, 0.3, h, 0, 'metal'); } addProp(o.color ? 'bayrakDuz' : 'bayrak', compose(new THREE.Matrix4(), 0.04, o.pole === false ? 0 : h - 0.1, 0, 0, 0, 0, s).premultiply(frame(o)), o.color || '#ffffff'); return o; },
+    /** Düz renk bayrak; renk verilmezse flamaların renklerinden biri. pole false ise yalnız kumaş (y üst kenar). */
+    flag(o) { const h = o.h || 6, s = o.s || 1; if (o.pole !== false) { const S = new Sculpt(); S.use('plaster').brush('#dcc49a').box(-0.3, 0.3, -0.4, 0.3, -0.3, 0.3, 'b').use('fx').at(0, h, 0).brush('#c99a35', { gloss: 0.9 }).blob(0.07); emit(S, frame(o)); addProp('direk', compose(new THREE.Matrix4(), 0, 0.3, 0).scale(new THREE.Vector3(1, (h - 0.3) / 3, 1)).premultiply(frame(o))); const K = loc(o); K.solid(0, 0, 0.6, 0.6, -0.4, 0.3, 'stone'); K.pole(0, 0, 0.05, 0.3, h, 0, 'metal'); } addProp('bayrak', compose(new THREE.Matrix4(), 0.04, o.pole === false ? 0 : h - 0.1, 0, 0, 0, 0, s).premultiply(frame(o)), o.color || pick(o, BUNTING)); return o; },
 
     // ---- Yapılar
     arch: carve((S, K, o) => { const r = L.arch(S, K, o); return { ...r, top: (o.y || 0) + r.top }; }), fountain: carve(L.fountain), well: carve(L.well), clockTower: carve(L.clockTower), mosque: carve(mosque), windmill: carve(L.windmill), kiosk: carve(L.kiosk), pergola: carve((S, K, o) => L.pergola(S, K, { ...o, seed: seedOf(o) })), billboard: carve(L.billboard),
@@ -182,7 +183,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     /** Türü verilen eşyayı çarpışmasız koyar (deneme sayfaları). */
     put: prop, flush, update,
   };
-  kit.ramp = o => kit.kicker(o); kit.woodKicker = kit.ramp; kit.table = kit.cafeTable; kit.simitCart = o => kit.kiosk({ ...o, kind: 'simit' });
+  kit.ramp = o => kit.kicker(o); kit.woodKicker = kit.ramp; kit.table = kit.cafeTable; kit.simitCart = o => kit.crate({ ...o, fruit: 0 }); // eski kasabanın adı: teslimatın alındığı yerde artık koli kasası durur; yeni şehir birleşince silinir
 
   const Z = new THREE.Matrix4();
   function turnHands() { for (const h of hands) { const a = h.type === 'akrep' ? clockMin / 720 : (clockMin % 60) / 60; M.copy(h.base).multiply(Z.makeRotationZ(-a * Math.PI * 2)); if (h.at !== undefined) solid.move(h.at, M); else props[h.id].matrix.copy(M); } }
@@ -198,7 +199,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     else if (baking) keep('kit', { signs: signs.items.map(s => ({ ...s, matrix: s.matrix.toArray() })), rotors: rotors.map(r => ({ base: r.base.toArray(), index: r.mesh.geometry.index?.array, attributes: Object.entries(r.mesh.geometry.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized]) })), lamps, stat: { ...stat, props: props.length } }); if (!K) turnHands(); const clock = clockMin, job = () => kitJob({ props, trims: [...trim.values()], low, lodK, px: pixelOf(quality) });
     const mount = (w, name, map) => { w.open({ name, material: createFxMaterial(U, map, w.uniforms), depth: quality.shadows ? createFxDepth(U, map, w.uniforms) : null }); for (const m of [w.mesh, w.shade, w.shadeFar]) if (m) scene.add(m); };
     const fill = r => {
-      for (const [w, d, name, map] of [[solid, r.solid, 'eşyalar', null], [leaves, r.leaves, 'yapraklar', leafMap]]) if (d.n) { if (!w.mesh) mount(w, name, map); w.take(d).fillFarShade(240 * lodK); } // uzak gölge haritasında doku noktası 28 cm: iri eşyanın en sade hâli yeter
+      for (const [w, d, name, map] of [[solid, r.solid, 'esyalar', null], [leaves, r.leaves, 'yapraklar', leafMap]]) if (d.n) { if (!w.mesh) mount(w, name, map); w.take(d).fillFarShade(240 * lodK); } // uzak gölge haritasında doku noktası 28 cm: iri eşyanın en sade hâli yeter
       if (!K) { for (const h of hands) h.at = r.ids[h.id]; keep('ibre', { clock, hands: hands.map(h => ({ type: h.type, at: h.at, base: h.base.toArray() })) }); stat.props = props.length; } props.length = 0; trim.clear(); if (clockMin !== clock) turnHands(); // liste artık sürüdedir
     };
     // Kuşbakışı harita karosu: o çizim için liste düzlemsel kameraya göre kurulur, sonraki kare kendi listesine döner
@@ -206,7 +207,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     signs.flush(scene);
     for (const r of rotors) { r.mesh.matrix.copy(r.base); r.mesh.matrixWorldNeedsUpdate = true; }
     if (!herd && !hired()) { fill(keep('esya', gatherKit(job()))); return Promise.resolve(); }
-    mount(solid, 'eşyalar', null); mount(leaves, 'yapraklar', leafMap); if (herd) { fill(herd); return Promise.resolve(); } const j = job(); return ask('boyaci', 'esya', j, () => gatherKit(job()), { move: jobBuffers(j) }).then(fill);
+    mount(solid, 'esyalar', null); mount(leaves, 'yapraklar', leafMap); if (herd) { fill(herd); return Promise.resolve(); } const j = job(); return ask('boyaci', 'esya', j, () => gatherKit(job()), { move: jobBuffers(j) }).then(fill);
   }
   const last = new THREE.Vector3(1e9, 0, 0);
   function update(dt, view) {

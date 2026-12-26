@@ -1,5 +1,6 @@
 import { PerspectiveCamera } from 'three';
 import { onceAll, onceTexture } from '../core/release.js';
+import { t } from '../i18n/index.js';
 import { Batch } from './batch.js';
 import { createMaterials, phonePath } from './materials.js';
 import { buildTerrain } from './terrain.js';
@@ -22,14 +23,14 @@ const LISTS = ['transfers', 'races', 'scoreZones', 'deliveries', 'simit', 'zones
  */
 export async function createWorld({ scene, renderer, ground, quality, textures = null, baked = null, progress = () => {} }) {
   /** Aşama başı. Telefonda o ana dek kurulan malzemeler hemen derlenmeye gönderilir: ekran kartı sürücüsü onları dünya kurulurken arka planda hazırlar. */
-  const eye = new PerspectiveCamera(), tick = async (p, t) => { if (phonePath() && p > 0.2) renderer.compile(scene, eye); progress(p, t); await new Promise(r => setTimeout(r)); };
-  await tick(0.05, 'Kasaba çiziliyor'); const mats = createMaterials(quality, renderer, textures), env = createEnvironment({ scene, renderer, quality }), hot = await baked; // paket inerken malzemeler ve gök hazırlanır
+  const eye = new PerspectiveCamera(), tick = async (p, text) => { if (phonePath() && p > 0.2) renderer.compile(scene, eye); progress(p, text); await new Promise(r => setTimeout(r)); };
+  await tick(0.05, t('Building the city')); const mats = createMaterials(quality, renderer, textures), env = createEnvironment({ scene, renderer, quality }), hot = await baked; // paket inerken malzemeler ve gök hazırlanır
   if (hot) { seedField(hot.izgara.dag); seedSurface(hot.izgara.kasaba); } else if (baking) ground.log = []; const plans = [mountain.plan(), town.plan()];
-  await tick(0.2, 'Arazi kuruluyor'); const land = buildTerrain({ scene, ground, mats, plans, quality, hot }); if (hot) ground.load(hot.yer);
+  await tick(0.2, t('Shaping the hills')); const land = buildTerrain({ scene, ground, mats, plans, quality, hot }); if (hot) ground.load(hot.yer);
   const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
-  await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx, hot);
-  await tick(0.6, 'Dağ yolları açılıyor'); const b = mountain.build(ctx, hot); if (baking && !hot) { keep('yer', ground.dump()); keep('izgara', { dag: mountainField().M, kasaba: townSurface() }); }
-  await tick(0.8, 'Çimler ekiliyor'); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, macro: mats.ground.macro, tuft: mats.tuft }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality, 'statik', hot), things = kit.flush(hot); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
+  await tick(0.35, t('Laying the stairs')); const a = town.build(ctx, hot);
+  await tick(0.6, t('Opening the trails')); const b = mountain.build(ctx, hot); if (baking && !hot) { keep('yer', ground.dump()); keep('izgara', { dag: mountainField().M, kasaba: townSurface() }); }
+  await tick(0.8, t('Planting the grass')); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, macro: mats.ground.macro, tuft: mats.tuft }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality, 'statik', hot), things = kit.flush(hot); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
   /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
   const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready]).then(() => { closeCrew(); for (const k in hot) delete hot[k]; env.setWorld({ ground, roots }); onceAll(roots); for (const t of [mats.ground.detail, mats.leafcard.map, mats.tuft, ...(b.nature.materials || []).map(m => m.map)]) if (t) onceTexture(t); /* bunları bir daha kimse okumaz; lamba, gürültü ve zemin haritaları işlemciden de okunur, kalır */ }), env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
@@ -41,5 +42,5 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   };
   /** Telefon kareyi yetiştiremeyince (core/quality.js pacer) ayrıntıyı kısar. k: 2 tam, 0 en az; ara değerler de olur. Derleme ya da yeniden kurma yoktur, yalnız kademe uzaklıkları kısalır. */
   world.setDetail = k => { LOD.k = 1 + (2 - Math.max(0, Math.min(2, k))) * 0.4; kit.setDetail?.(k); grass?.setDetail(k); };
-  await tick(0.9, 'Bisiklet hazırlanıyor'); return world;
+  await tick(0.9, t('Getting the bike ready')); return world;
 }

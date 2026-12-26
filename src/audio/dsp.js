@@ -63,10 +63,10 @@ export function makeDsp() {
   function edges(d, a = 0.001, b = 0.01) { const m = Math.round(a * SR), q = Math.round(b * SR), n = d.length; for (let i = 0; i < m; i++) d[i] *= i / m; for (let i = 0; i < q; i++) d[n - 1 - i] *= i / q; return d; }
 
   /**
-   * Mızraplı tel (Karplus-Strong): bağlama gibi hafif akortsuz çift tel + mızrap yeri tarağı + tekne tınısı.
+   * Penalı tel (Karplus-Strong): gitar gibi çift tel + pena yeri tarağı + gövde tınısı (hava boşluğu ve kapak).
    * bright 0..1, sus sn.
    */
-  function pluck(f, dur, r, { bright = 0.6, sus = 0.9, courses = [[1, 1], [1.0035, 0.8]], pick = 0.13, body = true } = {}) {
+  function pluck(f, dur, r, { bright = 0.6, sus = 0.9, courses = [[1, 1], [1.0015, 0.5]], pick = 0.18, body = true } = {}) {
     const n = Math.round(dur * SR), out = new Float32Array(n);
     for (const [m, g] of courses) {
       const P = SR / (f * m) - 0.5, N = Math.floor(P), fr = P - N, L = new Float32Array(N + 1), ex = filter(white(N + 1, r), 'lp', 1400 + bright * 7000, 0.6), cb = Math.max(1, Math.round(N * pick));
@@ -74,7 +74,7 @@ export function makeDsp() {
       const rho = Math.pow(0.001, 1 / (sus * 2.2 * f * m)), al = (1 - fr) / (1 + fr); let p = 0, last = 0, ax = 0, ay = 0; // al: kesirli gecikme (allpass)
       for (let i = 0; i < n; i++) { const x = L[p], lp = x * (0.5 + bright * 0.32) + last * (0.5 - bright * 0.32); last = x; const y = al * lp + ax - al * ay; ax = lp; ay = y; L[p] = y * rho; out[i] += x * g; if (++p > N) p = 0; }
     }
-    if (body) { const b = out.slice(), c = out.slice(); filter(b, 'bp', 290, 2.2); filter(c, 'bp', 640, 1.8); add(out, b, 0.9); add(out, c, 0.6); }
+    if (body) { const b = out.slice(), c = out.slice(); filter(b, 'bp', 205, 1.8); filter(c, 'bp', 520, 1.5); add(out, b, 0.8); add(out, c, 0.7); }
     filter(out, 'hp', 70); return edges(norm(out, 0.85), 0.0006, 0.05);
   }
   return { SR, white, pink, filter, decay, shape, add, modes, glide, gain, drive, peak, rms, norm, level, loop, edges, pluck };

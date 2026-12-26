@@ -1,6 +1,7 @@
 import { sat, wrap } from '../core/math.js';
 import { createNet } from './guide-net.js';
 import { createPaint } from './guide-paint.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Yol gösterme: etkin hedefe (görev, öğretici adımı, haritadan konan işaret ya da öneri) giden yolu yere boyalı oklarla çizer.
@@ -23,7 +24,7 @@ export function createGuide({ scene = null, player: P, ground, world, missions, 
   const wx = new Float32Array(WAYS), wy = new Float32Array(WAYS), wz = new Float32Array(WAYS), ws = new Float32Array(WAYS), gap = new Uint8Array(WAYS); let nw = 0;
   const M = { x: new Float32Array(MARKS), y: new Float32Array(MARKS), z: new Float32Array(MARKS), yaw: new Float32Array(MARKS), s: new Float32Array(MARKS), live: new Uint8Array(MARKS) };
   const h = {}, h2 = {}, c = {}, o = {}, a = { x: 0, y: 0, z: 0, gap: 0 }, b = { x: 0, y: 0, z: 0, gap: 0 }, m = { x: 0, y: 0, z: 0, gap: 0 }, R = { state: NONE, soft: false, marks: 0, length: 0, stop: null, target: null };
-  let t = 0, state = NONE, node = -1, ended = false, prog = 0, nextS = 0, fromX = 0, fromY = 0, fromZ = 0, away = 0, wait = 0, idle = 0, cand = 0, pass = 0, slot = 0, step = STREET, arc = 0, nag = 0, said = false, fresh = false, test = CUT, bend = 0, kx = 0, ky = 0, kz = 0;
+  let clock = 0, state = NONE, node = -1, ended = false, prog = 0, nextS = 0, fromX = 0, fromY = 0, fromZ = 0, away = 0, wait = 0, idle = 0, cand = 0, pass = 0, slot = 0, step = STREET, arc = 0, nag = 0, said = false, fresh = false, test = CUT, bend = 0, kx = 0, ky = 0, kz = 0;
   let route = null, leg = 0, ext = 0; // yarış: kapılar, yolun vardığı kapı, uzatma evresi (0 yok, 1 arama, 2 katılma)
   const T = { on: false, x: 0, y: 0, z: 0, i: 0, ride: true }, mark = { ref: null, x: 0, z: 0, done: true };
 
@@ -111,7 +112,7 @@ export function createGuide({ scene = null, player: P, ground, world, missions, 
 
   /* ---- Oklar ---- */
   function wipe() { for (let i = 0; i < MARKS; i++) if (M.live[i]) drop(i); }
-  function drop(i) { M.live[i] = 0; R.marks--; paint?.kill(i, t); }
+  function drop(i) { M.live[i] = 0; R.marks--; paint?.kill(i, clock); }
   /** Bir sonraki oku yere oturtur. false: yol henüz oraya uzanmadı. */
   function lay() {
     if (nextS > prog + SHOW || !(ended && !(route && leg < route.length - 1) ? nextS <= end() - 0.6 : nextS + ROUND + 1.5 < end())) return false; const s = nextS; nextS += s < arc ? TIGHT : step; smoothAt(s, m);
@@ -126,7 +127,7 @@ export function createGuide({ scene = null, player: P, ground, world, missions, 
     else { up = (ground.height(px + fx * 0.5, pz + fz * 0.5, y + 0.5, h2) - ground.height(px - fx * 0.5, pz - fz * 0.5, y + 0.5, h2)); side = (ground.height(px + fz * 0.5, pz - fx * 0.5, y + 0.4, h2) - ground.height(px - fz * 0.5, pz + fx * 0.5, y + 0.4, h2)); if (Math.abs(up) > 0.9) up = 0; if (Math.abs(side) > 0.7) side = 0; }
     let i = -1; for (let k = 0; k < MARKS; k++) { const q = (slot + k) % MARKS; if (!M.live[q]) { i = q; break; } } if (i < 0) return false; slot = (i + 1) % MARKS;
     M.x[i] = px; M.y[i] = y; M.z[i] = pz; M.yaw[i] = Math.atan2(fx, fz); M.s[i] = s; M.live[i] = 1; R.marks++;
-    const nl = 1 / Math.hypot(1, up, side); paint?.put(i, px, y + lift, pz, fx, up, fz, (-up * fx - side * fz) * nl, nl, (-up * fz + side * fx) * nl, t, s); return true;
+    const nl = 1 / Math.hypot(1, up, side); paint?.put(i, px, y + lift, pz, fx, up, fz, (-up * fx - side * fz) * nl, nl, (-up * fz + side * fx) * nl, clock, s); return true;
   }
 
   /* ---- Oyuncunun yeri ---- */
@@ -207,7 +208,7 @@ export function createGuide({ scene = null, player: P, ground, world, missions, 
 
   function stop() { T.on = false; route = null; state = NONE; W.on = false; wipe(); }
   function update(dt, marker = null) {
-    t += dt; idle = Math.abs(P.speed) < 1 && P.mode === 'ride' ? idle + dt : 0; if (paint) { const U = paint.uniforms; U.uT.value = t; U.uP.value.copy(P.pos); U.uLight.value = 1 - 0.45 * (world?.env?.nightFactor || 0); U.uA.value += ((R.soft ? 0.8 : 1) - U.uA.value) * Math.min(1, dt * 4); paint.mesh.visible = R.marks > 0 || t < 1; }
+    clock += dt; idle = Math.abs(P.speed) < 1 && P.mode === 'ride' ? idle + dt : 0; if (paint) { const U = paint.uniforms; U.uT.value = clock; U.uP.value.copy(P.pos); U.uLight.value = 1 - 0.45 * (world?.env?.nightFactor || 0); U.uA.value += ((R.soft ? 0.8 : 1) - U.uA.value) * Math.min(1, dt * 4); paint.mesh.visible = R.marks > 0 || t < 1; }
     if (!lines.length || !net.build(NET)) return; missions?.setShuttle?.(R.stop && T.on && flat(board.x, board.z) < 9 ? R.stop : null);
     choose(marker); if (!want.on) { if (T.on) stop(); return; }
     // Yarışta sıradaki kapıya geçildi: yol zaten oradan geçiyor
@@ -221,7 +222,7 @@ export function createGuide({ scene = null, player: P, ground, world, missions, 
     const was = prog, d = off = track(), back = backwards(d); heed = R.soft ? sat(heed + (d < HEED.near && prog > arc ? (prog - was) / HEED.gain : 0) - dt * (d > STRAY || back ? HEED.quit : d > HEED.near ? HEED.drift : 0)) : 1; nag = back ? nag + dt : d < 3 ? 0 : nag; away = (d > STRAY || back) && !P.airborne ? away + dt : 0; if (away > LOST) { heed = 0; return rejoin(); }
     if (P.ahead && P.ahead.w < 0.3 && d < (route ? 14 : 4) && end() - prog > 6) { poly(Math.min(end(), prog + 6 + Math.max(0, P.speed) * 0.8), a); P.ahead.yaw = Math.atan2(a.x - P.pos.x, a.z - P.pos.z); P.ahead.w = 0.6; } // kamera yolun döndüğü yere bakar
     if (route && ended && leg < route.length - 1 && end() - prog < SHOW) extend(WORK); else grow(WORK); for (let k = 0; k < 2 && lay(); k++); for (let i = 0; i < MARKS; i++) if (M.live[i] && M.s[i] < prog - 0.5) drop(i);
-    if (R.stop && !said && end() - prog < 9) { said = true; bus?.emit('toast', { text: 'Servise bin', sub: 'Yol çok yokuş', kind: 'info' }); }
+    if (R.stop && !said && end() - prog < 9) { said = true; bus?.emit('toast', { text: t('Take the shuttle'), sub: t('The way up is steep'), kind: 'info' }); }
   }
   return {
     update, net, marks: M, way, pace, lead,

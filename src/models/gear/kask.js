@@ -5,8 +5,8 @@
 import { dark, inkOn, light, lum, mix, word } from './boya.js';
 import { kayisBoya } from './gozluk.js';
 
-/** Kalıp -> [kaskın üstündeki marka, model]. Uydurma adlar; başka dile geçerken yalnız burası değişir. */
-export const MARKA = { rampa: ['TİLKİ', 'RAMPA'], d4: ['TRUVA', 'D4'], anayol: ['SİMİT', 'ANAYOL'], onsoz: ['SİMİT', 'ÖNSÖZ'], hiz: ['TİLKİ', 'HIZ'], mahalle: ['MAHALLE', 'JUNIOR'] };
+/** Kalıp -> [kaskın üstündeki marka, model]. Uydurma adlar, çevrilmez. */
+export const MARKA = { rampa: ['VULPA', 'RAMPART'], d4: ['LT DESIGN', 'D5'], anayol: ['SMYTHE', 'TRUNKLINE'], onsoz: ['SMYTHE', 'VANGUARD'], hiz: ['VULPA', 'SWIFTFRAME'], mahalle: ['CHIME', 'LOCAL'] };
 export const kalip = i => i.model || (i.style === 'full' ? 'rampa' : 'mahalle');
 const KOYU = '#17181b', ACIK = '#f3efe4', chroma = c => { const n = parseInt(c.slice(1), 16), v = [n >> 16, (n >> 8) & 255, n & 255]; return (Math.max(...v) - Math.min(...v)) / 255; };
 /** Bölge renkleri. Katalogdaki tones: { shellC, shellD, petek, vida } ile tek tek değiştirilebilir. */

@@ -3,7 +3,8 @@ import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LANGS } from '../src/i18n/index.js';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Oyunda ikisi de betiğin dışında durur (crates). */
@@ -36,7 +37,8 @@ function warnGlyphs(js, rest) {
  * `import kod from './x.js?isci'`: x.js bağımlılıklarıyla paketlenir ve yazı olarak gelir; işçi (Worker) bundan kurulur, ayrı dosya gerekmez.
  * İşçide 'three' yalnız matematik sınıflarıdır (src/core/three-math.js); arşivler pakete girmez, işle birlikte gönderilir.
  */
-const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); } };
+const TABLE = /src[\\/]i18n[\\/][a-z]{2}(-\w+)?\.js$/; // dil tabloları: tr.js, pt-BR.js; index.js değil
+const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); b.onLoad({ filter: TABLE }, () => ({ loader: 'js', contents: 'export default {};' })); } };
 export const workers = minify => ({ name: 'isci', setup(b) {
   b.onResolve({ filter: /\?isci$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -5)), namespace: 'isci' }));
   b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, alias: { three: join(ROOT, 'src/core/three-math.js') }, plugins: [bare], target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
@@ -44,9 +46,13 @@ export const workers = minify => ({ name: 'isci', setup(b) {
 
 /**
  * Paketler ve resimler betiğin dışında durur (src/core/crate.js): sayfada kendi kutularında, uygulamada (apart) kendi dosyalarında. .bin içe aktarınca içeriği veren işlev gelir;
- * resim içe aktarınca bayt dizisi, uygulamada adresi. into: kutunun ya da dosyanın adı -> baytlar.
+ * resim içe aktarınca bayt dizisi, uygulamada adresi. Dil tablosu iki yerleşimde de sayfada düz yazı kutusudur, yalnız seçilen dilinki okunur. into: kutunun ya da dosyanın adı -> baytlar (tabloda yazı).
  */
 const crates = (into, apart) => ({ name: 'kutu', setup(b) {
+  b.onLoad({ filter: TABLE }, async a => {
+    const id = a.path.slice(ROOT.length + 1).replace(/[^\w]+/g, '-'), at = JSON.stringify(join(ROOT, 'src/core/crate.js')); into.set(id, JSON.stringify((await import(pathToFileURL(a.path))).default).replace(/</g, '\\u003c'));
+    return { loader: 'js', resolveDir: ROOT, contents: `import { crate } from ${at};\nexport default () => JSON.parse(crate(${JSON.stringify(id)}));` };
+  });
   b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, a => {
     const path = a.path.slice(ROOT.length + 1).replaceAll('\\', '/'), lazy = LOADERS[extname(path)] === 'base64', id = apart ? 'veri/' + path.replace(/^(assets|src)\//, '').replaceAll('/', '-') : path.replace(/[^\w]+/g, '-'), name = JSON.stringify(id);
     if (into.has(id)) throw new Error('aynı adlı iki veri: ' + id); into.set(id, readFileSync(a.path)); const at = (what, f) => `import { ${what} } from ${JSON.stringify(join(ROOT, f))};\n`, crate = at('crate', 'src/core/crate.js');
@@ -54,6 +60,11 @@ const crates = (into, apart) => ({ name: 'kutu', setup(b) {
       : lazy ? `${crate}export default () => crate(${name});` : `${crate}${at('fromBase64', 'src/models/inflate.js')}export default fromBase64(crate(${name}));` };
   });
 } });
+
+/** Sayfanın kendi sözleri (index.html T('…')): oyunun betiği okunmadan, eski tarayıcıda da görünür. Çevirileri sayfanın içine yazılır. */
+function pageWords(page) {
+  const keys = [...page.matchAll(/\bT\('((?:[^'\\]|\\.)*)'\)/g)].map(m => m[1]); return JSON.stringify(Object.fromEntries(LANGS.map(l => [l.code, Object.fromEntries(keys.filter(k => l.table[k]).map(k => [k, l.table[k]]))]))).replace(/</g, '\\u003c');
+}
 
 /**
  * Kaynakların özeti. Sayfanın başına yazılır; android/app/build.gradle aynı hesabı yapıp kökteki index.html'in eski kalmadığına bakar
@@ -72,14 +83,14 @@ async function script(entry, options) {
   const r = await build({ entryPoints: [join(ROOT, entry)], absWorkingDir: ROOT, bundle: true, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION) }, ...options });
   return r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--').replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 }
-/** Dönen: js; page: betiği konmamış sayfa; boxes: [ad, baytlar] (yalnız betiğin okudukları). */
+/** Dönen: js; page: betiği konmamış sayfa, dil tablolarıyla; boxes: [ad, baytlar] (yalnız betiğin okudukları). */
 async function compile({ minify, apart = false }) {
   const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify), crates(boxes, apart)] });
   let css = readFileSync(join(ROOT, 'src/ui/style.css'), 'utf8');
   if (minify) css = (await transform(css, { loader: 'css', minify: true, charset: 'utf8', target: 'chrome85' })).code.trim();
-  const page = readFileSync(join(ROOT, 'src/index.html'), 'utf8');
+  const raw = readFileSync(join(ROOT, 'src/index.html'), 'utf8'), used = [...boxes].filter(([id]) => js.includes(id)).sort(), words = used.filter(([, b]) => typeof b === 'string'), page = raw.replace('/*DIL*/{}', () => pageWords(raw)).replace('<!--JS-->', () => words.map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + '<!--JS-->');
   if (minify) warnGlyphs(js, css + page);
-  return { js, boxes: [...boxes].filter(([id]) => js.includes(id)).sort(), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`) };
+  return { js, boxes: used.filter(q => !words.includes(q)), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`) };
 }
 /** Tek dosyalık sayfa (yazı). */
 export async function bundle({ minify = true } = {}) {

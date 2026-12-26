@@ -45,9 +45,9 @@ export class Swarm extends SwarmBuild {
     };
     this.mesh = build(4096, material); this.mesh.receiveShadow = receive; this.mesh.castShadow = false;
     if (depth) {
-      const s = this.shade = build(2560, material); s.name += '-gölge'; s.castShadow = true; s.customDepthMaterial = depth; s.geometry.instanceCount = 0; // renkli geçişte hiç çizilmez
+      const s = this.shade = build(2560, material); s.name += '-golge'; s.castShadow = true; s.customDepthMaterial = depth; s.geometry.instanceCount = 0; // renkli geçişte hiç çizilmez
       s.onBeforeShadow = (r, ob, cam, sc) => { s.geometry.instanceCount = sc.userData.uzak ? 0 : s.userData.list.n; }; s.onAfterShadow = () => { s.geometry.instanceCount = 0; };
-      const f = this.shadeFar = build(1024, material); f.name += '-uzak-gölge'; f.castShadow = true; f.customDepthMaterial = depth; f.geometry.instanceCount = 0;
+      const f = this.shadeFar = build(1024, material); f.name += '-uzak-golge'; f.castShadow = true; f.customDepthMaterial = depth; f.geometry.instanceCount = 0;
       f.onBeforeShadow = (r, ob, cam, sc) => { f.geometry.instanceCount = sc.userData.uzak ? f.userData.list.n : 0; }; f.onAfterShadow = () => { f.geometry.instanceCount = 0; };
     }
     return this;

@@ -158,10 +158,10 @@ export function makeBank(D, rng) {
     dum: [2, (r, i) => { const d = buf(0.5); add(d, low(0.5, 116, 82 + i * 3, 0.13, 0.002), 1); modes(d, [[164, 0.35, 0.05]], 1); return add(d, puff(r, 0.04, 420, 0.8, 0.008), 0.35); }],
     tek: [3, (r, i) => { const d = buf(0.16); modes(d, [[690 + i * 40, 0.7, 0.016], [1180 + i * 60, 0.8, 0.02], [2130, 0.5, 0.013], [3300, 0.25, 0.008]], 1); return add(d, puff(r, 0.03, 2800, 0.8, 0.004), 0.4); }],
   };
-  /** Bağlama ses telleri: [ad, frekans]. Ara perdeler en yakın örnekten playbackRate ile gelir. */
+  /** On iki telli gitarın telleri: [ad, frekans]; kalın tellerin yanında sekizlisi durur. Ara perdeler en yakın örnekten playbackRate ile gelir. */
   const SAZ = [['saz0', 110], ['saz1', 146.83], ['saz2', 196], ['saz3', 261.63], ['saz4', 349.23], ['saz5', 466.16]];
   const SAZ_ROOTS = SAZ.map(s => s[1]);
-  SAZ.forEach(([n, f], i) => { HITS[n] = [2, (r, v) => pluck(f, 1.9 - i * 0.12, r, { bright: 0.52 + v * 0.16, sus: 1.25 - i * 0.12, courses: i < 3 ? [[1, 1], [1.004, 0.7], [2.003, 0.45]] : [[1, 1], [1.004, 0.85]] })]; });
+  SAZ.forEach(([n, f], i) => { HITS[n] = [2, (r, v) => pluck(f, 1.9 - i * 0.12, r, { bright: 0.5 + v * 0.14, sus: 1.4 - i * 0.12, courses: i < 3 ? [[1, 1], [2.0015, 0.4]] : [[1, 1], [1.0015, 0.6]] })]; });
 
   /** Sürekli sesler. Hız varyantlı olanlar "ad.a" (yavaş, 4 m/s) ve "ad.b" (hızlı, 11 m/s). */
   const LOOPS = {

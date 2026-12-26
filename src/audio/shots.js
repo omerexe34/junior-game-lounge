@@ -4,11 +4,11 @@ import { hardness, stepSound } from './ride.js';
 import { heft } from '../game/impact.js';
 /**
  * Olay sesleri. Her biri tek başına çağrılabilir (play(ad)); olay bağları en altta.
- * Ödül sesleri müziğin o anki makamından çalar (state.note: music.js); müzik yoksa Re dorian.
+ * Ödül sesleri müziğin o anki kipinden çalar (state.note: music.js); müzik yoksa Re dorian.
  */
-const D3 = 146.83, semi = (f, n) => f * Math.pow(2, n / 12), HICAZ = [0, 1, 4, 5, 7, 8, 10, 12, 13, 16, 17, 19, 20, 22, 24], DORIAN = [0, 2, 3, 5, 7, 9, 10];
+const D3 = 146.83, semi = (f, n) => f * Math.pow(2, n / 12), PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28], DORIAN = [0, 2, 3, 5, 7, 9, 10];
 const plain = (deg, oct = 0) => semi(D3, DORIAN[((deg % 7) + 7) % 7] + 12 * (Math.floor(deg / 7) + oct));
-/** Beş perdeli basamak: her makamda birbirine yakışan dereceler (1, 3, 4, 5, 7). n: kaçıncı basamak. */
+/** Beş perdeli basamak: her kipte birbirine yakışan dereceler (1, 3, 4, 5, 7). n: kaçıncı basamak. */
 const climb = n => [0, 2, 3, 4, 6][n % 5] + 7 * Math.floor(n / 5);
 const rr = (a, b) => a + Math.random() * (b - a);
 
@@ -27,7 +27,7 @@ export function createFanfare(now, defer = queueMicrotask) {
 export function createShots(M, bus, state) {
   let off = 0; const fan = createFanfare(() => M.ctx.currentTime), later = (name, len, play) => fan(name, len, at => { off = at; try { play(); } finally { off = 0; } });
   const note = (deg, oct) => (state.note || plain)(deg, oct), saz = (n, g, at, wet = 0.25, dur = 0) => M.saz('ui', semi(note(0, 0), n), g, (at || 0) + off, wet, dur), H = (n, g, rate = 1, at = 0, pan = 0, wet = 0) => M.hit('fx', n, g, rate, at, pan, wet), U = (n, g, rate = 1, at = 0, wet = 0) => M.hit('ui', n, g, rate, at + off, 0, wet);
-  /** Kombo çınlaması: deg makamın derecesi (iki sekizli yukarıda: telefonun çaldığı yer). */
+  /** Kombo çınlaması: deg kipin derecesi (iki sekizli yukarıda: telefonun çaldığı yer). */
   const cin = (deg, g, at = 0, wet = 0.3, oct = 2) => M.hit('ui', 'cin', g, note(deg, oct) / CIN, at + off, 0, wet);
   /** Aynı karede gelen notalar üst üste binmez, sıraya dizilir: üç hareketlik iniş üç basamak çıkar. İlk nota inişin vuruşuna yer bırakır. */
   let rowT = 0; const row = gap => { const t = M.ctx.currentTime, at = Math.max(0.085, rowT - t); rowT = t + at + gap; return at; };
@@ -57,9 +57,9 @@ export function createShots(M, bus, state) {
     medalGold: () => { const T = [[0, 0], [4, 0.13], [7, 0.26], [12, 0.39], [7, 0.55], [12, 0.68], [16, 0.81], [19, 0.94]]; for (const [n, t] of T) { saz(n, 0.27, t, 0.35); saz(n + 12, 0.09, t + 0.01, 0.35); } U('dum', 0.45); U('tek', 0.2, 1, 0.26); U('dum', 0.4, 1, 0.39); U('tek', 0.2, 1, 0.55); U('tek', 0.2, 1, 0.68); U('dum', 0.55, 1, 0.94, 0.2); U('hatO', 0.13, 1, 0.94); for (let i = 0; i < 5; i++) U('para', 0.09, 1.2 + i * 0.07, 1.02 + i * 0.07, 0.2); },
     medalSilver: () => { for (const [n, t] of [[0, 0], [4, 0.13], [7, 0.26], [12, 0.42]]) saz(n, 0.27, t, 0.32); U('dum', 0.42); U('tek', 0.2, 1, 0.26); U('dum', 0.42, 1, 0.42, 0.2); U('zil', 0.12, 1.12, 0.44, 0.2); },
     medalBronze: () => { for (const [n, t] of [[0, 0], [5, 0.14], [7, 0.3]]) saz(n, 0.27, t, 0.3); U('dum', 0.4); U('dum', 0.4, 1, 0.3, 0.2); },
-    fail: () => { [7, 5, 4, 1, 0].forEach((n, i) => saz(n, 0.24, i * 0.15, 0.25, i < 4 ? 0.2 : 0)); U('dum', 0.4, 0.85, 0.6, 0.2); },
-    /** Hicaz tezene: transferin imzası. Zincir uzadıkça bir perde yukarıdan başlar. */
-    transfer: (chain = 1) => { const o = Math.min(4, chain - 1); [4, 5, 7, 8, 7, 5, 7, 11].forEach((d, i) => saz(HICAZ[Math.min(d + o - 2, 14)], i === 7 ? 0.34 : 0.21 + (i % 2) * 0.03, i < 7 ? i * 0.072 : 0.56, 0.4, i < 7 ? 0.12 : 0)); saz(HICAZ[7 + o - 2], 0.18, 0.565, 0.4); U('dum', 0.5, 1, 0, 0.15); U('tek', 0.2, 1, 0.216); U('tek', 0.17, 1.1, 0.36); U('dum', 0.55, 1, 0.56, 0.25); U('hatO', 0.09, 1, 0.56); },
+    fail: () => { [7, 5, 3, 2, 0].forEach((n, i) => saz(n, 0.24, i * 0.15, 0.25, i < 4 ? 0.2 : 0)); U('dum', 0.4, 0.85, 0.6, 0.2); },
+    /** Transferin imzası: beş perdeli parlak gitar koşusu, sonunda beşli. Zincir uzadıkça bir perde yukarıdan başlar. */
+    transfer: (chain = 1) => { const o = Math.min(4, chain - 1); [2, 3, 5, 6, 5, 3, 5, 8].forEach((d, i) => saz(PENTA[d + o], i === 7 ? 0.34 : 0.21 + (i % 2) * 0.03, i < 7 ? i * 0.072 : 0.56, 0.4, i < 7 ? 0.12 : 0)); saz(PENTA[5 + o], 0.18, 0.565, 0.4); U('dum', 0.5, 1, 0, 0.15); U('tek', 0.2, 1, 0.216); U('tek', 0.17, 1.1, 0.36); U('dum', 0.55, 1, 0.56, 0.25); U('hatO', 0.09, 1, 0.56); },
     simit: () => { U('citir', 0.42, 1, 0, 0.05); [12, 16, 19, 24].forEach((n, i) => saz(n, 0.15, 0.09 + i * 0.05, 0.35)); U('para', 0.09, 1.3, 0.28, 0.2); },
     milestone: () => { [12, 19, 24, 31].forEach((n, i) => saz(n, 0.18, i * 0.09, 0.4)); U('zil', 0.16, 1.5, 0.3, 0.3); U('tek', 0.15); },
     zone: () => { saz(7, 0.1, 0, 0.5); saz(12, 0.11, 0.16, 0.5); },

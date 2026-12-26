@@ -56,7 +56,7 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
       if (dur) { g.gain.setValueAtTime(gain, t + dur); g.gain.exponentialRampToValueAtTime(gain * 0.001, t + dur + 0.07); }
       voices++; src.onended = done; src.start(t); if (dur) src.stop(t + dur + 0.08); return o;
     },
-    /** Bağlama teli. f Hz; dur verilirse tel susturulur (kısa, funk çırpması). */
+    /** Gitar teli. f Hz; dur verilirse tel susturulur (kısa, funk çırpması). */
     saz(to, f, gain, at = 0, wet = 0, dur = 0, pan = 0, soft = false) { let k = 0; for (let i = 1; i < SAZ_ROOTS.length; i++) if (Math.abs(Math.log(f / SAZ_ROOTS[i])) < Math.abs(Math.log(f / SAZ_ROOTS[k]))) k = i; return gain < 0.002 ? null : M.voice(to, hitBuf('saz' + k, soft ? 0 : 1), gain, f / SAZ_ROOTS[k], at, pan, wet, dur); },
     /** Tembel döngü: yalnız duyulurken kaynak çalıştırır. set(gain, rate, freq) her karede çağrılabilir. */
     loop(name, to, { type = null, f = 1000, q = 0.7 } = {}) {
