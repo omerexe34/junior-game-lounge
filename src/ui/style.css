@@ -204,7 +204,7 @@ kbd {
 .ghost svg { display: block; width: 100%; }
 .ghost[data-id=steer] span { animation: gezin 1.6s infinite ease-in-out; }
 @keyframes gezin { 0%, 100% { transform: translateX(calc(var(--d) * -1)); } 50% { transform: translateX(var(--d)); } }
-.ghost[data-id=hop] u, .ghost[data-id=trick] u { animation: dalga .8s infinite ease-out; }
+.ghost[data-id=hop] u, .ghost[data-id=trick] u, .ghost[data-id=teker] u { animation: dalga .8s infinite ease-out; }
 @keyframes dalga { from { transform: scale(.95); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .ghost[data-id=hop] span { animation: bas .8s infinite ease-in-out; }
 @keyframes bas { 0%, 100% { transform: translateY(18px); } 40%, 60% { transform: none; } }

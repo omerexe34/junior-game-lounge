@@ -23,7 +23,7 @@ export default async function (h) {
 
   await h.start(); await page.waitForTimeout(600); // oyun tam ekrana geçti: pencere boyu değişebilsin diye çık, bir daha geçmesin
   await page.evaluate(async () => { document.documentElement.requestFullscreen = async () => {}; if (document.fullscreenElement) await document.exitFullscreen(); }); await page.waitForTimeout(400); await page.evaluate(() => __game.ui.close());
-  await page.evaluate(() => { window.__say = { jump: 0, trick: [] }; __game.missions.abort(); for (const k of ['steer', 'hop', 'trick']) __game.store.data.done['ders:' + k] = 1; /* Oyna hattı ve dersleri başlatır, ağır çekim ölçüleri bozar */ __game.bus.on('jump', () => window.__say.jump++); __game.bus.on('trick', t => window.__say.trick.push(t.id)); });
+  await page.evaluate(() => { window.__say = { jump: 0, trick: [] }; __game.missions.abort(); for (const k of ['steer', 'hop', 'trick', 'teker']) __game.store.data.done['ders:' + k] = 1; /* Oyna hattı ve dersleri başlatır, ağır çekim ölçüleri bozar */ __game.bus.on('jump', () => window.__say.jump++); __game.bus.on('trick', t => window.__say.trick.push(t.id)); });
   await run(300); const W = h.w, H = h.h, X = W * 0.17, Y = H * 0.72; let t;
 
   const RX = W * 0.62, RY = H * 0.5; // öbür yarının boş bir yeri

@@ -34,7 +34,7 @@ export function createGame({ ground, world }, { level = 'kolay', auto = level ==
   }
   let odd = ''; bus.on('toast', d => { if (!d.text || typeof d.text !== 'string' || typeof (d.sub ?? '') !== 'string' || /undefined|null|NaN|true|false/.test(d.text + (d.sub ?? ''))) odd = `bozuk bildirim: ${d.text} | ${d.sub}`; }); // ekrana giden her bildirim düz yazıdır
   const missions = createMissions({ world, ground, store, bus }), tricks = createTricks({ bus, player: P }), finale = createFinale({ player: P, bus, missions, store }), lessons = createLessons({ player: P, ground, store, bus });
-  if (!teach) for (const id of ['steer', 'hop', 'trick']) store.data.done['ders:' + id] = 1;
+  if (!teach) for (const id of ['steer', 'hop', 'trick', 'teker']) store.data.done['ders:' + id] = 1;
   const way = guide ? createGuide({ scene: null, player: P, ground, world, missions, store, bus, quality: { level: 'mid' } }) : null;
   const assist = createAssist({ player: P, ground, world, missions, store, bus, guide: way });
   bus.on('goto', d => { const q = d.stop ? world.shuttleStops.find(s => s.id === d.stop) : d; missions.active && missions.abort(); ph.clearSafe?.(); ph.place(q.x, q.y, q.z, q.yaw || 0); bus.emit('respawn', { travel: true }); });
