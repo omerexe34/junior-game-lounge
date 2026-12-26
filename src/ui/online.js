@@ -9,9 +9,9 @@ import { createServer } from './sunucu.js';
  * Sunucunun adresi yalnız altta küçük bir düğmedir. Odaya girilince sürüş kendiliğinden başlar; oda kuran önce davet eder, sayfada kalır.
  */
 export function createOnline(ctx) {
-  const net = () => ctx.net, code = h('input.kutu.odakod', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: false, enterkeyhint: 'go', maxlength: 5, 'aria-label': t('Room code'), placeholder: t('Room code'), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); join(); } } }), said = h('p.uyari', { 'aria-live': 'polite' });
+  const net = () => ctx.net, code = h('input.kutu.odakod', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: false, enterkeyhint: 'go', maxlength: 300, 'aria-label': t('Room code'), placeholder: t('Room code'), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); join(); } } }), said = h('p.uyari', { 'aria-live': 'polite' });
   let address = false, going = false; const server = createServer(ctx), plate = h('div.odaplaka', { hidden: true }), body = h('div.online'), call = ctx.btn('btn', t('Invite a friend'), () => invite()), el = ctx.page('cevrimici', t('Online'), body, [plate, call]); // address: sunucu varken adres kutusu açıldı; going: odaya girince sürülecek
-  const enter = how => { going = how.t !== 'create'; text(said, ''); net()?.enter(how); }, join = () => { if (code.value.trim()) { code.blur(); enter({ t: 'join', code: code.value.trim().toUpperCase() }); } else code.focus(); };
+  const enter = how => { going = how.t !== 'create'; text(said, ''); net()?.enter(how); }, join = () => { const s = code.value.replace(/[^a-z]/gi, '').slice(-5); if (!s) return code.focus(); code.blur(); going = true; text(said, ''); const all = code.value; code.value = s.toUpperCase(); if (!ctx.net.invited(all)) enter({ t: 'join', code: s.toUpperCase() }); }; // davetin bütünü de yapıştırılabilir
   async function invite() { const i = net()?.invitation(); if (!i) return; const r = await ctx.native?.share?.(i.text); if (r === 'copied') ctx.toast({ text: t('Invitation copied'), sub: t('Now send it to your friend') }); else if (!r) ctx.toast({ text: t('Could not copy'), kind: 'bad' }); }
 
   const small = (label, fn) => ctx.btn('btn', label, fn), lists = () => small(t('Best times'), () => ctx.open('board')), account = () => small(t('Account'), () => ctx.open('account')), where = ctx.btn('btn.adres', '', () => { address = true; draw(); });
@@ -31,8 +31,8 @@ export function createOnline(ctx) {
   }
   function draw() {
     const n = net(), S = n?.server, T = ctx.together; if (el.hidden) return; let show = server.el;
-    if (n?.invite) { show = ask; text(from, t('Room {code} on {name}', n.invite)); } else if (n?.room && !address) {
-      show = room; plate.replaceChildren(h('small', null, t('Room')), h('b', null, n.room.code)); people(n); const busy = T?.busy; const solo = !n.riders.size; race.hidden = busy || solo; call.classList.toggle('yellow', solo); ride.classList.toggle('yellow', !solo && busy); state.hidden = !busy; if (busy) text(state, T.race.phase === 'open' ? t('Race starting: {name}', { name: t(T.item?.name || '') }) : t('Race on: {name}', { name: t(T.item?.name || '') }));
+    if (n?.invite) { show = ask; text(from, n.invite.code ? t('Room {code} on {name}', n.invite) : n.invite.name); } else if (n?.room && !address) {
+      show = room; plate.replaceChildren(h('small', null, t('Room')), h('b', null, n.room.code)); people(n); const busy = T?.busy; const solo = !n.riders.size; race.hidden = busy || solo; call.classList.toggle('yellow', solo); ride.classList.toggle('yellow', !solo && busy); const back = n.phase === 'back'; state.hidden = !busy && !back; if (back) text(state, sentence('net')); else if (busy) text(state, T.race.phase === 'open' ? t('Race starting: {name}', { name: t(T.item?.name || '') }) : t('Race on: {name}', { name: t(T.item?.name || '') }));
     } else if (n?.phase === 'busy') show = wait; else if (S?.state === 'on' && !address) { show = lobby; const m = n.account.me; self.set({ name: m.name || t('You'), seat: 0, wear: ctx.act('wear'), sub: m.token ? t('Change name') : '' }); text(many, tn('{n} rider online|{n} riders online', S.riders)); many.hidden = !S.riders; }
     plate.hidden = call.hidden = show !== room; if (body.firstChild !== show) body.replaceChildren(show); where.hidden = !S?.name; text(where, t('Server')); server.draw();
   }

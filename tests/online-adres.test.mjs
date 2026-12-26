@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { createServer } from 'node:http'; import test from 'node:test';
-import { POINTER, readServer, typedServer } from '../src/net/config.js';
+import { POINTER, readPointer, readServer, typedServer } from '../src/net/config.js';
 import { inviteLink, readInvite } from '../src/net/invite.js';
 import { openNet } from '../src/net/index.js';
 import { sentence } from '../src/net/words.js';
@@ -10,7 +10,7 @@ import { wire } from './online-oyuncu.mjs';
 
 /** Herkese açık dosyanın yerine geçen küçük sunucu. body: verdiği yazı; null: bağlantı kapanır. */
 async function file(body = '{"server":""}') {
-  const f = { body, asked: 0, status: 200 }, s = createServer((req, res) => { f.asked++; if (f.body === null) return req.destroy(); res.writeHead(f.status, { 'access-control-allow-origin': '*' }).end(f.body); }); await new Promise(ok => s.listen(0, '127.0.0.1', ok));
+  const f = { body, asked: 0, status: 200, late: 0 }, s = createServer(async (req, res) => { f.asked++; if (f.body === null) return req.destroy(); if (f.late) await new Promise(ok => setTimeout(ok, f.late)); res.writeHead(f.status, { 'access-control-allow-origin': '*' }).end(f.body); }); await new Promise(ok => s.listen(0, '127.0.0.1', ok));
   f.url = `http://127.0.0.1:${s.address().port}/online.json`; f.close = () => { s.closeAllConnections(); return new Promise(ok => s.close(ok)); }; f.point = to => { f.body = JSON.stringify({ server: to }); }; return f;
 }
 /** Oyunun yalnız ağ yanı. */
@@ -27,8 +27,13 @@ test('yazılan adres: telefonda yazılan ve yapıştırılan her hâli anlaşıl
     ['203.0.113.7', 'wss://203.0.113.7'], [' 203.0.113.7 ', 'wss://203.0.113.7'], ['203. 0.113 .7', 'wss://203.0.113.7'], ['203 0 113 7', 'wss://203.0.113.7'], ['203,0,113,7', 'wss://203.0.113.7'], ['203.0.113.07', 'wss://203.0.113.7'], ['203.0.113.7:8443', 'wss://203.0.113.7:8443'], ['203.0.113.7:443', 'wss://203.0.113.7'],
     ['Ride.Example.COM', 'wss://ride.example.com'], ['ride.example.com.', 'wss://ride.example.com'], ['RİDE.example.com', 'wss://ride.example.com'], ['https://ride.example.com', 'wss://ride.example.com'], ['HTTPS://ride.example.com/', 'wss://ride.example.com'], ['http://ride.example.com', 'wss://ride.example.com'], ['wss://ride.example.com/ride', 'wss://ride.example.com'], ['ws://203.0.113.7', 'wss://203.0.113.7'], ['https:/ride.example.com', 'wss://ride.example.com'],
     ['Ride with me. Room ABCDE\nhttps://ride.example.com/k/ABCDE', 'wss://ride.example.com'], ['bücher.example', 'wss://xn--bcher-kva.example'], ['127.0.0.1:8080', 'ws://127.0.0.1:8080'], ['localhost:8080', 'ws://localhost:8080'], ['https://localhost:8443', 'wss://localhost:8443'], ['\u200b203.0.113.7\u200b', 'wss://203.0.113.7'],
-    ['', ''], [null, ''], ['   ', ''], ['ride', ''], ['1.2.3', ''], ['1.2.3.4.5', ''], ['256.1.1.1', ''], ['a@b.com', ''], ['https://user:pw@b.com', ''], ['ride.example.com:0', ''], ['ride.example.com:99999', ''], ['ftp://a.b', ''], ['javascript:alert(1)', ''], ['ride..example.com', ''], ['-a.example.com', ''], ['203.0.113.7.', 'wss://203.0.113.7'],
+    ['', ''], [null, ''], ['   ', ''], ['ride', ''], ['1.2.3', ''], ['1.2.3.4.5', ''], ['256.1.1.1', ''], ['a@b.com', ''], ['https://user:pw@b.com', ''], ['ride.example.com:0', ''], ['ride.example.com:99999', ''], ['ftp://a.b', ''], ['javascript:alert(1)', ''], ['ride..example.com', ''], ['-a.example.com', ''], ['203.0.113.7.', 'wss://203.0.113.7'], ['Server address: 203.0.113.7', 'wss://203.0.113.7'], ['Adres 203.0.113.7:8443 oldu.', 'wss://203.0.113.7:8443'], ['v 1.2.3.4.5', ''],
   ]) { assert.equal(typedServer(text), want, JSON.stringify(text)); if (want) assert.equal(readServer(want), want); }
+});
+
+test('herkese açık dosya telefonda elle düzeltilir: kıvrık tırnak, eksik tırnak, fazla virgül bağışlanır', () => {
+  for (const x of ['{ "server": "203.0.113.7" }', '{ “server”: “203.0.113.7” }', '{"server": "https://203.0.113.7/",}', '{ "server": 203.0.113.7 }', "\ufeff{'server' : 'wss://203.0.113.7'}\n"]) assert.equal(readPointer(x), 'wss://203.0.113.7', x);
+  for (const x of ['{"server":""}', '{ "server": " " }', '{“server”:“”}']) assert.equal(readPointer(x), '', x); for (const x of ['', null, '[]', '{}', '{"server":42}', '{"server":null}', '<html>{"server":"a.example"}', '404: Not Found', '{"server":"no such thing"}']) assert.equal(readPointer(x), null, String(x));
 });
 
 test('herkese açık dosya depoda, yeri yazan adreste ve geçerli', () => {
@@ -50,6 +55,7 @@ run('yazılan adres: önce o, tutmayan hiçbir şeyi değiştirmez, silinince ö
   p.point(ws(a)); const g = await open(), S = g.net.server; await S.find(); const { id } = await (async () => { await g.net.enter({ t: 'quick' }); await inside(g); return g.net.account.me; })();
   assert.equal((await S.set('ride')).why, 'typo'); assert.equal((await S.set('127.0.0.1:9')).why, 'silent'); assert.equal(g.net.phase, 'in', 'tutmayan adres odadan çıkardı'); assert.equal(S.address, ws(a));
   const other = createServer((q, r) => r.end('hello')); await new Promise(ok => other.listen(0, '127.0.0.1', ok)); assert.equal((await S.set('127.0.0.1:' + other.address().port)).why, 'other'); other.close(); other.closeAllConnections();
+  const door = createServer((q, r) => r.writeHead(502, { 'access-control-allow-origin': '*' }).end()); await new Promise(ok => door.listen(0, '127.0.0.1', ok)); assert.equal((await S.set('127.0.0.1:' + door.address().port)).why, 'restart'); door.close(); door.closeAllConnections();
   const r = await S.set(' 127.0.0.1:' + b.port + ' '); assert.equal(r.ok, true); assert.equal(S.from, 'typed'); assert.equal(g.net.phase, 'off', 'eski sunucunun odasında kaldı'); assert.equal(g.net.account.me.id, '', 'eski kimlik yeni sunucuya geçti'); await g.net.enter({ t: 'quick' }); await inside(g); assert.equal((await b.people()).length, 1); const other2 = g.net.account.me.id; assert.notEqual(other2, id);
   g.net.leave(); await S.clear(); assert.equal(S.address, ws(a)); assert.equal(g.net.account.me.id, id, 'eski sunucudaki kimlik geri gelmedi'); await S.set(ws(b)); assert.equal(g.net.account.me.id, other2);
 });
@@ -64,6 +70,25 @@ run('sahibi başka sunucuya geçti: dosya değişince odadakiler aynı kodla ora
     assert.deepEqual([...g.no(), ...h.no()], []); assert.equal(g.box().public, ws(b));
   } finally { await line.close(); }
 });
+run('sahibi adresi hem yazdı hem dosyaya koydu: yazılan yerini dosyaya bırakır, taşınınca o telefon da ötekilerle aynı kimlikle gider', 2, async ({ s: [a, b], p, open }) => {
+  const line = await wire(a.port), first = 'ws://127.0.0.1:' + line.port; try {
+    p.point(first); const g = await open({ data: { net: { server: first } } }); await g.net.enter({ t: 'create' }); await inside(g); await until(() => g.net.server.from === 'public'); assert.equal(g.net.server.typed, ''); assert.equal(g.box().public, first); assert.equal(g.net.phase, 'in'); const { code } = g.net.room, { token } = g.net.account.me;
+    p.point(ws(b)); line.cut(); await until(() => g.net.address === ws(b), () => 'taşınamadı: ' + g.net.address, 30000); await until(() => g.net.phase === 'in', () => g.net.phase + g.no(), 15000); assert.equal(g.net.room.code, code); assert.equal(g.box().at, ws(b)); assert.equal(g.box().was[first].token, token);
+  } finally { await line.close(); }
+});
+run('davetle başka sunucuda sürerken hat kısa süre koparsa oyuncu arkadaşının odasından alınmaz', 2, async ({ s: [a, b], p, open }) => {
+  const line = await wire(a.port); try {
+    p.point(ws(b)); const g = await open({ data: { net: { public: ws(b) } } }); await g.net.server.visit('ws://127.0.0.1:' + line.port); await g.net.enter({ t: 'create' }); await inside(g); const { code } = g.net.room; line.cut(); await until(() => g.said.filter(e => e.what === 'phase').length && g.net.phase === 'back'); await new Promise(ok => setTimeout(ok, 8000));
+    assert.equal(g.net.room?.code, code, 'odadan alındı'); line.open(); await until(() => g.net.phase === 'in', () => g.net.phase, 12000); assert.equal(g.net.room.code, code); assert.deepEqual(g.no(), []);
+  } finally { await line.close(); }
+});
+run('davet bağlantısına art arda basılır: hata söylenmez, odaya girilir', 2, async ({ s: [a, b], p, open }) => {
+  const g = await open(); await g.net.server.set(ws(a)); await g.net.enter({ t: 'create' }); await inside(g); const { link } = g.net.invitation(), h = await open(); h.net.invited(link); h.net.invited(link); h.net.invited(link); await inside(h); assert.equal(h.net.room.code, g.net.room.code); assert.deepEqual(h.no(), []);
+});
+run('dosya yavaşken yazılan adres tutmadı: süren sorunun yanıtı beklenir; dosyanın sunucusu aksıyorsa "daha açılmadı" denmez', 1, async ({ s: [a], p, open }) => {
+  p.point(ws(a)); p.late = 900; const g = await open(); g.net.server.find(); await new Promise(ok => setTimeout(ok, 100)); assert.equal((await g.net.server.set('127.0.0.1:9')).ok, false); await until(() => ['on', 'none', 'down'].includes(g.net.server.state)); assert.equal(g.net.server.state, 'on', g.net.server.why); assert.equal(p.asked, 1);
+  Object.assign(p, { late: 0, status: 429 }); const h = await open(), r = await h.net.server.find(); assert.deepEqual([r.state, r.why], ['none', 'net']); p.status = 200; const seen = h.said.length; assert.equal((await h.net.server.find(true, true)).ok, true); assert.ok(h.said.length > seen);
+});
 run('dosyada adres boşaltıldı: sunucu kapanmıştır, bilinen adres unutulur', 1, async ({ s: [a], p, open }) => {
   const g = await open({ data: { net: { public: ws(a) } } }); await g.net.server.find(); await until(() => g.net.server.state === 'none'); assert.equal(g.net.address, ''); assert.equal(g.box().public, undefined);
 });
@@ -72,6 +97,7 @@ run('sürüm tutmuyorsa söylenir', 0, async ({ p, open }) => {
 });
 run('derlenen adres: dosya boşken kullanılır, dosyadaki öne geçer', 2, async ({ s: [a, b], p, open }) => {
   const g = await open({ built: ws(a) }); assert.equal(g.net.address, ws(a)); assert.equal((await g.net.server.find()).ok, true); assert.equal(g.net.server.from, 'built'); p.point(ws(b)); await g.net.server.find(true); assert.equal(g.net.address, ws(b)); assert.equal(g.net.server.from, 'public');
+  p.point(''); const h = await open({ built: ws(a) }); assert.equal((await h.net.server.set(ws(a))).ok, true); await until(() => h.net.server.from === 'built'); assert.equal(h.net.server.typed, ''); p.point(ws(b)); await h.net.server.find(true); assert.equal(h.net.address, ws(b), 'derlenen adresi elle yazan geride kaldı');
 });
 
 test('davet bağlantısı okunur, saçma olan atılır', () => {
