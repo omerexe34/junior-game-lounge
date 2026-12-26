@@ -2,11 +2,12 @@
 import { dark, grain, inkOn, light, line, lum, mix, offset, word } from './boya.js';
 import { kayisBoya } from './gozluk.js';
 import { kabukBoya, kabukMats, kalip } from './kaskeski.js';
+import { acik } from './kaskc.js';
 
 const model = i => (i.style === 'half' ? kalip(i) : i.hat === 'cap' ? 'kep' : 'bere'), worn = g => g.goggles.style !== 'none';
 export default {
   pack: 'kaskyarim', box: [0, 0.5, 0.5, 0.5],
-  parts: (i, g) => (i.style === 'full' ? [] : [[model(i), model(i) === 'kep' && worn(g) ? 'ters' : null], ...(worn(g) ? [[model(i) + '.kayis']] : [])]), // gözlükle kep ters giyilir: siperlik çerçeveye değmez
+  parts: (i, g) => (i.style === 'full' || acik(i) ? [] : [[model(i), model(i) === 'kep' && worn(g) ? 'ters' : null], ...(worn(g) ? [[model(i) + '.kayis']] : [])]), // gözlükle kep ters giyilir: siperlik çerçeveye değmez
   mats: (i, g) => {
     if (i.style === 'half') return kabukMats(i, g); const [a, b] = i.colors || ['#33475b', '#e9e2d0']; return {
       strap: { color: g.goggles.frame || '#1a1b1e', rough: 0.85, kind: 1 }, knit: { color: a, rough: 0.95, kind: 4, freq: 250 }, knitB: { color: b, rough: 0.95, kind: 4, freq: 250 }, label: { color: b, rough: 0.8, kind: 1 }, canvas: { color: a, rough: 0.92, kind: 1 }, padB: { color: mix(a, '#0b1a14', 0.55), rough: 0.95 }, liner: { color: '#1f2125', rough: 0.95 },
