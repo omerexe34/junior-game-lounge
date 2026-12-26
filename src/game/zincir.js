@@ -1,4 +1,4 @@
-import { ALL_STAIRS as STAIRS, TAILS } from '../world/macka-plan.js';
+import { ALL_STAIRS as STAIRS, MACKA_STAIRS, TAILS } from '../world/macka-plan.js';
 import { stairPay } from './missions-econ.js';
 
 /**
@@ -8,6 +8,8 @@ import { stairPay } from './missions-econ.js';
  * missions.js kurar ve yürütür: iniş onLand'den gelir, transferin ödülünden önce sayılır.
  */
 export const LIFE = 7, REACH = 2.2; // sn: iki halkanın arasında yerde geçen; merdivenden ayrılalı beri geçen süre
+/** Tek çizgi olan merdivenler: aralarındaki teras uzun koşudur, REACH aranmaz. Üç, bir, üç böylece üç halkadır; zincir yine LIFE'a bağlıdır. */
+const DIZI = new Set(MACKA_STAIRS.map(s => s.id));
 const AIR = 0.35, FAR = 2.5, IDLE = 0.6; // sn, m: bundan kısa uçuş atlayış değil, basamaktan taşmadır; sn: bu kadar duran zinciri bitirir
 const BEAT = { from: 3, hold: 0.12, k: 0.35 }; // üçüncü halkadan sonra inişte dünya bu kadar (gerçek sn) ağırlaşır: ayrı bir an gibi durmaz, iniş daha tok gelir
 
@@ -35,8 +37,8 @@ export function createStairChain({ store, bus, pay }) {
     },
     /** İniş; halka sayılırsa sırası (1, 2, ...), yoksa 0. */
     land(e) {
-      if (!(e.airTime > AIR) || !e.from || Math.hypot(e.pos.x - e.from.x, e.pos.z - e.from.z) < FAR || since > REACH) return 0;
-      const stair = stairAt(e.pos, 0.8, 0.8); if (!stair || stair === last) return 0; last = stair; t = 0; n++;
+      if (!(e.airTime > AIR) || !e.from || Math.hypot(e.pos.x - e.from.x, e.pos.z - e.from.z) < FAR) return 0;
+      const stair = stairAt(e.pos, 0.8, 0.8); if (!stair || stair === last || (since > REACH && !DIZI.has(stair))) return 0; last = stair; t = 0; n++;
       if (n === 1) record = store.data.stats.stairRun || 0; const best = record > 0 && n > 3 && n > record; if (best) record = Infinity; store.stat('stairRun', n, 'max'); if (n >= BEAT.from) hold = BEAT.hold; bus.emit('chain', { phase: 'link', n, stair, pos: e.pos, best }); return n;
     },
     /** Başka yere konan sürücü: eldeki yazılır, son merdiven unutulur. Silinen kayda bir şey yazılmaz (share 0). */

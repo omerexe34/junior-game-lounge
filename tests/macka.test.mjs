@@ -23,7 +23,7 @@ test('hız ve zıplayış yeter: üçlü 9-12 m/s ile üçüncü kola ya da öte
 });
 const in_ = (level, lo, dx, bas) => { const g = createGame(W, { level, lo }), P = g.P; g.ph.place(AXIS + dx, 18.3, 47, 0, 6); for (let t = 0; t < 25 && P.pos.z < FOOT_Z - 4; t += DT) g.frame({ pedal: true, moveY: 1, jump: bas && zipla(P.pos.z, P.speed), steer: Math.max(-1, Math.min(1, (AXIS + dx - P.pos.x) * 0.5 - Math.sin(P.yaw) * 2.5)) }); return { z: P.pos.z, crash: g.log.filter(e => e.k === 'crash').length, hops: g.log.filter(e => e.k === 'transfer').map(e => e.id), chain: Math.max(0, ...g.log.filter(e => e.k === 'chain' && e.phase === 'link').map(e => e.n)) }; };
 test('zıplayan sürücü üç düzeyde de üç, bir, üç diye uçar; hiç zıplamayan usta yuvarlanarak düşmeden iner', () => {
-  for (const [level, lo] of [['kolay', DEFAULT_LOADOUT], ['normal', DEFAULT_LOADOUT], ['pro', DEFAULT_LOADOUT], ['pro', PRO_LOADOUT]]) { const r = in_(level, lo, 0, true); assert.deepEqual(r.hops, ['macka1', 'macka2', 'macka3'], level); assert.ok(r.chain >= 1, level); assert.equal(r.crash, 0, level); }
+  for (const [level, lo] of [['kolay', DEFAULT_LOADOUT], ['normal', DEFAULT_LOADOUT], ['pro', DEFAULT_LOADOUT], ['pro', PRO_LOADOUT]]) { const r = in_(level, lo, 0, true); assert.deepEqual(r.hops, ['macka1', 'macka2', 'macka3'], level); assert.equal(r.chain, 3, level); assert.equal(r.crash, 0, level); }
   const y = in_('pro', DEFAULT_LOADOUT, 0, false); assert.ok(!y.crash && !y.hops.length && y.z > FOOT_Z - 5);
 });
 test('yollar boş ve kesintisiz: Old Town sokağından yukarıya, meydandan limana', () => {

@@ -28,7 +28,7 @@ export const PARTS = parts, FOOT_Z = z;
 /** town-plan.js STAIRS ile aynı biçim: yardım, zincir ve harita bunları kasabanın merdivenleri gibi okur. */
 export const MACKA_STAIRS = ['m1', 'm2', 'm3'].map(id => { const p = parts.filter(q => q.id === id), a = p[0], b = p.at(-1), w = Math.min(...p.map(q => q.w)); return { id, name: 'Maçka', x: AXIS, z: a.z0, w, y: a.yTop, yb: b.yBot, yaw: 0, run: M_RUN, go: p.map(q => q.steps || { land: q.len }), _parts: p, bottom: { x: AXIS, z: b.z1, y: b.yBot, yaw: 0 } }; });
 /** Topluluğun dibindeki iniş yokuşu da o merdivenden sayılır (game/zincir.js): üçünü birden aşan, basamağa değmeden de merdivene inmiştir. */
-export const TAILS = parts.filter(p => p.id.endsWith('son')).map(p => ({ ...p, id: p.id.slice(0, 2) }));
+export const TAILS = parts.filter(p => p.id.endsWith('son')).map(p => ({ ...p, id: p.id.slice(0, 2) })); TAILS.push({ ...parts.filter(p => p.id === 'teras')[1], id: 'm2' }); // tekli kol kısadır: hızlı gelen terasa iner
 
 /** Yukarıdaki sokağın apartmanları, batıdan doğuya bitişik. Kapının tam karşısındaki köşesi yuvarlak krem apartmandır. */
 export const MACKA_HOUSES = []; { let x = 150; for (const [w, floors, wall, trim, shop] of [[14.6, 5, '#eef0f0', '#c2c6c6', 'FLOWERS'], [16.4, 5, '#d8b093', '#eee3d2', 'BAKERY'], [14.4, 5, '#fbf9f4', '#dedace', 'CAFE'], [12.4, 6, '#eeece8', '#c4c0b8', 'BOOKS'], [13, 5, '#e9eeee', '#aeb5b6', null], [10.4, 6, '#efdcc0', '#c5b394', null]]) { MACKA_HOUSES.push({ x: x + w / 2, z: 35.6, w, d: 10.4, floors, wall, trim, shop }); x += w + 0.4; } }
