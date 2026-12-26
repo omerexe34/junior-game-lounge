@@ -61,9 +61,9 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     // Çatal
     put(P.fork, o.forkId + '.lowers', { m: FM, bone: BONE.lowers, warp: o.legs ? o.leg : null, uv: (x, y, z, nx, mat) => mat === 'lowers' ? S.fork(x, y, z, nx) : null }); put(P.fork, o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer }); yield;
     // Amortisör
-    if (o.fs) { const { e0, e1, name } = shockLay(o, fm0.shock), dir = V(0, e1[0] - e0[0], e1[1] - e0[1]).normalize(), pig = fm0.shock.pig || 1, z = V().crossVectors(V(1, 0, 0), dir), s = (z.z * pig >= 0 ? 1 : -1), A = basis(V(s, 0, 0), dir, z.clone().multiplyScalar(s), V(0, ...e0)), dn = dir.clone().negate(), z2 = V().crossVectors(V(1, 0, 0), dn), B = basis(V(1, 0, 0), dn, z2, V(0, ...e1));
-      put(P.shock, name + '.body', { m: A, bone: BONE.shockA }); put(P.shock, name + '.shaft', { m: B, bone: BONE.shockB });
-      if (name === 'coil') { const c = P.shock.meta.coil || { seat0: 0.05, seat1: 0.03, len: 0.15 }, len = o.link.S - c.seat0 - c.seat1; put(P.shock, 'coil.spring', { m: A.clone().multiply(at(0, c.seat0, 0)).scale(V(1, len / c.len, 1)), bone: BONE.spring }); } }
+    if (o.fs) { const { e0, e1, name, n } = shockLay(o, fm0.shock), dir = V(0, e1[0] - e0[0], e1[1] - e0[1]).normalize(), pig = fm0.shock.pig || 1, z = V().crossVectors(V(1, 0, 0), dir), s = (z.z * pig >= 0 ? 1 : -1), A = basis(V(s, 0, 0), dir, z.clone().multiplyScalar(s), V(0, ...e0)), dn = dir.clone().negate(), z2 = V().crossVectors(V(1, 0, 0), dn), B = basis(V(1, 0, 0), dn, z2, V(0, ...e1));
+      put(P.shock, name + '.body', { m: A, bone: BONE.shockA }); put(P.shock, name + '.shaft', { m: B, bone: BONE.shockB }); if (F.has('yoke')) put(F, 'yoke', { bone: BONE.shockB, ...side });
+      if (name === 'coil') { const c = P.shock.meta.coil || { seat0: 0.05, seat1: 0.03, len: 0.15 }, len = n - c.seat0 - c.seat1; put(P.shock, 'coil.spring', { m: A.clone().multiply(at(0, c.seat0, 0)).scale(V(1, len / c.len, 1)), bone: BONE.spring }); } }
     yield;
     // Aktarma
     const bb = [-o.chainX, o.bb[0], o.bb[1]], ax = [-o.chainX, o.axleR[0], o.axleR[1]]; put(P.drive, kit.crank, { m: at(0, o.bb[0], o.bb[1]), bone: BONE.crank }); put(P.drive, kit.ring, { m: at(...bb), bone: BONE.crank }); if (kit.guide) put(P.drive, kit.guide, { m: at(...bb), bone: BONE.frame }); put(P.drive, kit.cass, { m: at(...ax), bone: BONE.wheelR });
@@ -126,10 +126,10 @@ function gripFrame(B, d) { const { p } = onBar(B, d), e = onBar(B, 0.002).p, x =
 /** Fren kolu: +x dışa, +z yatayın 24° altına bakar (araç çerçevesinde). */
 function leverFrame(o, B, d) { const { p, t } = onBar(B, d), down = 0.42, w = V(0, -Math.sin(down), Math.cos(down)), f = V(0, w.y * o.up[0] + w.z * o.up[1], w.y * o.fwd[0] + w.z * o.fwd[1]); f.addScaledVector(t, -f.dot(t)).normalize(); return basis(t.clone(), V().crossVectors(f, t), f, p); }
 
-/** Amortisörün iki ucu: e0 gövdenin, e1 milin bağlandığı nokta ([y, z]); spring: ölçekleme sabitleri. */
+/** Amortisörün iki ucu: e0 gövdenin, e1 milin gözü ([y, z]), q: milin bağlandığı mafsal, n: gözden göze boy (kadroda çatal varsa mil gözü mafsaldan `yoke` kadar içeridedir); spring: ölçekleme sabitleri. */
 function shockLay(o, m, meta = null) {
-  const moving0 = m.body === 'P5', e0 = moving0 ? o.P5 : o.P6, e1 = moving0 ? o.P6 : o.P5, n = o.link.S, dy = (e1[0] - e0[0]) / n, dz = (e1[1] - e0[1]) / n, name = o.shockId, c = meta?.coil || { seat0: 0.05, seat1: 0.03 };
-  return { e0, e1, moving0, name, spring: { dy, dz, q: e0[0] * dy + e0[1] * dz + c.seat0, span: n - c.seat0 - c.seat1 } };
+  const moving0 = m.body === 'P5', e0 = moving0 ? o.P5 : o.P6, q = moving0 ? o.P6 : o.P5, dy = (q[0] - e0[0]) / o.link.S, dz = (q[1] - e0[1]) / o.link.S, n = o.link.S - (m.yoke || 0), e1 = [e0[0] + dy * n, e0[1] + dz * n], name = o.shockId, c = meta?.coil || { seat0: 0.05, seat1: 0.03 };
+  return { e0, e1, q, n, moving0, name, spring: { dy, dz, q: e0[0] * dy + e0[1] * dz + c.seat0, span: n - c.seat0 - c.seat1 } };
 }
 
 /** Hortumlar: ön fren (kol → sol bacağın arkası → kaliper), arka fren ve vites (kol → kadro girişi; kadro çıkışı → kaliper/aktarıcı). mech: aktarıcının paketteki adı. */
