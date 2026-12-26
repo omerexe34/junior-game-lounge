@@ -40,7 +40,7 @@ export const FORKS = {
   lyrix: body('enduro', 0.0175, 0.0690, 0.019, 0.044, 0.564, [0.140, 0.160], ['lyrix', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: ROKKO }),
   spike: body('trail', 0.0175, 0.0680, 0.018, 0.044, 0.544, [0.120, 0.140], ['spike', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: ROKKO }),
   spikedj: body('dirt', 0.0175, 0.0650, 0.018, 0.044, 0.472, [0.080, 0.100], ['spike', 'dj'], { pack: 'forks_rokko', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: ROKKO }),
-  altin35: body('trail', 0.0175, 0.0685, 0.018, 0.044, 0.544, [0.120, 0.140], ['35', 'gold'], { pack: 'forks_rokko', tube: 'altin', look: { ...ROKKO, knob: ['#9a9da1', 0.32, 0.95] } }),
+  altin35: body('trail', 0.0175, 0.0685, 0.018, 0.044, 0.544, [0.120, 0.140], ['35', 'gold'], { pack: 'forks_rokko', tube: 'sari', look: { ...ROKKO, knob: ['#9a9da1', 0.32, 0.95] } }),
   dh38: old('dh', 0.019, 0.0775, 0.028, 0.050, 0.055, 0.024, 0.352, 0.352, { dual: true }),
   en38: old('enduro', 0.019, 0.0705, 0.020, 0.046, 0.055, 0.030, 0.374, 0.352),
   tr36: old('trail', 0.018, 0.0690, 0.019, 0.046, 0.055, 0.030, 0.374, 0.370),
