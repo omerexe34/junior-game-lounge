@@ -20,7 +20,8 @@ export function rideTrail(ground, T, { s0 = 1, v0 = 3, s1 = T.length - 3, stats 
     // berm: hızlıyken dışa doğru kay
     const out = -Math.sign(k) * clamp(Math.abs(k) * 11, 0, 1) * T.half(s) * 0.35, tx = o.x + o.tz * out, tz = o.z - o.tx * out;
     const err = wrap(Math.atan2(tx - P.pos.x, tz - P.pos.z) - P.yaw); inp.steer = P.grounded ? clamp(err * 3.2, -1, 1) : 0;
-    let vt = 16; for (let d = 0; d < 16; d += 1.5) { const c = Math.abs(T.curv(s + d)); if (c > 0.02) vt = Math.min(vt, Math.sqrt(sp * 0 + 12 * 1.05 / c + 2 * 5 * d)); }
+    const hold = Math.min(12.6, (P.hold || 9) * 0.96), slow = Math.min(5, (P.stop || 5) * 0.9); // köşeye bisikletin tutabildiği hızla, durabildiği yerden frenleyerek girer
+    let vt = 16; for (let d = 0; d < 16; d += 1.5) { const c = Math.abs(T.curv(s + d)); if (c > 0.02) vt = Math.min(vt, Math.sqrt(hold / c + 2 * slow * d)); }
     for (const j of T.jumps) if (s < j.sL && j.sL - s < 45) vt = Math.min(vt, Math.sqrt((j.v * factor) ** 2 + 2 * 12 * Math.max(-1, j.lipY - T.y(s)) * 0.9 + 2 * 0.7 * (j.sL - s)));
     inp.brake = P.grounded && P.speed > vt ? clamp((P.speed - vt) * 0.8, 0, 1) : 0; inp.pedal = P.speed < vt - 0.4; v.push([s, P.speed]);
     ph.step(1 / 60, inp); if (P.landInfo && P.landInfo !== seen) { seen = P.landInfo; ev.push({ ...seen, k: 'land', s: T.index.nearest(P.pos.x, P.pos.z, near)?.s ?? s }); } log?.(s, P, vt); if (P.mode === 'crash') break;

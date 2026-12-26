@@ -43,7 +43,7 @@ test('kolay: kasabanın transferleri çarpmadan, burnu yere uyarak iner; merdive
   assert.deepEqual(bad, []); assert.ok(seats.length >= 9, 'merdivene inen: ' + seats.join(' '));
 });
 test('tam oturan iniş hızı yemez; sahanlıkta yeniden zıplayan zinciri uzatır', () => {
-  const fl = flights.filter(f => f.id.startsWith('imam ')), { p } = fl[0], s = Math.sin(p.yaw), c = Math.cos(p.yaw), g = createGame(W, {}), P = g.P, lands = []; let hit = -9, v0 = 0, v1 = 0; g.bus.on('land', e => e.airTime > 0.2 && lands.push(e)); g.ph.place(p.x - s * (p.len / 2 + 5), p.yTop, p.z - c * (p.len / 2 + 5), p.yaw, 7.5);
+  const fl = flights.filter(f => f.id.startsWith('imam ')), { p } = fl[0], s = Math.sin(p.yaw), c = Math.cos(p.yaw), g = createGame(W, {}), P = g.P, lands = []; let hit = -9, v0 = 0, v1 = 0; g.bus.on('land', e => e.airTime > 0.2 && lands.push(e)); g.ph.place(p.x - s * (p.len / 2 + 5), p.yTop, p.z - c * (p.len / 2 + 5), p.yaw, 5.5); // daha hızlı gelen ilk kolu bütün aşar, ikinciye oturur
   for (let t = 0; t < 4; t += DT) {
     const top = fl.some(({ p: q }) => { const d = (P.pos.x - q.x) * s + (P.pos.z - q.z) * c + q.len / 2; return d > -1.1 && d < 0 && Math.abs(P.pos.y - q.yTop) < 0.5; }); if (top && P.grounded && t - hit > 0.6) hit = t;
     const n = lands.length, v = Math.hypot(P.vel.x, P.vel.z); g.frame({ jump: t - hit < 0.08 }); if (!n && lands.length) { v0 = v; v1 = Math.hypot(P.vel.x, P.vel.z); }

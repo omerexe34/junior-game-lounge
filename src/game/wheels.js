@@ -72,7 +72,7 @@ export function createWheels({ ground, player: P }) {
   function update(dt, geo, hs, load, axF, axR, lift = 0) {
     const wb = geo.wheelbase, zF = axF && axF.z > 0.3 ? axF.z : wb / 2, zR = axR && axR.z < -0.3 ? axR.z : -wb / 2, trF = Math.max(0.05, geo.travelF) * BUMPER, hard = !(geo.travelR > 0), trR = hard ? 0.07 : geo.travelR, sy = Math.sin(P.yaw + (P.turn || 0)), cy = Math.cos(P.yaw + (P.turn || 0)), sp = Math.sin(P.pitch), cp = Math.cos(P.pitch), on = P.grounded && !P.airborne;
     frameT += (dt - frameT) * Math.min(1, dt * 2); const soft = sat(geo.travelF / 0.2);
-    if (dt > 0) { const a = clamp((P.speed - vWas) / dt, -14, 9); acc = damp(acc, on ? a : 0, (a < acc ? 16 : 9) * (1 - 0.7 * (P.stair?.k || 0)), dt); } vWas = P.speed; // merdivende hız basamak basamak titrer: çatal ona değil, gerçek frene dalar out.accel = acc;
+    if (dt > 0) { const a = clamp((P.speed - vWas) / dt, -14, 9); acc = damp(acc, on ? a : 0, (a < acc ? 16 : 9) * (1 - 0.7 * (P.stair?.k || 0)), dt); } vWas = P.speed; out.accel = acc; // merdivende hız basamak basamak titrer: çatal ona değil, gerçek frene dalar
     // Fiziğin kendi titremesi (basamak başına iki kare) de gövdeye geçmez: eğimin ve yüksekliğin sakin hâli ayrı izlenir, aradaki fark kollara ve bacaklara kalır
     calm += wrap(P.pitch - calm) * (1 - Math.exp(-13 * dt)); const jogS = clamp(wrap(P.pitch - calm), -0.03, 0.03); calm = P.pitch - jogS; velS = damp(velS, P.vel.y, 14, dt); posS += velS * dt; posS += (P.pos.y - posS) * (1 - Math.exp(-10 * dt)); const jogH = clamp(P.pos.y - posS, -0.02, 0.02); posS = P.pos.y - jogH;
     slam(trF, trR); ring(sinkF, SINK, SLACK, dt); ring(sinkR, SINK, SLACK, dt); ring(ringF, note, CLANG, dt); ring(ringR, note, CLANG, dt); out.roll = ring(rollS, 13, 0.4, dt); out.bar = ring(barS, 30, 0.32, dt); squash = damp(squash, 0, 13, dt); beats(dt, hs, soft); // vuruş çınlamadan sonra: kadro ses duyulan karede dipte, sonrakinde yukarıdadır
@@ -90,7 +90,7 @@ export function createWheels({ ground, player: P }) {
     else { cR = (wR - uR) / trR; if (cR > 1) { uR = wR - trR; cR = 1; } else if (cR < 0) { if (on) uR = Math.max(-0.05, Math.min(uR, wR + 0.012)); cR = 0; eR = Math.max(eR, uR); } }
     out.compF = cF; out.compR = cR; out.shake = (uF - uR) / wb; out.heave = (uF + uR) / 2; out.fastS = out.shake - (sF - sRear) / wb + jogS; out.fastH = out.heave - (sF + sRear) / 2 + jogH; out.pitch = calm; return out;
   }
-  /** Işınlanınca yaylar durur. */
-  const reset = () => { for (const s of [sinkF, sinkR, ringF, ringR, rollS, barS]) s[0] = s[1] = 0.0001; eF = eR = slow = 0.026; slams = P.slam ? P.slam.n : 0; vWas = P.speed; acc = 0.0001; live = false; };
+  /** Işınlanınca yaylar durur, eski kenarlar ve eski eğim unutulur. */
+  const reset = () => { for (const s of [sinkF, sinkR, ringF, ringR, rollS, barS]) s[0] = s[1] = 0.0001; for (const E of edges) { E.on = false; E.py = -1e3; } eF = eR = slow = 0.026; slams = P.slam ? P.slam.n : 0; vWas = P.speed; acc = 0.0001; calm = P.pitch; posS = P.pos.y; velS = P.vel.y; live = false; };
   return { out, update, reset };
 }

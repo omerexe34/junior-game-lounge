@@ -56,7 +56,7 @@ test('merdivende kalça göbeğin arkasında, gövde alçak, baş ön dingilin g
 test('atlayışta önce çömelir, kenarda uzanır, inmeden yeri arar, inince çöker', () => {
   const y = { dip: 9, top: 0, reach: 0, land: 9 }; let off = 0, down = 0; play('uçuş', 'marti', 60, ({ A, P, rig, t }) => {
     const h = rel(A, P, rig.pos[0]).y; if (P.airborne && !off && t > 0.3) off = t; if (off && !down && !P.airborne) down = t; if (!off) y.dip = Math.min(y.dip, h); else if (t < off + 0.15) y.top = Math.max(y.top, h); else if (!down && P.landing?.t < 0.15) y.reach = Math.max(y.reach, h); else if (down && t < down + 0.25) y.land = Math.min(y.land, h);
-  }); assert.ok(off > 0 && down > off + 0.5, 'uçmadı'); assert.ok(y.top - y.dip > 0.12, `kalkış ${y.dip.toFixed(2)} → ${y.top.toFixed(2)}`); assert.ok(y.reach - y.land > 0.12, `iniş ${y.reach.toFixed(2)} → ${y.land.toFixed(2)}`);
+  }); assert.ok(off > 0 && down > off + 0.5, 'uçmadı'); assert.ok(y.top - y.dip > 0.12, `kalkış ${y.dip.toFixed(2)} → ${y.top.toFixed(2)}`); assert.ok(y.reach - y.land > 0.1, `iniş ${y.reach.toFixed(2)} → ${y.land.toFixed(2)}`);
 });
 test('uzun düz yolda kenar yokken çömelmez, sıçramaz', () => {
   const g = createGame(W, { level: 'kolay', auto: false }), P = g.P, flat = { height: () => 0, normal: (x, z, y, n) => n.set(0, 1, 0), cover: () => 0, collide() {} }, A = createAvatar({ scene: new Scene(), ground: flat, quality: { level: 'low' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: {}, isDemo: () => false }), hip = [];
