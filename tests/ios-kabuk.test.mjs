@@ -66,7 +66,7 @@ function page({ state = {}, asks = {}, media = null, active = true } = {}) {
   ctx.window = ctx; vm.runInNewContext(read(DIR + 'kopru.js') + `(${JSON.stringify({ version: '1.2.3', insets: '0.0,59.0,21.0,59.0', music: false, json: '', stamp: '0', shop: { prices: {}, owned: [] }, ...state })});`, ctx);
   return { N: ctx.JFNative, sent, asked, types, media, tick: () => { for (const f of timers.splice(0)) f(); } };
 }
-const MISSING = ['exit', 'fps', 'updateWebView']; // iOS'ta bilerek yok (kopru.js başı)
+const MISSING = ['exit', 'fps', 'updateWebView', 'update']; // iOS'ta bilerek yok (kopru.js başı); update: uzaktan güncelleme, iPhone'da uygulama App Store'dan güncellenir
 test('köprünün iki yakası: oyunun her çağrısı sayfadaki yarıda vardır, sayfadaki yarının her iletisini Swift tanır, Swift yalnız oyunun bildiği adlara seslenir', () => {
   const js = read('src/core/native.js') + read('src/index.html'), { N } = page(), used = [...new Set([...js.matchAll(/\bcall\('(\w+)'/g), ...js.matchAll(/\bnative\.(load|saved|save|file\w+|canKeep)\(/g), ...js.matchAll(/\bN\.(\w+)\(/g)].map(m => m[1]))];
   assert.deepEqual(used.filter(k => !(k in N) && !MISSING.includes(k)), []); assert.deepEqual(MISSING.filter(k => k in N), []); assert.deepEqual(Object.keys(N).filter(k => k !== 'set' && !used.includes(k) && !k.startsWith('shop')), []);
