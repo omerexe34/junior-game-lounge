@@ -95,7 +95,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
 
   /* ---- Görev yaşam döngüsü ---- */
   const rivals = createRivals({ ground, store, bus, count: quality?.level === 'low' ? 3 : 5 }), alone = { on: false, racing: false, place: 0, of: 0, begin: off, update: off, gap: () => null, end: () => null }; // alone: ilk iniş sessizdir, oyuncu tek başına iner
-  const ctx = { store, bus, markers, ghost, rivals, ground, lines, gentle: false, say, finish, fail, close, leave, begin };
+  const ctx = { store, bus, markers, ghost, rivals, ground, lines, gentle: false, say, finish, fail, close, leave, begin, medal };
   function close() { run = null; if (ctx.rivals.friends) ctx.rivals.end(); if (rivals.on && rivals.phase !== 'after') rivals.end(); markers.gates(null); ghost.hide(); blipDirty = true; goalT = 0; }
   /** flying: hat tepesinden, yuvarlanırken başlar (fly); sürmekte olan görev o zaman sessizce kapanır, yukarı çıkmak zaten bilerek yapılır. */
   /** field: yanındakiler rakipler değilse kim (race-room.js). */
@@ -107,6 +107,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   /** Tek teker yolu: kart da kayıp da yok, yalnız metre söylenir; çizginin gerisine dönmek bir dokunuştur. */
   function leave(text, sub, kind) { const it = run.item; close(); if (!text) return; say(text, sub, kind); retry.it = it; retry.t = time + RETRY; retry.out.text = t('Start again'); check(); }
   function begin() { retry.it = null; bus.emit('mile', { phase: 'start', id: run.item.id }); }
+  function medal(k) { bus.emit('mile', { phase: 'medal', id: run.item.id, k }); }
   const retry = { it: null, t: 0, back: '', out: { text: '', run() { const a = retry.it?.at; if (!a) return; retry.back = retry.it.id; retry.it = null; bus.emit('goto', { x: a.x, y: a.y, z: a.z, yaw: a.yaw }); } } };
   function finish({ money = 0, xp = 0, parts, medal = null, ...rest }) {
     const it = run.item; D.done[it.key] = it.count + 1; if (it.kind === 'race') lines.rode(it.id); close(); for (const [label, m] of parts) pay(m, 0, label); pay(0, xp, ''); const P = player?.pos; if (P) markers.burst(P.x, P.y + 1.8, P.z);

@@ -263,6 +263,14 @@ Bisikletin yüzeye göre açısı kendi hızıyla yaşar: denge noktası 47°, �
 - **İşaret** (`ui/denge.js`) disklerden uzak yanda durur, sözü üstündedir: 640x320'de Zıpla'nın üstüne binmesin.
 - **Sınama:** `tests/tekteker*.test.mjs` (tepkisi gecikmeli baş parmaklar), gerçek dokunuş `dev/ui-touch.mjs`.
 
+### Tek teker yolları (`game/mile.js`, `mile-marks.js`)
+- **Dünya verisi:** `world.miles` [{ id, name, w, pts }]: `mil_liman` (rıhtım, düz) `town-routes.js`'te, `mil_tepe` (şehrin üstündeki inen servis yolu) `mountain-data.js`'te. Görev türü `mile`, resmi `assets/foto/<id>.webp`.
+- **Koşu:** ön tekeri havada başlangıç çizgisini geçen başlatır, ön tekeri yere değen bitirir. Metre yerdeki çizgilerindir; yolun sonunu geçende tekerin kendi sayacı sürer. Madalya metreleri yardım düzeyine göre `MILE_AIM`. Kart yalnız yeni madalyada açılır, yoksa sıradaki madalya söylenir ve "Start again" düğmesi çizginin gerisine döndürür.
+- **İşaretler:** yerde on metrede bir çizgi ve sayı, solda elli metrenin tabelası, sağda madalyaların yuvarlak levhası, rekorun indiği yerde yıldızlı bayrak. Yol başına bir ağ; rekor ya da yardım düzeyi değişince yalnız o yolun ağı yeniden kurulur.
+- **Ek puanlar** (`tricks.js`): `tekbasamak` merdiveni baştan sona arka tekerde inmek, `tekucus` geçişe ya da 1,2 m'den büyük düşüşe tek tekerden kalkmak, `tailbig` öyle bir uçuştan arka tekere inmek.
+- **Dünya listesi:** en uzun tek teker (her yerde, `stats.wheelie`) rekor kırılınca `src/net/scores.js` ile gider; sunucu geçen süreye sığmayanı geri çevirir (`docs/ONLINE.md`).
+- **Sınama:** `tests/mil.test.mjs`; liste `tests/online-kayit.test.mjs`.
+
 ## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
 `assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta; `ilk` Oyna'dan sonraki iki dakikayı ve her hattın baştan sona inilişini, `para` bir saatlik geliri, `avlu` duvarlı avludan çıkışı ölçer; `--tepki 0.5` acemilerin elini yavaşlatır, ortam değişkeni `KARE=30` zayıf telefonun kare hızıyla ölçer). Telefonda el geç kalır: yola doğru kıran çubuk o yöne varınca bir an daha tutulsa da bisiklet yolu geçmez (`late`), tam kırılan çubuk dönüşün tamamını ister (`turn`), kararlı parmak yardımı yener (`give`). Öneri okları yalnız onları izleyene yardım eder (`guide.js` içinde `HEED`): serbest gezen çekilmez.
 

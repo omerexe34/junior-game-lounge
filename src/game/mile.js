@@ -49,16 +49,16 @@ export function mileRun(ctx, item) {
     ctx.leave(record && best ? t('New best, {m} m', { m: num(m) }) : next ? t('{medal} at {m} m', { medal: t(NAME[next]), m: num(T[next]) }) : t('Your best: {best}', { best: t('{m} m', { m: num(best) }) }), '', record ? 'good' : 'info'); // gidilen metre zaten bisikletin yanında yazar
   }
   return {
-    item, at: S, free: true, get phase() { return phase; }, /** Çizgilere göre gidilen yol (m), koşu sürerken. */ get far() { return phase === 'run' ? far : null; },
+    item, at: S, free: true, get phase() { return phase; }, /** Çizgilere göre gidilen yol (m), koşu sürerken. */ get far() { return phase === 'run' ? far : null; }, /** Bu koşuda geçilen madalya (0-3). */ get won() { return phase === 'run' ? won : 0; },
     update(dt, p, jump) {
       if (jump && phase === 'run') return ctx.leave(); const h = lane.find(p.pos.x, p.pos.z);
       if (phase === 'goto') { near = Math.abs(h.d) < LOST && Math.abs(h.u) < LOST; if (!onLine(lane, p)) return; phase = 'run'; far = 0; ctx.begin(); }
       const W = p.wheelie, off = Math.abs(h.u) > lane.w / 2 + 2.6; if (past >= 0) far = lane.len + W.m - past; else if (!off) { far = Math.min(lane.len, Math.max(far, h.d)); if (far >= lane.len) past = W.m; }
-      const k = zoneMedal(T, far); if (k > won) { won = k; if (k > prev) ctx.say(t(WON[k]), t('{m} m', { m: num(T[MEDALS[k]]) }), 'good'); }
+      const k = zoneMedal(T, far); if (k > won) { won = k; const q = lane.at(T[MEDALS[k]], -lane.w / 2 - 0.5); if (T[MEDALS[k]] <= lane.len) markers.burst(q.x, q.y + 2.2, q.z, 'gold'); ctx.medal(k); } // levhasını geçtiği an: söz, ses ve kâğıt; daha önce almış olana da
       if (!W.on || past < 0 && off) end(p); // yoldan çıkan orada bitirmiş sayılır; çizgiler bitince teker sürdükçe metre de sürer: dönüp gelmek ustaya kalır
     },
     on(type) { if (phase === 'run' && (type === 'crash' || type === 'respawn')) ctx.leave(); },
     hud(o) { const go = phase === 'goto'; o.title = go && near ? t('Lift the front wheel at the line') : t(item.name); o.time = null; o.x = go ? S.x : null; o.y = go ? S.y : null; o.z = go ? S.z : null; o.progress = go ? null : sat(far / (T[MEDALS[won + 1]] || lane.len)); },
   };
 }
-const NAME = { bronze: mark('Bronze'), silver: mark('Silver'), gold: mark('Gold') }, WON = ['', mark('You won bronze'), mark('You won silver'), mark('You won gold')];
+const NAME = { bronze: mark('Bronze'), silver: mark('Silver'), gold: mark('Gold') };

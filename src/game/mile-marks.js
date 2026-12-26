@@ -2,7 +2,7 @@ import { cloth, feather, pole, Soup } from './cloth.js';
 import { CLOTH } from './markers-art.js';
 import { STEP } from './mile.js';
 
-const METAL = [['bronze', '#c98548', '#8a4d25'], ['silver', '#dfe4e8', '#8d99a3'], ['gold', '#f2bf3c', '#b27a12']]; // madalya levhasının yüzü ve kenarı
+const METAL = [['bronze', '#e39a5c', '#9a5a2e'], ['silver', '#dfe4e8', '#8d99a3'], ['gold', '#f2bf3c', '#b27a12']]; // madalya levhasının yüzü ve kenarı
 const BOARDS = [0, 50, 100, 150], SIDE = 0.95; // m: tabelası olan çizgiler (0: başlangıç); tabelanın yolun kenarına uzaklığı
 /**
  * Tek teker yolunun işaretleri. Yerde (paint: markers.js decal'i, ortak boya çizimi): başlangıçta damalı çizgi ve gerisinde tek teker resmi, sonra her on metrede çizgi ve sayı (sağda: solda bisikletin gölgesinde kalır).
