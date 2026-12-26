@@ -22,3 +22,21 @@ The picture: `$S/ornek/macka.jpg` (private, never into the repository; somebody'
 Budgets of the city hold (`docs/MIMARI.md` Bütçe). After the build: baked world, map picture, walks, packs, tests of `dev/harita`. Physics tried by the test riders for every transfer and the whole chain at three levels of skill. Proof for the player: picture from the same place as the photo, beside the photo; one from the top; one in the air over three.
 
 Phones with different maps cannot meet in a room: note in the merge report that all friends need the new APK.
+
+# Second half of the wish (26 December, 13:31 UTC): seven more pictures of the whole place
+
+The player: "Look, Maçka must be exactly like this … it must be the same. Do not make many people, but there should be people sitting and so on." The pictures `$S/ornek/macka-1.jpg` to `macka-7.jpg` walk down the axis (private, never into the repository; nobody in them is copied, sign texts of firms are not copied, no portraits of real persons on the busts). **They now rule; the first picture shows the same stair in winter.** The season is autumn: sun and white clouds, warm light, long soft tree shadows on the brick, yellow and green leaves lying everywhere. The game's normal sunny sky fits, the grey winter air goes.
+
+From top to bottom, one straight axis:
+1. **Street and gate** (`macka-1` looking up, `macka-3` looking down): white and cream corner house with a rounded corner, five storeys, red awnings, shops below, more pale houses beside it; a low terracotta wall with an opening; from it a worn brick ramp down, about 6 m wide, and beside it (to the left as one rides down) brick steps, partly broken at the edge; low red kerb walls, black iron railings, hedges, clipped cypress-like trees on both sides.
+2. **Upper plaza** (`macka-1`, `macka-3`): very wide, round, nearly flat, small red-brown pavers, a band of grey pavers across, leaves. When riding down: right a small white obelisk on the lawn, left a row of about four bronze busts on white pedestals with flag poles behind them. This is the run-in: pedal, choose the line.
+3. **First lip** (`macka-2`): the plaza simply ends in a brick edge between hedges; a mighty many-stemmed tree on the left, a tall pruned one on the right; over the edge one sees the whole axis far below, terrace after terrace. This view is the "wow" of the place.
+4. **Bench terraces** (`macka-4`, `macka-5`): between the stairs brick terraces, along both sides slatted wooden benches on round concrete feet, bins, dense hedges, lawn with golden trees behind, a small brown sign with an arrow, a red and orange swing frame behind the hedge, cats.
+5. **The stairs** (`macka-7` looking up, first picture): red brick; every step a clear line: lighter tread, thin rounded dark nose, dark riser; side walls of red brick that go down in steps, with fat rounded brick caps; short landings between the flights.
+6. **Promenade at the foot** (`macka-6`): long, wide, gently falling brick path under golden trees, dark bronze statue of a person with one arm up on the left, three street musicians in dark suits and hats (trumpet, saxophone) with an open case and a barrel on the right; run-out and end of the race.
+
+The rhythm for riding stays three, one, three with the bench terraces as landing and run-up. Benches, people and trees never in the line of jump or run-out; the middle stays free.
+
+**People:** few, about 12 to 16 in all, most of them sitting on the benches (alone reading, couples, friends talking), the three musicians (one hears them quietly when near, own simple melody), two or three walking at the side, somebody with a pram, cats on the brick. They look up and turn their heads when somebody jumps over. Team insan makes the bodies; use what exists, sitting poses included, and take the new ones when they are merged.
+
+Proof: the same eight standpoints as the pictures, photo and game side by side.
