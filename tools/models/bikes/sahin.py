@@ -34,7 +34,7 @@ def tubes(*T):
     return G
 
 
-TT = (tt(-.01, -.0175), tt(TL + .02, -.0265), (.0175, .0270), (.0190, .0265), .10, .22); DT = (dt(-.01, .040), dt(DL + .03, .040), (.039, .039), (.0315, .0320), .08, .20); ST = ((.090, MAST(.090)), (TOP, MAST(TOP)), (.0180, .0180), (.0172, .0182), .06, .06)
+TT = (tt(-.01, -.0175), tt(TL + .02, -.0265), (.0175, .0270), (.0195, .0270), .13, .30); DT = (dt(-.01, .040), dt(DL + .03, .040), (.039, .039), (.0325, .0330), .10, .30); ST = ((.090, MAST(.090)), (TOP, MAST(TOP)), (.0180, .0180), (.0172, .0182), .06, .06)
 TUBES = tubes(TT, DT, ST); TOWER = fil([hull((*_1, .0235), (.010, -.002, .0300)), hull((*_1, .0235), (.150, MAST(.150), .0170)), hull((*_1, .0200), (*_6, .0190))], .022)
 _tw = fast.flat(TOWER, .001, .03); tower = lambda y, z: .0246 - .75 * np.maximum(_tw(y, z) + .004, 0) + np.interp(y - B2[0], [.02, .06], [.0104, 0])
 NODE = fil([hull((*_4, .0215), (.375, MAST(.375), .010)), hull((*_4, .0215), (.225, MAST(.225), .010))], .03); _nd = fast.flat(NODE, .001, .03); node = lambda y, z: .0186 - .75 * np.maximum(_nd(y, z) + .003, 0)
@@ -46,7 +46,7 @@ def side():
     out = poly((*H(L - .002, .0), 0), (*T0, .003), (*tt(.012), .004), (TOP - .0005, MAST(TOP) + .0182, .001), (TOP - .0005, MAST(TOP) - .0182, .001), (.105, MAST(.105) - .0185, .010), (.020, -.0300, .028), (-.026, -.0230, .026), (*dt(0), .040), (*D1, .030), (*H(.0045, -.026), .010), (*H(.001, -.020), 0), (*H(.001, .0), 0))
     head = poly((*H(.0005, HR0), 0), (*H(L - .0005, HR1), 0), (*H(L - .0005, -HR1), 0), (*H(.0005, -HR0), 0))
     lo, up = [tt(s, -.035 - .019 * s / TL) for s in (0, TL)], [dt(s, DEEP) for s in (0, DL)]; front = K.meet(lo, up); rear = [(y, MAST(y) + .0180) for y in (.15, .36)]
-    win = poly((*front, .020), (*dt(.150, DEEP), .030), (*sa(.036, .0350), .010), (*sa(.026, .018), .008), (*sa(.024, -.017), .010), (.176, MAST(.176) + .0180, .020), (.250, MAST(.250) + .0180, .02), (*(K.meet(lo, rear) + V(0, .002)), .016))
+    win = poly((*front, .020), (*dt(.150, DEEP), .030), (*sa(.028, .0365), .010), (*sa(.021, .019), .008), (*sa(.024, -.017), .010), (.176, MAST(.176) + .0180, .020), (.250, MAST(.250) + .0180, .02), (*(K.meet(lo, rear) + V(0, .002)), .016))
     foot = fil([hull((*_6, .0155), (*(dt(.110, .052)), .010)), hull((*_6, .0155), (.082, .020, .012))], .02); eye = hull((*_6, .0180), (*sa(.04), .022))
     return K.fil([out.difference(win).difference(eye), NODE, foot.difference(eye), head], .006), foot
 
@@ -54,9 +54,9 @@ def side():
 BODY_SHAPE, FOOT = side()
 _su = M.unit(_a - _3); _sn = V(-_su[1], _su[0]); ss = lambda t, n=0.0: tuple(_3 + (_a - _3) * t + _sn * n)  # üst kol: t boyu, n yukarı
 _cu = M.unit(_a - _1); _cn = V(-_cu[1], _cu[0]); cs = lambda t, n=0.0: tuple(_1 + (_a - _1) * t + _cn * n)
-CSP = fil([hull((*_1, .0250), (*cs(.16, -.004), .0240)), hull((*cs(.16, -.004), .0240), (*cs(.90, -.001), .0145)), hull((*cs(.88, 0), .0145), (*_a, .0215))], .03)
+CSP = fil([hull((*_1, .0250), (*cs(.16, -.004), .0240)), hull((*cs(.16, -.004), .0240), (*cs(.88, -.0050), .0138)), hull((*cs(.86, -.0050), .0138), (*_a, .0215))], .03)
 SSP = fil([hull((*_3, .0170), (*ss(.14, .001), .0165)), hull((*ss(.14, .001), .0165), (*ss(.88, .0), .0140)), hull((*ss(.86, .0), .0140), (*_a, .0205))], .03)
-RKP = fil([hull((*_4, .0250), (*_5, .0175)), hull((*_4, .0250), (*_3, .0170)), hull((*_5, .0165), (.352, -.050, .0100)), hull((.352, -.050, .0100), (*_3, .0160))], .02)
+RKP = fil([hull((*_4, .0250), (*_5, .0175)), hull((*_4, .0250), (*_3, .0170)), hull((*_5, .0165), (.352, -.050, .0100)), hull((.352, -.050, .0100), (*_3, .0160)), hull((*_4, .0250), (.275, -.078, .0090), (*_3, .0165))], .02)
 CD = field((*tt(.03), .0085), (*tt(TL), .0140), (*dt(0), .0190), (*dt(DL), .0190), (.25, -.05, .0080), (*_1, .0100)); CC = field((*tt(.03), .0055), (*tt(TL), .0100), (*dt(0), .0135), (*dt(DL), .0135), (.25, -.05, .0045), (*_1, .0040))
 
 
@@ -97,9 +97,9 @@ def armour(p, s0, s1, reach, T=.0030, pitch=.0165):
     R(shape, base, .0012).add(lugs((D2 + B2, D1 + B2), BODY.half, t0, pitch, n_, .0088, T, .0018, reach - .010)).put(p, 'rubber', levels=(0, 1), q=2.3); R(BODY_SHAPE.buffer(T + .0008).intersection(zone), base, .0012).put(p, 'rubber', levels=(2, 3), q=1.3)
 
 
-def put(B, p, mat, both=False, q=1.6):
+def put(B, p, mat, both=False, q=1.6, q0=1.6):
     """Kabartmayı dört düzeyde ekler; oyunun yakın düzeyi vitrinden q kadar kaba kurulur, siluet ve kırım çizgileri aynı kalır."""
-    B.put(p, mat, both, (0,), 1.6); B.put(p, mat, both, (1, 2, 3), q)
+    B.put(p, mat, both, (0,), q0); B.put(p, mat, both, (1, 2, 3), q)
 
 
 arc = lambda c, r, a0, a1, n=40: [V(c[1] + r * np.sin(t), c[2] + r * np.cos(t)) for t in np.radians(np.linspace(a0, a1, n))]  # +z'den +y'ye derece
@@ -107,9 +107,10 @@ arc = lambda c, r, a0, a1, n=40: [V(c[1] + r * np.sin(t), c[2] + r * np.cos(t)) 
 
 def idler(f):
     """Ana milin üstündeki avara dişli: 16 dişli çelik halka, pencereli siyah göbek, dışında zinciri tutan ince kanat."""
-    x, r, T, c = -o.chainX, J['r'], 16, P1; th = np.arange(T * 10) / (T * 10) * 2 * np.pi; k = np.cos(th * T); rr = r + np.where(k > 0, .0034 * np.abs(k) ** .8, -.0036 * np.abs(k) ** .55)
-    ring = shapely.Polygon(np.stack([c[1] + rr * np.sin(th), c[2] + rr * np.cos(th)], 1)); win = shapely.unary_union([F.hull2([(c + [0, .0168 * np.sin(a), .0168 * np.cos(a)], .0038), (c + [0, .0190 * np.sin(a), .0190 * np.cos(a)], .0046)]) for a in np.arange(6) / 6 * 2 * np.pi])
-    f.add(M.plate(ring.difference(F.disc2(c, .0246)), x - .0011, x + .0011, .0003), 'alloy', 1); f.add(M.plate(F.disc2(c, .0252).difference(win), x - .0022, x + .0022, .0006), 'ano', 1); f.add(M.rod(X(c, x - .0018), X(c, x + .0018), r + .0008, seg=20), 'ano', 4)
+    x, r, T, c = -o.chainX, J['r'], 16, P1
+    def ring(n): th = np.arange(T * n) / (T * n) * 2 * np.pi; k = np.cos(th * T); rr = r + np.where(k > .01, .0034 * np.abs(k) ** .8, -.0036 * np.abs(k) ** .55); return shapely.Polygon(np.stack([c[1] + rr * np.sin(th), c[2] + rr * np.cos(th)], 1)).difference(F.disc2(c, .0246, 6))
+    win = shapely.unary_union([F.hull2([(c + [0, .0168 * np.sin(a), .0168 * np.cos(a)], .0038), (c + [0, .0190 * np.sin(a), .0190 * np.cos(a)], .0046)], 3) for a in np.arange(6) / 6 * 2 * np.pi])
+    f.add(M.plate(ring(8), x - .0011, x + .0011, .0003), 'alloy', 2); f.add(M.plate(ring(4), x - .0011, x + .0011), 'alloy', 6); f.add(M.plate(F.disc2(c, .0252, 8).difference(win), x - .0022, x + .0022, .0006), 'ano', 1); f.add(M.rod(X(c, x - .0018), X(c, x + .0018), r + .0008, seg=20), 'ano', 4)
     f.add(M.rod(X(c, -.0405), X(c, x + .0030), .0110, seg=26), 'ano'); f.add(M.rod(X(c, x + .0010), X(c, x - .0064), .0085, seg=22), 'ano', 1)
     keep = shapely.Polygon(arc(c, r + .0125, 22, 128) + arc(c, r + .0010, 22, 128)[::-1]).buffer(-.0016).buffer(.0016).union(fil([F.hull2([(c, .0110), (c + [0, .030, .006], .0060)]), shapely.Polygon(arc(c, r + .0060, 40, 112) + arc(c, r + .0015, 40, 112)[::-1])], .006))
     f.add(M.plate(keep, x - .0088, x - .0066, .0006), 'ano', 3); f.add(M.bolt(X(c, x - .0088), (-1, 0, 0), .0090, h=.0022, hexr=.0036, kind='dome', seg=22), 'steel', 0)
@@ -126,12 +127,12 @@ def skid(f):
 
 def frame():
     """Ana kadro: üç borulu gövde, amortisörün kulakları, avara dişli, kızak, kauçuk zırh."""
-    f = M.Part('frame'); put(BODY, f, 'paint', q=1.7)
+    f = M.Part('frame'); put(BODY, f, 'paint', q=2.1, q0=2.4)
     R(FOOT, .00330, .0010).chamfer(.0070, .0016, to=1).boss(p2(P6), .0100, .0036).at(lambda y, z: .0183).put(f, 'paint', both=True)  # göze oturan iki kulak
     collars(f, o, HR0, HR1); F.headset(f, o, HR0, HR1, 'ano'); cups(f, o, HALF); races(f, P4, .0219, .0226, .0145); idler(f); skid(f)
-    armour(f, .012, .150, .040);
+    armour(f, .030, .160, .036);
     for e in (1, -1): f.add(M.bolt(X(P6, e * .0220), (e, 0, 0), .0086, h=.0026, kind='dome', seg=18), 'steel', 3)
-    K.clamp(f, sp(TOP - .012), sp(TOP + .0015), .0181, .0042, side=-1)
+    K.clamp(f, sp(TOP - .012), sp(TOP + .0015), .0181, .0032, side=-1)
     for y, z, e in PORT.values(): K.grommet(f, *BODY.surf(*(B2 + V(y, z)), e), V(0, *-_d))
     K.badge(f, o, S.cyl(h(0), h(L), HR0 - .0015), L * .50, shapely.Polygon([(0, .024), (.0125, .010), (.0125, -.010), (0, -.024), (-.0125, -.010), (-.0125, .010)]).buffer(.0015), shapely.Polygon([(-.0095, .0125), (.0095, .0125), (.0065, .0065), (.0024, .0065), (.0024, -.0130), (-.0024, -.0130), (-.0024, .0065), (-.0065, .0065)]).buffer(.0003), 'ano', 'alloy')
     return f
@@ -167,8 +168,8 @@ def stay():
     shell = lambda: R(SSP, DSW, .0014).ridge(*line, .12, .12).chamfer(.0075, .0028, to=2)
     put(shell().boss(p2(P3), .0135, .0050).boss(p2(ax), .0165, .0052).at(DSX, shell()), s, 'paint', True)
     c, u, t = post_ears(o, META['caliper']); x = c[0][0]
-    ribs = fil([F.hull2([(c[0] - u * .0100, .0070), (b(*ss(.80, .002)), .0080)]), F.hull2([(c[1] - u * .0100, .0066), (b(*ss(.93, .0)), .0080)]), F.chain2([(c[1] - u * .0110, .0045), ((c[0] + c[1]) / 2 - u * .0190, .0046), (c[0] - u * .0120, .0055)])], .0050)
-    ears = [S.cyl(q - u * k_, q, .0078, round_=.0007) for q, k_ in zip(c, (.016, .013))]
+    ribs = fil([F.hull2([(c[0] - u * .0100, .0070), (b(*ss(.80, .002)), .0080)]), F.hull2([(c[1] - u * .0050, .0062), (b(*ss(.87, .0)), .0080)]), F.chain2([(c[1] - u * .0080, .0045), ((c[0] + c[1]) / 2 - u * .0190, .0046), (c[0] - u * .0120, .0055)])], .0050)
+    ears = [S.cyl(q - u * k_, q, .0078, round_=.0007) for q, k_ in zip(c, (.016, .0095))]
     s.add(solid(S.cut(S.union(S.slab(ribs, x - .0066, x + .0140, .0016), *ears, k=.003), *[S.cyl(q - u * .012, q + u * .01, .0031) for q in c], k=.0004), .0012), 'paint')
     K.pivot(s, P3, .0433, .0122); s.both(M.rod(X(P3, .0305), X(P3, .0345), .0080, seg=20), 'steel', 1); s.add(M.rod(X(ax, -.0950), X(ax, .0950), .0060, seg=16), 'steel', 1)
     for e in (1, -1): s.add(M.lathe([(.0158, -.0010), (.0158, .0010), (.0146, .0024), (.0100, .0024), (.0092, .0012), (.0060, .0012)], X(ax, e * .0976), (e, 0, 0), 36), 'ano'); s.add(M.bolt(X(ax, e * .0980), (e, 0, 0), .0092, h=.0022, hexr=.0036, kind='dome' if e > 0 else 'flat', seg=20), 'steel')
@@ -181,11 +182,11 @@ RKX = field((*_4, .0242), (*_5, .0242), (*_3, .0262), (.352, -.05, .0244))
 def rock():
     """İki parçalı salıncak: sele borusunun iki yanında kocaman siyah dövme plaka, kenarında çıplak frezelenmiş pah, dış yüzünde iki derin cep; önde ve arkada iki plakayı saplama bağlar."""
     r = M.Part('rock'); a4, a5, a3 = (q + B2 for q in (_4, _5, _3)); D4, D5, D3 = shapely.Point(*a4).buffer(.0235), shapely.Point(*a5).buffer(.0170), shapely.Point(*a3).buffer(.0165); win = K.inset(RKP, .0068, .0030, D4, D5, D3)
-    core = RKP.buffer(-.0030); R(RKP.difference(RKP.buffer(-.0058)), .0044, .0006).chamfer(.0040, .0026).at(RKX).put(r, 'alloy', both=True, levels=(0, 1, 2), q=2.0)
+    core = RKP.buffer(-.0030); R(RKP.difference(RKP.buffer(-.0058)), .0044, .0006).chamfer(.0040, .0026).at(RKX).put(r, 'alloy', both=True, levels=(0, 1, 2), q=2.8)
     f = lambda: R(core, .0047, .0004); g = lambda: f().pocket(win, .0040, 1.4).boss(a4, .0205, .0056).boss(a5, .0135, .0054).boss(a3, .0130, .0052).at(RKX, f())
     g().put(r, 'link', True, (0,), 2.2); g().put(r, 'link', True, (1, 2), 2.6); R(RKP, .0044, .0010).at(RKX).put(r, 'link', True, (3,), 1.6)
-    name = marka.mark('recess', .0095); c = P4 * .45 + P3 * .55 + V(0, .0010, .0); q = M.unit((P4 - P3)[1:])
-    for e in (1, -1): r.add(M.plate(name, .0245, .0290, bevel=.0004, R=np.array([[e, 0, 0], [0, q[0], q[1]], [0, q[1] * e, -q[0] * e]], float).T, o=X(c, 0)), 'alloy', 2)
+    name = marka.mark('recess', .0125); c = P4 * .45 + P3 * .55 + V(0, .0, .0); q = M.unit((P4 - P3)[1:])
+    for e in (1, -1): r.add(M.plate(name, .0245, .0290, bevel=.0004, R=np.array([[e, 0, 0], [0, -e * q[0], -e * q[1]], [0, q[1], -q[0]]], float).T, o=X(c, 0)), 'alloy', 2)
     K.pivot(r, P4, .0298, .0172); K.pivot(r, P5, .0296, .0114); r.both(M.rod(X(P5, .0143), X(P5, .0202), .0100, seg=22), 'ano', 3); return r
 
 
@@ -196,6 +197,6 @@ def FAR(P): """Uzak düzey kendi ağından gölgelenir: kaba köşe, yakın ağ�
 def _p(B, y, z, e): return F.vec(B.surf(*(B2 + V(y, z)), e)[0])
 # ports: hortumun kadroya girdiği nokta ve dış yön; exit: arkada çıktığı kemik, nokta, yön; caliper: arka kaliperin dingile göre açısı; post: sele borusu ağzı; shock: gövdenin bağlı olduğu uç, haznenin yanı (+1: öne)
 META = {'ports': {k: [_p(BODY, *q), [q[2] * .75, -.1, .65]] for k, q in PORT.items()}, 'exit': {'rear': ['arm', F.vec(HOSE), [.10, .30, -.95]], 'gear': ['arm', _p(R(CSP, CSW, .0016).at(CSX), *EXIT['gear']), [-.42, -.12, -.90]]},
-        'caliper': .72, 'caliperBone': 'stay', 'post': {'r': .0154, 'top': F.vec(sp(TOP + .0015)), 'dir': F.vec(SDIR)}, 'shock': {'body': 'P5', 'pig': 1}}
+        'caliper': .88, 'caliperBone': 'stay', 'post': {'r': .0154, 'top': F.vec(sp(TOP + .0015)), 'dir': F.vec(SDIR)}, 'shock': {'body': 'P5', 'pig': 1}}
 LOOK = {'paint': ('#b4e600', .42, 0, .6), 'paintB': ('#141517', .4, 0, 1), 'weld': ('#a6d400', .42, 0, .8), 'anoC': ('#1a1b1e', .32, .85, 0)}
 VIEWS = lambda: F.side_views(o)

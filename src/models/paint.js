@@ -22,7 +22,7 @@ export const STYLE = {
   firtina: { finish: 'satin', tube: 'altin', lowers: '#f26206', ink: '#0d0d0f', spring: '#ee5c05', trim: '#a82a24', pop: '#1b1c1f' },
   ida: { tube: 'altin', lowers: '#17181b', ink: '#ffffff', spring: '#d8f03a', pop: '#d8f03a', trim: '#1b1c1f' },
   kartal: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#ffffff', spring: '#f4f4f0', trim: '#c20f1c', pop: '#1b1c1f' },
-  sahin: { finish: 'satin', tube: 'siyah', lowers: '#141517', ink: '#c2ea00', spring: '#1c1d20', trim: '#1b1c1f', pop: '#1b1c1f' },
+  sahin: { finish: 'satin', tube: 'siyah', lowers: '#141517', ink: '#d0ee00', spring: '#1c1d20', trim: '#1b1c1f', pop: '#1b1c1f' },
   poyraz: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#f4f6fa', trim: '#8f939a', pop: '#1b1c1f' },
   kackar: { tube: 'altin', lowers: '#17181b', pop: '#c8ccd0' },
   taklaci: { tube: 'siyah', lowers: '#f2f4f4', pop: '#c8ccd0', crank: '#ccd1d5' },
