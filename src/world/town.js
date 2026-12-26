@@ -1,8 +1,9 @@
-import { STAIRS, LEVEL } from './town-plan.js';
+import { STAIRS, LEVEL, levelAt } from './town-plan.js';
 import { TRANSFERS, FINALE } from './town-data.js';
 import { planHouses } from './town-houses.js';
 import { createMasonry } from './town-masonry.js';
 import { decorate } from './town-decor.js';
+import { BOYA } from './town-race.js';
 import { routes } from './town-routes.js';
 import { keep } from './pismis.js';
 /**
@@ -11,6 +12,7 @@ import { keep } from './pismis.js';
  *   town-houses.js  ev yerleşimi ve yasak alanlar                   town-masonry.js duvar/yol/merdiven örgüsü
  *   town-terrain.js arazi düğümleri ve döşeme haritası
  *   town-decor.js   sokak eşyası, bitki, liman                      town-routes.js  yarış, teslimat, simit, yaya/araç yolları
+ *   town-race.js    kasabanın yarışı: tak, bez, bariyer, seyirci yerleri
  */
 export { plan } from './town-terrain.js';
 
@@ -28,8 +30,8 @@ export function build(ctx, hot = null) {
   if (hot) return hot['veri-kasaba']; const { ground, kit } = ctx, M = createMasonry(ctx), houses = planHouses(), cuts = openings(houses);
   M.terraces(cuts); M.stairs(); M.piers();
   for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, ...h }); }
-  for (const t of TRANSFERS) if (t.kicker) kit.kicker({ x: t.at[0], y: t.y, z: t.at[1] - t.kicker.d / 2, w: 2.4, d: t.kicker.d, h: t.kicker.h, yaw: 0, curve: 0.5 });
-  kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5 });
+  TRANSFERS.forEach((t, i) => { if (!t.kicker) return; const { h, d } = t.kicker, [x, z] = t.at; kit.kicker({ x, y: t.y, z: z - d / 2, w: 2.4, d, h, yaw: 0, curve: 0.5, paint: BOYA[levelAt(x, z - 1)], seed: i }); });
+  kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5, paint: BOYA[0] });
   const { yards } = decorate(ctx, M, houses);
   M.roads(); // en son: şerit yüksekliği gerçek zeminden okunur
   return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards });
