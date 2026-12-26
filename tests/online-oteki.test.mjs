@@ -28,3 +28,9 @@ test('duruş: teker yolu kadar döner, havada, harekette, yürürken, düşerken
   run({}, 60, true); run({ air: true, y: 1.5, vy: 2, trick: 'barspin', k: 1, spin: 2, pedal: false }, 30, true); run({ stairs: true, crouch: 0.5 }, 30, false); assert.ok(Math.abs(pose.vf.elements[14] - z) < 0.05);
   run({ mode: 'crash', lean: 1.2, speed: 3 }, 60, true); assert.ok(pose.doll); assert.ok(pose.at.y > -0.2 && pose.at.y < 2); run({ mode: 'walk', speed: 0 }, 20, true); assert.ok(!pose.doll && !pose.bikeless); pose.reset(); run({ mode: 'walk', speed: 0 }, 2, false); assert.ok(pose.bikeless); run({}, 5, false);
 });
+
+test('tek teker: ön kalkıkken arka teker yerde kalır, yakında da uzakta da', () => {
+  finish(far.dressing(loadoutOf({}))); const pose = createOtherPose({ ground: flat, deck: flat }), dt = 1 / 60; pose.use(far); const at = p => p.y * pose.vf.elements[5] + p.z * pose.vf.elements[9] + pose.vf.elements[13]; let z = 0;
+  const rear = (near, o) => { pose.reset(); for (let i = 0; i < 60; i++) { z += 6 * dt; pose.place(view({ z, ...o }), dt, near, 'marti'); } const { axleR, axleF } = far.bike.points; return [at(axleR), at(axleF)]; };
+  for (const near of [false, true]) { const [r0] = rear(near, {}), pitch = 0.42, y = -far.bike.points.axleR.z * Math.sin(pitch), [r, f] = rear(near, { pitch, manual: 1, y }); assert.ok(Math.abs(r - r0) < 0.06, `arka teker ${r - r0}`); assert.ok(f - r > 0.35, `ön teker ${f - r}`); }
+});
