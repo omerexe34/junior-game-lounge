@@ -128,5 +128,5 @@ def vva_can(): return can_print('vva', 27.0, [(fit(word('rox', 'VIVANT', 17, .03
 
 KIND = {'sdc': 'coil', 'sda': 'air', 'vvc': 'coil', 'vva': 'air'}
 PARTS = {'sdc.body': sdc_body, 'sdc.shaft': sdc_shaft, 'sdc.spring': lambda: spring('sdc'), 'sdc.yazi': lambda: wire('sdc', '450x65', (2.4, 3.9)), 'sdc.yazih': lambda: sd_pig('sdc'), 'sda.body': sda_body, 'sda.shaft': sda_shaft, 'sda.yazih': lambda: sd_pig('sda'), 'sda.yazik': sda_can,
-         'vvc.body': vvc_body, 'vvc.shaft': vvc_shaft, 'vvc.spring': lambda: spring('vvc'), 'vvc.yazi': lambda: wire('vvc', '500x75', (2.4, 3.9)), 'vvc.yazih': lambda: vv_pig('vvc'), 'vva.body': vva_body, 'vva.shaft': vva_shaft, 'vva.yazih': lambda: vv_pig('vva'), 'vva.yazik': vva_can}
+         'vvc.body': vvc_body, 'vvc.shaft': vvc_shaft, 'vvc.spring': lambda: spring('vvc'), 'vvc.yazi': lambda: wire('vvc', '500x75', (2.4, 3.9)), 'vvc.yazih': lambda: vv_pig('vvc'), 'vva.body': vva_body, 'vva.shaft': vva_shaft, 'vva.yazih': lambda: pig_print('vva', [(mark('rokko', 7.6), 70, 'label'), (W_('ULTIMATE', 3.6, .14), 97, 'shockC')]), 'vva.yazik': vva_can}
 SCENE, OCCLUDERS, META = shop(KIND, SEAT, PIG, CAN)

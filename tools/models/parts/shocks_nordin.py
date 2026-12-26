@@ -17,11 +17,11 @@ def head(barrel, w=10.0):
     pad = prism(outer(hull(rect(-7.6, NZ - 14.6, 7.6, NZ + 14.6)), 3), -8.0, -4, 'y', c=1.0); return add(add(eye(), prism(hull(disc(0, 0, 10.6), rect(-10, 9, 10, 15)), -9.4, 9.4, c=1.6)), block, sock, web, pad)
 
 
-def ears(): return [prism(outer(Polygon([(NZ - 6.2, 2.4), (NZ + 6.2, 2.4), (NZ + 6.2, 18.6), (NZ - 6.2, 18.6)]), 1.6), e * 14.9, e * 30) for e in (1, -1)]  # yuvanın yan yüzündeki frezeli cep
+def ears(): return [prism(outer(rect(NZ - 7.4, y, NZ + 7.4, y + 2.2), 1.0), e * 14.2, e * 30) for y in (5.2, 9.2, 13.2) for e in (1, -1)]  # yuvanın yan yüzündeki soğutma yivleri
 
 
 def build(p, f):
-    cut = [eye_hole(), *ears()]; mill(p, minus(f, *cut, c=.55), 'shock', .5, far=f, err=(.42, .9, 1.3, 2.6), nw=1.0, mid=minus(f, *cut)); bushing(p)
+    cut = [eye_hole(), *ears()]; mill(p, minus(f, *cut, c=.55), 'shock', .5, far=f, err=(.42, .9, 1.3, 2.6), nw=1.0, mid=minus(f, cut[0])); bushing(p)
     # hazne: siyah boru, oluklu altın kapak
     rounds(p, [*rings(RP, (23.4, 34, 46, 57)), (RP - .7, 57.6), (RP - .7, 58.6)], [(RP + .1, 23.4), (RP + .1, 45), (RP + .1, 58.4)], 'ano', NZ, (36, 20, 12, 7))
     fins = [q for y in (61.6, 64.6, 67.6) for q in ((RP + .5, y - .5), (RP - .9, y - .1), (RP - .9, y + .9), (RP + .5, y + 1.3))]
@@ -85,7 +85,7 @@ def pig(name, model):
 
 
 def ttza_can():
-    p = M.Part('ttza.yazik'); p.opt = {'scale': .06}; rows(p, 25.2, 77.0, 0, [*signed(12.6, 62, 'nordin', 72, 0), (word('yatik', 'TTZ', 11.0, .05).union(moved(word('yatik', 'AIR', 6.6, .08), 27, -2.2)), 107, 'shockC', False)]); return p
+    p = M.Part('ttza.yazik'); p.opt = {'scale': .06}; rows(p, 25.2, 77.0, 0, [*signed(12.6, 62, 'nordin', 72, 0), (moved(word('yatik', 'TTZ', 11.0, .05), -5, 0).union(moved(word('yatik', 'AIR', 6.6, .08), 20, -2.2)), 107, 'shockC', False)]); return p
 
 
 KIND = {'ttz': 'coil', 'ttza': 'air'}
