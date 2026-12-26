@@ -27,8 +27,8 @@ const TUCK = [[0.42, -0.2, 1.02], [0.42, -0.2, 1.22]];
 const OPEN = { nohander: 1, superman: 0.9, nofoot: 1, onehand: 1, tabletop: 0.4 }; // açılırken taşabilen hareketler
 const TORSO = 0.463; // kalça kemiğinden omuza (m)
 const CALM = 0.94; // sarsıntının bacak ve kollarda yutulan payı: gövde ve baş sakin kalır
-/** Yere çarpışta kalçanın çöktüğü yol (m): bacak düşüşün enerjisini yolla yer, yol onunla büyür. 0,4 m'den 5 cm, 0,8 m'den 10 cm, 3 m'den 38 cm (kalça seleye varınca kalanını göğüs ve kollar yer). */
-const plunge = v => 0.38 * (Math.min(v, 9.5) / 8.5) ** 2;
+/** Yere çarpışta kalçanın çöktüğü yol (m): bacak düşüşün enerjisini yolla yer, yol onunla büyür. 0,4 m'den 4 cm, 0,8 m'den 8 cm, 3 m'den 40 cm (kalça seleye varınca kalanını göğüs ve kollar yer). */
+const plunge = v => 0.42 * (Math.min(v, 9.5) / 8.5) ** 2.4;
 /** Düzensiz küçük salınım (-1..1): denge arayan beden hiçbir an bir öncekinin aynısı değildir. Üç uyumsuz dalganın değeri karede bir kez alınır (stir), her eklem onu kendi evresiyle karıştırır. */
 const PHASE = [0.5, 2.2, 4.1, 1.1, 1.6, 3, 1.3, 5, 2, 4.6, 3.4, 5.3].map(a => [a, a * 2.1 + 1.3, a * 0.7 + 0.4].flatMap((p, i) => [Math.cos(p), Math.sin(p)].map(v => v * (i > 1 ? 0.26 : 0.37)))), WAVE = new Float64Array(6);
 const stir = t => { WAVE[0] = Math.sin(t * 2.3); WAVE[1] = Math.cos(t * 2.3); WAVE[2] = Math.sin(t * 3.7); WAVE[3] = Math.cos(t * 3.7); WAVE[4] = Math.sin(t * 5.9); WAVE[5] = Math.cos(t * 5.9); };
@@ -153,7 +153,7 @@ export class Pose {
     const gz0 = p.gaze ?? -0.13 - 0.7 * Math.max(0, -th); this.gaze = to(this.gaze, gz0, 1); const pre = grounded ? smooth(0.2, 0.34, -gz0) * smooth(0.3, 0.06, -th) * sat(sp / 5) : 0, post = steep * smooth(0.42, 0.3, -gz0) * (1 - air); this.live = to(this.live, grounded ? sat(steep + 0.35 * pre) * sat(sp / 5) : 0.25 * sat(at * 2), 1 - Math.exp(-6 * dt)); const lv = this.live; stir(this.time);
     this.near(FLAT, 1); this.near(STEEP, steep); this.near(CLIMB, smooth(0.1, 0.4, th) * (1 - air) * smooth(7.5, 3.5, sp)); this.near(LOW, crouch * (1 - 0.35 * steep)); this.near(WHEELIE, sat((p.manual || 0) * 1.5));
     const deep = sat(-this.M.y / 0.36);
-    G[0] += go * (0.03 - 0.02 * Math.abs(ph)) - 0.1 * br - 0.16 * up + 0.1 * reach - 0.05 * pre + 0.035 * post + 0.028 * lv * waver(0); G[1] += 0.1 * go - 0.22 * br - 0.03 * pre - 0.02 * post - 0.03 * reach + 0.016 * lv * waver(1); G[2] -= 0.12 * br - go * (0.12 - 0.22 * spr) + 0.12 * up - 0.16 * reach + 0.07 * pre - 0.08 * post + 0.06 * lv * waver(2); G[1] += (-0.33 - G[1]) * 0.7 * deep; if (tuckF > 0.01) this.near(TUCK[flip > 0 ? 0 : 1], tuckF);
+    G[0] += go * (0.03 - 0.02 * Math.abs(ph)) - 0.1 * br - 0.16 * up + 0.1 * reach - 0.05 * pre + 0.035 * post + 0.028 * lv * waver(0); G[1] += 0.1 * go - 0.22 * br - 0.03 * pre - 0.02 * post - 0.03 * reach + 0.016 * lv * waver(1); G[2] -= 0.12 * br - go * (0.12 - 0.22 * spr) + 0.12 * up - 0.16 * reach + 0.07 * pre - 0.08 * post + 0.06 * lv * waver(2); G[0] += reach * (0.09 * steep - 0.05 * smooth(1, 0.7, at)); G[1] += (lerp(-0.33, 0.2, steep) - G[1]) * (0.7 + 0.1 * steep) * deep; /* düzde kalça geriye çöker; merdivene inerken arka lastik kalçanın altındadır, orada öne ve aşağı, selenin önüne çöker */ if (tuckF > 0.01) this.near(TUCK[flip > 0 ? 0 : 1], tuckF);
     const q = this.fresh ? 1 : 1 - Math.exp(-(15 + 8 * reach) * dt); for (let i = 0; i < 3; i++) S[i] += (G[i] - S[i]) * q; this.mass(p, dt);
     if (id !== this.act) { if (!id && land > 0.3 && !grounded) this.M.dy -= 0.9; this.act = id; this.actT = this.top = 0; } else if (id) { this.actT += dt; if (k > 0.98) this.top += dt; } // bisikleti yakalayan gövde yaylanır
     // dünyadan bisiklet çatkısına; kalça lastikle sele üstünde, bacakların yettiği yerde ve gövde baş aşağı düşmeden kolların uzandığı yerde kalır

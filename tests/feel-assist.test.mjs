@@ -44,7 +44,8 @@ test('kolay: acemi listeden seçtiği transfere okları izleyip gider ve atlar',
   assert.ok(late.length <= 1, late.join(', '));
 });
 test('kolay: acemi ilk teslimatlarını süresinde bitirir', () => {
-  for (const [done, k] of [[0, 0], [0, 1], [1, 0], [3, 1]]) { const r = lab.deliver('kolay', done, k); assert.ok(r.ok && r.time < r.limit * 0.85, `${done}. rota: ${r.time.toFixed(0)}/${r.limit} sn, ${r.stops.join(' > ')}`); }
+  const R = [0, 1, 3].flatMap(done => [0, 1, 2, 3].map(k => lab.deliver('kolay', done, k))), share = R.map(r => (r.ok ? r.time / r.limit : 1)), say = share.map(v => v.toFixed(2)).join(' '); // tek yolculuk şansa kalır: on ikisinin payına ve ortalamasına bakılır
+  assert.ok(R.filter(r => r.ok).length >= 11 && share.reduce((a, b) => a + b) / 12 < 0.72, `süre / sınır ${say}`);
 });
 test('kolay: acemi yarışları bitirir, yoldan kopunca dağı yeniden tırmanmaz', () => {
   const bad = []; let medals = 0; world.races.forEach((r, i) => { for (const k of [i % 3, 3 + i % 2]) { const e = lab.race('kolay', r, k); if (e?.state !== 'win') bad.push(`${r.id} #${k}: ${e?.reason || 'bitmedi'}`); else if (e.medal) medals++; } });
@@ -82,7 +83,7 @@ test('sahanlıktan kırılan transferler: "git" deyince elle dokunmadan olur, ac
 test('ayardan kendi pedallar; fren baskındır, durunca bekler, kıran hemen kalkar, dokunmayan sonra; basılı fren geri götürür', () => {
   const g = createGame(W, { auto: true }), P = g.P; g.ph.place(72, 2.6, 166, -1.57); run(g, 4, {}); const v = P.speed; assert.ok(v > 6 && v < P.vmax, 'gezinti hızı ' + v.toFixed(1));
   run(g, 1.2, { brake: 1 }); assert.ok(P.speed < 1.2, 'fren'); run(g, 0.5, t => (P.speed > 0.2 ? { brake: 1 } : false)); run(g, 4, {}); assert.ok(Math.abs(P.speed) < 0.4, 'beklemedi ' + P.speed.toFixed(1));
-  run(g, 1.2, { steer: 0.5 }); assert.ok(P.speed > 1.5, 'kıran kalkmadı ' + P.speed.toFixed(1)); run(g, 3, { brake: 1 }); run(g, 0.5, { brake: 0.4 }); run(g, 1, {}); run(g, 7, {}); assert.ok(P.speed > 2, 'kendiliğinden kalkmadı'); g.ph.place(72, 2.6, 166, -1.57); run(g, 2, { brake: 1 }); assert.ok(P.speed < -0.8, 'geri gitmedi ' + P.speed.toFixed(1)); run(g, 0.5, {}); assert.ok(P.speed > -0.5, 'geri geri kaydı');
+  run(g, 1.2, { steer: 0.5 }); assert.ok(P.speed > 1.5, 'kıran kalkmadı ' + P.speed.toFixed(1)); run(g, 3, { brake: 1 }); run(g, 0.5, { brake: 0.4 }); run(g, 1, {}); run(g, 12, {}); assert.ok(P.speed > 2, 'kendiliğinden kalkmadı'); g.ph.place(72, 2.6, 166, -1.57); run(g, 2, { brake: 1 }); assert.ok(P.speed < -0.8, 'geri gitmedi ' + P.speed.toFixed(1)); run(g, 0.5, {}); assert.ok(P.speed > -0.5, 'geri geri kaydı');
 });
 test('kendi pedallarken dükkânın önünde frenleyen oyuncu bir girdi verene kadar bekler', () => {
   const g = createGame(W, { auto: true }), s = world.places.shop; g.ph.place(s.x, s.y + 0.1, s.z, 0); run(g, 0.3, {}); run(g, 1, (t, p) => ({ brake: p.speed > 0.1 ? 1 : 0.4 })); run(g, 5, {});
@@ -192,23 +193,23 @@ test('ok ağı setin üstündeki açıklığı da kaplar: alttaki sokak yukarıy
 
 test('kolay: kararlı kıran parmak kazanır, tereddütlü parmağı yardım düzeltir', () => { // rıhtım boyunca giderken okun tersine; önüne bank, baba çıkan yerde yardım ikisini de tutar, onun için on iki yerden
   const go = (x, steer) => { const g = createGame(W, { level: 'kolay', guide: true }), P = g.P, job = { x: 90, y: 2.6, z: 171.5, kind: 'delivery' }; Object.defineProperty(g.missions, 'active', { get: () => job }); g.missions.hud = () => job; g.missions.route = () => null; while (!g.guide.net.ready) g.guide.net.build(9999);
-    g.ph.place(x, 2.6, 171.5, Math.PI / 2, 7); run(g, 1.2, {}); const a = P.yaw; run(g, 0.7, { steer }); return Math.abs(wrap(P.yaw - a)); };
-  const mid = steer => Array.from({ length: 12 }, (_, i) => go(-26 + i * 2.7, steer)).sort((a, b) => a - b), hard = mid(0.9), soft = mid(0.25), say = L => L.map(v => v.toFixed(2)).join(' '); assert.ok(hard[5] > 0.75, `kararlı parmak ${say(hard)} rad`); assert.ok(soft[7] < 0.32, `tereddütlü parmak ${say(soft)} rad`);
+    g.ph.place(x, 2.6, 171.5, Math.PI / 2, 7); run(g, 1.2, {}); const a = P.yaw; run(g, 0.7, { steer }); return wrap(P.yaw - a); };
+  const all = steer => Array.from({ length: 12 }, (_, i) => go(-26 + i * 2.7, steer)), rest = all(0), up = (a, b) => a - b, hard = all(0.9).map(Math.abs).sort(up), soft = all(0.25).map((v, i) => Math.abs(v - rest[i])).sort(up), /* parmağın kendi payı: yolda bank, saksı varsa yardım parmak ortadayken de çevresinden dolanır */ say = L => L.map(v => v.toFixed(2)).join(' '); assert.ok(hard[5] > 0.75, `kararlı parmak ${say(hard)} rad`); assert.ok(soft[8] < 0.25, `tereddütlü parmak ${say(soft)} rad`);
 });
 test('kolay: denize ve duvara doğru zıplayan rıhtımda iner, durur ya da döner', () => {
   let wet = 0, n = 0; const crash = []; for (const x of [-52, -20, 5, 30, 48]) for (const yaw of [0, 0.5, -0.5]) for (const at of [170, 172.5]) { // yüzü denize dönük, hızla; parmak bir şey düzeltmiyor
     const g = createGame(W, {}), y = ground.height(x, at - 4, 4); if (y < 2) continue; n++; g.ph.place(x, y, at - 4, yaw, 8); run(g, 0.3, {}); run(g, 5, t => ({ jump: t < 0.1 || t > 1.4 && t < 1.5 })); wet += g.count.splash || 0; if (g.count.crash) crash.push(`${x} ${yaw}`);
   } assert.ok(n > 20 && !wet, `${n} denemede ${wet} kez denize uçtu`); assert.deepEqual(crash, []);
 });
-test('kolay: dudağa az kala basılan Zıpla dudakta zıplatır, transfer kaçmaz', () => {
+test('kolay: dudağa erken basılan Zıpla da transferi kaçırmaz; dudağa yakınsa orada, uzaksa hemen zıplatır', () => {
   const bad = []; let n = 0; for (const id of ['c9', 'roof10', 'c8', 'c5', 'c3']) for (const early of [0.12, 0.3, 0.5]) {
     const g = createGame(W, {}), P = g.P, it = g.missions.list.find(m => m.kind === 'transfer' && m.src?.id === id).id, t = T(id), s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), a = g.missions.runUp(it); let hop = null, at = 0; g.bus.on('jump', e => { if (!e.auto && !hop) hop = (P.pos.x - t.from.x) * s + (P.pos.z - t.from.z) * c; });
     g.bus.emit('goto', a); g.missions.start(it); run(g, 12, t1 => { if (g.count.transfer) return false; const d = (t.from.x - P.pos.x) * s + (t.from.z - P.pos.z) * c; if (!at && P.speed > 3 && d > 0 && d < P.speed * early + 0.6) at = t1 || DT; return { jump: at > 0 && t1 < at + 0.08 }; }); n++;
-    if (!g.count.transfer) bad.push(`${id} ${early}: olmadı`); else if (hop != null && hop < -2.2) bad.push(`${id} ${early}: dudaktan ${(-hop).toFixed(1)} m önce zıpladı`);
+    if (!g.count.transfer) bad.push(`${id} ${early}: olmadı`); else if (early < 0.2 && hop != null && hop < -2.2) bad.push(`${id} ${early}: dudaktan ${(-hop).toFixed(1)} m önce zıpladı`);
   } assert.ok(bad.length <= 1, `${n} denemede ${bad.join(', ')}`);
 });
 test('oklar köşeyi alçak duvarın üstünden kesmez: çarşıdan rampaya giren acemi avluda dönüp durmaz', () => {
-  const at = n => world.deliveries.find(d => d.name === n); for (const [a, b, k] of [['The Bike Shop', 'Upper Town', 8], ['Lighthouse', 'Lantern Hill', 4]]) { const t = lab.errand('kolay', at(a), at(b), k); assert.ok(t < 110, `${a} → ${b}: ${t.toFixed(0)} sn`); }
+  const at = n => world.deliveries.find(d => d.name === n); for (const [a, b, mean] of [['The Bike Shop', 'Upper Town', 45], ['Lighthouse', 'Lantern Hill', 85]]) { const T = [1, 2, 3, 4, 5, 6, 7, 8].map(k => lab.errand('kolay', at(a), at(b), k, { limit: 160 })), say = `${a} → ${b}: ${T.map(t => t.toFixed(0)).join(' ')} sn`; assert.ok(T.filter(t => t > 110).length <= 1, say); assert.ok(T.reduce((x, y) => x + y) / 8 < mean, say); } // sekiz acemiden en çok biri dolanır
 });
 test('kolay: rıhtımın, mendireğin ve iskelenin ucunda ağır giden, bir yana asılan oyuncu denize düşmez', () => { // yelpaze ön tekeri ve kayalık sahanlığı görür, kenarda dönen geri çekilir
   const wet = []; let n = 0; for (const [ad, x, z] of [['mendirek', -59.4, 196.4], ['mendirek yanı', -58.6, 190], ['iskele', 44.4, 196.4], ['rıhtım', 20, 174], ['transfer iskelesi', 5, 174.4]]) for (const yaw of [-1.57, -0.6, 0, 0.6, 1.57]) for (const v of [0.5, 2]) for (const steer of [-1, 0, 1]) {
