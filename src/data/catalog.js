@@ -1,4 +1,4 @@
-import { FACTORY, PARTS, fits } from './parts.js';
+import { FACTORY, PARTS, fits, stockHub } from './parts.js';
 export { FACTORY, fits, partClass, sameModel } from './parts.js';
 
 /**
@@ -15,6 +15,7 @@ export const SLOTS = [
   { id: 'rotor', name: 'Discs', group: 'parca' },
   { id: 'tires', name: 'Tyres', group: 'parca' },
   { id: 'rims', name: 'Rims', group: 'parca' },
+  { id: 'hub', name: 'Rear hub', group: 'parca' },
   { id: 'bar', name: 'Handlebar', group: 'parca' },
   { id: 'grips', name: 'Grips', group: 'parca' },
   { id: 'saddle', name: 'Saddle', group: 'parca' },
@@ -185,8 +186,8 @@ export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit'
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
 export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 
-/** Bisikletin fabrikadan gelen freni ya da lastiği; öteki yuvalarda fabrika parçasının kendisi. */
-export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || FACTORY[slot]];
+/** Bisikletin fabrikadan gelen freni, lastiği ya da göbeği; öteki yuvalarda fabrika parçasının kendisi. */
+export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || (slot === 'hub' ? stockHub(bike) : FACTORY[slot])];
 /** l donanımında yuvada gerçekten takılı olan: fabrika parçasının yerinde bisikletin kendi freni ve lastiği, bu bisiklete olmayan parçanın yerinde fabrikanınki. */
 export function worn(l, slot) {
   const it = byId[l?.[slot]] || byId[DEFAULT_LOADOUT[slot]]; if (!FACTORY[slot]) return it;

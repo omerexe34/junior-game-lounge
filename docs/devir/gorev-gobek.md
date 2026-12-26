@@ -13,7 +13,7 @@ Today there is one loop (`ratchet` in `src/audio/bank.js`, 36 clicks) for every 
    | Faith Pro 5 | 108 points: denser, still loud and metallic |
    | Kris Kong Buzz | 72 points, one ring: the "angry bees", rising hum |
    | Industry 10 Hydro | several hundred points, very dense, high singing buzz |
-   | DT Suiza Ratchet 18, 36, 54 | two rings against each other: full, even, low to bright |
+   | DT Suisse Ratchet 18, 36, 54 | two rings against each other: full, even, low to bright |
    | Hadlow 72 | dry, clear, medium loud |
    | Profila Elite | 204 points, dirt jump: high zip like a zipper |
    | Oniks Silent | sprag clutch: truly silent, one hears only tyres and wind |

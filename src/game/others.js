@@ -5,7 +5,7 @@ import { createBike } from '../models/bike.js';
 import { createFarRider } from '../models/far-model.js';
 import { pack, packNames } from '../models/packs.js';
 import { createRider } from '../models/rider.js';
-import { DEFAULT_LOADOUT } from '../data/catalog.js';
+import { DEFAULT_LOADOUT, worn } from '../data/catalog.js';
 import { loadoutOf } from '../net/wear.js';
 import { createOtherPose } from './other-pose.js';
 import { SEAT_COLOR, createTags } from './other-tags.js';
@@ -31,7 +31,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
 
   function person(i) {
     const far = createFarRider({ quality, plain }), pose = createOtherPose({ ground, deck }); scene.add(far.mesh);
-    return { i, r: null, far, pose, look: '', wear: null, slot: null, d: 1e9, gap: 0, due: 0, a: 0.001, near: 0, tag: { i, s: 0, x: 0.5, y: 0.5, z: 0.5, d: 0.5, a: 0.5, call: -1, near: false }, mark: { x: 0.5, z: 0.5, yaw: 0.5, color: '', name: '' }, shade: { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, k: 0 } };
+    return { i, r: null, far, pose, look: '', wear: null, slot: null, d: 1e9, gap: 0, due: 0, a: 0.001, near: 0, tag: { i, s: 0, x: 0.5, y: 0.5, z: 0.5, d: 0.5, a: 0.5, call: -1, near: false }, mark: { x: 0.5, z: 0.5, yaw: 0.5, color: '', name: '' }, shade: { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, k: 0, ride: false, v: 0.5, free: false, hub: null } };
   }
   function slot() {
     const o = { quality: { ...quality, shadows: false }, game: true, shade: 3, lazy: true }, bike = createBike(DEFAULT_LOADOUT, o), rider = createRider(DEFAULT_LOADOUT, { ...o, shade: desk ? 3 : 0 }), vf = new THREE.Group(), body = new THREE.Group(); vf.add(bike.group); body.add(rider.group);
@@ -55,7 +55,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   function hide(q) { q.far.mesh.visible = false; if (q.slot) q.slot.vf.visible = q.slot.body.visible = false; }
 
   /* ---- Kurulum: uzak ağlar sırayla, yakındakinden başlayarak; tam modeller yalnız oyuncu dururken ya da menüdeyken (sürerken kareyi düşürecek hiçbir iş yapılmaz) ---- */
-  function nextFar() { let q = null; for (const o of list) if (o.look !== o.r.look && (!q || o.d < q.d)) q = o; if (!q) return null; const { look } = q.r, l = loadoutOf(q.r.wear); return { q, it: q.far.dressing(l), done() { q.look = look; q.wear = l; } }; }
+  function nextFar() { let q = null; for (const o of list) if (o.look !== o.r.look && (!q || o.d < q.d)) q = o; if (!q) return null; const { look } = q.r, l = loadoutOf(q.r.wear); return { q, it: q.far.dressing(l), done() { q.look = look; q.wear = l; q.hub = worn(l, 'hub'); } }; }
   function nextFull() { for (const q of list) if (q.slot && !q.slot.ready) { const s = q.slot, { look } = q; return { q, s, it: fit(s, q.wear), done() { s.look = look; s.ready = s.who === q; } }; } return null; }
   /** Tam model giydirilir, sonra dokuları her karede biri ekran kartına gider. */
   function* fit(s, l) { s.ready = false; s.look = ''; yield* s.bike.dressing(l); yield; yield* s.rider.dressing(l); yield; for (const g of [s.bike.group, s.rider.group]) for (const m of g.children) { m.castShadow = desk; for (const u of Object.values(m.material.uniforms || m.material.uniforms2 || {})) if (u.value?.isTexture && u.value.image) { renderer.initTexture(u.value); yield WAIT_GPU; } } }
@@ -101,7 +101,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
         const pair = full ? q.slot : far, bike = q.wear.bike; pose.use(pair); if (full) { pose.place(v, dt, true, bike); pose.pose(v, dt, true, dolls < DOLLS); q.gap = 0; } else { pose.place(v, dt, q.d < NEAR, bike); if (q.due < 0 || pose.doll || !q.posed) { pose.pose(v, q.gap, q.d < NEAR, dolls < DOLLS && q.d < 45); q.gap = 0; far.pose(); q.posed = true; if (q.due < 0) q.due = 0; } }
         if (solid) { q.slot.vf.matrix.copy(pose.vf); q.slot.body.matrix.copy(pose.body); q.slot.vf.matrixWorldNeedsUpdate = q.slot.body.matrixWorldNeedsUpdate = true; q.slot.vf.visible = !pose.bikeless; q.slot.body.visible = true; q.posed = false; }
         else if (a > 0.02) { if (full) far.pose(q.slot); far.place(pose.vf, pose.body, pose.bikeless, pose.doll ? pose.at : null); far.tiny(q.d > TINY); far.show(a > 0.985 ? 1 : a); far.mesh.visible = true; }
-        const s = q.shade, body = pose.doll ? pose.at : null; s.x = body ? body.x : v.x; s.y = body ? body.y : v.y; s.z = body ? body.z : v.z; s.yaw = v.yaw; s.k = a * sat((reach - q.d) / 10); s.ride = v.mode === 'ride'; shades.push(s);
+        const s = q.shade, body = pose.doll ? pose.at : null; s.x = body ? body.x : v.x; s.y = body ? body.y : v.y; s.z = body ? body.z : v.z; s.yaw = v.yaw; s.k = a * sat((reach - q.d) / 10); s.ride = v.mode === 'ride'; s.v = v.speed; s.free = s.ride && !v.pedal && Math.abs(v.speed) > 1; s.hub = q.hub; shades.push(s);
       } else pose.away();
       place(q, v);
       tag.x = v.x; tag.z = v.z; tag.y = damp(tag.y, v.y + (model ? head(q, v) : 1.9), v.fresh ? 1e3 : 12, dt); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.near = false; tags.add(tag);
