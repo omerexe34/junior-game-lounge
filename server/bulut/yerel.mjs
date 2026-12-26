@@ -22,11 +22,11 @@ const main :Workerd.Worker = (modules = [(name = "isci.js", esModule = embed "is
   durableObjectNamespaces = [(className = "Sunucu", uniqueKey = "sunucu", enableSql = true)], bindings = [(name = "SUNUCU", durableObjectNamespace = "Sunucu"), (name = "DENEME", text = ${q(JSON.stringify(test || {}))})]);
 `);
   let child = null; const start = () => new Promise((ok, no) => {
-    child = spawn(workerd, ['serve', join(own, 'ayar.capnp'), '--socket-addr', `http=127.0.0.1:${port}`, '--control-fd=3'], { stdio: ['ignore', 'inherit', 'inherit', 'pipe'] }); child.once('error', no); child.once('exit', c => no(new Error('workerd kapandı: ' + c)));
+    child = spawn(workerd, ['serve', join(own, 'ayar.capnp'), '--socket-addr', `http=127.0.0.1:${port}`, '--control-fd=3'], { stdio: ['ignore', 'inherit', 'inherit', 'pipe'] }); child.once('error', no); child.once('exit', c => c && no(new Error('workerd kapandı: ' + c)));
     child.stdio[3].on('data', d => { for (const l of String(d).split('\n')) if (l.includes('"listen"')) { port = JSON.parse(l).port; ok(); } });
-  }), stop = () => new Promise(ok => { child.once('exit', ok); child.kill(); }); process.once('exit', () => child?.kill()); await start();
+  }), stop = () => new Promise(ok => { child.once('exit', ok); child.kill('SIGKILL'); }); const last = () => child.kill('SIGKILL'); process.once('exit', last); await start();
   return {
-    get port() { return port; }, async restart() { await stop(); await start(); }, async stop() { await stop(); rmSync(own, { recursive: true, force: true }); },
+    get port() { return port; }, async restart() { await stop(); await start(); }, async stop() { process.off('exit', last); await stop(); rmSync(own, { recursive: true, force: true }); },
     async call(path, ...args) { const r = await (await fetch(`http://127.0.0.1:${port}/deneme`, { method: 'POST', body: JSON.stringify({ path, args }) })).json(); if ('error' in r) throw new Error(r.error); return r.value; },
   };
 }
