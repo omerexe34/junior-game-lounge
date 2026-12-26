@@ -172,6 +172,32 @@ def _gidon():
     x = np.linspace(.03, .20, 60); return np.stack([-x, y + r * s(.034, x1, x) + np.tan(.087) * np.maximum(0, x - x1 * .75), STEM - np.tan(.14) * np.maximum(0, x - .09)], 1), .0111 + .0064 * (1 - s(.034, .125, x))
 
 
+def far_egik():
+    """Far gidonun ekseninde 20 derece öne yatar: çatal açısı kadar kalkık duran boğazda ışık yolu ancak böyle görür."""
+    a = np.radians(20); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); q = V(0, GY, STEM); return M.Part('far').merge(far(), R, q - R @ q)
+
+
+# Alt bacakların köprüsü: düz tepeli, köşeli kemer (dış x, dış y, iç x, iç y, ön z, arka z, kalanı kalıp ölçüsü)
+KEMER = [(0, .4040, 0, .3815, .0705, .045, .007, .006, .006, .006, .0085, .0075, 0, .015), (.020, .4038, .018, .3813, .0704, .045, .007, .006, .006, .006, .0085, .0075, 0, .015),
+         (.042, .4024, .036, .3800, .0700, .045, .0072, .006, .006, .006, .0087, .0076, 0, .013), (.0575, .3940, .0455, .3735, .0690, .045, .0076, .0064, .0064, .0062, .0091, .0078, 0, .010),
+         (.0690, .3740, .0490, .3590, .0665, .045, .0082, .0072, .0068, .0066, .0097, .0083, 0, .008), (.0780, .3460, .0505, .3360, .0620, .044, .0088, .0082, .0074, .0072, .0103, .0089, 0, .003),
+         (.0835, .3120, .0515, .3050, .0545, .026, .0092, .010, .0078, .0084, .0107, .0093, 0, 0), (.0842, .2750, .0525, .2720, .0455, .018, .0092, .013, .008, .010, .0107, .0095, 0, 0),
+         (.0830, .2350, .0535, .2350, .0355, .012, .0092, .014, .008, .011, .0107, .0095, 0, 0)]
+
+
+def masa():
+    """Bu bisikletin çatalı 35 serisinin sade kardeşidir: bacaklar parts/forks_rokko.py altin35_lowers, kemeri düz tepeli ve köşeli."""
+    from parts import forks_rokko as R
+    asil = R.serit.bridge; R.serit.bridge = lambda keys, *a, **k: asil(KEMER, *a, soft=.0055, **k)
+    try: return R.altin35_lowers()
+    finally: R.serit.bridge = asil
+
+
+def halka():
+    """Sol iç boruda yukarı itilmiş kırmızı çöküş lastiği: taçla birlikte durur."""
+    f = M.Part('halka'); f.add(M.ring(V(.0685, -.0668, .018), V(0.0685, -.0642, .018), .0190, .0170, 32, .0008), 'link'); return f
+
+
 def gidon_yazi():
     """Gidonun sağ kolundaki dik kalın harfler: boruya sarılan baskı, çatalın yerel çerçevesinde."""
     f = M.Part('gidonYazi'); C, r = _gidon(); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; T = M.unit(np.gradient(C, s, axis=0))
@@ -210,7 +236,7 @@ def sele():
     return p
 
 
-PARTS = {'frame': frame, 'far': far, 'gidonYazi': gidon_yazi, 'sele': sele}; BAKE = {'scale': 0.8}
+PARTS = {'frame': frame, 'far': far_egik, 'masa': masa, 'halka': halka, 'gidonYazi': gidon_yazi, 'sele': sele}; BAKE = {'scale': 0.8}
 META = {'ports': {'rear': [F.vec(HOR[0] - V(.001, 0, 0)), F.vec(M.unit(HOR[0] - HOR[1]) + V(-.25, 0, .35))]}, 'exit': {'rear': cikis(HOR)}, 'caliper': KAL, 'caliperBone': 'frame', 'hanger': F.vec(X(dr(-.027, .010), -.0901)), 'post': {'r': .0136, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
 LOOK = {'paint': ('#1d1e20', .5, 0, .1), 'weld': ('#222326', .5, .3, .1), 'spring': ('#dc1f3a', .35, 0, .5), 'link': ('#e2261c', .32, .85, 0), 'shockC': ('#1467c8', .3, .9, 0)}
 VIEWS = lambda: F.side_views(o)
