@@ -46,11 +46,11 @@ test('low ve mid hafif yolu, high three malzemesini kullanır; malzeme ömür bo
   }
   const b = createBike(DEFAULT_LOADOUT, { quality: { level: 'high' }, game: true }); assert.ok(b.group.children[0].material.isMeshPhysicalMaterial); b.dispose();
 });
-test('orta ayarda takip kamerası bisikletin sade parçalarını çizer, eşikte gidip gelmez; vitrinde ve düşük ayarda tek ağ vardır', () => {
+test('orta ayarda takip kamerası (4 - 6 m) bisikletin ayrıntılı parçalarını, uzaktan bakan kamera sadelerini çizer, eşikte gidip gelmez; vitrinde ve düşük ayarda tek ağ vardır', () => {
   const reach = (g, a, n) => { const b = [9, -9, 9, -9, 9, -9], I = g.index.array, P = g.attributes.position.array; for (let i = a; i < a + n; i++) for (let k = 0; k < 3; k++) { const v = P[I[i] * 4 + k] / 32767 * 1.5; b[k * 2] = Math.min(b[k * 2], v); b[k * 2 + 1] = Math.max(b[k * 2 + 1], v); } return b; };
   for (const bike of ['marti', 'firtina']) {
     const b = createBike({ ...DEFAULT_LOADOUT, bike }, { quality: { level: 'mid' }, game: true }), m = b.group.children[0], g = m.geometry, { main, far, dark } = g.userData, cam = new PerspectiveCamera(60, 2, 0.1, 100), shown = d => { cam.position.set(0, 0.5, -d); cam.updateMatrixWorld(); m.onBeforeRender({ getCurrentViewport: v => v.set(0, 0, 1600, 800) }, null, cam, g, m.material, null); return g.drawRange.start === 0 && g.drawRange.count === main ? 'yakın' : g.drawRange.start === far[0] && g.drawRange.count === far[1] ? 'uzak' : 'karışık'; };
-    assert.deepEqual([2, 2.9, 3.2, 2.9, 2.7, 2.5, 2.9, 5].map(shown), ['yakın', 'yakın', 'uzak', 'uzak', 'uzak', 'yakın', 'yakın', 'uzak']); m.onBeforeShadow(null, m, null, { userData: {} }); assert.deepEqual([g.drawRange.start, g.drawRange.count], [dark, g.index.count - dark]); m.onAfterShadow(); assert.equal(shown(5), 'uzak');
+    assert.deepEqual([4, 6.2, 6.7, 6.2, 5.9, 5.5, 6.2, 9].map(shown), ['yakın', 'yakın', 'uzak', 'uzak', 'uzak', 'yakın', 'yakın', 'uzak']); m.onBeforeShadow(null, m, null, { userData: {} }); assert.deepEqual([g.drawRange.start, g.drawRange.count], [dark, g.index.count - dark]); m.onAfterShadow(); assert.equal(shown(9), 'uzak');
     assert.ok(far[1] < main * 0.6 && far[0] < main && far[0] + far[1] > dark, `${main} ${far}`); const near = reach(g, 0, main); reach(g, ...far).forEach((v, i) => assert.ok(Math.abs(v - near[i]) < 0.004, `${bike} sınır ${i} ${v} ${near[i]}`)); b.dispose();
   }
   for (const [level, game] of [['mid', false], ['low', true], ['low', false]]) { const b = createBike(DEFAULT_LOADOUT, { quality: { level }, game }); assert.equal(b.group.children[0].geometry.userData.far, undefined); b.dispose(); }

@@ -20,7 +20,7 @@ export const FACTORY = { paint: 'p_orj', paint2: 'c2_orj', fork: 'ma_orj', shock
 const P = slot => (id, name, tone, price, look, level) => ({ slot, id, name, price, ...(tone && { tone }), ...look, ...(level && { level }) });
 const paint = (id, name, price, color, look, level) => P('paint')(id, name, null, price, { color, ...look }, level), second = (id, name, price, color, look) => P('paint2')(id, name, null, price, { color, ...look });
 const brake = P('brakes'), disc = P('rotor'), tyre = P('tires'), rim = P('rims'), fork = P('fork'), shock = P('shock'), bar = P('bar'), grip = P('grips'), saddle = P('saddle'), pedal = P('pedals');
-const DH = ['dh'], LONG = ['dh', 'enduro'], END = ['enduro'], MID = ['enduro', 'trail'], TRAIL = ['trail'], DIRT = ['dirt'], INK = '#e9e6dc', NIGHT = '#17181a';
+const DH = ['dh'], LONG = ['dh', 'enduro'], END = ['enduro'], MID = ['enduro', 'trail'], TRAIL = ['trail'], DIRT = ['dirt'], INK = '#e9e6dc', NIGHT = '#17181a', STEEL = '#8d949b';
 
 export const PARTS = [
   // Kadro rengi. Yüzey: varsayılan parlak vernik; matte mat, satin ipek mat, flake simli, metal çıplak metal
@@ -38,24 +38,48 @@ export const PARTS = [
   second('c2_mavi', 'Blue', 250, '#1c57c4'), second('c2_mor', 'Purple', 300, '#7a4bc0'), second('c2_pembe', 'Pink', 300, '#e2478f'), second('c2_bordo', 'Burgundy', 300, '#7c1a2c'), second('c2_kirmizi', 'Red', 250, '#c9241f'), second('c2_kor', 'Orange', 250, '#f0601c'),
   second('c2_bakir', 'Copper', 500, '#c0703c', { metal: true }), second('c2_altin', 'Gold', 900, '#d3a02c', { metal: true }),
 
-  // Çatal. body: gövdesi (models/fork-kit.js FORKS), tube: iç boru kaplaması (models/paint.js TUBE), lowers: alt bacağın rengi, ink: üstündeki yazı
+  // Çatal. body: gövdesi (models/fork-kit.js FORKS), tube: iç boru kaplaması (models/paint.js TUBE), lowers: alt bacağın rengi (matte: mat), ink: üstündeki yazı, line: bacakta yazan seri, knob: üst düğmenin rengi
   fork('ma_orj', 'Factory fork', null, 0, { desc: 'Came with the bike' }),
   fork('ma_rox40', 'Rox 40 Factory', 'Black', 5800, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'rox40', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 6, calm: 0.3 } }, 5),
   fork('ma_rox40_kor', 'Rox 40 Factory', 'Orange', 6000, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'rox40', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 5),
-  fork('ma_welter', 'Rokko Welter', 'Red', 4400, { desc: 'Takes the big hits', fits: DH, body: 'dh38', tube: 'siyah', lowers: '#c4201d', ink: INK, add: { susp: 4, calm: 0.2 } }, 4),
-  fork('ma_welter_ay', 'Rokko Welter', 'Silver', 4500, { desc: 'Takes the big hits', fits: DH, body: 'dh38', tube: 'siyah', lowers: '#cfd3d6', ink: NIGHT, add: { susp: 4, calm: 0.2 } }, 4),
+  fork('ma_rox40_ak', 'Rox 40 Factory', 'White', 6000, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'rox40', tube: 'altin', lowers: '#eceae4', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 6),
+  fork('ma_rox40_sade', 'Rox 40 Elite', 'Black', 4000, { desc: 'Same bones, plain black tubes', fits: DH, body: 'rox40', tube: 'siyah', lowers: NIGHT, ink: '#aab0b6', matte: true, line: 'elite', knob: STEEL, add: { susp: 4, calm: 0.2 } }, 3),
+  fork('ma_welter', 'Rokko Baxxer Ultimate', 'Red', 5600, { desc: 'Swallows the biggest drops', fits: DH, body: 'baxxer', tube: 'siyah', lowers: '#a80c14', ink: INK, add: { susp: 6, agility: 1, calm: 0.3 } }, 5),
+  fork('ma_baxxer', 'Rokko Baxxer Ultimate', 'Black', 5500, { desc: 'Swallows the biggest drops', fits: DH, body: 'baxxer', tube: 'siyah', lowers: '#0e0f11', ink: '#c9cdd1', add: { susp: 6, agility: 1, calm: 0.3 } }, 5),
+  fork('ma_welter_ay', 'Rokko Baxxer Select', 'Silver', 3600, { desc: 'Same legs, simpler inside', fits: DH, body: 'baxxer', line: 'select', tube: 'siyah', lowers: '#b9bec3', ink: NIGHT, knob: '#2a2c2f', add: { susp: 3, calm: 0.2 } }, 3),
   fork('ma_nordin', 'Nordin DH38', 'Black', 8200, { desc: 'What the race teams ride', fits: DH, body: 'dh38', tube: 'altin', lowers: '#1a1c20', ink: '#f2c516', add: { susp: 8, agility: 3, calm: 0.4 } }, 9),
-  fork('ma_rox38', 'Rox 38', 'Black', 4200, { desc: 'Long legs, steep trails', fits: END, body: 'en38', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 6, calm: 0.3 } }, 4),
-  fork('ma_rox38_kor', 'Rox 38', 'Orange', 4400, { desc: 'Long legs, steep trails', fits: END, body: 'en38', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 4),
-  fork('ma_okapi', 'Rokko Okapi', 'Grey', 3400, { desc: 'Stiff legs, no flex', fits: END, body: 'en38', tube: 'siyah', lowers: '#868c92', ink: NIGHT, add: { susp: 4, agility: 2, calm: 0.2 } }, 3),
+  fork('ma_rox38', 'Rox 38 Factory', 'Black', 4200, { desc: 'Long legs, steep trails', fits: END, body: 'rox38', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 6, calm: 0.3 } }, 4),
+  fork('ma_rox38_kor', 'Rox 38 Factory', 'Orange', 4400, { desc: 'Long legs, steep trails', fits: END, body: 'rox38', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 4),
+  fork('ma_rox38_orman', 'Rox 38 Factory', 'Green', 4600, { desc: 'Long legs, steep trails', fits: END, body: 'rox38', tube: 'altin', lowers: '#0e3a27', ink: INK, add: { susp: 6, calm: 0.3 } }, 6),
+  fork('ma_rox38_sade', 'Rox 38 Elite', 'Black', 2900, { desc: 'Same bones, plain black tubes', fits: END, body: 'rox38', tube: 'siyah', lowers: NIGHT, ink: '#aab0b6', matte: true, line: 'elite', knob: STEEL, add: { susp: 4, calm: 0.2 } }, 2),
+  fork('ma_zek', 'Rokko ZEK Ultimate', 'Black', 4000, { desc: 'Stiff legs, no flex', fits: END, body: 'zek', tube: 'siyah', lowers: '#0e0f11', ink: '#c9cdd1', add: { susp: 6, agility: 1, calm: 0.3 } }, 4),
+  fork('ma_okapi', 'Rokko ZEK Ultimate', 'Grey', 4000, { desc: 'Stiff legs, no flex', fits: END, body: 'zek', tube: 'siyah', lowers: '#7d848b', ink: NIGHT, add: { susp: 6, agility: 1, calm: 0.3 } }, 4),
+  fork('ma_zek_beyaz', 'Rokko ZEK Ultimate', 'White', 4100, { desc: 'Stiff legs, no flex', fits: END, body: 'zek', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, add: { susp: 6, agility: 1, calm: 0.3 } }, 4),
+  fork('ma_zek_sel', 'Rokko ZEK Select', 'Black', 2500, { desc: 'Same legs, simpler inside', fits: END, body: 'zek', line: 'select', tube: 'siyah', lowers: '#1e2023', ink: '#8d9298', matte: true, knob: '#2a2c2f', add: { susp: 3, calm: 0.2 } }, 2),
   fork('ma_bombard', 'Marzano Bombard', 'Red', 2800, { desc: 'Old school, never quits', fits: MID, body: 'tr36', tube: 'siyah', lowers: '#c4201d', ink: INK, add: { susp: 4, calm: 0.3 } }, 2),
-  fork('ma_rox36', 'Rox 36', 'Black', 3600, { desc: 'Light, turns fast', fits: MID, body: 'tr36', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 4, agility: 5, calm: 0.2 } }, 3),
-  fork('ma_sonnet', 'Rokko Sonnet', 'White', 2300, { desc: 'Smooth on forest roots', fits: TRAIL, body: 'tr36', tube: 'siyah', lowers: '#ece8dc', ink: NIGHT, add: { susp: 5, calm: 0.2 } }, 2),
-  fork('ma_lance', 'Rokko Lance', 'Black', 1800, { desc: 'Light, quick up front', fits: TRAIL, body: 'xc32', tube: 'siyah', lowers: '#1d1e21', ink: '#d8362c', add: { susp: 2, agility: 4 } }),
-  fork('ma_sunrise', 'Sunrise 34', 'Blue', 1100, { desc: 'Your first good fork', fits: TRAIL, body: 'xc32', tube: 'krom', lowers: '#1d58b4', ink: INK, add: { susp: 3 } }),
+  fork('ma_rox36', 'Rox 36 Factory', 'Black', 3600, { desc: 'Light, turns fast', fits: MID, body: 'rox36', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 4, agility: 5, calm: 0.2 } }, 3),
+  fork('ma_rox36_kor', 'Rox 36 Factory', 'Orange', 3800, { desc: 'Light, turns fast', fits: MID, body: 'rox36', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 4, agility: 5, calm: 0.2 } }, 3),
+  fork('ma_rox36_mavi', 'Rox 36 Factory', 'Blue', 4000, { desc: 'Light, turns fast', fits: MID, body: 'rox36', tube: 'altin', lowers: '#0d4a86', ink: INK, add: { susp: 4, agility: 5, calm: 0.2 } }, 5),
+  fork('ma_rox36_sade', 'Rox 36 Elite', 'Black', 2500, { desc: 'Same bones, plain black tubes', fits: MID, body: 'rox36', tube: 'siyah', lowers: NIGHT, ink: '#aab0b6', matte: true, line: 'elite', knob: STEEL, add: { susp: 3, agility: 3, calm: 0.1 } }, 1),
+  fork('ma_sonnet', 'Rokko Lyrix Ultimate', 'White', 3000, { desc: 'Smooth on forest roots', fits: MID, body: 'lyrix', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, add: { susp: 5, agility: 2, calm: 0.2 } }, 3),
+  fork('ma_lyrix', 'Rokko Lyrix Ultimate', 'Black', 2900, { desc: 'Smooth on forest roots', fits: MID, body: 'lyrix', tube: 'siyah', lowers: '#0e0f11', ink: '#c9cdd1', add: { susp: 5, agility: 2, calm: 0.2 } }, 3),
+  fork('ma_lyrix_yesil', 'Rokko Lyrix Ultimate', 'Green', 3100, { desc: 'Smooth on forest roots', fits: MID, body: 'lyrix', tube: 'siyah', lowers: '#1c6b4c', ink: '#e8e2cf', add: { susp: 5, agility: 2, calm: 0.2 } }, 3),
+  fork('ma_lyrix_sel', 'Rokko Lyrix Select', 'Black', 1900, { desc: 'Same legs, simpler inside', fits: MID, body: 'lyrix', line: 'select', tube: 'siyah', lowers: '#1e2023', ink: '#8d9298', matte: true, knob: '#2a2c2f', add: { susp: 3, calm: 0.1 } }, 2),
+  fork('ma_35gold', 'Rokko 35 Gold', 'Black', 900, { desc: 'Cheap, strong, gold legs', fits: MID, body: 'altin35', tube: 'sari', lowers: '#111214', ink: '#d9a441', add: { susp: 2 } }),
+  fork('ma_35gold_kir', 'Rokko 35 Gold', 'Red', 950, { desc: 'Cheap, strong, gold legs', fits: MID, body: 'altin35', tube: 'sari', lowers: '#c4201d', ink: INK, add: { susp: 2 } }),
+  fork('ma_rox34', 'Rox 34 Factory', 'Black', 2900, { desc: 'Slim, quick, for long rides', fits: TRAIL, body: 'rox34', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 3, agility: 6 } }, 2),
+  fork('ma_rox34_ak', 'Rox 34 Factory', 'White', 3000, { desc: 'Slim, quick, for long rides', fits: TRAIL, body: 'rox34', tube: 'altin', lowers: '#eceae4', ink: NIGHT, add: { susp: 3, agility: 6 } }, 3),
+  fork('ma_rox34_ritim', 'Rox 34 Rhythm', 'Black', 1500, { desc: 'Honest fork, fair price', fits: TRAIL, body: 'rox34', tube: 'siyah', lowers: NIGHT, ink: INK, matte: true, line: 'rhythm', knob: '#2f6fd0', add: { susp: 2, agility: 3 } }),
+  fork('ma_sunrise', 'Sunrise 34', 'Blue', 1100, { desc: 'Your first good fork', fits: TRAIL, body: 'tr36', tube: 'krom', lowers: '#1d58b4', ink: INK, add: { susp: 3 } }),
+  fork('ma_lance', 'Rokko Spike Ultimate', 'Black', 2500, { desc: 'Light, quick up front', fits: TRAIL, body: 'spike', tube: 'siyah', lowers: '#0e0f11', ink: '#e4352b', add: { susp: 3, agility: 5 } }, 2),
+  fork('ma_spike_gumus', 'Rokko Spike Ultimate', 'Silver', 2600, { desc: 'Light, quick up front', fits: TRAIL, body: 'spike', tube: 'siyah', lowers: '#b9bec3', ink: NIGHT, add: { susp: 3, agility: 5 } }, 2),
+  fork('ma_spike_sel', 'Rokko Spike Select', 'Black', 1500, { desc: 'Same legs, simpler inside', fits: TRAIL, body: 'spike', line: 'select', tube: 'siyah', lowers: '#1e2023', ink: '#8d9298', matte: true, knob: '#2a2c2f', add: { susp: 2, agility: 3 } }),
   fork('ma_carnival', 'Manitoba Carnival', 'Teal', 1800, { desc: 'Short, stiff, for tricks', fits: DIRT, body: 'dj34', tube: 'siyah', lowers: '#169a9c', ink: INK, add: { jump: 7, air: 3 } }, 2),
-  fork('ma_lance_dj', 'Rokko Lance DJ', 'White', 2300, { desc: 'Pops off every lip', fits: DIRT, body: 'dj34', tube: 'siyah', lowers: '#ece8dc', ink: NIGHT, add: { jump: 10, susp: 1 } }, 3),
-  fork('ma_rox_dj', 'Rox 36 DJ', 'Orange', 3300, { desc: 'Goldcoat legs, big pop', fits: DIRT, body: 'dj34', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { jump: 12, susp: 3 } }, 5),
+  fork('ma_rox_dj', 'Rox 36 DJ Factory', 'Orange', 3300, { desc: 'Goldcoat legs, big pop', fits: DIRT, body: 'rox36dj', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { jump: 12, susp: 3 } }, 5),
+  fork('ma_rox_dj_kara', 'Rox 36 DJ Factory', 'Black', 3200, { desc: 'Goldcoat legs, big pop', fits: DIRT, body: 'rox36dj', tube: 'altin', lowers: NIGHT, ink: INK, add: { jump: 12, susp: 3 } }, 4),
+  fork('ma_rox_dj_ak', 'Rox 36 DJ Elite', 'White', 2400, { desc: 'Same bones, plain black tubes', fits: DIRT, body: 'rox36dj', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, knob: STEEL, add: { jump: 9, susp: 2 } }, 2),
+  fork('ma_lance_dj', 'Rokko Spike DJ', 'White', 2300, { desc: 'Pops off every lip', fits: DIRT, body: 'spikedj', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, add: { jump: 10, susp: 1 } }, 3),
+  fork('ma_spikedj', 'Rokko Spike DJ', 'Black', 2200, { desc: 'Pops off every lip', fits: DIRT, body: 'spikedj', tube: 'siyah', lowers: '#0e0f11', ink: '#c9cdd1', add: { jump: 10, susp: 1 } }, 3),
 
   // Amortisör. kind: 'coil' yaylı, 'air' havalı, 'airs' küçük havalı; model: kendi gövdesi (models/shock-kit.js), yoksa türün eski kalıbı; can: gövde, spring: yay, trim: eloksal halkalar
   shock('am_orj', 'Factory shock', null, 0, { desc: 'Came with the bike' }),
