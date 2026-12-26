@@ -57,6 +57,6 @@ const kaz = new Trail(kazPath, {
     { key: 'kopruDrop', s: X2.s + 6, type: 'drop', v: 10.8, deg: 0, La: 4, run: 10, H: 2.4, hk: 1.5 },
     { key: 'hip', leg: 8, t: -0.4, type: 'table', v: 11.5, deg: 15, step: 3, R: 22, lz: 12, hip: true, wl: 8 },
   ],
-  decks: [{ jump: 0, w: 3, clear: 0.2 }, { jump: 1, before: -3, w: 2.6, clear: 1.4, rail: true }, { jump: 3, from: -13.5, to: -6.6, w: 2.8, clear: 1, rail: true }, { jump: 3, from: -6.6, w: 4.6, clear: 2.6, kind: 'roof' }, { jump: 5, w: 3.4, before: -2, clear: 0.4 }, { jump: 6, before: -1, w: 3.2, clear: 0.3, rail: true }],
+  decks: [{ jump: 0, w: 3, clear: 0.2 }, { jump: 1, before: -3, w: 2.6, clear: 1.4, rail: true }, { jump: 3, from: -13.5, to: -6.6, w: 2.8, clear: 1, rail: true }, { jump: 3, from: -6.6, w: 4.6, clear: 2.6, kind: 'roof' }, { jump: 4, from: -4.4, w: 3.4, clear: 0.3 }, { jump: 5, w: 3.4, before: -2, clear: 0.4 }, { jump: 6, before: -1, w: 3.2, clear: 0.3, rail: true }],
 });
 export const LINES = { road, cam, sarikiz, kaz };
