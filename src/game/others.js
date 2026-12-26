@@ -20,7 +20,7 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
  * Ağa bağlı değildir: net yerine { room: true, seats: 16, riders: Map(yer -> { s, id, name, wear, look, call, hidden, track: { n: 1, shown: 0..1, view } }) } verilebilir (view'in alanları net/remotes.js'te;
  * wear net/wear.js wearOf ile). source(s) sürerken kaynağı değiştirir; kaynakta biri girip çıkınca ya da adı değişince bus.emit('net') denir. Aynı anda tek createOthers olur (view.others onundur).
  */
-const NEAR = 15, TINY = 32, HOLD = 19, POSES = 4, DOLLS = 2, MODELS = { lean: 8, low: 10, mid: 20, high: 24 }, FINE = { low: 2, mid: 3, high: 10 }, FADE = 5, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
+const NEAR = 15, TINY = 32, HOLD = 19, POSES = 4, DOLLS = 2, MODELS = { lean: 8, low: 10, mid: 20, high: 24 }, FINE = { low: 2, mid: 3, high: 10 }, FADE = 5, THRONG = 8, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; THRONG: telefonda bundan çok kişi varken tam model kurulmaz (biri on altı bin üçgendir, kalabalık durmadan yer değiştirir); DOLLS: aynı anda savrulan beden
 const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken, dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır; oyuncu bu kadar durunca başlanır
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
@@ -77,7 +77,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   }
   /** Tam modeller en yakında duranlara; yer değiştirirken titremesin diye tutan bir süre bırakmaz. Telefonun izlediği (view.star) uzakta da, beklemeden de tam modeldir: resmin konusu odur. */
   function deal(dt, calm) {
-    const star = view.star; for (const q of list) q.near = q.look && star && q.r === star ? WAIT + 1 : q.look && q.d < NEAR ? q.near + dt : q.d > HOLD ? 0 : Math.min(q.near, WAIT); let a = null, b = null; for (const q of list) if (q.near > (q.slot ? 0 : WAIT)) { const d = q.r === star ? 0 : q.d * (q.slot ? 0.7 : 1); q.rank = d; if (!a || d < a.rank) { b = a; a = q; } else if (!b || d < b.rank) b = q; }
+    const star = view.star; for (const q of list) q.near = q.look && star && q.r === star ? WAIT + 1 : q.look && q.d < NEAR ? q.near + dt : q.d > HOLD ? 0 : Math.min(q.near, WAIT); let a = null, b = null; const throng = !desk && list.length > THRONG; for (const q of list) if (q.near > (q.slot ? 0 : WAIT) && (!throng || q.r === star)) { const d = q.r === star ? 0 : q.d * (q.slot ? 0.7 : 1); q.rank = d; if (!a || d < a.rank) { b = a; a = q; } else if (!b || d < b.rank) b = q; }
     for (const q of list) if (q.slot && q !== a && q !== b && !q.pose.doll) { q.slot.vf.visible = q.slot.body.visible = false; q.slot.who = null; q.slot = null; }
     for (const q of [a, b]) if (q) { if (!q.slot && !q.pose.doll) { const s = slots.find(s => !s.who && s.look === q.look) || calm && slots.find(s => !s.who); if (s) { s.who = q; q.slot = s; s.ready = s.look === q.look; } } else if (q.slot && q.slot.look !== q.look && q.slot.ready) q.slot.ready = false; }
   }
