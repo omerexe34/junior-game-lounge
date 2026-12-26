@@ -37,7 +37,7 @@ export function createDost({ bus, say, stock, cut = () => {}, mode = () => 'acik
   }
   function speak() {
     if (!due || now < due.from) return; if (now > due.until || quiet()) { due = null; return; }
-    const { key } = due, r = RULES[key]; if (now < end) { if (r.w < 20) return; cut(); } // sayım süren sözü keser: saat beklemez
+    const { key } = due, r = RULES[key]; if (now < end) { if (r.w < 20) return; cut(); end = now; } // sayım süren sözü keser: saat beklemez
     if (now - end < REST[r.kind]) return; due = null; const i = pick(key, r), s = i < 0 ? 0 : say(key, i); if (!s) return;
     end = now + s; last = key + i; told.set(last, now); at.set(key, now); if (r.once) done.add(key);
   }
