@@ -20,8 +20,8 @@ const KEYS = [
   [-1, '#2f5697', '#6d8bb4', '#d8a898', '#ff8b4a', '#ff8848', 0.35, '#94a5c9', '#8a7468', 0.85, 0.95, 0.5, '#ffb08a', '#7b7690'],
   [4, '#2f5ca0', '#7f9dc0', '#efbf94', '#ff9f52', '#ffa766', 2.4, '#9fb2d2', '#a68c70', 0.8, 0.95, 0.74, '#ffd2a2', '#9c93a4'],
   [13, '#2c66ab', '#7aa8ce', '#e6d2b2', '#ffc57a', '#ffd09a', 3.6, '#a9bfdb', '#b59e82', 0.68, 0.9, 0.92, '#ffecd0', '#b3b0b8'],
-  [29, '#2563b2', '#69a4d3', '#c8dade', '#fbe0b2', '#ffeacb', 4.4, '#adc4e0', '#bca88c', 0.55, 0.7, 1.0, '#fffaf0', '#bcc6d0'],
-  [58, '#1f5cb4', '#5c9ad4', '#b6d3e2', '#ecead8', '#fff4e2', 4.4, '#b0c8e4', '#c2b196', 0.56, 0.28, 1.05, '#ffffff', '#c4d0da'],
+  [29, '#2563b2', '#69a4d3', '#c8dade', '#fbe0b2', '#ffddbc', 4.85, '#adc4e0', '#bca88c', 0.55, 0.7, 1.0, '#fffaf0', '#bcc6d0'],
+  [58, '#1f5cb4', '#5c9ad4', '#b6d3e2', '#ecead8', '#fff1e2', 4.45, '#b0c8e4', '#c2b196', 0.56, 0.28, 1.05, '#ffffff', '#c4d0da'],
 ];
 const COLS = KEYS.map(k => k.map(v => typeof v === 'string' ? new THREE.Color(v) : v));
 /** Işığın tonu, [gündüz, gece] çarpanı: gündüz güneş ılık, gölge koyu ve serin; gece gölge ay mavisi. Yalnız yüzeylere düşen ışığı boyar, gökyüzünün kendi rengi değişmez. Gölgenin kırmızısı 0,74'ün altına inerse taş morarır. */
