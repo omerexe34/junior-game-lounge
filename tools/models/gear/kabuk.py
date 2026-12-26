@@ -9,7 +9,7 @@ from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import Delaunay, cKDTree
 from skimage.measure import find_contours
-from jf import fast, mesh as M, sdf as S
+from jf import bake, fast, mesh as M, sdf as S
 
 O = np.array([0, 1.650, .045]); SPAN = np.radians(97); RC = np.pi / 2 / SPAN; BIR = .215  # BIR: yan resimde 1 birimin yüzeydeki yaklaşık boyu (m)
 DISK, RAD = (.25, .75), .245  # resim karesinde yan resim dairesi
@@ -114,8 +114,8 @@ def ucgenle(q):
 GOZ = {'yan': (lambda p: np.stack([0 * p[:, 0], p[:, 1], p[:, 0]], 1), (1., 0, 0), .20), 'on': (lambda p: np.stack([p[:, 0], p[:, 1], 0 * p[:, 0]], 1), (0, 0, 1.), .33), 'arka': (lambda p: np.stack([p[:, 0], p[:, 1], 0 * p[:, 0]], 1), (0, 0, -1.), .20), 'ust': (lambda p: np.stack([p[:, 0], 0 * p[:, 0] + 1.6, p[:, 1]], 1), (0, 1., 0), .30)}
 class Kalip:
     """bolge: [{p: [(görünüş, noktalar)], r: köşe yuvarlaması, h: basamak, w: basamağın eni (m), mat, dik: yan yüzün malzemesi, uzun: orta çizgide uzun yaydan kapanır}]. delik: [{p, r, dep: derinlik, taban: malzeme, kare: tabanın resim karesi, lv: son gerçek oyuk düzeyi}]. yazi: [{c: (a, b), aci, en, boy, kare, mat}] yan resimde dönük dikdörtgen: kendi sık resim karesini okur."""
-    def __init__(s, govde, bolge=(), delik=(), yazi=(), port=None, etek=None, mat='shell'):
-        s.g, s.port, s.mat = govde, port, mat; s.etek = (lambda z, E=np.array(sorted(etek)): PchipInterpolator(E[:, 0], E[:, 1])(np.clip(z, E[0, 0], E[-1, 0]))) if etek is not None else None; s.f0 = lambda p: (lambda v, l: l - s.g.R(v / l[:, None]))(p - O, np.linalg.norm(p - O, axis=1)); s.bolge, s.delik = [], []
+    def __init__(s, govde, bolge=(), delik=(), yazi=(), port=None, etek=None, mat='shell', ic=None):
+        s.g, s.port, s.mat, s.ic = govde, port, mat, ic; s.etek = (lambda z, E=np.array(sorted(etek)): PchipInterpolator(E[:, 0], E[:, 1])(np.clip(z, E[0, 0], E[-1, 0]))) if etek is not None else None; s.f0 = lambda p: (lambda v, l: l - s.g.R(v / l[:, None]))(p - O, np.linalg.norm(p - O, axis=1)); s.bolge, s.delik = [], []
         s.fl = lambda p: (lambda v, l: l - s.g.loft(v / l[:, None]))(p - O, np.linalg.norm(p - O, axis=1))
         for b in bolge: b = dict(b, P=s.cokgen(b['p'], b.get('r', .004), b.get('uzun'))); b['D'] = fast.flat(b['P'], .004, .2) if b.get('h') else None; s.bolge.append(b)
         for d in delik: s.delik.append(dict(d, P=s.cokgen(d['p'], d.get('r', .003))))
@@ -125,10 +125,11 @@ class Kalip:
         if goz == 'disk': return fine(pts, .012)
         P = fine(pts); o, d, t = GOZ[goz]; q = flat2(march(s.f0, o(P), np.tile(d, (len(P), 1)), t)); k = np.abs(P[:, 0]) < 1e-7 if goz != 'yan' else np.zeros(len(P), bool); q[k] *= (RC / np.hypot(*q[k].T))[:, None]; return q
     def cokgen(s, L, r, uzun=False):
+        if len(L) == 1 and L[0][0] != 'disk' and (L[0][0] == 'yan' or max(abs(L[0][1][0][0]), abs(L[0][1][-1][0])) > 1e-7): L = [(L[0][0], [*L[0][1], L[0][1][0]])]  # kapanan kenar da görünüşte düzdür
         q = np.vstack([s.iz(g, p) for g, p in L]); r = r / BIR
         if min(np.hypot(*q[0]), np.hypot(*q[-1])) > RC - .012:  # orta çizgiyi aşar: çemberin dışından kapanır
             a, b = aci(q[-1]), aci(q[0]); w = (b - a + np.pi) % (2 * np.pi) - np.pi; w = w - np.sign(w) * 2 * np.pi if uzun else w; t = a + np.linspace(0, 1, 40) * w; q = np.vstack([q, np.stack([np.cos(t), np.sin(t)], 1) * RC * 1.3])
-        P = Poly(q).buffer(0); return P.buffer(-r, quad_segs=6).buffer(2 * r, quad_segs=6).buffer(-r, quad_segs=6) if r else P
+        P = Poly(q).buffer(0); P = P.buffer(-r, quad_segs=6).buffer(2 * r, quad_segs=6).buffer(-r, quad_segs=6) if r else P; return max(P.geoms, key=lambda g: g.area) if hasattr(P, 'geoms') else P
     def H(s, q): h = np.zeros(len(q)); [np.add(h, b['h'] * np.clip(-b['D'](q[:, 0], q[:, 1]) / (b.get('w', .003) / BIR), 0, 1), out=h) for b in s.bolge if b.get('h')]; return h
     def X(s, q, h=True): d = rays(q); p = O + d * (s.g.R(d) + (s.H(q) if h else 0))[:, None]; p[np.hypot(*q.T) > RC - 1e-7, 0] = 0; return p
     def f(s, p): v = p - O; l = np.linalg.norm(v, axis=1); return l - s.g.R(v / l[:, None]) - s.H(flat2(p))
@@ -161,7 +162,7 @@ class Kalip:
         for i, d in enumerate(s.delik):
             if L > d.get('son', 3): continue
             for q, kap in s.cizgi(d['P'], lv['ag'] * d.get('ag', 1)):
-                if L > d.get('lv', 1): cz.append(np.vstack([q, q[:1]]) if kap else q); duzd.append((q, kap)); continue
+                if L > d.get('lv', 1): cz.append(np.vstack([q, q[:1]]) if kap else q); duzd.append((q, kap, d)); continue
                 oyuk.append((f'd{len(oyuk)}', d)); pl.add(oyuk[-1][0], q, kap); D = D.difference(Poly(q) if kap else s._kapat(q))
                 if not kap: x, y = np.sort(aci(q[[0, -1]]) % (2 * np.pi)); x, y = (x, y) if y - x < np.pi else (y - 2 * np.pi, x); arcs = [z for a, b, k in arcs for z in (lambda o: [(a, x + o[0], k), (y + o[0], b, k)] if o else [(a, b, k)])([w for w in (0, 2 * np.pi, -2 * np.pi) if a < x + w < b])]
         # bölge kenarları: basamaklıda ayak ve üst sıra, düzde tek sıra
@@ -201,14 +202,17 @@ class Kalip:
             if u is not None: k = a & ~u; grup[k] = 100 + i; mat[k] = b.get('dik') or mat[k]
         for i, y in enumerate(s.yazi):
             if L <= y.get('son', 2): shapely.prepare(y['P']); k = shapely.contains(y['P'], pt); karo[k] = i
-        if duzd: k = icinde(duzd); mat[k] = 'liner'; karo[k] = -1
+        for i, (q, kap, d) in enumerate(duzd):  # uzak düzeyde delik düz koyu yama (petekliyse petek resmi)
+            k = icinde([(q, kap)]); pet = d.get('taban') == 'petek'; mat[k] = 'petek' if pet else d.get('uzak', 'liner'); karo[k] = 1000 + i if pet else -1
         N0 = {0: yon(s.fl, s.X(Q, False))} if s.g.duz else {0: norm(Q)}; [N0.__setitem__(i + 1, np.tile(n, (len(Q), 1))) for i, (n, _) in enumerate(s.g.duz)]
         for m in dict.fromkeys(mat):
             for y in dict.fromkeys(karo[mat == m]):
                 k = (mat == m) & (karo == y); (v, n, t), o = yuzler(X, T[k], grup[k]); gg = np.zeros(len(v), int); gg[t.ravel()] = np.repeat(grup[k], 3)
                 for j, nn in N0.items(): w = gg == j; n[w] = nn[o[w]]
-                n[np.abs(v[:, 0]) < 1e-7, 0] = 0; n = birim(n); uv = [uv_disk(Q[o])] * 2 if y < 0 else s._kare(s.yazi[y], Q[o]); p.add((v, n, t), m, keep, w='head', uv=uv[0]); g = M.mirror((v, n, t)); p.add(g, m, keep, w='head', uv=uv[1])
+                n[np.abs(v[:, 0]) < 1e-7, 0] = 0; n = birim(n); uv = [uv_disk(Q[o])] * 2 if y < 0 else s._kare(s.yazi[y] if y < 1000 else dict(c=duzd[y - 1000][0].mean(0), en=.10, boy=.05, kare=duzd[y - 1000][2]['kare']), Q[o]); p.add((v, n, t), m, keep, w='head', uv=uv[0]); g = M.mirror((v, n, t)); p.add(g, m, keep, w='head', uv=uv[1])
         for ad, d in oyuk: s._oyuk(p, pl.L[ad], d, Q, X, norm(Q), keep, lv)
+        if s.ic:  # içi görünen çene barı: aynı ağın içe alınmış eşi
+            I = s.cokgen(s.ic['p'], 0); shapely.prepare(I); k = shapely.contains(I, pt); Xi = X - rays(Q) * s.ic['kal']; Xi[np.hypot(*Q.T) > RC - 1e-7, 0] = 0; (v, n, t), _ = yuzler(Xi, T[k][:, ::-1], np.zeros(k.sum(), int)); n[np.abs(v[:, 0]) < 1e-7, 0] = 0; p.both((v, birim(n), t), s.ic.get('mat', 'liner'), keep, w='head')
         N = norm(Q); e = pl.L['etek']; r = (X[e], N[e]); return ((X[pl.L['vizor'][::-1]], N[pl.L['vizor'][::-1]]) if s.port is not None else None), r
     def _kapat(s, q): a, b = aci(q[-1]), aci(q[0]); w = (b - a + np.pi) % (2 * np.pi) - np.pi; t = a + np.linspace(0, 1, 40) * w; return Poly(np.vstack([q, np.stack([np.cos(t), np.sin(t)], 1) * RC * 1.3])).buffer(0)
     def _kare(s, y, q):
@@ -217,8 +221,10 @@ class Kalip:
     def _oyuk(s, p, L, d, Q, X, N, keep, lv):
         kap = L[0] == L[-1]; i = L[:-1] if kap else L; x, n = X[i], N[i]; c = x.mean(0) * ([1, 1, 1] if kap else [0, 1, 1]); w = -birim(n * .6 + birim(n.mean(0) * ([1, 1, 1] if kap else [0, 1, 1])) * .4); w = birim(w + np.array(d.get('egim', (0, 0, 0)), float)); m = side(x, n, c, kap); m = birim(m - (m * w).sum(1)[:, None] * w); r = d.get('pah', .0016); A = [np.radians(a) for a in lv['dudak']]; dep = d.get('dep', .013); dar = d.get('dar', .0)
         R = [x + m * (r * np.sin(a)) + w * (r * (1 - np.cos(a))) for a in A] + [x + m * (r + dar) + w * dep]; Nn = [n * np.cos(a) + m * np.sin(a) for a in A] + [m]; two = lambda g, mt, uv=None: [p.add(q, mt, keep, w='head', uv=uv) for q in (g, M.mirror(g))]
+        if d.get('taban') == 'yok': Xi = X[i] - rays(Q[i]) * s.ic['kal']; Xi[np.abs(x[:, 0]) < 1e-7, 0] = 0; R[-1] = Xi
         k = len(A); two(strip(R[:k], Nn[:k], kap), d.get('agiz', s.mat), None) if k > 1 else None; two(strip(R[k - 1:] if k > 1 else [x, R[-1]], [m, m], kap), d.get('duvar', 'liner'))
-        q = Q[i] if kap else np.vstack([Q[i]]); T = ucgenle(q); v = R[-1]; g = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = T[np.linalg.norm(g, axis=1) > 1e-10]; g = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = np.where(((g * -w[T].mean(1)).sum(1) < 0)[:, None], T[:, ::-1], T); tb = d.get('taban', 'liner'); uv = None
+        if d.get('taban') == 'yok': return
+        q = Q[i]; T = ucgenle(q); v = R[-1]; g = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = T[np.linalg.norm(g, axis=1) > 1e-10]; g = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = np.where(((g * -w[T].mean(1)).sum(1) < 0)[:, None], T[:, ::-1], T); tb = d.get('taban', 'liner'); uv = None
         if tb in ('mesh', 'petek'): e = birim(np.cross([0, 1, 0], -w.mean(0))); u = np.cross(-w.mean(0), e); uv = np.stack([(v - c) @ e, (v - c) @ u], 1); uv = uv + .5 if tb == 'mesh' else np.array(d['kare'][:2]) + np.clip(uv / np.array([.10, .05]) + .5, 0, 1) * np.array(d['kare'][2:])
         two((v, -w, T), tb, uv)
 
@@ -282,3 +288,30 @@ def siperlik(p, s, v, keep, adim, ic, alt=True, kare=(.51, .51, .48, .48), kat=2
 def vida(p, c, n, r, keep=(1, 7), mat='vida', kind='pivot', orta=False):
     ek = p.add if orta else p.both
     for k in keep: ek(M.bolt(c, n, r, kind=kind, seg=12 if r > .006 else 8) if k == 1 else M.lathe([(r, -r * .3), (r, r * .28), (r * .7, r * .42), (0, r * .42)], c, n, 8, crease=30), mat, k, w='head')
+
+
+# ---------------------------------------------------------------- delik biçimleri (görünüş düzleminde)
+def oval(x, y, L, W, deg=0, n=10):
+    """İki ucu yuvarlak yarık: merkez, boy, en, dönme."""
+    t = np.linspace(-np.pi / 2, np.pi / 2, n); r = W / 2; q = np.vstack([np.c_[L / 2 - r + r * np.cos(t), r * np.sin(t)], np.c_[-L / 2 + r - r * np.cos(t), -r * np.sin(t)]]); a = np.radians(deg); return [(x + u * np.cos(a) - v * np.sin(a), y + u * np.sin(a) + v * np.cos(a)) for u, v in q]
+def kama(P0, P1, w0, w1, egik=0.0):
+    """İki nokta arasında eni değişen yarık; egik: uçların eğimi (m)."""
+    a, b = np.array(P0, float), np.array(P1, float); e = birim(b - a); n = np.array([-e[1], e[0]]); return [tuple(a + n * w0 / 2 - e * egik), tuple(b + n * w1 / 2 - e * egik), tuple(b - n * w1 / 2 + e * egik), tuple(a - n * w0 / 2 + e * egik)]
+
+
+# ---------------------------------------------------------------- gözlük kayışı
+KAYIS = (.51, .385, .48, .105)  # resim karesinde yarım kayış: iki yan aynı resmi okur, yazı ikisinde de düz
+def kayis(p, f, yol, uc, hw, kat, seri=((1, 27, 5), (7, 15, 3), (5, 9, 2)), pay=(.0016, .0028, .0045), eksen=.02):
+    """Gergin kayış: kolun ucundan (uc) enseye, kabuğun üstünden. Her sıranın yatay kesiti kabuğun ve kol ucunun dışbükey örtüsüdür: çukura girmez, havada da sallanmaz. yol: [(z, orta çizginin yüksekliği)] arkadan öne. kat: kenar kalınlığı."""
+    a = np.radians(np.linspace(0, 128, 240)); d = np.stack([np.sin(a), 0 * a, -np.cos(a)], 1); Z, Y = np.array(yol, float).T; mer = lambda z: PchipInterpolator(Z, Y)(np.clip(z, Z[0], Z[-1])); x, y, w, h = KAYIS
+    for i, (keep, n, m) in enumerate(seri):
+        G = []
+        for e in np.linspace(-1, 1, m):
+            hh = np.full(len(a), mer(-.09))
+            for _ in range(3): q = march(f, np.stack([0 * a, hh + e * hw, 0 * a + eksen], 1), d, .17); hh = mer(q[:, 2])
+            r = np.linalg.norm(q[:, [0, 2]] - [0, eksen], axis=1); k = q[:, 2] < uc[2] - .004; r = np.maximum(r, gaussian_filter1d(r, 5)); g = np.stack([d[:, 0] * (r + pay[i]), d[:, 2] * (r + pay[i]) + eksen], 1)[k]; g = np.vstack([g, [uc[0], uc[2]]]); C = np.array(shapely.MultiPoint(np.vstack([g, g * [-1, 1]])).convex_hull.exterior.coords)[:-1]; C = C[(C[:, 0] >= -1e-9) & (C[:, 1] <= uc[2] + 1e-9)]; C = C[np.argsort(np.arctan2(C[:, 0], -(C[:, 1] - eksen)))]; C[0, 0] = 0; C = fine(C, .002); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; t = np.linspace(0, s[-1], n); P = np.stack([np.interp(t, s, C[:, j]) for j in (0, 1)], 1); yy = mer(P[:, 1]) + e * hw; b = sm((P[:, 1] - uc[2] + .03) / .03); G.append(np.stack([P[:, 0], yy * (1 - b) + (uc[1] + e * hw) * b, P[:, 1]], 1))
+        G = np.stack(G, 1); c = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); c *= np.sign((c * (G - [0, 1.65, eksen])).sum(2, keepdims=True)); c[0, :, 0] = 0; c = birim(c); v = np.linspace(0, 1, m); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, m // 2], axis=0), axis=1))]; u = 1 - s / s[-1]; L = [(strip(G.transpose(1, 0, 2), c.transpose(1, 0, 2)), np.stack([np.tile(u, m), np.repeat(v, n)], 1))]
+        if keep != 5:
+            for j, k in ((0, -1), (m - 1, 1)): L.append((strip([G[:, j], G[:, j] - c[:, j] * kat], np.tile([0, float(k), 0], (2, n, 1))), np.stack([np.tile(u, 2), np.full(2 * n, float(j > 0))], 1)))
+        for q, t in L: p.add(q, 'strap', keep, w='head', uv=np.stack([x + w * t[:, 0], y + h * t[:, 1]], 1)); p.add(M.mirror(q), 'strap', keep, w='head', uv=np.stack([x + w * (1 - t[:, 0]), y + h * t[:, 1]], 1))
+    return p
