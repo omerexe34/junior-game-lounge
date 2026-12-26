@@ -20,6 +20,7 @@ const HUY = {
   dalga: { uzar: 0.4, kirp: 0.06, renk: 'sari' }, balina: { uzar: 0.3, kirp: 0.02, renk: 'gece' }, kedi: { uzar: 0.6, kirp: 0.03, renk: 'yesil' }, ahtapot: { uzar: 0.35, kirp: 0.02, renk: 'yesil' },
   eller: { uzar: 0, kirp: 0.2, renk: 'sicak' }, bitki: { uzar: 0.02, kirp: 0.2, renk: 'orman' }, dagel: { uzar: 0.6, kirp: 0.04, renk: 'sari' }, gunes: { uzar: 0.35, kirp: 0.03, renk: 'mavi' },
   kuslar: { serbest: true, renk: 'acik' }, limon: { uzar: 0.35, kirp: 0.02, renk: 'mavi' }, migfer: { uzar: 0.3, kirp: 0.03, renk: 'sicak' },
+  ride: { uzar: 0.1, renk: 'pembe' }, up: { uzar: 0.1, kirp: 0.02, renk: 'acik' }, fener: { uzar: 0.1, renk: 'gece' }, balik: { uzar: 0.1, kirp: 0.02, renk: 'sicak' }, ucan: { uzar: 0.1, kirp: 0.03, renk: 'mavi' }, karo: { renk: 'acik' },
 };
 const PAY = 0.32; // resmin tırtıklı dış kenarının eni (m)
 

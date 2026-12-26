@@ -1,10 +1,11 @@
 // Şenliğin duvar resimleri. Hepsi 1000 birim boyunda; ışık sol üstten gelir, en koyu ton lacivert mürekkeptir, dış hat çizilmez: biçimleri renk ayırır.
 import { YER } from '../../src/world/mural-atlas.js';
-import { R, TAU, kar, kose, ornek } from './boya.js';
+import { R, TAU, kar, kose, ornek, zemin } from './boya.js';
+import * as A from './afis.js';
 import { buyuk } from './buyuk.js';
+import { balik, fener, ucan } from './deniz.js';
+import { karo, ride, up } from './harfler.js';
 
-const sarmal = (x, y, r0, r1, a0, tur, w0, w1, n = 9) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), r = r0 + (r1 - r0) * t, a = a0 + tur * TAU * t; return [x + Math.cos(a) * r, y + Math.sin(a) * r, w0 + (w1 - w0) * t]; });
-const zemin = (T, renk, tonlar, o = {}) => { const p = T.kutu(-60, -60, T.w + 120, T.h + 120); T.dol(p, renk); T.firca(p, tonlar, { n: 70, uz: [260, 760], kal: [26, 70], alfa: 0.4, ...o }); return p; };
 /** Basamak basamak inen sırt: [x, y] başlangıcından n basamak; her basamak bir üst (açık) ve bir alın (renk). */
 const basamak = (x, y, n, dx, dy) => { const p = [[x, y]]; for (let i = 0; i < n; i++) p.push([x + dx * (i + 1), y + dy * i], [x + dx * (i + 1), y + dy * (i + 1)]); return p; };
 
@@ -20,7 +21,7 @@ function dalga(T, K) {
   T.dol(govde, R.kobalt); T.icinde(govde, () => {
     const a = ornek([[96, 300], [120, 200], [250, 104], [470, 48], [720, 66], [930, 150], [1090, 262], [1640, 500], [2300, 760], [3080, 930]]), b = ornek([[250, 330], [330, 420], [360, 560], [300, 720], [180, 860], [260, 1010], [600, 1080], [1200, 1100], [1900, 1100], [3080, 1100]]);
     const ara = (s, w) => a.map((p, i) => { const t = i / (a.length - 1); return [p[0] + (b[i][0] - p[0]) * s, p[1] + (b[i][1] - p[1]) * s, w * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)) + 5]; }).filter((_, i) => i % 11 === 0 || i === a.length - 1);
-    T.dol(T.serit(ara(0.95, 150), 0, 6), R.lacivert); [[0.3, 60, R.gok], [0.46, 56, R.turkuaz], [0.62, 60, R.gok], [0.78, 50, R.turkuaz]].forEach(([s, w, r]) => { T.dol(T.serit(ara(s, w), 0, 6), r); T.dol(T.serit(ara(s + 0.075, w * 0.28), 0, 6), R.buz); });
+    T.dol(T.serit([[232, 290, 8], [330, 410, 84], [272, 590, 128], [130, 730, 124], [-70, 810, 116]], 0, 10), R.lacivert); T.dol(T.serit([[266, 300, 5], [392, 420, 22], [356, 590, 20], [296, 720, 5]], 0, 10), R.gok); [[0.3, 60, R.gok], [0.46, 56, R.turkuaz], [0.62, 60, R.gok], [0.78, 50, R.turkuaz]].forEach(([s, w, r]) => { T.dol(T.serit(ara(s, w), 0, 6), r); T.dol(T.serit(ara(s + 0.075, w * 0.28), 0, 6), R.buz); });
     // basamak: üst yüz krem, alın sırayla mercan ve turuncu; altında gölge
     for (let i = 0; i < 13; i++) { const x = 1090 + 122 * i, y = 250 + 46 * i; T.dol(T.cokgen([[x - 4, y], [x + 122, y], [x + 122, y + 150], [x - 4, y + 104]]), i % 2 ? '#3d78d8' : R.gok); T.dol(T.kutu(x - 6, y - 2, 130, 20), R.krem); T.dol(T.kutu(x + 102, y, 24, 48), i % 2 ? R.mercan : R.turuncu); }
   });
@@ -37,8 +38,8 @@ function kedi(T) {
   const W = T.w; zemin(T, R.turkuaz, ['#1fae9f', '#128d84', '#2ab8a6']); const ay = T.daire(1960, 250, 150); T.dol(ay, '#ffd86a'); T.golge(ay, R.gunes, -20, -24); for (const [x, y, s] of [[1660, 130, 1], [2210, 420, 0.8], [1500, 300, 0.7], [240, 120, 0.9], [560, 70, 0.7], [90, 330, 0.6], [2180, 90, 0.7], [860, 110, 0.8]]) T.dol(T.cokgen([[0, -30], [7, -7], [30, 0], [7, 7], [0, 30], [-7, 7], [-30, 0], [-7, -7]].map(([a, b]) => [x + a * s, y + b * s])), '#ffe9b0');
   // dam: kiremit sırası
   const dam = T.kutu(-60, 846, W + 120, 220); T.dol(dam, R.kirmizi); for (let s = 0; s < 3; s++) for (let x = -80 + (s % 2) * 42; x < W + 80; x += 84) { const p = T.yol([kose(x, 846 + s * 56), [x + 2, 890 + s * 56], [x + 42, 926 + s * 56], [x + 82, 890 + s * 56], kose(x + 84, 846 + s * 56)]); T.dol(p, (Math.round(x / 84) + s) % 3 ? R.mercan : '#e2503f'); T.golge(p, R.kirmizi, -9, -12); }
-  // kuyruk: arkadan dolanıp öne uzanır, ucu damdan sarkar
-  const kuyruk = [[1930, 700, 130], [2110, 760, 136], [2190, 850, 128], [2120, 930, 112], [1960, 938, 98], [1800, 930, 84], [1700, 966, 66], [1660, 1010, 34]];
+  // kuyruk: kalçadan dolanıp damın üstünde öne uzanır, ucu kıvrılır
+  const kuyruk = [[1880, 750, 84], [2006, 726, 100], [2092, 792, 116], [2070, 880, 118], [1960, 906, 112], [1740, 912, 104], [1500, 912, 98], [1290, 900, 92], [1160, 850, 84], [1150, 770, 72], [1220, 734, 56]];
   const boya = R.turuncu, koyu = '#d9621f', iz = R.erik;
   // gövde: tek büyük kemer
   const govde = T.yol([kose(560, 880), [600, 700], [720, 520], [900, 392], [1140, 312], [1420, 306], [1690, 372], [1900, 500], [2030, 670], [2050, 800], kose(2010, 890)]); T.dol(govde, boya); T.golge(govde, koyu, -46, -40); T.tara(govde, koyu, { dx: -60, dy: -54, aci: -0.7, ara: 40, n: 5 });
@@ -46,7 +47,7 @@ function kedi(T) {
   // kalça ve arka ayak
   const kalca = T.yol([kose(1500, 880), [1480, 760], [1560, 640], [1700, 586], [1850, 620], [1950, 720], [1960, 820], kose(1930, 890)]); T.dol(kalca, '#ffa03c'); T.golge(kalca, koyu, -26, -28); T.icinde(kalca, () => { for (const [a, b, c, d] of [[1650, 560, 1640, 700], [1760, 570, 1780, 716], [1860, 610, 1890, 740]]) T.dol(T.serit([[a, b, 50], [(a + c) / 2, (b + d) / 2, 34], [c, d, 5]]), iz); });
   const ayak = T.yol([kose(1420, 892), [1400, 850], [1440, 812], [1560, 800], [1720, 812], kose(1760, 892)]); T.dol(ayak, '#ffb45c'); T.golge(ayak, koyu, -10, -18); for (const x of [1450, 1494]) T.dol(T.serit([[x, 826, 5], [x - 8, 856, 11], [x - 2, 884, 5]]), koyu);
-  T.dol(T.serit(kuyruk, 1), boya); T.dol(T.serit(kuyruk.map(([x, y, w]) => [x + w * 0.16, y + w * 0.2, w * 0.52]), 1), koyu); for (const i of [1, 2, 3, 4, 5]) { const s = ornek(kuyruk)[i * 14 + 6], [x, y, w, tx, ty] = s; T.dol(T.serit([[x - ty * w / 2, y + tx * w / 2, 30], [x, y, 40], [x + ty * w / 2, y - tx * w / 2, 30]], 0, 5), iz); }
+  T.dol(T.serit(kuyruk.slice(3).map(([x, y, w]) => [x + 6, y + 22, w * 1.04]), 1), R.kirmizi); T.dol(T.serit(kuyruk, 1), '#ffa03c'); const ks = ornek(kuyruk); T.icinde(T.serit(kuyruk, 1), () => { T.dol(T.serit(kuyruk.map(([x, y, w], i) => { const e = ks[Math.min(ks.length - 1, i * 14)]; return [x - e[4] * w * 0.32, y + e[3] * w * 0.32, w * 0.42]; }), 1), koyu); for (let i = 12; i < ks.length - 8; i += 13) { const [x, y, w, tx, ty] = ks[i]; T.dol(T.serit([[x - ty * w * 0.6, y + tx * w * 0.6, 34], [x + tx * 8, y + ty * 8, 44], [x + ty * w * 0.6, y - tx * w * 0.6, 34]], 0, 5), iz); } const u = ks.at(-1); T.dol(T.daire(u[0] + 6, u[1] - 2, 40), R.krem); });
   // baş: ön ayaklarının üstünde, yana yatmış
   const on = T.yol([kose(150, 896), [140, 840], [200, 796], [420, 782], [700, 790], [860, 830], kose(880, 896)]); T.dol(on, '#ffb45c'); T.golge(on, koyu, -8, -20); for (const x of [200, 248]) T.dol(T.serit([[x, 812, 5], [x - 9, 850, 12], [x - 2, 884, 5]]), koyu);
   for (const [k, ic] of [[[kose(300, 560), [286, 450], kose(314, 318), [404, 380], kose(474, 470)], [kose(330, 510), [322, 440], kose(334, 376), [386, 414], kose(424, 462)]], [[kose(640, 452), [716, 376], kose(812, 330), [820, 460], kose(794, 570)], [kose(700, 446), [744, 402], kose(784, 382), [788, 450], kose(774, 510)]]]) { T.dol(T.yol(k), boya); T.dol(T.yol(ic), R.pembe); }
@@ -56,8 +57,6 @@ function kedi(T) {
   T.dol(T.serit([[546, 730, 9], [546, 762, 9], [504, 786, 12], [466, 772, 4]]), R.murekkep); T.dol(T.serit([[546, 760, 9], [590, 786, 12], [628, 770, 4]]), R.murekkep);
   T.dol(T.serit([[372, 622, 5], [410, 660, 17], [462, 656, 16], [494, 614, 5]]), R.murekkep); T.dol(T.serit([[602, 616, 5], [636, 658, 16], [690, 660, 17], [728, 620, 5]]), R.murekkep); // uykudaki gözler
   for (const [a, b, c, d] of [[430, 742, 250, 712], [430, 768, 236, 780], [660, 742, 846, 704], [662, 768, 866, 772]]) T.dol(T.serit([[a, b, 9], [(a + c) / 2, (b + d) / 2 - 8, 9], [c, d, 3]]), R.krem);
-  // uyku balonları
-  for (const [x, y, r] of [[930, 520, 20], [986, 446, 30], [1010, 336, 0]]) if (r) { T.dol(T.daire(x, y, r), R.krem); T.dol(T.daire(x + r * 0.2, y + r * 0.24, r * 0.62), R.buz); }
 }
 
 /** Ahtapot: her koluna bir teker. */
@@ -119,14 +118,14 @@ function limon(T) {
 function balina(T, K) {
   const W = T.w, z = T.r; zemin(T, R.gece, ['#223a74', '#192b58', '#28437f']); for (const [x, y, s] of [[90, 90, 1], [300, 200, 0.7], [560, 70, 0.8], [1560, 90, 0.8], [1760, 220, 0.7], [2310, 90, 1], [2360, 520, 0.8], [60, 470, 0.7], [1980, 700, 0.7], [2160, 420, 0.6], [440, 120, 0.45], [1660, 330, 0.5]]) T.dol(T.cokgen([[0, -34], [8, -8], [34, 0], [8, 8], [0, 34], [-8, 8], [-34, 0], [-8, -8]].map(([a, b]) => [x + a * s, y + b * s])), '#ffe9b0'); for (let i = 0; i < 60; i++) T.dol(T.daire(z() * W, z() * 760, 4 + z() * 5), '#7f9ad0', 0.8);
   // ay
-  const ay = T.daire(2020, 220, 128); T.dol(ay, '#ffe08a'); T.golge(ay, R.gunes, -18, -22); T.dol(T.daire(1980, 190, 20), R.gunes); T.dol(T.daire(2040, 250, 28), R.gunes);
+  const ay = T.daire(1960, 226, 128); T.dol(ay, '#ffe08a'); T.golge(ay, R.gunes, -18, -22); T.dol(T.daire(1900, 190, 20), R.gunes); T.dol(T.daire(1950, 290, 26), R.gunes);
   // sırttaki şehir
   const duv = [R.krem, R.pembe, '#ffe0a0', R.buz, R.krem, '#f7c9a0', R.kum], cat = [R.mercan, R.gunes, R.turuncu, R.kirmizi, R.turkuaz]; const yer = x => 402 - 118 * Math.sin(Math.PI * Math.min(1, Math.max(0, (x - 420) / 1180))) ** 0.7;
   let n = 0; for (const [x0, x1, dy] of [[800, 1240, -120], [660, 1390, -52], [560, 1500, 20]]) for (let x = x0; x < x1; n++) { const w = 70 + z() * 24, h = 104 + z() * 50; if (Math.abs(x + w / 2 - 1010 + dy * 0.5) > 74) T.ev(x, yer(x + w / 2) + dy - h + 34, w, h + 40, duv[(n * 5) % 7], cat[(n * 3) % 5], n % 2 ? R.gunes : R.gece, n % 5 === 3 ? 0 : 1); x += w + 8; }
   for (let i = 0; i < 13; i++) { const y = 176 + i * 19, x = 1068 - i * 11, w = 66 + i * 5; T.dol(T.kutu(x - w / 2 - 7, y - 3, w + 14, 22), R.gece); T.dol(T.kutu(x - w / 2, y, w, 11), i % 2 ? R.krem : R.gunes); }
-  T.dol(T.cokgen([[600, 372], [612, 150], [662, 150], [674, 372]]), R.krem); T.icinde(T.cokgen([[600, 372], [612, 150], [662, 150], [674, 372]]), () => { for (let i = 0; i < 3; i++) T.dol(T.kutu(580, 186 + i * 74, 120, 36), R.mercan); }); T.dol(T.kutu(598, 136, 78, 16, 5), R.murekkep); T.dol(T.kutu(614, 94, 46, 44), '#fff0b0'); T.dol(T.yol([kose(602, 98), [618, 64], [637, 54], [656, 64], kose(672, 98)]), R.kirmizi); T.dol(T.cokgen([[614, 106], [614, 128], [130, 210], [130, 40]]), '#ffe08a', 0.35);
+  T.dol(T.cokgen([[600, 372], [612, 150], [662, 150], [674, 372]]), R.krem); T.icinde(T.cokgen([[600, 372], [612, 150], [662, 150], [674, 372]]), () => { for (let i = 0; i < 3; i++) T.dol(T.kutu(580, 186 + i * 74, 120, 36), R.mercan); }); T.dol(T.kutu(598, 136, 78, 16, 5), R.murekkep); T.dol(T.kutu(614, 94, 46, 44), '#fff0b0'); T.dol(T.yol([kose(602, 98), [618, 64], [637, 54], [656, 64], kose(672, 98)]), R.kirmizi); T.dol(T.cokgen([[614, 104], [614, 130], [120, 226], [120, 26]]), '#33498a'); T.dol(T.cokgen([[614, 110], [614, 124], [120, 170], [120, 78]]), '#4c62a4');
   // gövde
-  const kuyruk = T.yol([kose(1960, 560), [2090, 470], [2130, 350], [2080, 250], [2010, 170], kose(1990, 120), [2110, 150], [2190, 230], kose(2216, 312), [2290, 260], [2380, 270], kose(2440, 330), [2360, 350], [2290, 410], [2220, 540], [2080, 680], kose(1950, 730)]);
+  const kuyruk = T.yol([[1960, 560], [2050, 470], [2080, 350], [2030, 250], [1960, 170], [1940, 120], [2060, 150], [2140, 230], [2166, 312], [2230, 262], [2300, 268], [2340, 330], [2290, 352], [2230, 410], [2170, 540], [2060, 680], [1950, 730]].map((q, i) => ([0, 5, 8, 11, 16].includes(i) ? kose(...q) : q)));
   const govde = T.yol([[150, 560], [190, 440], [340, 372], [600, 344], [900, 312], [1200, 326], [1500, 390], [1780, 500], [2010, 560], kose(2090, 560), kose(2050, 700), [1900, 760], [1650, 830], [1300, 880], [900, 896], [520, 866], [260, 780], [160, 670]]);
   T.dol(kuyruk, R.turkuaz); T.golge(kuyruk, R.petrol, -20, -34); T.dol(govde, R.turkuaz); T.golge(govde, R.petrol, -20, -66); T.tara(govde, R.petrol, { dx: -26, dy: -92, aci: -1.1, ara: 34, n: 5 });
   // karın: oluklu krem
@@ -135,7 +134,7 @@ function balina(T, K) {
   const yuz = T.yol([kose(760, 716), [900, 730], [1040, 800], [1130, 920], kose(1150, 1010), [1010, 960], [860, 900], kose(740, 800)]); T.dol(yuz, '#1fbfae'); T.golge(yuz, R.petrol, -18, -22); T.tara(yuz, R.petrol, { dx: -26, dy: -30, aci: -0.4, ara: 28, n: 3 });
   // bulut denizi
   for (const [y, renk, alt, f] of [[900, R.erik, '#6d2856', 0], [950, R.mercan, '#cf4550', 60]]) { const p = []; for (let x = -100; x < W + 200; x += 150) p.push([x + f, y + 26, 0], [x + f + 46, y - 34 + 20 * Math.sin(x), 0], [x + f + 100, y - 20, 0]); const q = T.yol([kose(-160, 1080), kose(-160, y), ...p, kose(W + 200, y), kose(W + 200, 1080)]); T.dol(q, renk); T.golge(q, alt, 0, -26); }
-  T.surucu(K.inis, 1730, 250, 330, { ayna: false, a: 0.1, kontur: 8, renk: { jersey: ['#e58f16', R.gunes], blue: [R.kirmizi, R.mercan] } });
+  T.surucu(K.inis, 1690, 262, 330, { ayna: false, a: 0.1, kontur: 8, renk: { jersey: ['#e58f16', R.gunes], blue: [R.kirmizi, R.mercan] } });
 }
 
 /** Kırlangıçlar: zeminsiz, duvarın kendi rengi üstünde. */
@@ -156,14 +155,16 @@ function eller(T) {
   // merdiven: aşağı doğru daralan basamaklar
   T.dol(T.cokgen([[vx - 122, vy + 66], [vx + 122, vy + 66], [vx + 860, 1060], [vx - 860, 1060]]), R.kum); let y = vy + 70, i = 0; while (y < 1050) { const w = 118 + (y - vy - 66) * 1.02, h = 7 + (y - vy) * 0.055; T.dol(T.cokgen([[vx - w, y], [vx + w, y], [vx + w + h, y + h], [vx - w - h, y + h]]), i % 2 ? R.krem : '#ffe3b0'); T.dol(T.cokgen([[vx - w - h, y + h], [vx + w + h, y + h], [vx + w + h * 1.6, y + h * 1.7], [vx - w - h * 1.6, y + h * 1.7]]), i % 2 ? '#c9875a' : R.erik); y += h * 1.7; i++; }
   // gidon
-  const bar = [[150, 792, 58], [520, 772, 60], [720, 760, 70], [900, 764, 84], [1080, 760, 70], [1280, 772, 60], [1650, 792, 58]]; T.dol(T.serit(bar.map(([a, b, w]) => [a + 6, b + 22, w])), R.gece, 0.55); T.dol(T.serit(bar), R.murekkep); T.dol(T.serit(bar.map(([a, b, w]) => [a, b - w * 0.2, w * 0.18])), '#4a66a8');
+  const bar = [[40, 786, 56], [420, 776, 58], [720, 760, 70], [900, 764, 84], [1080, 760, 70], [1380, 776, 58], [1760, 786, 56]]; T.dol(T.serit(bar.map(([a, b, w]) => [a + 6, b + 22, w])), R.gece, 0.55); T.dol(T.serit(bar), R.murekkep); T.dol(T.serit(bar.map(([a, b, w]) => [a, b - w * 0.2, w * 0.18])), '#4a66a8');
   T.dol(T.kutu(816, 712, 168, 140, 26), R.murekkep); T.dol(T.kutu(834, 724, 132, 30, 12), '#33497a'); for (const [a, b] of [[848, 786], [952, 786], [848, 828], [952, 828]]) T.dol(T.daire(a, b, 9), R.gok); T.dol(T.kutu(846, 850, 108, 220, 20), R.turuncu); T.dol(T.kutu(920, 850, 34, 220), R.kiremit);
   T.dol(T.daire(1130, 706, 46, 40), R.gunes); T.golge(T.daire(1130, 706, 46, 40), '#d98f1c', -10, -12); T.dol(T.kutu(1096, 736, 68, 16, 6), '#d98f1c'); T.dol(T.daire(1116, 690, 12, 8), '#fff0b0');
-  for (const s of [-1, 1]) { const g2 = T.g; g2.save(); g2.translate(vx, 0); g2.scale(s, 1);
-    for (const p of [[[560, 760, 18], [500, 700, 20], [380, 676, 18], [300, 690, 12]]]) T.dol(T.serit(p, 1), R.buz); // fren kolu
-    const kolu = T.yol([kose(560, 1080), [566, 960], [540, 880], [566, 800], [660, 758], [780, 764], [850, 830], [870, 940], kose(940, 1080)]); T.dol(kolu, R.mercan); T.golge(kolu, R.kirmizi, s * -34, -20); T.tara(kolu, R.kirmizi, { dx: s * -46, dy: -28, aci: 1.1 * s, ara: 30, n: 4 });
-    for (const [x, y, w, h, a] of [[584, 700, 66, 128, -0.12], [656, 684, 68, 140, -0.04], [728, 690, 66, 136, 0.06], [796, 716, 60, 118, 0.16]]) { g2.save(); g2.translate(x, y + 60); g2.rotate(a); const p = T.kutu(-w / 2, -h / 2, w, h, w * 0.46); T.dol(p, x === 584 ? '#ff7a5e' : R.mercan); T.golge(p, R.kirmizi, -9 * s, -9); T.dol(T.kutu(-w * 0.3, -h * 0.02, w * 0.6, h * 0.3, 10), R.krem); g2.restore(); }
-    const bas = T.yol([kose(548, 900), [520, 830], [530, 770], [566, 748], [600, 776], [606, 850], kose(616, 920)]); T.dol(bas, '#ff7a5e'); T.golge(bas, R.kirmizi, -10 * s, -10); T.dol(T.yol([[650, 880], [720, 850], [800, 872], [820, 950], [740, 990], [656, 960]]), R.krem); T.icinde(T.yol([[650, 880], [720, 850], [800, 872], [820, 950], [740, 990], [656, 960]]), () => { for (let q = 0; q < 5; q++) T.dol(T.kutu(640, 868 + q * 28, 200, 12), R.murekkep); }); g2.restore(); }
+  for (const s of [-1, 1]) { const g2 = T.g; g2.save(); g2.translate(vx, 0); g2.scale(s, 1); const koyu = R.kirmizi, eldiven = R.mercan;
+    T.dol(T.kutu(560, 748, 330, 74, 30), '#0f1a30'); for (let i = 0; i < 7; i++) T.dol(T.kutu(590 + i * 40, 748, 10, 74), '#33497a'); T.dol(T.serit([[470, 770, 18], [520, 706, 20], [600, 672, 20], [700, 664, 14]], 1), R.buz); // tutacak ve fren kolu
+    const kol = T.yol([kose(604, 1090), [622, 1010], kose(640, 950), kose(836, 950), [868, 1010], kose(900, 1090)]); T.dol(kol, R.krem); T.golge(kol, R.kum, -30 * s, 0); T.icinde(kol, () => T.dol(T.cokgen([[560, 1012], [920, 992], [920, 1030], [560, 1050]]), R.kobalt));
+    const bas = T.yol([kose(640, 930), [574, 890], [520, 830], [516, 774], [554, 760], [596, 800], [640, 850], kose(690, 880)]); T.dol(bas, '#ff7a5e'); T.golge(bas, koyu, -8 * s, -12); // başparmak tutacağın altından
+    const sirt = T.yol([kose(632, 962), [606, 900], [604, 848], [660, 820], [760, 818], [842, 836], [872, 868], [862, 920], kose(844, 962)]); T.dol(sirt, eldiven); T.golge(sirt, koyu, -26 * s, -8); T.tara(sirt, koyu, { dx: -34 * s, dy: -14, aci: 1.1 * s, ara: 28, n: 3 });
+    for (const [x, w, y0, y1, a] of [[640, 60, 660, 866, -0.1], [706, 62, 716, 866, -0.03], [772, 60, 722, 870, 0.05], [834, 54, 742, 878, 0.13]]) { g2.save(); g2.translate(x, y1); g2.rotate(a); const p = T.kutu(-w / 2, y0 - y1, w, y1 - y0 + 16, w * 0.46); T.dol(T.kutu(-w / 2 - 4, y0 - y1 + 6, w + 8, y1 - y0 + 4, w * 0.5), koyu); T.dol(p, eldiven); T.golge(p, koyu, -12 * s, -6); T.dol(T.serit([[-w * 0.36, (y0 - y1) * 0.56, 5], [0, (y0 - y1) * 0.56 - 5, 9], [w * 0.36, (y0 - y1) * 0.56, 5]], 0, 4), koyu); T.dol(T.daire(0, -10, w * 0.4, 20), R.krem); T.golge(T.daire(0, -10, w * 0.4, 20), R.kum, -4 * s, -8); g2.restore(); }
+    for (let i = 0; i < 3; i++) T.dol(T.cokgen([[676, 906 + i * 20], [742, 890 + i * 20], [812, 908 + i * 20], [812, 918 + i * 20], [742, 900 + i * 20], [676, 916 + i * 20]]), i % 2 ? R.gunes : R.krem); T.dol(T.kutu(628, 946, 222, 30, 10), R.murekkep); T.dol(T.kutu(700, 950, 66, 22, 6), '#4a66a8'); g2.restore(); }
 }
 
 /** Bitkiler: iri yapraklar, iki çiçek, bir geko. */
@@ -206,4 +207,6 @@ const T_ = (f, ad, tohum, bitir = {}) => ({ f, w: YER[ad][2] / YER[ad][3] * 1000
 export const RESIMLER = {
   buyuk: T_(buyuk, 'buyuk', 1), dalga: T_(dalga, 'dalga', 2, { aci: 0.12 }), kedi: T_(kedi, 'kedi', 3, { aci: -0.2 }), ahtapot: T_(ahtapot, 'ahtapot', 4, { aci: 0.3 }), dagel: T_(dagel, 'dagel', 5, { aci: -0.3 }), limon: T_(limon, 'limon', 6, { aci: 0.15 }),
   balina: T_(balina, 'balina', 7, { aci: -0.08 }), kuslar: T_(kuslar, 'kuslar', 8, { aci: -0.4 }), eller: T_(eller, 'eller', 9, { aci: 0.05 }), bitki: T_(bitki, 'bitki', 10, { aci: 0.8 }), gunes: T_(gunes, 'gunes', 11, { aci: 0.3 }), migfer: T_(migfer, 'migfer', 12, { aci: -0.5 }),
+  ride: T_(ride, 'ride', 13, { aci: -0.15 }), up: T_(up, 'up', 14, { aci: 0.2 }), karo: T_(karo, 'karo', 15, { aci: 0, titre: 0.6 }), fener: T_(fener, 'fener', 16, { aci: 0.9 }), balik: T_(balik, 'balik', 17, { aci: -0.05 }), ucan: T_(ucan, 'ucan', 18, { aci: 0.1 }),
+  ...Object.fromEntries(['afis1', 'afis2', 'afis3', 'afis4', 'skedi', 'sdisli', 'sok', 'ssurucu', 'kedibas', 'kedigovde', 'kedikuyruk', 'suru'].map((ad, i) => [ad, T_(A[ad], ad, 20 + i, { titre: 0.8, doku: 0.7 })])),
 };
