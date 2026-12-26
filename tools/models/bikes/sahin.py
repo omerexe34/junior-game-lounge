@@ -3,7 +3,7 @@ onların üstünden geçer; sele borusunun önünde dik duran yay; sele borusunu
 Ana gövde üç düz borunun kabartmasıdır (tubes): her borunun yanağı boydan boya bir sırttan iki yana kırılır, buluştukları yerde gönye çizgisi kendiliğinden çıkar."""
 import numpy as np
 import shapely
-from jf import bake, fast, hidroform as K, sdf as S, mesh as M, frame as F
+from jf import bake, fast, hidroform as K, sdf as S, mesh as M, frame as F, marka
 from jf.frame import X
 from jf.kabartma import Relief as R
 from jf.hidroform import V, _val, collars, cups, fil, post_ears, races, solid
@@ -91,7 +91,8 @@ def armour(p, s0, s1, reach, T=.0030, pitch=.0165):
     zone = K.poly(*[(*(dt(*q) + B2), r) for *q, r in ((s0, -.02, 0), (s0, reach, .008), (s1 - .012, reach, .008), (s1, reach - .012, .006), (s1 + .010, -.02, 0))]); t0 = s0 + .012; n_ = int((s1 - s0 - .016) / pitch); base = lambda y, z: BODY.half(y, z) + T
     steps = [shapely.Polygon([dt(t + a, d) + B2 for a, d in ((-.0066, .004), (-.0044, -T - .0018), (.0044, -T - .0018), (.0066, .004))]) for t in t0 + np.arange(n_ + 1) * pitch]
     shape = shapely.unary_union([BODY_SHAPE.buffer(T).intersection(zone)] + [q.intersection(zone) for q in steps])
-    R(shape, base, .0012).add(lugs((D2 + B2, D1 + B2), BODY.half, t0, pitch, n_, .0088, T, .0018, reach - .010)).put(p, 'rubber', levels=(0, 1), q=2.3); R(BODY_SHAPE.buffer(T + .0008).intersection(zone), base, .0012).put(p, 'rubber', levels=(2, 3), q=1.3)
+    R(shape, base, .0012).add(lugs((D2 + B2, D1 + B2), BODY.half, t0, pitch, n_, .0088, T, .0018, reach - .010)).put(p, 'rubber', levels=(0, 1), q=2.3)
+    for L, d in ((2, .0008), (3, .0040)): R(BODY_SHAPE.buffer(T + d).intersection(zone), lambda y, z: base(y, z) + d, .0012).put(p, 'rubber', levels=(L,), q=1.3)  # en kaba düzeyde boya lastiğin içinden çıkmasın
 
 
 def put(B, p, mat, both=False, q=1.6, q0=1.6):
@@ -177,13 +178,14 @@ RKX = field((*_4, .0242), (*_5, .0242), (*_3, .0262), (.352, -.05, .0244))
 
 
 def rock():
-    """İki parçalı salıncak: sele borusunun iki yanında kocaman siyah dövme plaka, arkası boydan boya pencereli, kenarında çıplak frezelenmiş pah; önde ve arkada iki plakayı saplama bağlar."""
+    """İki parçalı salıncak: sele borusunun iki yanında kocaman siyah dövme plaka, kenarında çıplak frezelenmiş pah, iki derin cebi ve arkadakinde freze yazı; önde ve arkada iki plakayı saplama bağlar."""
     r = M.Part('rock'); a4, a5, a3 = (q + B2 for q in (_4, _5, _3)); near = lambda q, d: shapely.Point(*q).buffer(d)
-    hole = K.inset(RKP, .0150, .0040, near(a4, .0290), near(a3, .0245), poly((.42, -.036, 0), (.42, .1, 0), (.2, .1, 0), (.2, -.036, 0))); dent = max(shapely.get_parts(K.inset(RKP, .0066, .0026, near(a4, .0232), near(a5, .0172), hole.buffer(.0062), near(a3, .0168))), key=lambda q: q.area); P = RKP.difference(hole)
-    core = RKP.buffer(-.0017).difference(hole.buffer(.0017)); rim = R(P.difference(core.buffer(-.0028)), .0044, .0006).chamfer(.0030, .0022).at(RKX); rim.put(r, 'alloy', True, (0,), 2.6); rim.put(r, 'alloy', True, (1,), 4.0)
-    f = lambda: R(core, .0047, .0004); g = lambda: f().pocket(dent, .0036, 1.4).boss(a4, .0205, .0056).boss(a5, .0135, .0054).boss(a3, .0130, .0052).at(RKX, f())
-    g().put(r, 'link', True, (0,), 2.2); g().put(r, 'link', True, (1,), 3.4)
-    R(RKP, .0050, .0010).boss(a4, .0205, .0056, to=2).at(RKX).put(r, 'link', True, (2, 3), 1.8)  # telefonda pencere dolu: ince kollar limon borunun önünde çizgi gibi dağılıyordu
+    rear = K.inset(RKP, .0075, .0030, near(a4, .0245), near(a3, .0200), poly((.42, -.036, 0), (.42, .1, 0), (.2, .1, 0), (.2, -.036, 0))); front = max(shapely.get_parts(K.inset(RKP, .0066, .0026, near(a4, .0232), near(a5, .0172), rear.buffer(.0050), near(a3, .0168))), key=lambda q: q.area)
+    core = RKP.buffer(-.0017); rim = R(RKP.difference(core.buffer(-.0028)), .0044, .0006).chamfer(.0030, .0022).at(RKX); rim.put(r, 'alloy', True, (0,), 2.6); rim.put(r, 'alloy', True, (1,), 4.0)
+    f = lambda: R(core, .0047, .0004); g = lambda: f().pocket(front, .0036, 1.4).pocket(rear, .0036, 1.4).boss(a4, .0205, .0056).boss(a5, .0135, .0054).boss(a3, .0130, .0052).at(RKX, f())
+    g().put(r, 'link', True, (0,), 2.2); g().put(r, 'link', True, (1,), 3.4); R(RKP, .0050, .0010).boss(a4, .0205, .0056, to=2).at(RKX).put(r, 'link', True, (2, 3), 1.8)
+    name = marka.mark('recess', .0074); c = shapely.box(*rear.bounds).centroid; q = M.unit((P4 - P3)[1:])
+    for e in (1, -1): r.add(M.plate(name, .0250, .0292, bevel=.0004, R=np.array([[e, 0, 0], [0, -e * q[0], -e * q[1]], [0, q[1], -q[0]]], float).T, o=V(0, c.x, c.y)), 'alloy', 2)  # cebin dibinden yükselen freze yazı
     K.pivot(r, P4, .0298, .0172); K.pivot(r, P5, .0296, .0114); r.both(M.rod(X(P5, .0143), X(P5, .0202), .0100, seg=22), 'ano', 3); return r
 
 

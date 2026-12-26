@@ -6,6 +6,6 @@
 - **sahin (Trax Recess):** baştan kuruldu, eski `jf/eski.py` silindi. 29/27.5, 180/180 mm, tek taç, DH aktarma (157 göbek, 7 vites, 34 aynakol). Ana mil P1 orta göbeğin 103 mm üstünde ve avara dişli (16 diş) onun ekseninde; dingil yolu düz yukarı (−.440'tan −.440'a, ortada 10 mm geri). `P2d: [0, 0]`: üst kol dingille aynı eksende döner, dingili alt kol taşır (`axleOn: 'arm'`), kaliper üst koldadır.
 - Gövde üç düz borunun kabartmasıdır: `tubes()` her boru için sırtlı bir yüzey verir, `Relief.add` en yükseğini alır, gönye çizgisi kendiliğinden çıkar. Pah (`CC`, `CD`) bilerek doğrusal işlevdir: `field` eğrisi düz boruyu yakında kırık kırık gösteriyordu.
 - Yay gözü alt borunun sırtındaki yuvada durur; `side()` içindeki `sa(...)` köşeleri yaya 31 mm yer açar, daraltılmaz. Tam sıkışmada P3 sele kelepçesinin yanından geçer: salıncağın arkasına boydan boya mil konmaz, kelepçe 3.2 mm kalır.
-- Salıncağın penceresi yalnız yakın düzeylerdedir, telefonda dolu levha durur. Üçgen payı dar: `br_pro` + `ti_dh` ile yüksek ayarda 100 binin 400 altında.
+- Salıncak dolu levhadır, pencere açma: ince kollar limon borunun önünde çizgi gibi dağılıyordu. Üçgen payı dar: `br_pro` + `ti_dh` ile yüksek ayarda 100 binin 400 altında.
 - `taklaci.py` poyraz.py'den araç alır.
 - Sırada kackar. Kart, park ve harita resimleri yeni modelle yeniden üretilmelidir.
