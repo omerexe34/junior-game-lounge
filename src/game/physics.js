@@ -4,6 +4,7 @@ import { BOUNDS } from '../world/layout.js';
 import { frontTravel } from '../data/catalog.js';
 import { accent, clearBeats, countBeats } from './stair-beat.js';
 import { mark } from '../i18n/index.js';
+import { BALANCE, createWheelie, nimble } from './wheelie.js';
 
 /**
  * Bisiklet fiziği. Gövde konumu (pos) araç çerçevesinin orijinidir: süspansiyon boştayken tekerlerin yere
@@ -21,12 +22,13 @@ const HEAVE = 0.07, NOSE = 0.36; // zıplayış: ön teker kalkar, arka teker HE
  * open: yarım kalan hareketin kaza sınırı, tip/side: inişteki yunuslama/yön hatasının kaza sınırı (derece), keep: kazada komboda kalan pay, life: kombonun ömrü (sn),
  * pop: Zıpla basılınca hemen, hep tam boy zıplar (yoksa basılı tutup kurulur, bırakınca zıplar); oyuncunun kumandasına göre assist.js yazar,
  * low: kurmalı zıplamada kısa dokunuşun en az kurulmuş sayıldığı pay, lift: zıplama hızı çarpanı, snap: hava süresi azsa hareket en çok bu kadar hızlanıp yine tamamlanır,
+ * teker: tek tekerin yardım düzeyi (wheelie.js LEVELS),
  * cling: merdivende tekerleri basamağa bastıran en büyük ivme (m/s²). Üst kenardan v hızıyla dönmek kabaca 0,41·v² - 10 ister: 95 her hızda, 45 11 m/s'ye, 24 9 m/s'ye dek yeter.
  */
 export const RULES = {
-  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6, pop: false, low: 0, lift: 1, snap: 1, cling: 24, lip: 0.34 },
-  normal: { wall: 9.5, slide: 0.6, fall: 1.25, open: 0.75, tip: 75, side: 70, keep: 0.25, life: 2.9, pop: false, low: 0.15, lift: 1.04, snap: 1.4, cling: 45, lip: 0.5 },
-  kolay: { wall: 14, slide: 1, fall: 1.6, open: 9, tip: 105, side: 180, keep: 0.6, life: 3.4, pop: false, low: 0.45, lift: 1.1, snap: 2.2, cling: 95, lip: 0.65 },
+  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6, pop: false, low: 0, lift: 1, snap: 1, cling: 24, lip: 0.34, teker: 'pro' },
+  normal: { wall: 9.5, slide: 0.6, fall: 1.25, open: 0.75, tip: 75, side: 70, keep: 0.25, life: 2.9, pop: false, low: 0.15, lift: 1.04, snap: 1.4, cling: 45, lip: 0.5, teker: 'normal' },
+  kolay: { wall: 14, slide: 1, fall: 1.6, open: 9, tip: 105, side: 180, keep: 0.6, life: 3.4, pop: false, low: 0.45, lift: 1.1, snap: 2.2, cling: 95, lip: 0.65, teker: 'kolay' },
 };
 /** Zemin: tutunma, yuvarlanma direnci (m/s²), pürüzün hızla (karesiyle) büyüyen kaybı. Düz taş hızı bırakmaz, köklü toprak yer. */
 const SURF = { asphalt: [1, 0.22, 0], cobble: [0.9, 0.42, 0.0006], stone: [0.92, 0.35, 0.0003], concrete: [1, 0.25, 0], tile: [0.78, 0.5, 0], wood: [0.9, 0.3, 0.0003], metal: [0.72, 0.25, 0], dirt: [0.8, 0.5, 0.003], trail: [0.92, 0.36, 0.0038], grass: [0.68, 0.85, 0.004], gravel: [0.58, 0.8, 0.005], sand: [0.5, 1.6, 0.008], rock: [0.82, 0.5, 0.004] };
@@ -48,6 +50,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     stair: { k: 0, n: 0, drop: 0, step: 0, rate: 0, t: 0, on: false, every: 0, next: -1, last: -1, calm: 0 }, // merdiven inişi: k 0..1 yumuşak varlık, calm takılı çatal, amortisör ve gidonun vuruşlardan yuttuğu pay, n inilen basamak, drop inilen yükseklik, step ön tekerin basamak sayacı (kesirli), rate basamak/sn; every, next, last ortak vuruşun sayacı (stair-beat.js)
     rules: { ...RULES.pro }, obstacles, comeback: null, // comeback: assist.js'in seçtiği dönüş yeri {ok,x,y,z,yaw,speed}
   };
+  const wheelie = createWheelie({ bus }), T1 = P.wheelie = wheelie.W, ctl = { hold: false, gas: false, brake: 0.5, speed: 0.5, mat: '', stair: 0.5, agile: 0.5, level: 'pro' }; let tail = false; // tek teker (wheelie.js); tail: oyuncu arka tekerin üstüne inmek istiyor
   let about = 0.0001, skate = 0.0001, scrub = 0, loosen = false, cased = false, hung = 0, room = 1, deckY = 1e9; // about: geri geri inişten sonra görüntünün dönüşü; skate: arka lastiğin saldığı pay; scrub: savruk inişin hızı yediği süre; cased: bu uçuşta damın kenarına takıldı; hung: karnı kenarda asılı geçen süre; room: kenara takılan bisikletin bu adımda daha ne kadar yükselebileceği, deckY: bu uçuşta takıldığı damın yüksekliği: ondan yükseğe tırmanılmaz
   let pitchRate = 0, leanV = 0.0001, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, popT = 0, jumpWas = false, stuckT = 0, stuckX = 0, stuckZ = 0, sinceLand = 1, clock = 0, loose = false, stairY = 0, stairQ = 0, stairS = null, offT = 9, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null, heave = 0, heaveA = 0, clearT = 0.06; // clearT: zıplayınca tekerler bu kadar süre yeri görmez; heave: arka tekerin yeri itişine kalan süre, heaveA: o sıradaki yukarı ivme
   const n = new Vector3(0, 1, 0), f = new Vector3(), t = new Vector3(), s = new Vector3(), com = new Vector3(), v3 = new Vector3(), e = new Euler(0, 0, 0, 'YXZ');
@@ -66,14 +69,14 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     P.done = P.landInfo = null; const q = [x, y, z, yaw]; if (!home || firm(q)) home = q;
     P.mode = 'ride'; P.yaw = yaw; P.lean = P.steer = P.spin = P.flip = 0; P.trick = null; P.barspin = P.whip = P.table = 0; P.charge = P.crouch = P.skid = P.manual = P.airTime = P.impact = 0;
     ground.height(x, z, y + 0.6, hm); P.pos.set(x, Math.max(hm.y, y - 1.5), z); ground.normal(x, z, P.pos.y + 0.5, n); P.pitch = clamp(slopeAlong(n, yaw), -0.7, 0.7);
-    fwd(); P.vel.copy(f).multiplyScalar(speed); P.speed = speed; pitchRate = spinRate = noseRate = whipRate = barRate = leanV = 0; airborne = false; sinceContact = 0; jumpHeld = false; popT = 0; P.grounded = true; contactF = contactR = true; landLock = 0.2; P.landing = null; jumpBoost = 0; stuckT = 0; P.stuck = P.airborne = false; P.turn = P.slip = P.wobble = about = skate = scrub = hung = latchP = latchS = loop = glance = heave = 0; P.lift.t = 9; P.aim.on = false; P.aim.g = 1; loose = false; P.stair.on = false; P.stair.k = P.stair.n = 0;
+    fwd(); P.vel.copy(f).multiplyScalar(speed); P.speed = speed; pitchRate = spinRate = noseRate = whipRate = barRate = leanV = 0; airborne = false; sinceContact = 0; jumpHeld = false; popT = 0; P.grounded = true; contactF = contactR = true; landLock = 0.2; P.landing = null; jumpBoost = 0; stuckT = 0; P.stuck = P.airborne = false; P.turn = P.slip = P.wobble = about = skate = scrub = hung = latchP = latchS = loop = glance = heave = 0; wheelie.reset(); P.lift.t = 9; P.aim.on = false; P.aim.g = 1; loose = false; P.stair.on = false; P.stair.k = P.stair.n = 0;
     P.from.copy(P.pos); topY = P.pos.y; setQuat();
   }
 
   /** over: takılınan alçak engelin geri verdiği hız (m/s); sürücü onu geri almaz, engelin üstünden aşar. Arkası uçurumsa aşmaz. */
   function crash(reason, impact, over = 0) {
     if (P.mode !== 'ride') return;
-    P.mode = 'crash'; P.crashT = 0; P.aim.on = false; P.aim.g = 1; P.trick = null; P.charge = 0; P.grounded = false; airborne = false; P.airTime = 0; P.barspin = P.whip = 0;
+    wheelie.end('crash'); wheelie.reset(); P.manual = 0; P.mode = 'crash'; P.crashT = 0; P.aim.on = false; P.aim.g = 1; P.trick = null; P.charge = 0; P.grounded = false; airborne = false; P.airTime = 0; P.barspin = P.whip = 0;
     P.crashSpin = { pitch: noseRate * 0.6 - clamp(P.speed * 0.25, 0, 3), roll: (P.lean >= 0 ? 1 : -1) * 2.4, yaw: spinRate * 0.4 + (P.lean >= 0 ? 1 : -1) * accent(Math.round(P.pos.x * 7 + P.pos.z * 13), 0.35, 1) * Math.min(3.4, Math.hypot(P.vel.x, P.vel.z) * 0.36), over: over > 0 && ground.height(P.pos.x - col.nx * 2.2, P.pos.z - col.nz * 2.2, P.pos.y + 1) > P.pos.y - 1.2 }; if (!P.crashSpin.over) over = 0;
     // Sürücü hızını korur, gidonun üstünden savrulur; bisiklet arkasını kaldırıp yarı hızla yana devrilir: ayrı yerlere düşerler
     const hs = Math.hypot(P.vel.x, P.vel.z), k = smooth(2, 7, hs), side = Math.sign(P.crashSpin.roll) * 1.6 * k; fwd(); P.fling.set(P.vel.x - (over && col.nx * over) - f.z * side * 0.3, Math.max(P.vel.y, -3) + 1.7 * Math.max(k, sat(over / 6)), P.vel.z - (over && col.nz * over) + f.x * side * 0.3);
@@ -95,7 +98,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
    * Dönen değer izin verilen en büyük çekiş (m/s²); merdivende değilse, zıpladıysa ya da yukarı çıkıyorsa 0. Çok hızlı giren yine de uçar.
    */
   function cling(input) {
-    if (airborne || loose || input.loft || P.manual > 0.3) return 0; const q = hf.solid?.kind === 2 ? hf.solid : hr.solid?.kind === 2 ? hr.solid : hm.solid?.kind === 2 ? hm.solid : null;
+    if (airborne || loose || input.loft) return 0; const q = hf.solid?.kind === 2 ? hf.solid : hr.solid?.kind === 2 ? hr.solid : hm.solid?.kind === 2 ? hm.solid : null;
     if (!q || f.x * q.s + f.z * q.c > -0.25 || P.vel.y > 1.2) return 0; return P.rules.cling + (input.press ? 40 : 0);
   }
 
@@ -123,7 +126,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     if (leap) k = sat((up - P.vel.y) / P.pop); else { if (want) k = sat((want - 2) / 3); P.vel.x += n.x * v * 0.15; P.vel.z += n.z * v * 0.15; }
     // Yerden: önce ön teker kalkar, arka teker HEAVE sn daha iter. Dudakta ve havada (geç basılan) hız hemen verilir: orada beklemek boyu kısaltır. Merdivene alçak uçuşta burun öne eğilir ki arka teker kenarı aşsın
     if (want || leap || !P.grounded || sinceContact > 0.02) { P.vel.y = up; P.pos.y += 0.02; clearT = leap ? Math.max(0.06, clear) : 0.06; noseRate = leap ? clamp((up - G / 2 * clearT - 0.05 / clearT) * 2.2, -1.6, 0.9) : 0.9; } else { heave = HEAVE; heaveA = (up * 0.955 - P.vel.y) / HEAVE; clearT = HEAVE + 0.035; }
-    P.lift.t = 0; P.lift.k = k; sinceJump = popT = 0; loose = true; P.charge = 0; jumpHeld = false; bus.emit('jump', { k, auto: leap ? leap > 1 : want > 0 });
+    if (T1.on) { wheelie.end('hop'); noseRate = Math.min(noseRate, 0.2); } P.lift.t = 0; P.lift.k = k; sinceJump = popT = 0; loose = true; P.charge = 0; jumpHeld = false; bus.emit('jump', { k, auto: leap ? leap > 1 : want > 0 });
   }
 
   function trickStep(dt, input) {
@@ -151,7 +154,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     const st = stats(), limit = 8 + st.susp * 0.042 + st.guard * 0.018, hs = Math.hypot(P.vel.x, P.vel.z), raw = vn;
     // Merdivenden/yokuştan taşan iniş hızı sürücünün suçu değil: sertliği düşülen yükseklik belirler
     vn = Math.min(vn, Math.sqrt(2 * G * Math.max(0, topY - P.pos.y)) + 0.9);
-    const pe = Math.abs(wrap(P.pitch - slope)), ye = hs > 2.5 ? Math.abs(wrap(Math.atan2(P.vel.x, P.vel.z) - P.yaw)) : 0, fakie = ye > Math.PI - 0.75;
+    const rel = wrap(P.pitch - slope), pe = (tail || T1.on) && rel > 0.1 && rel < 1.3 ? Math.max(0, Math.abs(rel - 0.62) - 0.45) : Math.abs(rel), // arka tekerin üstüne bilerek inen eğri inmiş sayılmaz
+      ye = hs > 2.5 ? Math.abs(wrap(Math.atan2(P.vel.x, P.vel.z) - P.yaw)) : 0, fakie = ye > Math.PI - 0.75;
     const yawErr = fakie ? Math.PI - ye : ye, T = P.trick, open = T ? ((T.id === 'barspin' || T.id === 'tailwhip') ? (Math.min(P[T.id === 'barspin' ? 'barspin' : 'whip'] % TAU, TAU - P[T.id === 'barspin' ? 'barspin' : 'whip'] % TAU) / Math.PI) * 1.6 : T.k) : 0;
     // İki teker de basamakta, burun ve yön merdivene oturdu: seat, kalkıştan beri aşılan basamak sayısı
     const q = hf.solid?.kind === 2 && hr.solid?.kind === 2 && P.airTime > 0.25 && pe < 9 * DEG && yawErr < 27 * DEG && raw < limit * 0.72 ? hf.solid : null, seat = q ? Math.max(1, Math.round((P.from.y - P.pos.y) / q.rise)) : 0;
@@ -173,7 +177,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     if (info.quality === 'sketchy') { P.vel.multiplyScalar(0.92); scrub = 0.4; P.wobble = 0.5; } else if (info.quality === 'perfect') { const k = Math.min(1.08, (hs + 0.9 * (1 - smooth(8.5, 11.5, hs))) / Math.max(hs, 1)); P.vel.x *= k; P.vel.z *= k; } // ödül hızı: zaten hızlı gelen almaz, yoksa art arda inişler bisikleti durdurulmaz kılar
     // Basamağın üstü düzdür: düşüşün hızı taşa gider, bayır inişindeki gibi ileri hıza dönmez
     if (P.overStairs || hf.solid?.kind === 2 || hr.solid?.kind === 2) { const c = Math.cos(slope), sn = Math.sin(slope), more = Math.hypot(P.vel.x, P.vel.z) * (c - 1 / c) + P.vel.y * sn; if (more > 0) { P.vel.x -= f.x * c * more; P.vel.y -= sn * more; P.vel.z -= f.z * c * more; } }
-    P.landInfo = info; pitchRate = spinRate = noseRate = 0; P.landing = null;
+    if (!fakie) wheelie.land(wrap(P.pitch - slope), slope, tail); else wheelie.end('down'); info.tail = T1.on; P.landInfo = info; pitchRate = spinRate = noseRate = 0; P.landing = null;
   }
 
   /** Yerinde dönerken ön tekerin geleceği yer boşluk ya da kalas mı? Arkası sağlamsa bisiklet geri çekilir: rıhtımın ucunda dönen teker denize sarkmasın. */
@@ -188,10 +192,10 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     const sp = Math.sin(P.pitch), cp = Math.cos(P.pitch), hb = wb / 2; fwd();
 
     // Teker temasları
-    const yf = P.pos.y + hb * sp, yr = P.pos.y - hb * sp, reach = airborne ? 0.3 + Math.max(0, -P.vel.y) * dt * 2 : 0.48;
+    tail = !!input.manual; const up = T1.on || wheelie.away; const yf = P.pos.y + hb * sp, yr = P.pos.y - hb * sp, reach = airborne ? 0.3 + Math.max(0, -P.vel.y) * dt * 2 : 0.48;
     ground.height(P.pos.x + f.x * hb * cp, P.pos.z + f.z * hb * cp, yf + reach, hf); ground.height(P.pos.x - f.x * hb * cp, P.pos.z - f.z * hb * cp, yr + reach, hr); ground.height(P.pos.x, P.pos.z, P.pos.y + reach, hm);
     const rim = short() ? ledge(yf, yr, hb, cp) : null; room = CLIMB * dt; let cF = hf.y - yf, cR = hr.y - yr; const cM = hm.y - P.pos.y;
-    const hold = cling(input), slack = hold ? -0.5 : -0.015; contactF = cF > slack && sinceJump > clearT; contactR = cR > slack && sinceJump > clearT;
+    const hold = cling(input), slack = hold ? -0.5 : -0.015; contactF = cF > (up ? -0.015 : slack) && sinceJump > clearT; contactR = cR > slack && sinceJump > clearT;
     let any = contactF || contactR; const belly = !any && cM > 0.05 && sinceJump > clearT; hung = !any && cM > -0.06 && !airborne && sinceJump > 0.5 && input.pedal && !(input.brake > 0.3) && Math.abs(P.speed) < 1 && P.pitch > -0.2 ? hung + dt : Math.max(0, hung - 2 * dt); if (belly) { any = true; contactF = contactR = true; cF = Math.max(cF, cM); cR = Math.max(cR, cM); } // karın teması (rampa sırtı)
     if (hung > 0.3) heft(); // karnı kenarda asılı kaldı
     P.height = Math.max(0, P.pos.y - hm.y); P.overStairs = hm.solid?.kind === 2; // altında merdiven var (uçarken de)
@@ -218,7 +222,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       let F = Math.max(-hold, K * Math.min(c, tr) - vn * (vn < 0 ? 1.1 : 1.7) * w) * (contactF && contactR ? 1 : 0.8);
       F = Math.min(F, 160); const press = input.press && sinceJump > 0.3;
       // ön teker dudaktan çıktı, arka hâlâ rampada: fırlama hızını koru
-      const lip = !contactF && contactR && P.vel.y > 0.8 && P.pitch > 0.08; P.vel.y -= G * dt * (lip ? 0.1 : 1); const e0 = P.vel.length(); P.vel.addScaledVector(n, F * dt);
+      const lip = !up && !contactF && contactR && P.vel.y > 0.8 && P.pitch > 0.08; P.vel.y -= G * dt * (lip ? 0.1 : 1); const e0 = P.vel.length(); P.vel.addScaledVector(n, F * dt);
       if (c > tr) { let up = Math.min(0.08, (c - tr) * (contactF && contactR ? 1 : 0.6)); if (rim !== null) room -= up = Math.min(up, room); P.pos.y += up; const v = P.vel.dot(n); if (v < 0) P.vel.addScaledVector(n, -v); }
       sinceLand += dt; // eğri rampalar hızı yutmaz: süspansiyonun aldığı enerjiyi gidiş yönüne geri ver
       const loss = sinceLand > 0.12 && vn < 0 ? Math.max(0, e0 - P.vel.length()) * 0.92 : 0;
@@ -228,12 +232,13 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       let vf = P.vel.dot(t), vl = P.vel.dot(s); const vN = P.vel.dot(n); if (Math.abs(vf) > 1) vf += Math.sign(vf) * loss; const av = Math.abs(vf);
       const vmax = 6.2 + st.speed * 0.062, acc = 3.1 + st.accel * 0.038;
       // Pedal: güç ayağın bastığı yerde doğar (krank yatayken), dipte söner; hız vuruş vuruş artar. Hızlı virajda derin yatarken çevrilmez, pedal yere çarpar; ağır hızda dar dönerken ve yokuş tırmanırken çevrilir
-      P.strike = lerp(0.76, 0.6, smooth(5, 7.5, av)) + 0.4 * smooth(0.05, 0.16, P.pitch); const push = input.pedal && (av < 3 || Math.abs(P.lean) < P.strike); if (push && !P.brake && !P.pedaling) P.crank = Math.round(P.crank / Math.PI) * Math.PI; P.pedaling = push && !P.brake; // ilk vuruş hep yatay koldan: süzülen sürücünün ayakları yataydır
+      P.strike = lerp(0.76, 0.6, smooth(5, 7.5, av)) + 0.4 * smooth(0.05, 0.16, P.pitch); const push = input.pedal && !wheelie.away && (av < 3 || Math.abs(P.lean) < P.strike); if (push && !P.brake && !P.pedaling) P.crank = Math.round(P.crank / Math.PI) * Math.PI; P.pedaling = push && !P.brake; // ilk vuruş hep yatay koldan: süzülen sürücünün ayakları yataydır
       if (push && vf < vmax * 1.02) { const up = Math.max(0, G * Math.sin(slope)); vf += (acc * (0.42 + 1.56 * Math.cos(P.crank) ** 2) * (1 - Math.pow(sat(vf / vmax), 3)) + (vf < 1.8 ? up * 0.95 + 1 : 0)) * dt; }
       if (input.push > 0 && vf > 0 && vf < input.push) vf = Math.min(input.push, vf + 3.4 * dt); // yardım: transferin istediği hıza son metrelerde asılır
       const brake = clamp(input.brake, 0, 1); P.brake = brake; P.stop = (4 + st.brake * 0.075) * gripK + roll + G * Math.sin(slope);
       if (brake > 0) { if (vf > 0.15) vf = Math.max(0, vf - (4 + st.brake * 0.075) * brake * gripK * dt); else if (!input.pedal && slope > -0.35 && P.stopT > 0.35) vf = Math.max(vf - 3 * dt, -1.9); }
       P.stopT = brake > 0.5 && vf < 0.15 ? P.stopT + dt : 0; const res = (roll + (0.0046 + rough + P.stair.k * (0.0285 - 0.035 * tr) * (1 - 0.12 * P.stair.calm)) * av * av) * dt; /* hava direnci gerçek bisikletinki kadar: merdivenden kazanılan hız düzlükte hemen erimez. Basamaklar hızı yer: merdiven bisikleti 12-13 m/s'ye dek çeker, daha hızlısını tekerin her basamağa vuruşu geri alır; böylece art arda atlayışların hızı kendiliğinden aynı kalır. Uzun süspansiyon daha az kaptırır; sakin yay (calm) pek az: atlayış zincirinin ritmi parçayla bozulmaz */ vf = Math.abs(vf) < res ? 0 : vf - Math.sign(vf) * res;
+      if (wheelie.away) vf = damp(vf, Math.min(vf, 2.4), 3.2, dt); // sürücü ardında koşuyor
       if (scrub > 0) { vf *= Math.exp(-0.41 * dt); scrub -= dt; } // savruk inişin bedeli: toparlanana dek toplam beşte bir
       const wade = sat(-Math.max(hm.y, P.pos.y) / 0.45); if (wade) vf /= 1 + wade * (1.5 + 1.8 * Math.abs(vf)) * dt; // sığ su tekeri tutar: kumsaldan giren bisiklet batmadan durur (rampanın ucunda altı deniz olan bisiklet suda değildir)
       if (!input.pedal && !brake && av < 0.5 && Math.abs(slope) < 0.5) vf = damp(vf, 0, 12, dt);
@@ -247,8 +252,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       // Yön
       const bar = clamp(input.steer, -1, 1), undo = bar * P.steer < 0 || Math.abs(bar) < Math.abs(P.steer); // bırakınca ve ters kırınca daha da çabuk: gidon parmağın ardında kalmaz
       P.steer = damp(P.steer, bar, (undo ? 22 : 14) + st.agility * 0.06, dt);
-      const lat = G * gripK * (0.62 + st.agility * 0.005 + st.grip * 0.002) * (1 + clamp(Math.abs(sb) * 1.3, 0, 1)), yr0 = Math.min(2.9, lat / Math.max(av, 1.2)) * sat(av / 1.4) * (drift ? 1.7 : 1);
-      P.turnMax = Math.min(2.9, lat / Math.max(av, 1.2)); P.hold = Math.min(lat, tyre); P.vmax = vmax; P.pop = (3.6 + st.jump * 0.0165) * P.rules.lift; P.hard = (8 + st.susp * 0.042 + st.guard * 0.018) * 1.12 * P.rules.fall; P.stair.calm = sat(st.calm || 0);
+      const lat = G * gripK * (0.62 + st.agility * 0.005 + st.grip * 0.002) * (1 + clamp(Math.abs(sb) * 1.3, 0, 1)), arc = 1 - 0.45 * P.manual, yr0 = arc * Math.min(2.9, lat / Math.max(av, 1.2)) * sat(av / 1.4) * (drift ? 1.7 : 1);
+      P.turnMax = arc * Math.min(2.9, lat / Math.max(av, 1.2)); P.hold = Math.min(lat, tyre); P.vmax = vmax; P.pop = (3.6 + st.jump * 0.0165) * P.rules.lift; P.hard = (8 + st.susp * 0.042 + st.guard * 0.018) * 1.12 * P.rules.fall; P.stair.calm = sat(st.calm || 0);
       const yawRate = P.steer * yr0 * (vf < -0.1 ? -1 : 1); P.yaw = wrap(P.yaw + yawRate * dt);
       // Arka lastik: gevşek zeminde virajın sınırına gelince salar, tutar, yine salar. Çizilen yol değişmez; bisikletin burnu viraja birkaç derece fazla döner (P.slip), gidon karşılar. Savruk inişte de arka savrulup toparlanır
       const brim = (SLIDE[P.mat] || 0) * sat((Math.abs(yawRate) * av / lat - 0.74) / 0.26) * sat((av - 4) / 4); if (brim > 0.3 && skate < 0.12) loosen = true; skate = damp(skate, brim, brim > skate ? 4.5 : 8, dt); if (loosen && skate > 0.22) { loosen = false; bus.emit('skid', { k: brim }); }
@@ -260,9 +265,11 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       // Yatış niyeti izler, gidonu değil: beden viraja teker dönmeden yatar. Bisikletin ağırlığı vardır: birden değil, hızlanarak yatar, bir yandan öbürüne saniyenin üçte birinde geçer
       const tilt = clamp(Math.atan(vf * bar * yr0 * (vf < -0.1 ? -1 : 1) / G) * 1.05, -0.95, 0.95); leanV = clamp((leanV + (tilt - P.lean) * 330 * dt) / (1 + 32 * dt + 330 * dt * dt), -6.4, 6.4); P.lean = clamp(P.lean + leanV * dt, -1, 1);
 
-      // Yunuslama: yüzeye otur, manual tut, düşük hızda burun düşer
-      let target = slope; const want = input.manual && contactR && av > 1.5 && !brake; P.manual = damp(P.manual, want ? 1 : 0, want ? 7 : 10, dt); if (P.manual > 0.02) target = slope + P.manual * (0.42 + Math.sin(clock * 4) * 0.05);
-      if (contactF && contactR || P.manual > 0.1) { const p0 = P.pitch; P.pitch = dampAngle(P.pitch, target, 24, dt); pitchRate = lerp(pitchRate, wrap(P.pitch - p0) / dt, 0.25); }
+      // Yunuslama: yüzeye otur; tek tekerde denge modeli söyler (gövde arka tekerin değdiği yerin çevresinde döner), düşük hızda burun düşer
+      ctl.hold = !!input.manual && contactR && sinceJump > 0.3; ctl.gas = !!(input.gas ?? input.pedal); ctl.brake = brake; ctl.speed = vf; ctl.mat = P.mat; ctl.stair = P.stair.k; ctl.agile = nimble(gm); ctl.level = P.rules.teker;
+      const roof = contactF && !contactR ? 9 : Math.atan2(hf.y - hr.y, wb * cp) - (up ? T1.slope : slope), teker = contactR ? wheelie.step(dt, up && !contactF ? slope : contactF && contactR ? slope : T1.slope, clamp(roof, -0.5, 1.3), ctl) : null; P.manual = T1.k;
+      if (teker !== null) { const p0 = P.pitch; P.pitch += clamp(wrap(teker - p0), -7 * dt, 7 * dt); pitchRate = lerp(pitchRate, wrap(P.pitch - p0) / dt, 0.25); P.pos.y += hb * (Math.sin(P.pitch) - sp); const c1 = hb * (Math.cos(P.pitch) - cp); P.pos.x += f.x * c1; P.pos.z += f.z * c1; if (wheelie.away) landLock = 0.12; }
+      else if (contactF && contactR) { const p0 = P.pitch; P.pitch = dampAngle(P.pitch, slope, 24, dt); pitchRate = lerp(pitchRate, wrap(P.pitch - p0) / dt, 0.25); }
       else if (hang) P.pitch = dampAngle(P.pitch, Math.max(0, slope), 9, dt); // gidonu kaldırıp çeker
       else if (contactR) { if (av < 3) P.pitch = Math.max(P.pitch - 2.6 * dt, -0.62); else P.pitch -= 0.35 * dt; }
       else P.pitch = dampAngle(P.pitch, slope, 11, dt);
@@ -281,7 +288,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       P.compF = damp(P.compF, sat(cF / trF), 30, dt); P.compR = damp(P.compR, sat(cR / trR), 30, dt);
     } else {
       // Hava
-      sinceContact += dt; P.airTime = sinceContact; P.manual = 0; topY = Math.max(topY, P.pos.y);
+      sinceContact += dt; P.airTime = sinceContact; wheelie.air(dt); P.manual = T1.k; topY = Math.max(topY, P.pos.y);
       if (input.leap && sinceContact < POP && sinceJump > 0.3) hop(0, input.hop, input.leap, input.clear); else if (popT > 0 && P.rules.pop && sinceContact < POP && sinceJump > 0.3 && !input.brace) hop(1); else if (jumpHeld && sinceContact < 0.12) { if (!input.jump || sinceContact > 0.02) hop(P.charge * (input.jump ? 0.75 : 1)); }
       if (heave > 0) { P.vel.y += (heaveA + G) * Math.min(dt, heave); heave -= dt; P.pitch = Math.max(P.pitch, Math.asin(clamp((P.pos.y + 0.01 - hr.y) / hb, -0.6, NOSE))); noseRate = 1; } // arka teker yerde, gövde onun çevresinde şahlanır
       if (!airborne && heave <= 0 && (sinceContact > 0.07 && (P.height > 0.1 || sinceJump < 0.3))) { airborne = true; cased = false; deckY = 1e9; P.grounded = false; P.spin = P.flip = 0; noseRate += clamp(pitchRate, -1.5, 1.5) * 0.5; predictT = 0; loop = P.pitch; const hopped = sinceJump < 0.35; latchP = (input.pedal && input.pitch < -0.25) || (!hopped && input.brake > 0.3 && input.pitch > 0.25) ? Math.sign(input.pitch) : 0; latchS = !hopped && Math.abs(input.steer) > 0.2 ? Math.sign(input.steer) : 0; bus.emit('takeoff', { pos: P.from.clone(), vel: P.vel.clone(), yaw: P.fromYaw }); }
@@ -310,8 +317,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
           if (need < base * 1.65 || mid) roll = d * clamp(need, base, base * 1.65); else tilt = d * 0.32;
         }
         if (roll) noseRate = damp(noseRate, roll, 9, dt);
-        else { const near = A.on ? smooth(0.66, 0.3, left) : L ? smooth(0.52, 0.17, left) : 0.2, base = clamp(Math.atan2(P.vel.y, Math.max(4, Math.hypot(P.vel.x, P.vel.z))) * 0.8, -0.62, 0.6) * (back ? -1 : 1); // bisiklet uçuş çizgisini izler, inmeden az önce zemine paralel döner
-          const want = lerp(base, sl, near) + tilt, cur = P.pitch, k = Math.round((cur + clamp(noseRate * 0.17, -1.3, 1.3) - want) / TAU) * TAU;
+        else { const near = A.on ? smooth(0.66, 0.3, left) : L ? smooth(0.52, 0.17, left) : 0.2, base = T1.on ? P.pitch : clamp(Math.atan2(P.vel.y, Math.max(4, Math.hypot(P.vel.x, P.vel.z))) * 0.8, -0.62, 0.6) * (back ? -1 : 1); // bisiklet uçuş çizgisini izler, inmeden az önce zemine paralel döner
+          const want = lerp(base, sl + (tail && !back ? BALANCE - 0.12 : 0), near) + tilt, cur = P.pitch, k = Math.round((cur + clamp(noseRate * 0.17, -1.3, 1.3) - want) / TAU) * TAU;
           noseRate = damp(noseRate, clamp((k + want - cur) * 7.5, -10, 10), 11, dt); }
         P.yaw += spinRate * dt; P.spin += spinRate * dt; P.pitch += noseRate * dt; P.flip += noseRate * dt;
         P.steer = damp(P.steer, input.steer * 0.3, 8, dt); P.lean = damp(P.lean, clamp(spinRate * 0.05, -0.4, 0.4), 6, dt); leanV = 0.0001; P.crouch = damp(P.crouch, L && L.t < 0.22 ? 0.05 : 0.35 + Math.min(0.35, Math.abs(noseRate) * 0.06), 9, dt);
@@ -320,7 +327,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       P.compF = damp(P.compF, 0, 16, dt); P.compR = damp(P.compR, 0, 16, dt);
     }
     if (airborne === false && P.trick) trickStep(dt, input); tally(dt);
-    P.airborne = airborne; const wr = gm.wheelR; P.wheelF += (any ? P.speed : P.speed * 0.9) / wr * dt; P.wheelR += (any && P.brake > 0.9 ? P.speed * 0.4 : P.speed) / wr * dt;
+    P.airborne = airborne; const wr = gm.wheelR; T1.spin = up && !contactF ? T1.spin * Math.exp(-0.22 * dt) : any ? P.speed : P.speed * 0.9; P.wheelF += T1.spin / wr * dt; // havadaki ön teker dönmeyi sürdürür, yavaş yavaş durur
+    P.wheelR += (any && P.brake > 0.9 ? P.speed * 0.4 : P.speed) / wr * dt;
     P.pos.addScaledVector(P.vel, dt); setQuat(); walls(dt); limits();
   }
 
@@ -375,7 +383,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     const hb = geo().wheelbase / 2, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch); fwd();
     for (let k = 1; k >= -1; k--) {
       const ox = f.x * hb * cp * k, oz = f.z * hb * cp * k, wy = P.pos.y + hb * sp * k, base = k ? wy : P.pos.y;
-      const body = k === 0, yLo = base + (body ? STEP + 0.05 + Math.min(0.32, Math.abs(sp) * hb * 1.2) : P.airborne ? STEP + 0.04 : STEP + (k > 0 ? P.compF : P.compR) * 0.15), r = k ? 0.27 : 0.33;
+      const body = k === 0, yLo = T1.on && k >= 0 ? P.pos.y - hb * sp + 0.62 : base + (body ? STEP + 0.05 + Math.min(0.32, Math.abs(sp) * hb * 1.2) : P.airborne ? STEP + 0.04 : STEP + (k > 0 ? P.compF : P.compR) * 0.15), r = k ? 0.27 : 0.33;
       for (const src of obstacles ? [ground, obstacles] : [ground]) {
         src.collide(P.pos.x + ox, P.pos.z + oz, r, yLo, base + (body ? 1.5 : 0.75), col); if (!col.hit && !(src === ground && k === (P.speed < 0 ? -1 : 1) && mound(P.pos.x + ox, P.pos.z + oz, base)) || src === ground && mount(k, P.pos.x + ox, P.pos.z + oz, base, hb, cp, sp)) continue;
         const dx = col.x - (P.pos.x + ox), dz = col.z - (P.pos.z + oz); P.pos.x += dx; P.pos.z += dz;

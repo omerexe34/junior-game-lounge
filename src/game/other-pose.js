@@ -1,7 +1,7 @@
 import { Euler, Matrix4, Object3D, Vector3 } from 'three';
 import { clamp, damp, dampAngle, sat, smooth, wrap } from '../core/math.js';
 import { byId } from '../data/catalog.js';
-import { createWheels } from './wheels.js';
+import { createWheels, raise } from './wheels.js';
 
 const SAG = 0.006, G = 12, GEAR = 1 / 2.4, CADENCE = 11; // avatar.js: lastiğin yayılan payı; physics.js: yerçekimi; krankın tekere oranı ve en çok dönüşü (rad/sn)
 const _e = new Euler(0, 0, 0, 'YXZ'), _m = new Matrix4(), _v = new Vector3(), ONE = new Vector3(1, 1, 1);
@@ -13,7 +13,9 @@ const _e = new Euler(0, 0, 0, 'YXZ'), _m = new Matrix4(), _v = new Vector3(), ON
  */
 export function createOtherPose({ ground, deck }) {
   const o3 = new Object3D(), vf = o3.matrix, body = new Matrix4(), bp = { dt: 0 }, walk = { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, trick = { id: '', k: 0.5 }, rp = { dt: 0, mode: 'ride', walk, vel: new Vector3(), trick: null };
-  const Q = { pos: new Vector3(), vel: new Vector3(), yaw: 0.5, turn: 0, pitch: 0.5, speed: 0.5, lean: 0.5, grounded: true, airborne: false, mat: 'stone', stair: { on: false, k: 0.001 }, slam: { n: 0, v: 0.5, f: 0.5, air: true } }, wheels = createWheels({ ground, player: Q }), spin = new Vector3(), bikeAt = { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, on: false };
+  /** Tek teker giden arkadaşın altındaki yolun eğimi (ağdan gelmez): arka teker yere ona göre oturur. */
+  const under = v => { const x = Math.sin(v.yaw) * 0.55, z = Math.cos(v.yaw) * 0.55, y = v.y + 0.45; return clamp(Math.atan2(ground.height(v.x + x, v.z + z, y) - ground.height(v.x - x, v.z - z, y), 1.1), -0.9, 0.9); };
+  const Q = { pos: new Vector3(), vel: new Vector3(), yaw: 0.5, turn: 0, pitch: 0.5, speed: 0.5, lean: 0.5, grounded: true, airborne: false, mat: 'stone', stair: { on: false, k: 0.001 }, slam: { n: 0, v: 0.5, f: 0.5, air: true }, wheelie: { on: false, k: 0.001, slope: 0.001 } }, wheels = createWheels({ ground, player: Q }), spin = new Vector3(), bikeAt = { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, on: false };
   let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
 
   function undoll() { if (doll) pair.rider.stopRagdoll(); doll = false; }
@@ -30,10 +32,11 @@ export function createOtherPose({ ground, deck }) {
       const w = v.mode === 'walk', hs = Math.abs(v.speed), k = 1 - Math.exp(-dt * (8 + 4 * hs)), h = near ? ground.height(v.x, v.z, v.y + 0.4) : v.y, up = v.air ? 0 : ground.cover(v.x, v.z, h); rise = fresh ? up : rise + (up - rise) * k;
       if (w) { body.compose(_v.set(v.x, v.y + rise, v.z), o3.quaternion.setFromEuler(_e.set(0, v.yaw, 0)), ONE); if (bikeAt.on) { o3.position.set(bikeAt.x, bikeAt.y, bikeAt.z); o3.quaternion.setFromEuler(_e.set(0, bikeAt.yaw, 0.13)); o3.updateMatrix(); } return; }
       bikeAt.on = true; bikeAt.x = v.x + Math.cos(v.yaw) * 0.5; bikeAt.z = v.z - Math.sin(v.yaw) * 0.5; bikeAt.y = v.y + rise - SAG; bikeAt.yaw = v.yaw; o3.position.set(v.x, v.y + rise - SAG, v.z); o3.quaternion.setFromEuler(_e.set(-v.pitch, v.yaw, -v.lean));
+      if (v.manual > 0.02) Q.wheelie.slope = under(v);
       if (near && v.mode === 'ride') { // tekerler gerçek basamakta, kadro yayda (wheels.js)
-        Q.pos.set(v.x, v.y, v.z); Q.vel.set(v.vx, v.vy, v.vz); Q.yaw = v.yaw; Q.pitch = v.pitch; Q.manual = v.manual; Q.speed = v.speed; Q.airborne = v.air; Q.grounded = !v.air; Q.stair.k = rp.stairs || 0; if (fresh) wheels.reset(); const W = wheels.update(dt, byId[bike].geo, hs, v.crouch, pair.bike.points.axleF, pair.bike.points.axleR, rise);
+        Q.pos.set(v.x, v.y, v.z); Q.vel.set(v.vx, v.vy, v.vz); Q.yaw = v.yaw; Q.pitch = v.pitch; Q.manual = Q.wheelie.k = v.manual; Q.speed = v.speed; Q.airborne = v.air; Q.grounded = !v.air; Q.stair.k = rp.stairs || 0; if (fresh) wheels.reset(); const W = wheels.update(dt, byId[bike].geo, hs, v.crouch, pair.bike.points.axleF, pair.bike.points.axleR, rise);
         o3.translateY(W.heave); o3.rotateX(-W.shake); o3.rotateZ(W.roll + sway); rp.heave = W.fastH; rp.shake = W.fastS; rp.roll = W.roll + sway; rp.accel = W.accel; bp.compF = W.compF; bp.compR = W.compR; bp.bar = W.bar; rp.level = W.pitch;
-      } else { rp.heave = rp.shake = rp.roll = rp.accel = bp.bar = 0; bp.compF = v.compF; bp.compR = v.compR; rp.level = v.pitch; }
+      } else { if (v.manual > 0.02 && !v.air) o3.translateY(raise(wrap(v.pitch - Q.wheelie.slope)) * v.manual); rp.heave = rp.shake = rp.roll = rp.accel = bp.bar = 0; bp.compF = v.compF; bp.compR = v.compR; rp.level = v.pitch; }
       o3.updateMatrix(); if (!doll) body.copy(vf);
     },
     /** Duruş: yakındakinde her karede, uzaktakinde seyrek. dt: son duruştan beri geçen süre. dolls: başka ragdoll'a yer var mı. */
