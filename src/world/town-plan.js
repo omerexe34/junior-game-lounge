@@ -1,77 +1,73 @@
 import { baseHeight } from './layout.js';
 import { clamp, lerp, smooth } from '../core/math.js';
 /**
- * Kasabanın kâğıt üstündeki planı (three bağımsız, saf veri + saf fonksiyon).
+ * Scalara'nın kâğıt üstündeki planı (three bağımsız, saf veri + saf fonksiyon).
  *
- *   kuzey (dağ)   z=-135 ┌ tepe kapısı (0, 53)
- *     7 Yukarı Mahalle  48.1  ───── R7 ─────      Sekiz teras; her kademe 6.5 m (40 basamak).
- *     6 Kör Hasan       41.6  ───── R6 ─────      Güney kenarları EDGE tablosunda.
- *     5 Bağ Sokağı      35.1        ───── R5 ──   Araba yolu, duvar diplerindeki %13'lük
- *     4 Çınaraltı       28.6        ───── R4 ──   yedi rampayla (RAMPS) zikzak çizerek çıkar.
- *     3 Kahveler        22.1  ───── R3 ─────      Merdivenler (STAIRS) dört iniş hattını kurar:
- *     2 Saatli Meydan   15.6  ───── R2 ─────      A orta, B batı, C doğu, D rampaları yaran hat.
- *     1 Çarşı            9.1          ─── R1 ──
- *     0 Kordon           2.6  rıhtım z=176, deniz
+ * Şehir denize inen bir merdivendir: on kademe, 440 basamak. Her kademenin güneyi bir istinat duvarıdır (EDGE), duvarın dibinde ya bir
+ * merdiven ya bir ev durur; aradaki 8-14 m sokaktır. Böylece bir hattın yarısından çoğu basamaktır ve her sokağın ucu bir kalkıştır.
+ *
+ *   sütun   W3 Cat Alley   W2 Rooftops   W1 Zipper   C Cascade   E1 Overpass   E2 The Elbows   E3 Garden Steps
+ *   kademe  10 Skygate 74.1 · 9-8 Upper Town · 7-6 Lantern Hill · 5 Boulevard 38.4 (tek araba yolu) · 4-3 Old Town · 2 Clock Square · 1 Market · 0 Harbour 2.6
  *
  * Yükseklikler hücre haritasından gelir: 2 m'lik her hücrenin bir kotu vardır, arazi düğümü komşu hücrelerin
  * EN ALÇAĞINA iner; alçalan hücrelerin üstü istinat duvarı kutusuyla örtülür (covers). Böylece duvarlar tam diktir.
+ * Şehrin iki yanı tepenin yamacıdır (layout.js): kademeler orada 8 m içinde araziye karışır.
  */
-export const LEVEL = [2.6, 9.1, 15.6, 22.1, 28.6, 35.1, 41.6, 48.1];
-export const X0 = -124, X1 = 116, QUAY = 176, SLOPE_Z = -98, TOP_Z = -134;
-const SEA_FLOOR = -2.6, CELL = 2;
+/** Alttan üste her kademenin basamak sayısı; basamak yüksekliği her yerde aynıdır, tekerin altındaki his de. */
+export const STEPS = [48, 40, 48, 40, 44, 48, 36, 48, 44, 44], RISE = 0.1625;
+export const LEVEL = STEPS.reduce((l, n) => [...l, Math.round((l[l.length - 1] + n * RISE) * 1e4) / 1e4], [2.6]), TOP = STEPS.length;
+export const X0 = -124, X1 = 116, QUAY = 176, SLOPE_Z = -106, TOP_Z = -134;
+const SEA_FLOOR = -2.6, CELL = 2, GATE_Y = 77;
 
-/** Terasların güney kenarı: [bu x'e kadar, z]. */
+/** Sütunların doğu sınırı ve kademelerin güney kenarı: EDGE[k][sütun] = z. Kenarlar çift sayı olmalı. */
+const COL = [-92, -58, -22, 18, 48, 84, 999];
 const EDGE = [null,
-  [[50, 140], [999, 132]], [[-50, 108], [999, 100]], [[-10, 64], [999, 72]], [[86, 30], [999, 38]],
-  [[36, 0], [999, -8]], [[-60, -36], [96, -44], [999, -52]], [[-12, -84], [999, -76]]];
-export const edgeZ = (k, x) => { for (const [to, z] of EDGE[k]) if (x < to) return z; return 0; };
+  [138, 128, 138, 136, 138, 138, 138], [112, 110, 110, 114, 112, 112, 114], [88, 76, 84, 84, 84, 86, 88], [62, 58, 60, 62, 62, 62, 62], [38, 38, 38, 38, 38, 38, 38],
+  [8, 8, 8, 8, 8, 8, 8], [-14, -10, -12, -14, -14, -14, -16], [-38, -38, -38, -40, -40, -40, -38], [-64, -70, -64, -66, -68, -66, -64], [-90, -90, -90, -92, -92, -92, -90]];
+export const edgeZ = (k, x) => EDGE[k][COL.findIndex(c => x < c)];
+/** Kademenin batı ve doğu ucu: şehir tepede dar, denizde geniştir. */
+export const SIDE = [[-124, 116], [-124, 116], [-124, 114], [-122, 112], [-120, 110], [-118, 108], [-116, 104], [-114, 100], [-92, 88], [-88, 82], [-84, 78]];
 
-/** Araba yolu rampaları: düşük uç xLow, yüksek uç xHigh; alt terasın üstünde, duvara bitişik 8 m'lik gövde. */
-export const RAMPS = [
-  { k: 1, xLow: 100, xHigh: 50, z0: 132 }, { k: 2, xLow: 0, xHigh: -50, z0: 100 }, { k: 3, xLow: -60, xHigh: -10, z0: 64 },
-  { k: 4, xLow: 36, xHigh: 86, z0: 30 }, { k: 5, xLow: 86, xHigh: 36, z0: -8 }, { k: 6, xLow: -10, xHigh: -60, z0: -44 }, { k: 7, xLow: -62, xHigh: -12, z0: -84 },
-].map(r => ({ ...r, z1: r.z0 + 8, yLow: LEVEL[r.k - 1], yHigh: LEVEL[r.k] }));
-export const rampY = (r, x) => r.yLow + clamp((x - r.xLow) / (r.xHigh - r.xLow), 0, 1) * (r.yHigh - r.yLow);
-const onRamp = (x, z) => RAMPS.find(r => z >= r.z0 && z <= r.z1 && x >= Math.min(r.xLow, r.xHigh) && x <= Math.max(r.xLow, r.xHigh));
-const R = Object.fromEntries(RAMPS.map(r => [r.k, r])), RY = (k, x) => rampY(R[k], x);
-
-/** Teras içindeki özel kotlar (yarıklar, balkonlar, garaj sekisi, mendirek). Sınırlar çift sayı olmalı. */
+/** Kademe içindeki özel kotlar. Sınırlar çift sayı olmalı. */
 export const PATCHES = [
-  { id: 'garajSekisi', x0: 14, x1: 44, z0: -108, z1: -90, y: 49.725 },
-  { id: 'yarik7', x0: -38, x1: -34, z0: -90, z1: -84, y: LEVEL[6] }, { id: 'yarik6', x0: -32, x1: -28, z0: -52, z1: -44, y: LEVEL[5] },
-  { id: 'yarik5', x0: 68, x1: 72, z0: -16, z1: -8, y: LEVEL[4] }, { id: 'yarik4', x0: 62, x1: 66, z0: 24, z1: 30, y: LEVEL[3] },
-  { id: 'yarik3', x0: -38, x1: -34, z0: 58, z1: 64, y: LEVEL[2] }, { id: 'yarik2', x0: -24, x1: -20, z0: 94, z1: 100, y: LEVEL[1] },
-  { id: 'ciftBati', x0: 0, x1: 4, z0: 72, z1: 76, y: LEVEL[3] }, { id: 'ciftDogu', x0: 28, x1: 32, z0: 72, z1: 76, y: LEVEL[3] },
-  { id: 'ciftOrta', x0: 10, x1: 22, z0: 72, z1: 78, y: LEVEL[3] - 3.25 },
+  { id: 'skygate', x0: -12, x1: 30, z0: -122, z1: -102, y: LEVEL[TOP] + 10 * RISE },
   { id: 'mendirek', x0: -66, x1: -58, z0: 160, z1: 198, y: LEVEL[0] },
 ];
 
 // ---------------------------------------------------------------------------------------------- kot haritası
 const NATURAL = { slope: true };
+export const levelAt = (x, z) => { for (let k = TOP; k > 0; k--) if (z < edgeZ(k, x)) return k; return 0; };
+/** Kademelerin üstünde mi? pad: kenardan içeri (+) ya da dışarı (-) pay. */
+export const inTown = (x, z, pad = 0) => { const s = SIDE[levelAt(x, z)]; return x > s[0] + pad && x < s[1] - pad && z > SLOPE_Z + pad && z < QUAY - pad; };
 /** Hücre kotu: sayı ya da 'doğal' işlevli bölge. */
 function cellLevel(cx, cz) {
   for (const p of PATCHES) if (cx > p.x0 && cx < p.x1 && cz > p.z0 && cz < p.z1) return p.y;
   if (cz < SLOPE_Z) return NATURAL;
   if (cz > QUAY) return cx > -58 ? SEA_FLOOR : NATURAL;
   if (cx < -66 && cz > 160) return NATURAL;
-  for (let k = 7; k > 0; k--) if (cz < edgeZ(k, cx)) return LEVEL[k];
-  return LEVEL[0];
+  const k = levelAt(cx, cz); return cx > SIDE[k][0] && cx < SIDE[k][1] ? LEVEL[k] : NATURAL;
 }
-/** Kotu sabit olmayan yerler: tepe yamacı ve batıdaki kumsal. */
+/** Kotu sabit olmayan yerler: tepe yamacı, batıdaki kumsal, kademelerin iki ucu. */
 function naturalY(x, z) {
-  if (z < 0) return lerp(LEVEL[7], 53, (SLOPE_Z - z) / (SLOPE_Z + 135));
-  return lerp(LEVEL[0], baseHeight(x, z), smooth(160, 172, z));
+  if (z <= SLOPE_Z) return lerp(LEVEL[TOP], GATE_Y, (SLOPE_Z - z) / (SLOPE_Z + 135));
+  if (z > 160 && x < -58) return lerp(LEVEL[0], baseHeight(x, z), smooth(160, 172, z));
+  return flank(x, z);
+}
+/** Kademenin ucu: basamaklı kot 8 m içinde tepenin yamacına karışır. */
+function flank(x, z) {
+  const k = levelAt(x, z), out = Math.max(SIDE[k][0] - x, x - SIDE[k][1], 0);
+  return lerp(LEVEL[k], baseHeight(x, z), smooth(0, 8, out));
 }
 function terraceNode(x, z) {
   let y = Infinity;
-  for (const dx of [-1, 1]) for (const dz of [-1, 1]) { const l = cellLevel(clamp(x + dx, X0 + 1, X1 - 1), z + dz); y = Math.min(y, l === NATURAL ? naturalY(x, z) : l); }
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) { const l = cellLevel(x + dx, z + dz); y = Math.min(y, l === NATURAL ? naturalY(x, z) : l); }
   return y;
 }
-/** Kenar bağlantı yolları: [x,z,y] düğümleri, tam bu yükseklikte geçer. */
+/** Kenar bağlantı yolları: [x,z,y] düğümleri, tam bu yükseklikte geçer. Bulvar yamacı dolanıp bike parka, eski mahallenin sokağı zeytinliğe çıkar. */
 const SPURS = [
-  { half: 5, pts: [[100, -45, 35.1], [112, -45, 35.1], [135, -45, 38]] },
-  { half: 5, pts: [[-112, 59, 22.1], [-122, 53, 22.1], [-132, 43, 23.2], [-142, 34, 24.2], [-150, 30, 25]] },
-  { half: 6, pts: [[0, SLOPE_Z, 48.1], [0, -135, 53]] },
+  { half: 5, pts: [[96, 33.6, LEVEL[5]], [110, 32, LEVEL[5]], [118, 24, 38.32], [123, 8, 38.28], [126, -16, 38.2], [128, -34, 38.1], [131, -42, 38.03], [135, -45, 38]] },
+  { half: 5, pts: [[-108, 82, LEVEL[3]], [-122, 78, LEVEL[3]], [-132, 66, 24.8], [-141, 48, 24.9], [-150, 30, 25]] },
+  { half: 6, pts: [[0, -122, 75.725], [0, -135, GATE_Y]] },
 ];
 /** Çok parçalı çizgiye en yakın nokta: {d, y}. */
 function nearLine(pts, x, z) {
@@ -84,10 +80,10 @@ function nearLine(pts, x, z) {
 }
 /** Arazi düğümü yüksekliği (yalnızca çift koordinatlarda çağrılır, aradaki değerler doğrusal). */
 export function nodeY(x, z, base) {
-  const side = x > X1 ? smooth(X1, 134, x) : x < X0 ? smooth(X0, -148, x) : 0;
-  let y = lerp(terraceNode(x, z), base, side);
-  if (z > QUAY && x > X1) y = lerp(SEA_FLOOR, base, side);
-  if (side > 0 || z < SLOPE_Z) for (const s of SPURS) { const n = nearLine(s.pts, x, z); if (n.d < s.half + 6) y = lerp(n.y, y, smooth(s.half, s.half + 6, n.d)); }
+  let y; if (z < SLOPE_Z) { const out = Math.max(SIDE[TOP][0] - x, x - SIDE[TOP][1], 0); y = lerp(terraceNode(clamp(x, SIDE[TOP][0], SIDE[TOP][1]), z), base, smooth(0, 14, out)); }
+  else if (x > X1) y = lerp(z > QUAY ? SEA_FLOOR : terraceNode(X1, z), base, smooth(X1, 134, x));
+  else y = terraceNode(x, z);
+  for (const s of SPURS) { const n = nearLine(s.pts, x, z); if (n.d < s.half + 6 && !(z > SLOPE_Z && x > SIDE[levelAt(x, z)][0] && x < SIDE[levelAt(x, z)][1])) y = lerp(n.y, y, smooth(s.half, s.half + 6, n.d)); }
   return y;
 }
 
@@ -128,26 +124,22 @@ export function cliffs(min = 0.7) {
 
 // ---------------------------------------------------------------------------------------------- yollar
 const line = (x0, z0, x1, z1) => t => [lerp(x0, x1, t), lerp(z0, z1, t)];
-const arc = (cx, cz, r, a0, a1) => t => { const a = lerp(a0, a1, t); return [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; };
-const ess = (x0, z0, x1, z1) => t => [lerp(x0, x1, t), lerp(z0, z1, t * t * (3 - 2 * t))];
+const bez = (a, b, c) => t => [0, 1].map(i => (1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i]);
 const PI = Math.PI;
 const trace = segs => { const out = []; for (const [f, n] of segs) for (let i = out.length ? 1 : 0; i <= n; i++) out.push(f(i / n)); return out.map(([x, z]) => ({ x, z, y: roadY(x, z) })); };
-/** Yol kotu: rampada rampa, düzlükte teras, bağlantılarda SPURS. */
+/** Yol kotu: düzlükte kademe, bağlantılarda SPURS. */
 export function roadY(x, z) {
-  const r = onRamp(x, z); if (r) return rampY(r, x);
-  if (x > 112 || x < -121 || z < SLOPE_Z) { let b = { d: 1e9 }; for (const s of SPURS) { const n = nearLine(s.pts, x, z); if (n.d < b.d) b = n; } if (b.d < 6) return b.y; }
+  let b = { d: 1e9 }; for (const s of SPURS) { const n = nearLine(s.pts, x, z); if (n.d < b.d) b = n; } if (b.d < 6) return b.y;
   const l = cellLevel(clamp(x, X0 + 1, X1 - 1), z); return l === NATURAL ? naturalY(x, z) : l;
 }
-/** Ana yol: Kordon -> yedi rampa -> tepe kapısı. */
-export const ROAD = trace([
-  [line(-44, 162, 98, 162), 36], [arc(98, 149, 13, 0, PI), 12], [line(98, 136, 50, 136), 14], [ess(50, 136, 0, 104), 16], [line(0, 104, -62, 104), 16],
-  [arc(-62, 86, 18, 0, -PI), 16], [line(-62, 68, -10, 68), 14], [ess(-10, 68, 36, 34), 16], [line(36, 34, 86, 34), 14], [arc(86, 15, 19, 0, PI), 16],
-  [line(86, -4, 36, -4), 14], [ess(36, -4, -10, -40), 16], [line(-10, -40, -64, -40), 14], [arc(-64, -60, 20, 0, -PI), 16], [line(-64, -80, -12, -80), 14],
-  [arc(-12, -92, 12, 0, PI / 2), 8], [line(0, -92, 0, -135), 12]]);
-export const PARK_ROAD = trace([[ess(20, -13, 44, -22), 8], [line(44, -22, 84, -22), 10], [ess(84, -22, 112, -45), 10], [line(112, -45, 135, -45), 8]]);
-export const OLIVE_ROAD = trace([[ess(-2, 65, -22, 54.4), 6], [line(-22, 54.4, -42, 54.4), 5], [ess(-42, 54.4, -56, 59), 4], [line(-56, 59, -112, 59), 14], [line(-112, 59, -122, 53), 3], [line(-122, 53, -132, 43), 3], [line(-132, 43, -142, 34), 3], [line(-142, 34, -150, 30), 3]]);
-export const ROADS = [{ pts: ROAD, w: 6.6, mat: 'asphalt' }, { pts: PARK_ROAD, w: 5.6, mat: 'cobble' }, { pts: OLIVE_ROAD, w: 5.6, mat: 'cobble' }];
-export const CIRCLES = [{ x: -50, z: 162, r: 8 }, { x: 0, z: -92, r: 8 }]; // dönüş cepleri
+/** Bulvar: şehrin tek araba yolu. Bütün hatlar onu keser; doğuda yamacı dolanıp bike parka gider. */
+export const ROAD = trace([[line(-100, 33.6, 96, 33.6), 50], [bez([96, 33.6], [116, 33.6], [122, 12]), 9], [line(122, 12, 126, -16), 6], [bez([126, -16], [128, -45], [135, -45]), 8]]);
+/** Rıhtım yolu: elektrikli arabalar kasaları taşır. */
+export const QUAY_ROAD = trace([[line(-44, 166, 98, 166), 36]]);
+export const OLIVE_ROAD = trace([[line(-106, 82, -114, 82), 2], [bez([-114, 82], [-128, 80], [-136, 60]), 8], [line(-136, 60, -150, 30), 8]]);
+export const TOP_ROAD = trace([[line(0, -122, 0, -135), 4]]);
+export const ROADS = [{ pts: ROAD, w: 6.4, mat: 'asphalt' }, { pts: QUAY_ROAD, w: 5.6, mat: 'asphalt' }, { pts: OLIVE_ROAD, w: 5, mat: 'cobble' }, { pts: TOP_ROAD, w: 6, mat: 'cobble' }];
+export const CIRCLES = [{ x: -106, z: 32, r: 6.4 }]; // bulvarın batı ucunda dönüş cebi
 const SEGS = Float64Array.from(ROADS.flatMap(({ pts, w }) => pts.slice(1).flatMap((b, i) => { const a = pts[i], dx = b.x - a.x, dz = b.z - a.z; return [a.x, a.z, dx, dz, 1 / (dx * dx + dz * dz), w / 2]; })));
 const segDist = (i, x, z) => { const px = x - SEGS[i], pz = z - SEGS[i + 1], dx = SEGS[i + 2], dz = SEGS[i + 3]; let t = (px * dx + pz * dz) * SEGS[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const qx = px - dx * t, qz = pz - dz * t; return Math.sqrt(qx * qx + qz * qz) - SEGS[i + 5]; };
 /** 8 m'lik hücrenin herhangi bir noktasına en yakın olabilecek yol parçaları: merkeze en yakın olandan en çok bir köşegen (11,4 m) uzaktakiler. İlk soruda bulunur. */
@@ -167,59 +159,44 @@ export function roadDist(x, z) {
 /**
  * x,z: üst kenarın ortası; yaw: İNİŞ yönü; y/yb: üst/alt kot; go: sayı = o kadar basamak, {land:m} = sahanlık,
  * {turn:derece} = dönüş sahanlığı (90 kare, diğerleri yuvarlak; + sola). open: korkuluksuz bırakılan [parça, taraf] ('L' sol, 'R' sağ, 'F' ön).
+ * street: sokaktan inen merdiven kendi kademesinin üst kenarında başlar (st); serbest duran merdivenin (blok, dam merdiveni) y'si ayrıca yazılır.
  */
-const L = LEVEL;
+const L = LEVEL, H = n => n * RISE, HALF = PI / 2;
+/** Kademe merdiveni: k'nin güney kenarından k-1'in sokağına. */
+const st = (id, name, k, x, w, go, o = {}) => ({ id, name, x, z: edgeZ(k, x), w, y: L[k], yb: L[k - 1], go, run: 0.34, ...o });
+/** Sokakta ya da damda serbest duran merdiven: z'de n basamak yükseklikten başlar, k kademesinin sokağına iner. */
+const free = (id, name, k, x, z, w, n, o = {}) => ({ id, name, x, z, w, y: L[k] + H(n), yb: L[k], go: [n], run: 0.34, ...o });
+const N = k => STEPS[k - 1];
+/** Yan yana iki merdiven; biri sahanlıkla gecikir, öteki hemen iner: gecikenin sahanlığından ötekine yana atlanır. Her kademede yer değiştirirler. */
+const zipper = k => { const late = k % 2 ? 'b' : 'a', mk = q => { const w = 5.4, x = q === 'a' ? -41 : -41 + w, side = q === 'a' ? 'L' : 'R', d = q === late, go = d ? [8, { land: 3.4 }, N(k) - 8] : [N(k)]; return st('z' + k + q, 'Zipper', k, x, w, go, { run: 0.32, open: go.map((_, i) => [i, side]), twin: q === 'a' ? 'b' : 'a' }); }; return [mk('a'), mk('b')]; };
+/** Dönen merdiven ve köşesinden düz gidenin indiği merdiven bloğu. e: +1 doğuya, -1 batıya döner. */
+const elbow = (k, x, e, n) => [st('e' + k, 'The Elbows', k, x, 4.4, [n, { turn: 90 * e }, N(k) - n], { open: [[1, 'F']] }), free('e' + k + 'b', 'The Elbows', k - 1, x, edgeZ(k, x) + n * 0.34 + 4.4 + 2.4, 6.4, N(k) - n - 6)];
+/** Dar sokak merdivenleri: hatlar arasındaki geçitler. */
+const alley = (id, k, x) => st(id, 'Side Steps', k, x, 2.8, [Math.floor(N(k) / 2), { land: 1.8 }, Math.ceil(N(k) / 2)], { run: 0.3 });
 export const STAIRS = [
-  { id: 'garaj', name: 'Garaj Merdiveni', x: 26, z: -90, w: 4, y: 49.725, yb: L[7], go: [10] },
-  // A: orta hat
-  { id: 'imam', name: 'İmam Yokuşu', x: 26, z: -76, w: 4.6, y: L[7], yb: L[6], go: [18, { land: 4.4 }, 22], open: [[0, 'L'], [1, 'L']] },
-  { id: 'ikizA', name: 'İkiz Merdiven (batı)', x: 22, z: -44, w: 3.4, y: L[6], yb: L[5], go: [9, { land: 5 }, 31], open: [[0, 'L'], [1, 'L']] },
-  { id: 'ikizB', name: 'İkiz Merdiven (doğu)', x: 27.9, z: -44, w: 6, y: L[6], yb: L[5], go: [40], open: [[0, 'R']] },
-  { id: 'cinar', name: 'Çınaraltı Merdiveni', x: 10, z: 0, w: 12, y: L[5], yb: L[4], go: [20, { land: 3 }, 20], run: 0.34 },
-  { id: 'cesme', name: 'Çeşme Merdiveni', x: 14, z: 30, w: 4.4, y: L[4], yb: L[3], go: [40] },
-  { id: 'saatci', name: 'Saatçi Merdiveni', x: -4, z: 72, w: 3.6, y: L[3], yb: L[2], go: [18, { land: 2 }, 22] },
-  { id: 'ciftBati', name: 'Çifte Merdiven (batı kol)', x: 4, z: 74, yaw: PI / 2, w: 4, y: L[3], yb: L[3] - 3.25, go: [20], bare: 'R' },
-  { id: 'ciftDogu', name: 'Çifte Merdiven (doğu kol)', x: 28, z: 74, yaw: -PI / 2, w: 4, y: L[3], yb: L[3] - 3.25, go: [20], bare: 'L' },
-  { id: 'ciftOrta', name: 'Çifte Merdiven', x: 16, z: 78, w: 10, y: L[3] - 3.25, yb: L[2], go: [20], run: 0.33 },
-  { id: 'carsi', name: 'Çarşı Merdiveni', x: 28, z: 100, w: 5, y: L[2], yb: L[1], go: [22, { land: 2.4 }, 18] },
-  { id: 'liman', name: 'Büyük Liman Merdiveni', x: 8, z: 140, w: 14, y: L[1], yb: L[0], go: [14, { land: 2.2 }, 13, { land: 2.2 }, 13], run: 0.31 },
-  // B: batı hattı
-  { id: 'hasan', name: 'Kör Hasan Sokağı', x: -94, z: -84, w: 3, y: L[7], yb: L[6], go: [12, { turn: 28 }, 14, { turn: -50 }, 14] },
-  { id: 'dirsek', name: 'Dirsek Merdiven', x: -98, z: -36, w: 3.4, y: L[6], yb: L[5], go: [14, { turn: 90 }, 26], open: [[1, 'F']] },
-  { id: 'nalbant', name: 'Nalbant Merdiveni', x: -84, z: 0, w: 6, y: L[5], yb: L[4], go: [40], open: [[0, 'R']] },
-  { id: 'kedili', name: 'Kedili Merdiven', x: -92, z: 30, w: 3, y: L[4], yb: L[3], go: [16, { turn: 30 }, 12, { turn: -45 }, 12] },
-  { id: 'zeytinci', name: 'Zeytinci Merdiveni', x: -88, z: 64, w: 3.4, y: L[3], yb: L[2], go: [20, { land: 2 }, 20] },
-  { id: 'dalyan', name: 'Dalyan Merdiveni', x: -86, z: 108, w: 3.4, y: L[2], yb: L[1], go: [40] },
-  { id: 'kumsal', name: 'Kumsal Merdiveni', x: -84, z: 140, w: 3.4, y: L[1], yb: L[0], go: [16, { turn: -30 }, 12, { turn: 30 }, 12] },
-  // C: doğu hattı
-  { id: 'yel', name: 'Yel Merdiveni', x: 72, z: -76, w: 3.6, y: L[7], yb: L[6], go: [40] },
-  { id: 'bag', name: 'Bağ Merdiveni', x: 84, z: -44, w: 3.6, y: L[6], yb: L[5], go: [18, { land: 2 }, 22] },
-  { id: 'dolmusUst', name: 'Dolmuş Geçidi', x: 70, z: -16, w: 4, y: L[5], yb: RY(5, 70), go: [27], run: 8 / 27, slot: true },
-  { id: 'dolmusAlt', name: 'Dolmuş Geçidi', x: 70, z: 0, w: 4, y: RY(5, 70), yb: L[4], go: [13] },
-  { id: 'kaleUst', name: 'Kahve Geçidi', x: 64, z: 24, w: 4, y: L[4], yb: RY(4, 64), go: [18], run: 6 / 18, slot: true },
-  { id: 'kaleAlt', name: 'Kahve Geçidi', x: 64, z: 38, w: 4, y: RY(4, 64), yb: L[3], go: [22] },
-  { id: 'kale', name: 'Kale Merdiveni', x: 100, z: 38, w: 3.4, y: L[4], yb: L[3], go: [20, { land: 2.2 }, 20] },
-  { id: 'terzi', name: 'Terzi Merdiveni', x: 64, z: 72, w: 4, y: L[3], yb: L[2], go: [40] },
-  { id: 'bakirci', name: 'Bakırcı Merdiveni', x: 64, z: 100, w: 3.6, y: L[2], yb: L[1], go: [20, { land: 2 }, 20] },
-  { id: 'gumruk', name: 'Gümrük Merdiveni', x: 38, z: 140, w: 3.6, y: L[1], yb: L[0], go: [20, { land: 2 }, 20] },
-  // D: rampaları yaran hat
-  { id: 'degUst', name: 'Değirmen Geçidi', x: -36, z: -90, w: 4, y: L[7], yb: RY(7, -36), go: [19], run: 6 / 19, slot: true },
-  { id: 'degAlt', name: 'Değirmen Geçidi', x: -36, z: -76, w: 4, y: RY(7, -36), yb: L[6], go: [21] },
-  { id: 'eskiUst', name: 'Eskici Geçidi', x: -30, z: -52, w: 4, y: L[6], yb: RY(6, -30), go: [24], run: 8 / 24, slot: true },
-  { id: 'eskiAlt', name: 'Eskici Geçidi', x: -30, z: -36, w: 4, y: RY(6, -30), yb: L[5], go: [16] },
-  { id: 'cinarDibi', name: 'Çınardibi Çıkmazı', x: -40, z: 0, w: 3, y: L[5], yb: L[4], go: [14, { turn: -26 }, 12, { turn: 44 }, 14] },
-  { id: 'dar', name: 'Dar Merdiven', x: -36, z: 30, w: 3, y: L[4], yb: L[3], go: [20, { land: 2 }, 20] },
-  { id: 'samanUst', name: 'Saman Geçidi', x: -36, z: 58, w: 4, y: L[3], yb: RY(3, -36), go: [21], run: 6 / 21, slot: true },
-  { id: 'samanAlt', name: 'Saman Geçidi', x: -36, z: 72, w: 4, y: RY(3, -36), yb: L[2], go: [19] },
-  { id: 'halatUst', name: 'Halat Geçidi', x: -22, z: 94, w: 4, y: L[2], yb: RY(2, -22), go: [22], run: 6 / 22, slot: true },
-  { id: 'halatAlt', name: 'Halat Geçidi', x: -22, z: 108, w: 4, y: RY(2, -22), yb: L[1], go: [18] },
-  { id: 'balik', name: 'Balıkhane Merdiveni', x: -36, z: 140, w: 4, y: L[1], yb: L[0], go: [40] },
-  // Rampa üstünden atlayışların iniş merdivenleri
-  { id: 'ucus7', name: 'Değirmen İnişi', x: -24, z: -76, w: 5, y: RY(7, -24), yb: L[6], go: [30], run: 0.36 },
-  { id: 'ucus6', name: 'Dolmuş İnişi', x: -44, z: -36, w: 5, y: RY(6, -44), yb: L[5], go: [27], run: 0.36 },
-  { id: 'ucus5', name: 'Yol Üstü İnişi', x: 50, z: 0, w: 5, y: RY(5, 50), yb: L[4], go: [29], run: 0.36 },
-  { id: 'ucus4', name: 'Kahveci İnişi', x: 76, z: 38, w: 5, y: RY(4, 76), yb: L[3], go: [32], run: 0.36 },
-  { id: 'ucus3', name: 'Samanlık İnişi', x: -22, z: 72, w: 5, y: RY(3, -22), yb: L[2], go: [30], run: 0.36 },
+  { id: 'skygate', name: 'Skygate Steps', x: 0, z: -102, w: 14, y: L[TOP] + H(10), yb: L[TOP], go: [10], run: 0.34 },
+  // C, Cascade: tepeden limana dümdüz geniş merdiven
+  ...[10, 9, 8, 7, 6, 5, 4, 3, 2].map(k => st('c' + k, 'The Cascade', k, 0, 14, [N(k)])),
+  st('c1', 'The Grand Stairs', 1, 0, 32, [16, { land: 2.6 }, 16, { land: 2.6 }, 16]),
+  // W1, Zipper: ikiz merdivenler
+  ...[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].flatMap(zipper),
+  // E1, Overpass: sahanlıktan sokağın üstünden sonraki merdivene
+  st('o10', 'Overpass', 10, 34, 9, [26, { land: 4.4 }, 18]), st('o9', 'Overpass', 9, 34, 9, [44]), st('o8', 'Overpass', 8, 34, 9, [30, { land: 4.4 }, 18]), st('o7', 'Overpass', 7, 34, 9, [36]), st('o6', 'Overpass', 6, 34, 9, [34, { land: 4.4 }, 14]),
+  st('o5', 'Overpass', 5, 34, 9, [44]), st('o4', 'Overpass', 4, 34, 9, [22, { land: 4.4 }, 18]), st('o3', 'Overpass', 3, 34, 9, [48]), st('o2', 'Overpass', 2, 34, 9, [40]), st('o1', 'Overpass', 1, 34, 9, [24, { land: 2.6 }, 24]),
+  // E2, The Elbows: merdiven döner, sen düz gidersin
+  ...elbow(10, 58, 1, 14), st('e9', 'The Elbows', 9, 66, 20, [44]), ...elbow(8, 74, -1, 16), st('e7', 'The Elbows', 7, 66, 20, [36]), st('e6', 'The Elbows', 6, 66, 9, [24, { land: 2.4 }, 24]),
+  ...elbow(5, 58, 1, 14), st('e4', 'The Elbows', 4, 66, 20, [40]), ...elbow(3, 74, -1, 16), st('e2', 'The Elbows', 2, 66, 20, [40]), st('e1', 'The Elbows', 1, 66, 9, [24, { land: 2.6 }, 24]),
+  // W2, Rooftops: damdan sokağın üstünden merdivene; damın yan merdiveni inmek isteyen içindir
+  ...[[10, 22], [4, 18], [2, 18]].flatMap(([k, n]) => [st('r' + k, 'Rooftops', k, -72, 9, [n, { land: 7.4 }], { yb: L[k] - H(n), base: L[k - 1], roof: true, open: [[1, 'F'], [1, 'R']] }), { id: 'r' + k + 'y', name: 'Rooftops', x: -76.5, z: edgeZ(k, -72) + n * 0.34 + 5.4, yaw: -HALF, w: 3.2, y: L[k] - H(n), yb: L[k - 1], go: [N(k) - n], run: 0.3 }]),
+  st('r9', 'Rooftops', 9, -72, 9, [44]), st('r8', 'Rooftops', 8, -72, 9, [22, { land: 7.2 }], { yb: L[8] - H(22), base: L[7], roof: true, open: [[1, 'F'], [1, 'R']] }), { id: 'r8y', name: 'Rooftops', x: -76.5, z: -25.2, yaw: -HALF, w: 3.2, y: L[8] - H(22), yb: L[7], go: [26], run: 0.3 },
+  st('r7', 'Rooftops', 7, -72, 9, [36]), st('r6', 'Rooftops', 6, -72, 8, [48]), st('r5', 'Rooftops', 5, -72, 9, [44]), st('r3', 'Rooftops', 3, -72, 9, [48]), st('r1', 'Rooftops', 1, -72, 9, [24, { land: 2.6 }, 24]),
+  // W3, Cat Alley: dar, kıvrık sokak merdivenleri
+  st('y7', 'Cat Alley', 7, -104, 3.2, [12, { turn: 28 }, 12, { turn: -50 }, 12], { run: 0.3 }), st('y6', 'Cat Alley', 6, -106, 3.2, [16, { turn: 26 }, 16, { turn: -26 }, 16], { run: 0.3 }), st('y5', 'Cat Alley', 5, -100, 3.2, [16, { turn: -30 }, 14, { turn: 46 }, 14], { run: 0.3 }),
+  st('y4', 'Cat Alley', 4, -106, 3.2, [14, { turn: 30 }, 13, { turn: -45 }, 13], { run: 0.3 }), st('y3', 'Cat Alley', 3, -102, 3.2, [16, { turn: -28 }, 16, { turn: 28 }, 16], { run: 0.3 }), st('y2', 'Cat Alley', 2, -106, 3.2, [14, { turn: 26 }, 12, { turn: -44 }, 14], { run: 0.3 }), st('y1', 'Cat Alley', 1, -102, 3.2, [24, { land: 2 }, 24], { run: 0.3 }),
+  // E3, Garden Steps: yatık merdivenler, bol sahanlık
+  ...[7, 6, 5, 4, 3, 2, 1].map(k => st('g' + k, 'Garden Steps', k, 95, 5, k === 6 ? [24, { land: 2.4 }, 24] : [Math.round(N(k) / 3), { land: 2.4 }, Math.round(N(k) / 3), { land: 2.4 }, N(k) - 2 * Math.round(N(k) / 3)], { run: k === 6 ? 0.34 : 0.36 })),
+  // Geçitler
+  ...[[10, -54], [9, -26], [8, -54], [7, -26], [6, -54], [5, -26], [4, -54], [3, -26], [2, -54], [10, 24], [9, 44], [8, 24], [7, 44], [6, 24], [5, 44], [4, 24], [3, 44], [2, 24], [9, -84], [7, -84], [5, -86], [3, -86], [1, -54], [1, 108], [3, 108]].map(([k, x]) => alley('s' + k + (x < 0 ? 'w' : 'e') + Math.abs(x), k, x)),
 ];
 /** Merdiven tanımını yerleştirilmiş parçalara açar: flight {x,z,yaw,w,len,yTop,yBot,steps}, land {x,z,yaw,w,len,y}, fan {x,z,c,r,w,y,yaw,yaw1} (yelpaze sahanlık). */
 export function layoutStair(s) {
@@ -238,11 +215,13 @@ export function layoutStair(s) {
 for (const s of STAIRS) layoutStair(s);
 
 // ---------------------------------------------------------------------------------------------- iniş hatları
-const via = id => { const s = STAIRS.find(t => t.id === id); return [[s.x - Math.sin(s.yaw || 0) * 1.5, s.z - Math.cos(s.yaw || 0) * 1.5], ...s._parts.filter(p => p.kind !== 'flight').map(p => [p.x, p.z]), [s.bottom.x + Math.sin(s.bottom.yaw) * 1.5, s.bottom.z + Math.cos(s.bottom.yaw) * 1.5]]; };
+/** Merdivenin ekseni: başından 1.5 m önce, dönüşleri ve sonundan 1.5 m sonra. dx: eksenden kaçış (geniş merdiven bir şerit gibi inilir). */
+const via = (id, dx = 0) => { const s = STAIRS.find(t => t.id === id); return [[s.x + dx - Math.sin(s.yaw || 0) * 1.5, s.z - Math.cos(s.yaw || 0) * 1.5], ...s._parts.filter(p => p.kind !== 'flight').map(p => [p.x + dx, p.z]), [s.bottom.x + dx + Math.sin(s.bottom.yaw) * 1.5, s.bottom.z + Math.cos(s.bottom.yaw) * 1.5]]; };
+const all = (ids, dx) => ids.split(' ').flatMap(id => via(id, dx));
 /** Tepeden rıhtıma kesintisiz, tekeri yerden kesmeden inilebilen hatlar. */
 export const LINES = [
-  { id: 'A', name: 'Orta Hat', w: 1.6, pts: [[26, -96], ...via('garaj'), ...via('imam'), ...via('ikizB'), [28, -16], ...via('cinar'), ...via('cesme'), [-3, 56], ...via('saatci'), [12, 95.4], ...via('carsi'), [12, 128], ...via('liman'), [8, 172]] },
-  { id: 'B', name: 'Batı Hattı', w: 1.5, pts: [[0, -95], [-40, -100], [-90, -96], ...via('hasan'), [-94, -48], ...via('dirsek'), [-84, -14], ...via('nalbant'), ...via('kedili'), ...via('zeytinci'), ...via('dalyan'), ...via('kumsal'), [-90, 162]] },
-  { id: 'C', name: 'Doğu Hattı', w: 1.6, pts: [[8, -94], [12, -84], [18, -79.4], [66, -79.4], ...via('yel'), [76, -54], ...via('bag'), [78, -24], ...via('dolmusUst'), ...via('dolmusAlt'), ...via('kaleUst'), ...via('kaleAlt'), ...via('terzi'), ...via('bakirci'), [48, 130], ...via('gumruk'), [36, 172]] },
-  { id: 'D', name: 'Geçitler Hattı', w: 1.6, pts: [[-2, -96], [-34, -98], ...via('degUst'), ...via('degAlt'), ...via('eskiUst'), ...via('eskiAlt'), ...via('cinarDibi'), ...via('dar'), ...via('samanUst'), ...via('samanAlt'), ...via('halatUst'), ...via('halatAlt'), [-32, 130], ...via('balik'), [-36, 172]] },
+  { id: 'A', name: 'The Cascade', w: 2.2, pts: [[0, -108], ...all('skygate c10 c9 c8 c7 c6 c5 c4 c3 c2 c1'), [0, 172]] },
+  { id: 'B', name: 'Zipper', w: 1.8, pts: [[0, -108], ...via('skygate'), [-10, -95.6], [-36, -95.4], ...all('z10a z9a z8a z7a z6a z5a z4a z3a z2a z1a'), [-41, 172]] },
+  { id: 'C', name: 'Overpass', w: 1.8, pts: [[0, -108], ...via('skygate'), [9, -95.8], [28, -95.6], ...all('o10 o9 o8 o7 o6 o5 o4 o3 o2 o1', -1), [33, 172]] },
+  { id: 'D', name: 'The Elbows', w: 1.8, pts: [[0, -108], ...via('skygate'), [9, -95.8], [52, -95.6], ...via('e10'), [73, -79], ...via('e9', 4), ...via('e8'), [59, -25], ...via('e7', -5), ...via('e6'), ...via('e5'), [73, 51], ...via('e4', 4), ...via('e3'), [59, 101], ...via('e2', -5), ...via('e1'), [66, 172]] },
 ];

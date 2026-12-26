@@ -1,9 +1,9 @@
 import { Color } from 'three';
 import { rng } from '../core/math.js';
 import { STEP } from './textures.js';
-import { RAMPS, ROADS, CIRCLES, STAIRS, QUAY, SLOPE_Z, layoutStair, rampY, roadY, covers, cliffs } from './town-plan.js';
+import { ROADS, CIRCLES, STAIRS, QUAY, SLOPE_Z, layoutStair, roadY, covers, cliffs } from './town-plan.js';
 /**
- * Kasabanın taş işçiliği: istinat duvarları, rampalar, yollar, merdivenler, iniş kamaları.
+ * Şehrin taş işçiliği: istinat duvarları, yollar, merdivenler.
  * Her parça hem çizilir (batch) hem çarpışır (ground); ikisi aynı sayılardan üretilir.
  */
 const T = 0.34, PI = Math.PI;               // yan duvar kalınlığı
@@ -105,22 +105,7 @@ export function createMasonry({ batch, ground, kit }) {
     else flatWall(...A, ...B, e.y - 0.1, e.y + 0.52, { uc: [k0, k1], alin });
   }
 
-  // ------------------------------------------------------------------------------------------ rampalar ve yollar
-  function ramps(openings) {
-    for (const r of RAMPS) {
-      const len = Math.abs(r.xHigh - r.xLow), x = (r.xLow + r.xHigh) / 2, z = (r.z0 + r.z1) / 2, dir = Math.sign(r.xHigh - r.xLow), yaw = dir * PI / 2, y0 = r.yLow - 0.6;
-      ground.addProfile({ x, z, w: 8, d: len, y0, ys: [r.yLow, r.yHigh], yaw, mat: 'asphalt', tag: YOL });
-      const l = Math.min(r.xLow, r.xHigh), h = Math.max(r.xLow, r.xHigh), yl = rampY(r, l), yh = rampY(r, h);
-      batch.quad([l, yl, r.z1], [h, yh, r.z1], [h, yh, r.z0], [l, yl, r.z0], 'cobble', '#f4e6cc');
-      // Kör kemerler: rampa altına derinlik verir
-      for (let ax = l + 5; ax < h - 3; ax += 5) { const top = rampY(r, ax) - r.yLow - 1.1; if (top < 1.6 || openings.some(o => ax > o.x0 - 2 && ax < o.x1 + 2 && Math.abs(o.z0 - r.z1) < 2)) continue; blindArch(ax, r.z1, r.yLow, Math.min(top, 3.4)); }
-      const cuts = openings.filter(o => o.z0 <= r.z1 && o.z1 >= r.z1 && o.x1 > l && o.x0 < h).map(o => [o.x0, o.x1]).sort((a, b) => a[0] - b[0]);
-      // Dış yüz tek kattır: korkuluk varsa duvar yere kadar iner, açıklıkta yalnız rampanın gövdesi görünür
-      const face = (a, b) => { const ya = rampY(r, a), yb = rampY(r, b), p = a > l ? a - 0.002 : a, q = b < h ? b + 0.002 : b; if (b > a) batch.quad([p, y0, r.z1], [q, y0, r.z1], [q, yb, r.z1], [p, ya, r.z1], 'stoneWall', '#f7e6c6', [a, y0, b, y0, b, yb, a, ya]); };
-      let p = l; const put = (a, b) => (b - a > 0.5 ? slopedWall({ x: (a + b) / 2, z: r.z1 - T / 2, yaw: PI / 2, w: T, d: b - a, y0: r.yLow - 0.4, ya: rampY(r, a) + 0.5, yb: rampY(r, b) + 0.5, color: '#f7e6c6', u0: a, uc: [SACAK, SACAK] }) : face(a, b));
-      for (const [a, b] of cuts) { put(p, a); face(Math.max(p, a), Math.min(b, h)); p = Math.max(p, b); } put(p, h);
-    }
-  }
+  // ------------------------------------------------------------------------------------------ yollar
   /** Duvarda sığ kemer: koyu niş + taş söve. Duvar yüzünden 8 cm taşar. */
   function blindArch(x, z, y, h) {
     const w = 1.35, n = 8, c = '#8f7c62', s = h - w;
@@ -168,7 +153,7 @@ export function createMasonry({ batch, ground, kit }) {
   // [basamak dokusu bandı (textures.js STEP), sahanlık taşının çarpanı (doğrusal; 1'den büyük: basamakla aynı açık taş, hardal değil), yan duvar malzemesi, yan duvar rengi]
   const tas = (...c) => new Color().setRGB(...c), STYLE = [[STEP[2], tas(1.2, 1.1, 0.92), 'plaster', KIREC], [STEP[1], tas(1.24, 1.11, 0.9), 'stoneWall', '#fbeacb'], [STEP[0], tas(1.18, 1.11, 0.97), 'plaster', '#fff6e2']];
   /** Mahallelinin boyadığı merdivenler: alınlar sırayla renklenir, basamak üstleri taş kalır. */
-  const BOYALI = { kedili: ['#2d7fc0', '#f4f1e8', '#e0a526', '#c8502b', '#3f8f6a'], dalyan: ['#1747a6', '#1773b8', '#2f9ab0', '#7cc0c4', '#f4f1e8'], bag: ['#c72a78', '#e2788f', '#f4e3c0', '#7fa35a'], gumruk: ['#c8302a', '#f4f1e8'], dar: ['#12a0a8', '#f4f1e8', '#ffc629'] };
+  const BOYALI = { y6: ['#2d7fc0', '#f4f1e8', '#e0a526', '#c8502b', '#3f8f6a'], c8: ['#1747a6', '#1773b8', '#2f9ab0', '#7cc0c4', '#f4f1e8'], z7a: ['#c72a78', '#e2788f', '#f4e3c0', '#7fa35a'], z7b: ['#c72a78', '#e2788f', '#f4e3c0', '#7fa35a'], o9: ['#c8302a', '#f4f1e8'], y3: ['#12a0a8', '#f4f1e8', '#ffc629'], c4: ['#c8302a', '#e0662c', '#ffc629', '#3f8f6a', '#1773b8', '#6b4a9c'] };
   const rgb = (h, k = 1) => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => ((v / 255 + 0.055) / 1.055) ** 2.4 * k); };
   /** Köşe başına ton taşıyan dörtgen (uv: v bandı ayrı verilir). */
   const tinted = (a, b, c, d, uv, col) => batch.surface([...a, ...b, ...c, ...d], [0, 1, 2, 0, 2, 3], uv, 'step', '#fff', col.flat());
@@ -203,7 +188,7 @@ export function createMasonry({ batch, ground, kit }) {
       } else if (p.kind === 'land') {
         ground.addBox({ x: p.x, z: p.z, w: p.w, d: p.len, y0, y1: p.y, yaw: p.yaw, mat: 'stone', tag: YOL });
         batch.box({ x: p.x, z: p.z, w: p.w, d: p.len, y0, y1: p.y, yaw: p.yaw, mat: false, top: treadMat, topColor: tread });
-        const sides = p.turn ? [p.turn > 0 ? 'R' : 'L', 'F'] : ['L', 'R'], h = p.y + 0.5, b = p.len / 2;
+        const sides = p.turn ? [p.turn > 0 ? 'R' : 'L', 'F'] : i === parts.length - 1 ? ['L', 'R', 'F'] : ['L', 'R'], h = p.y + 0.5, b = p.len / 2; // son sahanlık dam terasıdır, önü de gövdedir
         for (const q of sides) if (open(i, q)) { // duvarsız yanda sahanlığın gövdesi görünür
           if (s.slot) continue; const [A, B] = { L: [[a, b], [a, -b]], R: [[-a, -b], [-a, b]], F: [[-a, b], [a, b]] }[q]; batch.quad(P(A[0], y0, A[1]), P(B[0], y0, B[1]), P(B[0], p.y, B[1]), P(A[0], p.y, A[1]), 'stoneWall', wallCol);
         } else {
@@ -224,7 +209,7 @@ export function createMasonry({ batch, ground, kit }) {
     const f = parts[0], l = parts[parts.length - 1], A = frame(f.x, f.z, f.yaw), B = frame(l.x, l.z, l.yaw), o = s.w / 2 + T / 2 - cik; // baba duvarı ortalar ve sarar
     for (const e of [1, -1]) {
       const q = e > 0 ? 'L' : 'R';
-      if (!open(parts.length - 1, q)) { const c = B(e * o, 0, l.len / 2 + 0.2); newel(c[0], c[2], l.base - 0.5, l.yBot, l.yaw, 0.95, wallCol); }
+      if (l.kind !== 'land' && !open(parts.length - 1, q)) { const c = B(e * o, 0, l.len / 2 + 0.2); newel(c[0], c[2], l.base - 0.5, l.yBot, l.yaw, 0.95, wallCol); }
       if (!open(0, q)) { const c = A(e * o, 0, (BABA - f.len) / 2 - 2 * CIK); newel(c[0], c[2], f.yTop - 1, f.yTop, f.yaw, 0.95, wallCol); }
     }
   }
@@ -246,20 +231,5 @@ export function createMasonry({ batch, ground, kit }) {
     }
   }
 
-  // ------------------------------------------------------------------------------------------ iniş kamaları
-  /** Ahşap iniş rampası: x,z üst dudak ortası, yaw iniş yönü. Üst dudakta h, len metre sonra zemine iner. */
-  function wedge({ x, z, y, w = 4, h, len, yaw = 0 }) {
-    const P = frame(x, z, yaw), a = w / 2, n = 10, f = t => y + h * Math.pow(1 - t, 1.12), ys = [];
-    for (let i = 0; i <= n; i++) ys.push(f(1 - i / n));
-    const c = P(0, 0, len / 2); ground.addProfile({ x: c[0], z: c[2], w, d: len, y0: y - 0.5, ys, yaw: yaw + PI, mat: 'wood' });
-    for (let i = 0; i < n; i++) {
-      const z0 = len * i / n, z1 = len * (i + 1) / n, ya = f(i / n), yb = f((i + 1) / n), col = i % 2 ? '#f2dcb8' : '#fff';
-      batch.quad(P(-a, yb, z1), P(a, yb, z1), P(a, ya, z0), P(-a, ya, z0), 'plank', col, [0, z1, w, z1, w, z0, 0, z0]);
-      batch.quad(P(a, y - 0.4, z1), P(a, y - 0.4, z0), P(a, ya, z0), P(a, yb, z1), 'plank', '#b98f60', [z1, 0, z0, 0, z0, ya - y, z1, yb - y]);
-      batch.quad(P(-a, y - 0.4, z0), P(-a, y - 0.4, z1), P(-a, yb, z1), P(-a, ya, z0), 'plank', '#b98f60', [z0, 0, z1, 0, z1, yb - y, z0, ya - y]);
-    }
-    const top = f(0); batch.quad(P(a, y - 0.4, 0), P(-a, y - 0.4, 0), P(-a, top, 0), P(a, top, 0), 'plank', '#c79a66');
-    for (let i = 0; i < 6; i++) { const u0 = a - w * i / 6, u1 = a - w * (i + 1) / 6; batch.quad(P(u0, top - 0.3, -0.012), P(u1, top - 0.3, -0.012), P(u1, top, -0.012), P(u0, top, -0.012), 'paint', i % 2 ? '#ffc629' : '#c8502b'); }
-  }
-  return { terraces, ramps, roads, stairs, wedge, slopedWall, flatWall, newel, disc, frame };
+  return { terraces, roads, stairs, slopedWall, flatWall, newel, disc, frame };
 }
