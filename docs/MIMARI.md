@@ -207,10 +207,10 @@ Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`
 
 ## Oyundaki telefon (`game/telefon*.js`, `models/phone.js`, `ui/telefon*.js`)
 Duran sürücü telefonunu çıkarır (gösterge düğmesi, duraklatma ekranı, P, pad 11), arkadaşını çeker. `tel` (`createTelefon`) durumun tek sahibidir: `phase` off, raise, lens, lower. Telefon açıkken sürücü yaya kipindedir, bisikletine kapanınca döner; bisiklete binen ya da düşen elinden bırakır.
-- **Göz** (`telefon-goz.js`): yalnız sayı, kare başına nesne üretmez. İzlenenin açı hızını biraz geç öğrenir, gittiği yana pay bırakır, çerçeveden kaçırmaz. 0.5x, 1x, 3x ve arası; el sallanması durdukça azalır. 0.5x'te sürücü çömelir.
+- **Göz** (`telefon-goz.js`): yalnız sayı, kare başına nesne üretmez. İzlenenin açı hızını biraz geç öğrenir, gittiği yana pay bırakır, çerçeveden kaçırmaz; dibinden geçerken objektifi kendisi açar. 0.5x, 1x, 3x ve arası; el sallanması durdukça azalır. 0.5x'te sürücü çömelir.
 - **İzlenenler**: `others.list` (arkadaş, rakip, dublör), kasabalı, kedi, martı. `others.js` kaynağına (`source`) giren her sürücü kendiliğinden izlenebilir.
-- **Dublör** (`telefon-dublor.js`): "Ride for me" Kai'yi en yakın transferden oyunun fiziğiyle yeniden yeniden atlatır; oyuncu iyi bir yerde değilse çekim yerine alınır. Odada biri varken önerilmez.
-- **Çekim**: fotoğraf `stage.photo` ile ekrandan büyük çizilir (1600x900, 1920x1080, 2560x1440). Video `stage.tap` ile her çizilen kareden 16:9 tuvale kopyalanır (`telefon-kayit.js`: 720p, yetişemeyen telefonda 540p, 30 kare, en çok 30 sn), sesi `audio.tap()`. Mikrofon ve gerçek kamera yoktur.
+- **Dublör** (`telefon-dublor.js`): "Ride for me" Kai'yi en yakın transferden oyunun fiziğiyle yeniden yeniden atlatır; oyuncu iyi bir yerde değilse çekim yerine alınır. Yakında (170 m) bir sürücü varken önerilmez; uzaktaki oda arkadaşları o atlarken de görünür. Modeli kurulana dek (telefonda birkaç saniye) yola çıkmaz, `view.hurry` kurulumu çabuklaştırır.
+- **Çekim**: fotoğraf `stage.photo` ile ekrandan büyük çizilir (1600x900, 1920x1080, 2560x1440). Video `stage.tap` ile her çizilen kareden 16:9 tuvale kopyalanır (`telefon-kayit.js`: 720p, yetişemeyen telefonda 540p, 30 kare, en çok 30 sn), sesi `audio.tap()`; albümdeki küçük resim izlenenin en iyi göründüğü andır. Mikrofon ve gerçek kamera yoktur.
 - **Albüm** (`telefon-album.js`, IndexedDB `junior-freeride-album`): en çok 240 MB ve 80 çekim. Dolunca yalnız paylaşılmış ya da kaydedilmiş eskiler silinir. Dışarı çıkış `native.files` (`share`, `keep`).
 - `view.zoom` ve `world.setZoom` ayrıntı uzaklığını objektife göre yaklaştırır. `view.filming` iken ad levhası ve yön okları çizilmez.
 
