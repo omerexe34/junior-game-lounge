@@ -207,7 +207,7 @@ function sunDirection(hour, out) {
 }
 
 export function createEnvironment({ scene, renderer, quality = {} }) {
-  const phone = phonePath() ? createPhoneLight() : null, maps = phone && createSunMaps({ renderer, level: quality.level, world: phone.world }), lite = !phone && quality.level === 'low', shadows = !phone && quality.shadows !== false, size = quality.shadowSize || (quality.level === 'high' ? 2048 : 1024), farShadow = shadows && !lite;
+  const phone = phonePath() ? createPhoneLight() : null, maps = phone && createSunMaps({ renderer, level: quality.level, rich: quality.rich, world: phone.world }), lite = !phone && quality.level === 'low', shadows = !phone && quality.shadows !== false, size = quality.shadowSize || (quality.level === 'high' ? 2048 : 1024), farShadow = shadows && !lite;
   installToneMapping(renderer); renderer.shadowMap.enabled = quality.shadows !== false; renderer.shadowMap.type = THREE.PCFShadowMap;
   const S = SHARED, U = {
     uZenith: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uMoonDir: { value: new THREE.Vector3(0.42, 0.62, 0.66).normalize() }, uCloudLit: { value: new THREE.Color() }, uCloudDark: { value: new THREE.Color() },
