@@ -33,7 +33,7 @@ void main(){vec2 q=gl_PointCoord*2.-1.;vec2 r=vec2(q.x*vK.y-q.y*vK.z,q.x*vK.z+q.
 if(vK.x<.5){a=max(max(ball(r,vec2(-.28,.1),.62),ball(r,vec2(.3,.18),.56)),ball(r,vec2(.05,-.3),.6));a*=a*.6+.4;k*=1.18-.22*q.y;k*=uLight;}
 else if(vK.x<1.5){float l=length(vec2(r.x*.86+.16*abs(r.y),r.y*1.15));a=1.-smoothstep(.62,.86,l);k*=uLight*(1.12-.5*smoothstep(-.5,.7,r.x*.5+q.y*.8));} // çakıl: köşeleri yenmiş, altı gölgede
 else if(vK.x<2.5){a=1.-smoothstep(.1,1.,length(q));k=mix(k,vec3(1.,.95,.75),1.-smoothstep(.1,.6,length(q)))*1.8;}
-else if(vK.x<3.5){a=1.-smoothstep(.55,1.,length(q));k*=uLight*(1.35-.5*smoothstep(0.,.5,length(q+vec2(.25,.3))));}
+else if(vK.x<3.5){float l=length(vec2(q.x*(1.75-.55*q.y),q.y));a=(1.-smoothstep(.3,.95,l))*(.55+.45*smoothstep(.6,.1,l));k*=uLight*1.12;} // su damlası: boyuna uzar, ortası parlar; yuvarlak ve gölgeli olunca sabun köpüğü gibi dururdu
 else if(vK.x<4.5){a=step(abs(r.x)*3.2+abs(r.y),1.);k*=uLight;}
 else{float l=length(vec2(q.x,q.y*2.6));a=smoothstep(.55,.8,l)*(1.-smoothstep(.85,1.,l));k*=uLight;} // damlanın yerdeki halkası: yana yatık
 a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
@@ -85,8 +85,8 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
     /** Suya giriş: dışa açılan taç, ortada yükselen sütun, yüzeyde yayılan köpük halkası. */
     splash(p, k = 1) {
       const y = Math.max(0.05, p.y), n = Math.round(64 * k * share), f = Math.round((7 + 6 * k) * (0.5 + share * 0.5));
-      for (let i = 0; i < n; i++) { const a = i / n * 6.283 * 5, crown = i % 3 < 2, v = crown ? (1.5 + Math.random() * 0.9) * k : Math.random() * 0.8 * k, r = crown ? 0.5 * k : 0.2; put(DROP, p.x + Math.cos(a) * r, y, p.z + Math.sin(a) * r, Math.cos(a) * v, (crown ? 2.6 + Math.random() * 1.6 : 3.4 + Math.random() * 3) * Math.sqrt(k), Math.sin(a) * v, i & 1 ? '#f4fcfc' : '#cdeef0', 0.85, 0.035 + Math.random() * 0.075 * k, 0.9 + Math.random() * 0.4, 10, 0); }
-      for (let i = 0; i < f; i++) { const a = (i + R() * 0.5) / f * 6.283, v = 2.1 * k; put(PUFF, p.x + Math.cos(a) * 0.4 * k, y + 0.06, p.z + Math.sin(a) * 0.4 * k, Math.cos(a) * v, 0.25 + Math.random() * 0.5, Math.sin(a) * v, '#f2fbfb', 0.5, 0.2 + 0.12 * k, 0.75, 1); }
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283 * 5, crown = i % 3 < 2, v = crown ? (1.5 + Math.random() * 0.9) * k : Math.random() * 0.8 * k, r = crown ? 0.5 * k : 0.2; put(DROP, p.x + Math.cos(a) * r, y, p.z + Math.sin(a) * r, Math.cos(a) * v, (crown ? 2.6 + Math.random() * 1.6 : 3.4 + Math.random() * 3) * Math.sqrt(k), Math.sin(a) * v, i & 1 ? '#f4fcfc' : '#cdeef0', 0.95, 0.03 + Math.random() ** 2 * 0.085 * k, 0.9 + Math.random() * 0.4, 10, 0); }
+      for (let i = 0; i < f; i++) { const a = (i + R() * 0.5) / f * 6.283, v = 2.1 * k; put(PUFF, p.x + Math.cos(a) * 0.4 * k, y + 0.06, p.z + Math.sin(a) * 0.4 * k, Math.cos(a) * v, 0.25 + Math.random() * 0.5, Math.sin(a) * v, '#f2fbfb', 0.6, 0.24 + 0.14 * k, 0.85, 1); }
       for (let i = 0; i < 4 * k; i++) put(PUFF, p.x + R() * 0.6, y + 0.2, p.z + R() * 0.6, R(), 2 + Math.random() * 1.8 * k, R(), '#f2fbfb', 0.42, 0.3 * k, 0.7, 4);
     },
     /** Duvara/taşa sürten metal ve kask: teğet yönde saçılan kıvılcım + sıva tozu. */
