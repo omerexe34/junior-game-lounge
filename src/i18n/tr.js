@@ -1301,6 +1301,12 @@ export default {
   'Mute {name}': '{name} sussun',
   'Unmute {name}': '{name} duyulsun',
   'Voices': 'Konuşmalar',
+  'Friend with the camera': 'Çeken arkadaş',
+  'The friend talks': 'Arkadaş konuşur',
+  'Language of the friend': 'Arkadaşın dili',
+  'Same as the game': 'Oyunla aynı',
+  'The whole ride': 'Sürüş boyunca',
+  'Lessons and races': 'Ders ve yarışta',
 
   // Coin dükkânı (data/market.js, ui/coins.js)
   'Ride 2 km': '2 km sür',
