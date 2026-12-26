@@ -3,10 +3,10 @@ import { dark, glow, inkOn, light, lum, setText, word } from './boya.js';
 
 const hue = (hex, d) => { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, c = mx - mn; if (!c) return hex; let h = (mx === r ? ((g - b) / c + 6) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4) * 60 + d; const s = c / (1 - Math.abs(2 * l - 1)), k = q => { const v = (q + ((h % 360) + 360) % 360 / 30) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(v - 3, 9 - v, 1)); }; return '#' + [k(0), k(8), k(4)].map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join(''); };
 const clear = i => i.id === 'go_seffaf', kalip = i => i.model || 'armeha';
-/** Uydurma markanın işareti: %99. (x, y) orta, h: boy. */
+/** Uydurma markanın işareti: 99%. (x, y) orta, h: boy. */
 export function isaret(c, x, y, h, fill, skew = 0.18) {
-  const w9 = setText('99').w / 200 * h, p = h * 0.86, w = p + h * 0.10 + w9; c.save(); c.translate(x, y); c.transform(1, 0, -skew, 1, 0, 0); c.translate(-w / 2, 0); c.strokeStyle = c.fillStyle = fill; c.lineWidth = h * 0.15; for (const [u, v] of [[0.21, -0.27], [0.65, 0.27]]) { c.beginPath(); c.arc(u * h, v * h, h * 0.155, 0, 7); c.stroke(); }
-  c.beginPath(); c.moveTo(h * 0.60, -h / 2); c.lineTo(h * 0.76, -h / 2); c.lineTo(h * 0.26, h / 2); c.lineTo(h * 0.10, h / 2); c.fill(); c.translate(p + h * 0.10 + w9 / 2, 0); word(c, '99', 0, 0, h, { fill }); c.restore();
+  const w9 = setText('99').w / 200 * h, p = h * 0.86, w = p + h * 0.10 + w9; c.save(); c.translate(x, y); c.transform(1, 0, -skew, 1, 0, 0); c.translate(-w / 2, 0); word(c, '99', w9 / 2, 0, h, { fill }); c.translate(w9 + h * 0.10, 0); c.strokeStyle = c.fillStyle = fill; c.lineWidth = h * 0.15; for (const [u, v] of [[0.21, -0.27], [0.65, 0.27]]) { c.beginPath(); c.arc(u * h, v * h, h * 0.155, 0, 7); c.stroke(); }
+  c.beginPath(); c.moveTo(h * 0.60, -h / 2); c.lineTo(h * 0.76, -h / 2); c.lineTo(h * 0.26, h / 2); c.lineTo(h * 0.10, h / 2); c.fill(); c.restore();
 }
 /** Yarım kayış (kolun ucundan enseye): iki yan aynı resmi okur, ensede desenin iki ucu birleşir. Orta (0, 0), en w, boy h. */
 export function kayisBoya(c, i, w, h) {
