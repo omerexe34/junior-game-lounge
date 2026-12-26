@@ -25,7 +25,7 @@ const SHOW = { barspin: [0.58, 0.2], xup: [0.58, 0.2], tailwhip: [0.58, 0.4], su
 const EDGE = [0.55, 1, 1.6]; // önündeki zemine bu oranlardaki uzaklıklardan bakılır
 /** Yumuşak kalkıp yumuşak duran izleyici (kritik sönümlü yay). s: [değer, hız], w: çeviklik (1/sn). Hedef bir karede değişse de değer sıçramaz. */
 function ease(s, to, w, dt) { const x = w * dt, k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = s[0] - to, q = (s[1] + w * c) * dt; s[1] = (s[1] - w * q) * k; return s[0] = to + (c + q) * k; }
-const SEAT = [0, -0.17, 0.29], LENS = [99, 6], SIT = 0.4, HEAD = 1.15; // göz: başın ortasına göre [_, yukarı, geri] m (biraz geriden: gidon ve kollar telefonun yassı ekranına sığar); yatay görüş açısı ve hızla açılması (derece)
+const SEAT = [0, -0.17, 0.29], LENS = [99, 6], REAR = [0.3, 0.22], SIT = 0.4, HEAD = 1.15; // göz: başın ortasına göre [_, yukarı, geri] m (biraz geriden: gidon ve kollar telefonun yassı ekranına sığar); yatay görüş açısı ve hızla açılması (derece). REAR: tek tekerde baş uzanır, gidonun üstünden yola bakar (m)
 const put = (s, v) => { s[1] = 0; return s[0] = v; };
 
 /**
@@ -41,7 +41,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
   let slope = 0, drop = 0, vy = 0, nod = 0, roll = 0, shake = 0, wave = 0, fov = 60, dist = 4.5, wide = 0; const tilt = [0, 0], look = [0, 0], widen = [0, 0]; // kadraj
   const gap = [5, 0], flankS = [0, 0], liftS = [0, 0], swingS = [0, 0]; let side = 0, sideDir = 0, sideTo = 0, berthT = 0, bias = 0, open = 1, asideT = 0, lift = 0, rise = 0, swing = 0, wantL = 0, wantS = 0, dodgeT = 0, near = false, hold = 5, holdT = 0; // engeller
 
-  let ahead0 = 0, eyeY = 0, pedals = 0, bob = reduced ? 0 : 1, seat = 0, fresh = true, live = false, cut = false; const glance = [0, 0], gazeS = [0, 0], eyeF = [0.8], eyeP = new Vector3(), eyeQ = new Quaternion(), ang = new Euler(); // kask kamerası: gözün yeri ve yönü; seat: takip kamerasından göze geçiş (0..1)
+  let ahead0 = 0, eyeY = 0, pedals = 0, bob = reduced ? 0 : 1, seat = 0, fresh = true, live = false, cut = false; const rear = [0, 0], glance = [0, 0], gazeS = [0, 0], eyeF = [0.8], eyeP = new Vector3(), eyeQ = new Quaternion(), ang = new Euler(); // kask kamerası: gözün yeri ve yönü; seat: takip kamerasından göze geçiş (0..1)
 
   /** (x, y, z)'den d yönünde katı engele kadar mesafe. cloth: şemsiye ve tente de sayılır, ama onlar için en çok `least` metreye kadar yaklaşılır. */
   function room(x, y, z, d, max, cloth, least = VEIL) { const r = ground.ray(x, y, z, d.x, d.y, d.z, max + 0.35, 0.16) - 0.3; return cloth ? Math.min(r, veil(x, y, z, d, max, least)) : r; }
@@ -143,7 +143,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     roll = snap ? 0 : damp(roll, -P.lean * 0.22 * Math.min(bob, 1.3), 6, dt); eyeQ.setFromEuler(ang.set(p, a + Math.PI, roll + s * 0.009, 'YXZ'));
     // Yer: başın yeri; dikte küçük titremeyi yutar ama gövdeden kopmaz
     if (snap) eyeY = head.y; else { const e = damp(eyeY + P.vel.y * dt, head.y, 11, dt); eyeY = clamp(e, head.y - 0.045, head.y + 0.045); }
-    eyeP.set(s * 0.008, SEAT[1], SEAT[2]).applyQuaternion(eyeQ).add(tgt.set(head.x, eyeY, head.z)); const w = (LENS[0] + (reduced ? 0 : smooth(5, 15, hs) * LENS[1])) * 0.00873; eyeF[0] = snap ? 0 : damp(eyeF[0], w, 4, dt); if (snap) eyeF[0] = w;
+    const up = put1(rear, P.airborne ? 0 : smooth(0.12, 0.7, P.pitch) * smooth(0.1, 0.5, P.manual || 0), 6); eyeP.set(s * 0.008, SEAT[1] + up * REAR[0], SEAT[2] - up * REAR[1]).applyQuaternion(eyeQ).add(tgt.set(head.x, eyeY, head.z)); const w = (LENS[0] + (reduced ? 0 : smooth(5, 15, hs) * LENS[1])) * 0.00873; eyeF[0] = snap ? 0 : damp(eyeF[0], w, 4, dt); if (snap) eyeF[0] = w;
   }
 
   /**
