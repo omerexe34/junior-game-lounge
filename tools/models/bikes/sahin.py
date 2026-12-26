@@ -179,7 +179,7 @@ RKX = field((*_4, .0242), (*_5, .0242), (*_3, .0262), (.352, -.05, .0244))
 def rock():
     """İki parçalı salıncak: sele borusunun iki yanında kocaman siyah dövme plaka, arkası boydan boya pencereli, kenarında çıplak frezelenmiş pah; önde ve arkada iki plakayı saplama bağlar."""
     r = M.Part('rock'); a4, a5, a3 = (q + B2 for q in (_4, _5, _3)); near = lambda q, d: shapely.Point(*q).buffer(d)
-    hole = K.inset(RKP, .0150, .0040, near(a4, .0290), near(a3, .0245), poly((.42, -.036, 0), (.42, .1, 0), (.2, .1, 0), (.2, -.036, 0))); dent = K.inset(RKP, .0066, .0026, near(a4, .0232), near(a5, .0172), hole.buffer(.0062), near(a3, .0168)); P = RKP.difference(hole)
+    hole = K.inset(RKP, .0150, .0040, near(a4, .0290), near(a3, .0245), poly((.42, -.036, 0), (.42, .1, 0), (.2, .1, 0), (.2, -.036, 0))); dent = max(shapely.get_parts(K.inset(RKP, .0066, .0026, near(a4, .0232), near(a5, .0172), hole.buffer(.0062), near(a3, .0168))), key=lambda q: q.area); P = RKP.difference(hole)
     core = RKP.buffer(-.0017).difference(hole.buffer(.0017)); rim = R(P.difference(core.buffer(-.0028)), .0044, .0006).chamfer(.0030, .0022).at(RKX); rim.put(r, 'alloy', True, (0,), 2.6); rim.put(r, 'alloy', True, (1,), 4.0)
     f = lambda: R(core, .0047, .0004); g = lambda: f().pocket(dent, .0036, 1.4).boss(a4, .0205, .0056).boss(a5, .0135, .0054).boss(a3, .0130, .0052).at(RKX, f())
     g().put(r, 'link', True, (0,), 2.2); g().put(r, 'link', True, (1,), 3.4)
