@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { onceTexture } from '../core/release.js';
+import { ortulu, perdeden } from './perde.js';
 import { FIELDS, MAX_LEVELS, PIECE, POS, SCALE, SWAY, SwarmBuild, TEX_W, VERTS, WORDS } from './swarm-build.js';
 export { PIECE };
 /**
@@ -79,7 +80,7 @@ export class Swarm extends SwarmBuild {
     this.fill(this.mesh.userData.list, x, y, z, e, tx, ty, Math.sqrt(1 + tx * tx), Math.sqrt(1 + ty * ty)); return true;
   }
   fill(list, x, y, z, e, tx, ty, sx, sy) {
-    const near = this.near, X = this.x, Y = this.y, Z = this.z, R = this.r, ST = this.state, KD = this.kind, FR = this.front, F = this.face, inv = 1 / (this.reach * this.reach); let shown = 0; list.n = 0;
+    const near = this.near, X = this.x, Y = this.y, Z = this.z, R = this.r, ST = this.state, KD = this.kind, FR = this.front, F = this.face, inv = 1 / (this.reach * this.reach); const perde = perdeden(x, y, z); let shown = 0; list.n = 0;
     for (let i = 0; i < near.length; i++) { const c = near[i], dx = c.x - x, dy = c.y - y, dz = c.z - z; c.d = Math.sqrt(dx * dx + dy * dy + dz * dz) - c.r; }
     for (let i = 1; i < near.length; i++) { const c = near[i], d = c.d; let j = i - 1; while (j >= 0 && near[j].d > d) { near[j + 1] = near[j]; j--; } near[j + 1] = c; } // yakından uzağa: örtülen piksel boşuna boyanmaz
     for (let i = 0; i < near.length; i++) {
@@ -90,6 +91,7 @@ export class Swarm extends SwarmBuild {
         let l = this.last[t]; const o = t * MAX_LEVELS; while (l > 0 && d2 < this.from2[o + l] * (was >= 0 && was < l ? 1.12 : 1)) l--; ST[k] = l; // sınırda gidip gelmesin
         const g = -(qx * e[8] + qy * e[9] + qz * e[10]), w = R[k] + SLACK_M; if (g < -w || Math.abs(qx * e[0] + qy * e[1] + qz * e[2]) > g * tx + w * sx || Math.abs(qx * e[4] + qy * e[5] + qz * e[6]) > g * ty + w * sy) continue;
         if (FR[t] >= 0 && qx * F[k * 2] + qz * F[k * 2 + 1] > SLACK_M + FR[t] * Math.sqrt(qx * qx + qy * qy + qz * qz)) continue; // duvarın arkasındayız
+        if (perde) { const r = R[k]; if (ortulu(x, y, z, X[k] - r, X[k] + r, Y[k] + r, Z[k] - r, Z[k] + r, 0.4)) continue; }
         shown++; this.push(list, k, o + l);
       }
     }
