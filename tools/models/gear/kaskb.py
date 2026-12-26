@@ -5,7 +5,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 from gear import kabuk as K
 from gear.gozluk import KH, KULAK
-from jf import heykel as Y
+from jf import heykel as Y, mesh as M
 from jf.soft import SPart
 
 cok, kes, ekle, cikar, cizgi, birim, rmp, sm = Y.cokgen, Y.kes, Y.ekle, Y.cikar, Y.cizgi, Y.birim, Y.rampa, Y.yumrampa
@@ -94,6 +94,12 @@ def vida(p, c, n, r, keep=1, mat='vida'):
 def omuz(s, ust, alt, h1, h2, kir=.0045):
     """Omuz çizgisi kabarması: s çizgiye işaretli uzaklık (yukarısı artı). Yukarıdan yumuşak yükselir, çizgide kırılır, altta dik iner."""
     o = np.interp(s, [-alt, -kir, 0, ust], [0, -1, 1, 0]); return np.where(o > 0, o * h1, o * h2)
+def siperlik(p, dis, ist, malz, sat, sut, delik=(), yazi=None, uv=None, yer=None, kir=(), kal=.0030, bos=.0055, alt='shellC'):
+    """Siperliği üç düzeyde koyar. sat, sut: düzey başına satırlar ve sütunlar; yazi: üstündeki yazı gözü (s0, s1, c0, c1, malzeme), uv: atlas karesi, yer: (ortası z, boyu (eksi: önden okunur), eni)."""
+    for L in (1, 2, 3):
+        for a, ag in siper(ist, kal, malz, sat[L - 1], sut[L - 1], delik if L < 3 else (), alt=alt, yama=[yazi] if yazi and L < 3 else (), dis=dis, bos=bos, kir=kir if L < 3 else ()):
+            if yazi and a == yazi[4]: v = ag[0]; q = lambda x: np.column_stack([uv[0] + uv[2] * np.clip(x / yer[2] + .5, 0, 1), uv[1] + uv[3] * np.clip((v[:, 2] - yer[0]) / yer[1] + .5, 0, 1)]); p.add(ag, a, LV[L], 'head', uv=q(v[:, 0])); p.add(M.mirror(ag), a, LV[L], 'head', uv=q(-v[:, 0])); continue
+            p.both(ag, a, LV[L], 'head')
 def faset(B, n, derin, z0=-.12, z1=.24):
     """Kütleyi (x, y) düzleminde n yönündeki uzun bir düzlükle keser: uçlarında iki kırık çizgi doğar. derin: işlev(z) -> kesilen derinlik."""
     n = birim(np.array(n, float)); Z = np.linspace(z0, z1, 73); H = np.linspace(1.47, 1.79, 161); z, y = np.meshgrid(Z, H, indexing='ij'); x = Y.en(B, z, y); c = np.where(x > 1e-4, x * n[0] + y * n[1], -1).max(1); return lambda p: np.abs(p[:, 0]) * n[0] + p[:, 1] * n[1] - np.interp(p[:, 2], Z, c) + derin(p[:, 2])
@@ -107,7 +113,7 @@ def kask(p, m):
     dis, P, E, bos, kan = m['dis'], m['port'], m['etek'], m['bos'], [(cok_kos(f, k), d, l, a) for f, d, k, l, a in m['kanal']]; kutu = ((0, 1.46, -.13), (.135, 1.81, .26)); hep = lambda c: np.ones(len(c), bool)
     def alan(L):
         def f(q):
-            d0 = dis(q); p_, e_ = P(q), E(q); p_ = p_ + (.0050 if L < 3 else 0) * sm(-d0, .0170, .0220); d = d0; o = [kes(g(q), -(d0 + (h(q) if callable(h) else h))) for g, h, l, _ in kan if L <= l]
+            d0 = dis(q); p_, e_ = P(q), E(q); p_ = p_ + (.0050 + .0105 * sm(q[:, 1], 1.655, 1.680) * (q[:, 2] > .09) if L < 3 else 0) * sm(-d0, .0170, .0220); d = d0; o = [kes(g(q), -(d0 + (h(q) if callable(h) else h))) for g, h, l, _ in kan if L <= l]
             if o: d = cikar(d, yer(*o), pah=.0020 if L < 2 else 0)
             if L < 3: d = cikar(d, kes(d0 + .0105, bos(q)))
             d = cikar(cikar(d, p_, pah=.0026), e_, pah=.0022) if L < 2 else cikar(cikar(d, p_), e_)
@@ -144,7 +150,7 @@ def d5(p, H):
         (cok('on', [(-.03, 1.5770), (.0320, 1.5770), (.0375, 1.5700), (.0300, 1.5370), (.0245, 1.5315), (-.03, 1.5315)], .002), dolu, lambda q: q[:, 2] > .15, 1, 'mesh'), (cok('on', [(.0110, 1.7340), (.0420, 1.7300), (.0490, 1.7200), (.0130, 1.7215)], .0015), .012, onde, 1, 'dark'),
         (cok('yan', [(-.0290, 1.6750), (-.0800, 1.6580), (-.0860, 1.6500), (-.0560, 1.6450), (-.0230, 1.6530)], .002), .014, arkada, 1, 'dark'), (cok('on', [(.0400, 1.6060), (.0720, 1.6100), (.0660, 1.5890), (.0420, 1.5850)], .002), .012, arkada, 1, 'dark'), (cok('on', [(.0245, 1.7200), (.0370, 1.7150), (.0325, 1.6830), (.0225, 1.6770)], .002), .012, arkada, 1, 'dark'),
         (cok('ust', [(.0275, .0900), (.0420, .0820), (.0430, .0050), (.0295, -.0020)], .002), .012, tepede, 1, 'dark'), (cok('ust', [(.0290, -.0130), (.0425, -.0080), (.0405, -.0480), (.0285, -.0540)], .002), .012, tepede, 1, 'dark'), (cok('ust', [(.0640, .0050), (.0770, .0230), (.0720, -.0100), (.0585, -.0370)], .002), .012, tepede, 1, 'dark')]
-    dis_yuz = lambda q: dis(q) > -.0025; yama = [Yama('label', 'yan', (-.0060, 1.5765), .132, .0225, YAZI[0], -17, dis_yuz), Yama('stitch', 'arka', (0, 1.5930), .056, .0150, YAZI[2], 0, lambda q: dis_yuz(q) & (q[:, 2] < 0))]
+    dis_yuz = lambda q: dis(q) > -.0025; yama = [Yama('label', 'yan', (-.0060, 1.5765), .132, .0225, YAZI[0], -17, dis_yuz), Yama('stitch', 'arka', (0, 1.5890), .064, .0190, YAZI[2], 0, lambda q: dis_yuz(q) & (q[:, 2] < 0))]
     ince = lambda c: (kanat(c) > .0060) & (kanat(c) < .0105) & (c[:, 2] < .085); kesik = cok('yan', [(.0700, 1.72), (.0560, 1.72), (.0060, 1.58), (.0230, 1.58)], ham=True)
     kask(p, dict(dis=dis, port=port, etek=etek, bos=cok('yan', [(.30, 1.64), (.30, 1.42), (.1150, 1.42), (.1250, 1.5250), (.1350, 1.5600), (.1300, 1.64)], .01), kanal=kanal, yama=yama, hedef=(2560, 890, 236),
         sinir=[kanat, yanak, burun, cok_kos(taban, lambda q: (kanat(q) > 0) & (q[:, 1] > 1.66)), cok_kos(kesik, lambda q: (kanat(q) < 0) & (yanak(q) > 0)), (lambda q: kanat(q) - .0060, 2), (lambda q: kanat(q) - .0105, 2)],
@@ -158,11 +164,47 @@ def d5(p, H):
            [(0, 1.7852, .094), (.034, 1.7832, .094), (.037, 1.7850, .0935), (.045, 1.7835, .0930), (.049, 1.7802, .0920), (.066, 1.7700, .0880), q[5], q[4], q[3]],
            [(0, 1.7850, .091), (.034, 1.7830, .091), (.037, 1.7848, .0905), (.045, 1.7833, .0900), (.049, 1.7800, .0890), (.066, 1.7690, .0840), q[8], q[7], q[6]]]
     ml = ['plate', 'plateB', 'plateB', 'plateB', 'plate', 'plate', 'shellE', 'shellE']
-    for L, sat, sut in ((1, (0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6), None), (2, (0, 1, 2, 3, 4, 5, 6), (0, 1, 3, 5, 6, 8)), (3, (0, 3, 6), (0, 5, 8))):
-        for a, ag in siper(ist, .0030, ml, sat, sut, [(3.35, 4.75, 4, 5)] if L < 3 else (), yama=[(1.15, 1.95, 0, 1, 'lace')] if L < 3 else (), dis=dis, bos=.0055, kir=(1,) if L < 3 else ()): p.both(ag, a, LV[L], 'head', uv=None if a != 'lace' else Yama('lace', 'on', (0, 0), .056, 1, YAZI[1]).koy(np.column_stack([ag[0][:, 0], (ag[0][:, 2] - .270) / -.042, 0 * ag[0][:, 0]])))
+    siperlik(p, dis, ist, ml, ((0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6), (0, 1, 2, 3, 4, 5, 6), (0, 3, 6)), (None, (0, 1, 3, 5, 6, 8), (0, 5, 8)), [(3.35, 4.75, 4, 5)], (1.15, 1.95, 0, 1, 'lace'), YAZI[1], (.270, -.042, .056), kir=(1,))
     n = np.array([1, .30, -.05]); c = ayni_yan(dis, [(.0680, 1.7085)], .0070)[0]
     for k in (1, 7): vida(p, c, n, .0066, k); vida(p, c * [-1, 1, 1], n * [-1, 1, 1], .0066, k); vida(p, (0, 1.7864, .1090), (0, 1, -.03), .0062, k)
     return dis, [(-.11, 1.6250), (-.05, 1.6420), (.03, 1.6470), (.10, 1.6435)]
+
+
+# ---------------------------------------------------------------- Smythe Trunkline
+def oluk(yon, L):
+    """Uçları sivrilen uzun şerit. L: [(u, v, yarı en)]"""
+    P = cizgi([(a, b) for a, b, _ in L]); T = np.array([(a, b) for a, b, _ in L], float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(T, axis=0), axis=1))]; S = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; w = np.interp(S / S[-1], s / s[-1], [c for *_, c in L]); d = birim(np.gradient(P, axis=0)); n = np.column_stack([-d[:, 1], d[:, 0]]); return cok(yon, np.vstack([P + n * w[:, None], (P - n * w[:, None])[::-1]]))
+def anayol(p, H):
+    B = Y.govde([(.1900, 1.4600), (.2030, 1.4960), (.2200, 1.5190), (.2325, 1.5520), (.2270, 1.5900), (.2080, 1.6300), (.1940, 1.6700), (.1880, 1.7030), (.1780, 1.7290), (.1520, 1.7500), (.1150, 1.7670), (.0700, 1.7780), (.0260, 1.7805), (-.0140, 1.7750), (-.0510, 1.7580), (-.0810, 1.7290), (-.0995, 1.6940), (-.1060, 1.6560), (-.1040, 1.6210), (-.0965, 1.5880), (-.0850, 1.5580), (-.0680, 1.5180), (-.0420, 1.4750), (.0200, 1.4400), (.1000, 1.4300), (.1650, 1.4380)], (.045, 1.650), lambda p: .1152 - .003 * sm(p[:, 2], .06, .22) - .0135 * sm(-p[:, 1], -1.60, -1.49) * (.45 + .55 * sm(p[:, 2], .02, .14)), lambda p: 2.30 - .45 * sm(p[:, 2], .07, .17) * sm(-p[:, 1], -1.655, -1.595) - .08 * sm(-p[:, 2], 0, .09))
+    port = cok('yan', cizgi([(.35, 1.7005), (.1870, 1.7005), (.1500, 1.6990), (.1150, 1.6930), (.0945, 1.6800), (.0840, 1.6560), (.0850, 1.6240), (.0975, 1.6000), (.1200, 1.5895), (.1600, 1.5840), (.1950, 1.5850), (.2280, 1.5895), (.35, 1.606)], keskin=(1, 11)), ham=True)
+    etek0 = cok('yan', cizgi([(.35, 1.4960), (.2030, 1.4960), (.1700, 1.4960), (.1250, 1.5030), (.0800, 1.5165), (.0400, 1.5300), (.0000, 1.5430), (-.0450, 1.5560), (-.0840, 1.5680), (-.0950, 1.5710), (-.2, 1.5710), (-.2, 1.3), (.35, 1.3)], keskin=(1, 8, 9, 10, 11)), ham=True); etek = lambda q: etek0(q - np.column_stack([0 * q[:, 0], .0170 * (1 - rmp(np.abs(q[:, 0]), .006, .046)) * sm(-q[:, 2], .02, .06), 0 * q[:, 0]]))  # ensede V kesim
+    g1, g2, g3 = oluk('ust', [(.0290, .1500, .0060), (.0270, .1000, .0105), (.0250, .0000, .0105), (.0215, -.0900, .0085)]), oluk('ust', [(.0640, .1300, .0050), (.0620, .0900, .0105), (.0560, .0000, .0105), (.0420, -.0850, .0085)]), oluk('yan', [(.0900, 1.7290, .0020), (.0550, 1.7330, .0085), (.0000, 1.7285, .0095), (-.0500, 1.7110, .0085), (-.0950, 1.6850, .0060)])
+    kanal_ = lambda q: yer(np.where(q[:, 1] > 1.70, g1(q), 1.), np.where(q[:, 1] > 1.69, g2(q), 1.), g3(q)); cep = cok('yan', cizgi([(.0920, 1.6820), (.0300, 1.6870), (-.0400, 1.6790), (-.1200, 1.6600), (-.1200, 1.6090), (-.0500, 1.6150), (.0100, 1.6130), (.0800, 1.6000)], keskin=(3, 4)), ham=True)
+    cene = cok('yan', [(.0930, 1.6060), (.0350, 1.5290), (.0150, 1.5000), (.0150, 1.40), (.35, 1.40), (.35, 1.64), (.1120, 1.6400)]); pen = cok('yan', [(.2060, 1.5640), (.1290, 1.5700), (.1040, 1.5490), (.1220, 1.5220), (.1840, 1.5130), (.2040, 1.5300)], .006)
+    def dis(p):
+        d = B(p); x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; k = kanal_(p); d = d + .0030 * rmp(-k, 0, .0026) - .0012 * np.interp(k, [0, .0010, .0090], [1, 1, 0]) * (y > 1.68) * (1 - sm(z, .12, .16))
+        c = cep(p); d = d + .0042 * np.where(y > 1.648, rmp(-c, 0, .0032), sm(-c, 0, .030)) * (1 - sm(z, .055, .085)); d = d - .0022 * rmp(-cene(p), 0, .0022)
+        return d - .0016 * (1 - rmp(port(p), .0095, .0125)) * sm(z, .06, .08) + .0030 * rmp(-pen(p), 0, .0050)
+    fin = lambda q, d: np.maximum(np.abs(q[:, 1] - 1.5475) - .0032, d + .0040); agiz = cok('on', [(-.03, 1.5735), (.0420, 1.5710), (.0490, 1.5610), (.0395, 1.5270), (.0320, 1.5195), (-.03, 1.5180)], .004)
+    kanal = [(cok('yan', [(.1990, 1.5575), (.1330, 1.5630), (.1130, 1.5480), (.1270, 1.5290), (.1810, 1.5200), (.1970, 1.5330)], .005), .03, None, 2, None), (lambda q: np.maximum(agiz(q), -fin(q, dis(q))), .03, lambda q: q[:, 2] > .15, 2, None),
+        *[(oluk('ust', L), .0095, tepede, 1, 'petek') for L in ([(.0268, .0900, .0062), (.0262, .0200, .0066)], [(.0257, .0070, .0066), (.0238, -.0500, .0062)], [(.0612, .0820, .0060), (.0578, .0220, .0066)], [(.0568, .0090, .0066), (.0490, -.0480, .0060)])],
+        *[(oluk('yan', L), .0095, None, 1, 'petek') for L in ([(.0420, 1.7325, .0050), (-.0040, 1.7280, .0062)], [(-.0170, 1.7245, .0062), (-.0620, 1.7050, .0050)])],
+        *[(cok('on', L, .002), .0095, arkada, 1, 'petek') for L in ([(.0150, 1.7110), (.0290, 1.7080), (.0265, 1.6720), (.0155, 1.6720)], [(.0400, 1.7050), (.0530, 1.6970), (.0490, 1.6700), (.0385, 1.6710)])],
+        *[(cok('on', L, .0015), .011, onde, 1, 'petek') for L in ([(.0150, 1.7330), (.0360, 1.7310), (.0390, 1.7190), (.0160, 1.7200)], [(.0480, 1.7270), (.0650, 1.7210), (.0670, 1.7090), (.0500, 1.7150)])]]
+    dis_yuz = lambda q: dis(q) > -.0025; yama = [Yama('label', 'yan', (-.0190, 1.5820), .098, .0190, YAZI[0], -14, dis_yuz), Yama('stitch', 'arka', (0, 1.6050), .074, .0100, YAZI[2], 0, lambda q: dis_yuz(q) & (q[:, 2] < 0))]; cizik = lambda c: (cene(c) > 0) & (cene(c) < .0050)
+    kask(p, dict(dis=dis, port=port, etek=etek, bos=cok('yan', [(.30, 1.64), (.30, 1.42), (.1150, 1.42), (.1250, 1.5250), (.1350, 1.5600), (.1300, 1.64)], .01), kanal=kanal, yama=yama, hedef=(2620, 890, 236), sinir=[cene, (lambda q: cene(q) - .0050, 2), cok_kos(kanal_, lambda q: q[:, 1] > 1.66)],
+        boya=[('shellE', lambda c: (kanal_(c) < 0) & (c[:, 1] > 1.66)), ('frame', cizik, 2), ('shellB', lambda c: cene(c) < 0)]))
+    q = ayni_yan(dis, [(.1100, 1.7230), (.1080, 1.7420), (.0780, 1.7120), (.0760, 1.7360), (.0560, 1.7070), (.0500, 1.7250), (.0580, 1.7480)], .0040)
+    ist = [[(0, 1.7880, .2930), (.026, 1.7880, .2928), (.030, 1.7862, .2925), (.056, 1.7840, .2900), (.0690, 1.7795, .2850), (.0790, 1.7710, .2740)],
+           [(0, 1.7905, .235), (.029, 1.7905, .235), (.033, 1.7882, .235), (.060, 1.7852, .235), (.0800, 1.7740, .235), (.0880, 1.7600, .235)],
+           [(0, 1.7895, .175), (.032, 1.7895, .175), (.036, 1.7870, .175), (.064, 1.7820, .175), (.0890, 1.7650, .172), (.0975, 1.7440, .170)],
+           [(0, 1.7860, .130), (.034, 1.7860, .130), (.038, 1.7835, .130), (.067, 1.7760, .128), q[1], q[0]],
+           [(0, 1.7845, .104), (.034, 1.7845, .104), (.038, 1.7815, .103), (.068, 1.7710, .098), q[3], q[2]],
+           [(0, 1.7843, .100), (.034, 1.7843, .100), (.038, 1.7812, .0985), (.069, 1.7680, .090), q[6], q[4]]]
+    siperlik(p, dis, ist, ['plate', 'plate', 'plateB', 'plateB', 'plateB'], ((0, .5, 1, 1.5, 2, 2.5, 3, 4, 5), (0, 1, 2, 3, 4, 5), (0, 2, 5)), (None, None, (0, 3, 5)), [(2.55, 3.45, 2, 3)], (.25, .80, 0, 1, 'lace'), YAZI[1], (.2640, -.030, .058))
+    n = np.array([1, .35, -.05]); c = ayni_yan(dis, [(.0665, 1.7180)], .0072)[0]
+    for k in (1, 7): vida(p, c, n, .0066, k); vida(p, c * [-1, 1, 1], n * [-1, 1, 1], .0066, k)
+    return dis, [(-.11, 1.6380), (-.05, 1.6460), (.03, 1.6480), (.10, 1.6435)]
 
 
 # ---------------------------------------------------------------- parçalar
@@ -174,6 +216,6 @@ def kayis(f):
     def g(H): dis, yol = f(SPart('bos', H.rig), None); p = SPart('kayis', H.rig); p.opt = {'ilk': 1, 'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}; return K.kayis(p, dis, yol, KULAK, KH, .0020)
     return g
 YAZI = ((.01, .82, .98, .17), (.01, .65, .30, .15), (.33, .65, .56, .15), (.01, .50, .48, .12), (.51, .50, .48, .12))  # atlastaki yazı şeritleri (x, y, en, boy); kayış K.KAYIS karesindedir
-KALIP = {'d4': d5}
+KALIP = {'d4': d5, 'anayol': anayol}
 PARTS = {**{a: yap(f) for a, f in KALIP.items()}, **{a + '.kayis': kayis(f) for a, f in KALIP.items()}}
-META = {'ilk': 1, 'kayis': K.KAYIS, 'yazi': {'d4': {'label': [*YAZI[0], .132, .0225], 'stitch': [*YAZI[2], .056, .015], 'lace': [*YAZI[1], .056, .042]}}}
+META = {'ilk': 1, 'kayis': K.KAYIS, 'yazi': {'d4': {'label': [*YAZI[0], .132, .0225], 'stitch': [*YAZI[2], .064, .019], 'lace': [*YAZI[1], .056, .042]}, 'anayol': {'label': [*YAZI[0], .098, .019], 'stitch': [*YAZI[2], .074, .010], 'lace': [*YAZI[1], .058, .030]}}}
