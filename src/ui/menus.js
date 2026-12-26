@@ -16,9 +16,9 @@ const nameSign = () => h('div.namesign', { role: 'img', 'aria-label': 'Junior Fr
 const sign = (ctx, label, fn, { sub, yellow, focus } = {}) => ctx.btn('ok' + (yellow ? '.sari' : ''), [h('i', { 'aria-hidden': 'true' }), h('b', null, label), sub], fn, { 'data-focus': focus });
 
 export function createTitle(ctx) {
-  const hint = h('p.keyhint'), exit = ctx.btn('btn.exit', t('Quit'), () => ctx.native?.exit?.()), where = h('small');
+  const hint = h('p.keyhint'), exit = ctx.btn('btn', t('Quit'), () => ctx.native?.exit?.()), where = h('small');
   const el = h('section.screen.title', { 'aria-label': t('Title screen') }, h('div.direk', null, nameSign(), sign(ctx, t('Play'), () => ctx.ride(), { sub: where, yellow: true, focus: true }),
-    sign(ctx, t('Online'), () => ctx.open('online')), sign(ctx, t('Garage'), () => ctx.open('garage')), sign(ctx, t('Settings'), () => ctx.open('settings'))), exit, hint);
+    sign(ctx, t('Online'), () => ctx.open('online')), sign(ctx, t('Garage'), () => ctx.open('garage'))), h('div.kose', null, ctx.btn('btn', t('Settings'), () => ctx.open('settings')), exit), hint); // direkte üç tabela: dördüncüsü yan tutulan telefona sığmaz
   function open() {
     exit.hidden = !ctx.native?.present; // tarayıcı sekmesini oyun kapatamaz
     text(where, ctx.act('where') || ''); hint.hidden = ctx.touch && innerHeight <= innerWidth; // dokunmatikte öğretilecek şey sürerken gösterilir (game/lessons.js)
