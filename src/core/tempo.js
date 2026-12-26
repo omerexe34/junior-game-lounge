@@ -44,10 +44,10 @@ export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3
 }
 
 /**
- * cap() / floor(): çizilebilecek en çok ve en az milyon piksel. apply(mp, top): netlik değişti; top bu sahnede ayrılacak en büyük boy. detail(k): ayrıntı 2 tam, 1 az, 0 en az.
+ * cap() / floor(): çizilebilecek en çok ve en az milyon piksel. hall(): dükkânda en çok (oda küçük ve durgundur, ekranın kendi piksellerine çıkabilir). apply(mp, top): netlik değişti; top bu sahnede ayrılacak en büyük boy. detail(k): ayrıntı 2 tam, 1 az, 0 en az.
  * probe: ekran kartının ölçeri (bench.js). memo: önceki oturumdan kalanlar (bkz. S.memo). hz: ekranın tahmini hızı.
  */
-export function createPacer({ now = () => performance.now(), cap = () => 1.2, floor = () => 0.3, late = false, mode = 'auto', memo = null, apply = () => {}, detail = () => {}, probe = null, hz = 60 } = {}) {
+export function createPacer({ now = () => performance.now(), cap = () => 1.2, hall = cap, floor = () => 0.3, late = false, mode = 'auto', memo = null, apply = () => {}, detail = () => {}, probe = null, hz = 60 } = {}) {
   const meter = createRefreshMeter(1000 / hz), cpu = { oyun: 4, cizim: 4, sayfa: 2 }, places = {}, tally = { time: 0, weak: 0, strong: 0 }, hzStep = new Map();
   let P = meter.period, step = 1, ahead = false, spare = false, F = SAFE.F, B = SAFE.B, low = 0.3, det = 2; // ekran, hız, güç
   let mp = 0.5, top = 1.2, m = 0, safe = 9, on = 'ride', fixed = false; // m: ekran kartının bir karesi (ms), yumuşatılmış. safe: en son bundan netinde ağır geldi
@@ -92,7 +92,7 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
     /** Çizilen yer: 'ride' sürüş ve başlık, 'room' dükkân (kendi netliğiyle), 'still' menü ve perde (ondan bir şey öğrenilmez). */
     scene(name) {
       if (name === on) return; const was = on === 'room', is = name === 'room'; on = name; if (was === is) return; places[was ? 'room' : 'ride'] = { mp, top, m, safe }; hush = Math.max(hush, 200);
-      const q = places[is ? 'room' : 'ride'] || { mp: Math.min(cap(), mp * 1.3), top: fixed ? top : cap(), m: 0, safe: 9 }; ({ mp, top, m, safe } = q); if (!m) m = cost(mp) * 0.8; apply(mp, top);
+      const most = hall(), q = places[is ? 'room' : 'ride'] || { mp: fixed ? most : Math.min(most, mp * 1.6), top: most, m: 0, safe: 9 }; ({ mp, top, m, safe } = q); if (!m) m = cost(mp) * 0.6; apply(mp, top);
     },
     /** "Oyna"ya basıldı: karar, başlıkta gerçek döngüyle ölçülenlerle bir kez gözden geçirilir. Yavaşa ancak kanıtla geçilir; bu oturumda yetişilemeyen hıza dönülmez. */
     /**
@@ -106,8 +106,8 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
       if (fixed || seen < 30 || on === 'room') return false; const k = m / cost(mp), miss = missed / Math.max(1, frames), hard = stuck > 2000 || all() > 0.9 * step * P || miss > 0.2, L = steps(), q = best(floorE ? slower(L, floorE) : L, k); ride = stuck = seen = 0;
       if (q.step === step || (q.step > step && !hard)) return false; const down = q.step < step; start(q, down ? 'başlıkta hızlı çıktı' : 'başlıkta yavaş çıktı'); if (down) set(q.mp, why); else apply(mp, top); return true;
     },
-    setMode(v) { if (v === mode) return; mode = v; floorE = 0; if (!fixed) S.reset(); }, /** Kalite ya da kare hızı ayarı değişti. */ reset() { if (fixed) return; low = floor(); const k = m / cost(mp) || 1, q = best(steps(), k); start(q, 'ayar'); mp = q.mp; m = k * cost(mp); apply(mp, top); S.excuse(1); },
-    /** Yalnız ekranın boyu değişti (dönüş, bölünmüş ekran). */ refit() { if (fixed) return S.fix(cap()); low = floor(); top = Math.min(cap(), Math.max(top, low)); mp = Math.min(top, Math.max(low, mp)); apply(mp, top); S.excuse(1); },
+    setMode(v) { if (v === mode) return; mode = v; floorE = 0; if (!fixed) S.reset(); }, /** Kalite ya da kare hızı ayarı değişti. */ reset() { if (fixed) return; low = floor(); const k = m / cost(mp) || 1, q = best(steps(), k); start(q, 'ayar'); mp = q.mp; m = k * cost(mp); delete places.room; apply(mp, top); S.excuse(1); },
+    /** Yalnız ekranın boyu değişti (dönüş, bölünmüş ekran). */ refit() { const most = on === 'room' ? hall() : cap(); if (fixed) return S.fix(most); low = floor(); if (on === 'room') top = most; else delete places.room; top = Math.min(most, Math.max(top, low)); mp = Math.min(top, Math.max(low, mp)); apply(mp, top); S.excuse(1); },
     /** Ekranın hızını ölçer; ilk karardan (boot) hemen önce. */ async calibrate(raf) { const hz = await measureRefresh({ meter, raf }); P = meter.period; return hz; },
   };
   function start(q, reason) { step = q.step; spare = q.spare; ahead = early(step, P, cpu); lead = cpu.cizim + 0.5 + (ahead ? 0 : cpu.oyun); top = Math.min(cap(), q.mp * 1.25); why = reason; hush = Math.max(hush, 200); hzStep.set(Math.round(1000 / P), step); }
@@ -124,6 +124,7 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
   function steer() {
     if (fixed) return; const t = now(), load = m / limit(); if (t - downAt < 130) return;
     if (load > 1) { const least = overrun() ? low : Math.max(low, (limit() / WORST - F) / B); if (mp <= least) return; downAt = upAt = t; safe = mp; set(Math.max(least, mp * 0.945, (0.95 * limit() * cost(mp) / m - F) / B), 'ağır yer'); }
+    else if (on === 'room' && load < 0.9 && mp < safe * 0.95 && t - upAt > 350) { upAt = t; set(mp * 1.12, 'oda netleşiyor'); } // duran odada bakılan şey modeldir: birkaç saniyede ekranın kendi piksellerine çıkar
     else if (load < 0.97 && t - upAt > (mp < safe * 0.9 ? 700 : mp < safe * 0.98 ? 2000 : 9000)) { upAt = t; if (mp > safe) safe = 9; set(mp * 1.03, 'yer açıldı'); }
   }
   /**

@@ -4,7 +4,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { DRAW, UPDATE, createPacer, early, plan, room, stepsFor } from '../src/core/tempo.js';
 import { createRefreshMeter, measureRefresh } from '../src/core/refresh.js'; import { bench, createGpuProbe, warmUp } from '../src/core/bench.js';
 import { canHandOver, createStage, needsHandOver } from '../src/core/stage.js'; import { openPhone, readPhone, smoothEdges, writePhone } from '../src/core/phone.js';
-import { chooseLevel, judge, knownLevel, leastPixels, mostPixels, pathOf, pickQuality } from '../src/core/quality.js'; import { gpuLevel, probeGpu, steady60 } from '../src/core/device.js';
+import { chooseLevel, judge, knownLevel, leastPixels, mostPixels, pathOf, pickQuality, ridePixels, roomPixels } from '../src/core/quality.js'; import { gpuLevel, probeGpu, steady60 } from '../src/core/device.js';
 import { rng } from '../src/core/math.js'; import { createFlow } from '../src/core/flow.js'; import { PHONES } from '../dev/telefon.mjs';
 
 const near = (a, b, tol, say = '') => assert.ok(Math.abs(a - b) <= tol, `${say} ${a} yerine ${b} beklendi (pay ${tol})`);
@@ -155,6 +155,7 @@ test('sayfanın başındaki okuma (erken.js) oyunla aynı kademeyi seçer; ölç
 });
 test('piksel sınırları: telefonda en çok 1,2 milyon ve ekranın kendisi; en az kısa kenar 360', () => {
   const q = { px: 1.2e6, dpr: 3 }; near(mostPixels(q, q.px, 844, 390, 2.75), 1.2, 1e-9); near(mostPixels(q, q.px, 844, 390, 1), 0.329, 0.001); near(mostPixels(q, 1.8e6, 844, 390, 2.75), 1.8, 1e-9); const low = leastPixels(1.2, 844, 390); assert.ok(low >= 0.3 && low < 0.31); near(leastPixels(0.2, 844, 390), 0.2, 1e-9); near(leastPixels(1.2, 960, 400), 0.1296 * 2.4, 1e-6, 'uzun ekranda kısa kenar 360 kalır');
+  assert.equal(ridePixels(1.2e6, { F: 2, B: 9.4 }), 1.2e6, 'zayıf kartta sınır oynamaz'); near(ridePixels(1.2e6, { F: 2, B: 3.8 }) / 1e6, 1.97, 0.01); assert.equal(ridePixels(1.2e6, { F: 1.9, B: 1.2 }), 2.6e6, 'güçlü kart ekranın kendisini çizer'); assert.equal(ridePixels(1.2e6, { F: 3, B: -2 }), 1.2e6, 'saçma ölçü'); assert.equal(ridePixels(6e6, null), 6e6); assert.deepEqual([2, 3, 8].map(m => roomPixels(1.2e6, m)), [1.5e6, 2.2e6, 3e6]); assert.equal(roomPixels(6e6, 8), 6e6);
 });
 
 test('akıcılık kaydı: kare hızı ve en uzun duraksama son bir iki dakikayı anlatır, uygulama değiştirmek sayılmaz', () => {

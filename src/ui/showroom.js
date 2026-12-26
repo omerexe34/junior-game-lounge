@@ -7,6 +7,7 @@ import { advance, WAIT } from '../core/slice.js';
 import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { createBike } from '../models/bike.js';
 import { isLite } from '../models/lite-model.js';
+import { CLEAN, MUD } from '../models/mud-map.js';
 import { createRider } from '../models/rider.js';
 import { B, SIDE_N } from '../models/rider-rig.js';
 import { bakeRoom, COOL, createShade, KEY, MIRROR, PANELS, RIMS, roomLight, SKY, SUN } from './showroom-light.js';
@@ -131,6 +132,8 @@ export function createShowroom({ renderer, quality = {} }) {
     camera.position.set(cur.x, Math.max(0.1, cur.y + Math.sin(cur.pitch) * d), cur.z + Math.cos(cur.pitch) * d); camera.lookAt(cur.x, cur.y, cur.z);
   }
   return {
+    /** Eve nasıl geldiyse öyle durur: çamur yalnız sürülen bisiklette ve üstteki giysidedir, denenen bisiklet ile giysi temizdir. */
+    soil(worn) { bike.soil = loadout.bike === worn.bike ? MUD : CLEAN; rider.soil = loadout.jersey === worn.jersey && loadout.pants === worn.pants && loadout.shoes === worn.shoes && loadout.helmet === worn.helmet ? MUD : CLEAN; },
     setLoadout, focus, update, /** Arka tekeri kaldırıp döndürür (sesi audio.spinHub). */ spinHub() { hubT = 0; }, boot, scene, camera, get busy() { return !!work; },
     drag(dx, dy) { yawGoal += dx * 0.0085; spin = clamp(dx * 0.32, -5, 5); pitchOff = clamp(pitchOff + dy * 0.004, -0.3, 0.85); idle = 0; },
     /** d > 0 yaklaşır. */

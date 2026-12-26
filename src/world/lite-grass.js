@@ -34,11 +34,11 @@ void main() {
   c *= ${MEAN}; vec3 amb = pkAmbient( N ) * ( .75 + .25 * t ) + uPk[ ${AT.amb} ].w; if ( uPk[ ${AT.sun} ].w > .01 ) amb += pkLamp( P, 1. ); float back = max( dot( normalize( d ), L ), 0. ); back *= back; // güneşe karşı uçlar parlar
   vec4 fog = pkFog( P - cameraPosition ); fog *= ${(1 / SHOWN).toFixed(4)}; vDark = pkOut( c * amb ) * fog.a + fog.rgb; vLit = pkOut( c * ( amb + uPk[ ${AT.light} ].rgb * ( max( dot( N, L ), 0. ) + back * back * .5 * t ) ) ) * fog.a + fog.rgb;
 }`;
-const FRAG = (mid, soft) => /* glsl */`
+const FRAG = (own, soft) => /* glsl */`
 precision mediump float;
 ${GLSL_PACK}
 uniform sampler2D uTuft; in highp vec2 vUv; in vec3 vLit, vDark, vCut; in highp vec3 vSunN, vSunF; out vec4 outColor;
-${glslSun(mid)}
+${glslSun(own)}
 void main() { vec4 t = texture( uTuft, vUv ); float a = clamp( t.a * vCut.x + vCut.y, 0., 1. )${soft ? ' * vCut.z' : ''}; if ( a < ${soft ? '.12' : '.5'} ) discard; outColor = vec4( t.rgb * mix( vDark, vLit, pkSun( vSunN, vSunF ) ), a ); }`;
 
 /** ground: Ground (arazinin yüksekliği). macro: { size, data } gürültü, tuft: öbek dokusu. Dönen: { mesh, open(field), update(view), setDetail(k), count }. field: { W, H, base, green } (lite-terrain.js); green: otun payı, 1: üstü çimli duvar. */
@@ -48,7 +48,7 @@ export function createGrass({ scene, ground, level, rich = false, macro, tuft = 
   const P = [], I = [], at = new Float32Array(most * 4), ink = new Uint8Array(most * 8), geo = new THREE.InstancedBufferGeometry(); for (let b = 0; b < tufts; b++) { P.push(-1, 0, b, 1, 0, b, 1, 1, b, -1, 1, b); I.push(b * 4, b * 4 + 1, b * 4 + 2, b * 4, b * 4 + 2, b * 4 + 3); } geo.setIndex(I);
   const aAt = new THREE.InstancedBufferAttribute(at, 4), pair = new THREE.InstancedInterleavedBuffer(ink, 8); for (const a of [aAt, pair]) a.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('aAt', aAt); geo.setAttribute('aInk', new THREE.InterleavedBufferAttribute(pair, 4, 0, true)); geo.setAttribute('aMore', new THREE.InterleavedBufferAttribute(pair, 4, 4, true)); geo.instanceCount = 1; // 1: yükleme perdesindeki çizimde gölgelendirici derlensin
-  const uBike = { value: new THREE.Vector3() }, uWide = { value: 1 }, mesh = new THREE.Mesh(geo, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, name: 'cim', vertexShader: VERT(G, soft), fragmentShader: FRAG(level === 'mid', soft), side: THREE.DoubleSide, alphaToCoverage: soft, uniforms: { uTuft: { value: tuft }, uPk: { value: PK }, uSunT: { value: SUN_TEX }, uLamps: SHARED.uLamps, uBike, uWide } }));
+  const uBike = { value: new THREE.Vector3() }, uWide = { value: 1 }, mesh = new THREE.Mesh(geo, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, name: 'cim', vertexShader: VERT(G, soft), fragmentShader: FRAG(SHARED.own, soft), side: THREE.DoubleSide, alphaToCoverage: soft, uniforms: { uTuft: { value: tuft }, uPk: { value: PK }, uSunT: { value: SUN_TEX }, uLamps: SHARED.uLamps, uBike, uWide } }));
   mesh.name = 'cim'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.renderOrder = -1; scene.add(mesh); // araziden önce çizilir: otun arkasında kalan zemin boyanmaz
 
   // ---- öbekler: kameranın çevresinde dönen M x M'lik halka. Öbeğin yalnız ot biten hücreleri saklanır
