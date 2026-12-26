@@ -91,8 +91,8 @@ test('mikrofon: istenirken ses türü değişir, bırakılınca ve izin alınmay
   const quiet = page({ active: false, media: { getUserMedia: async () => deny() } }); await assert.rejects(quiet.media.getUserMedia({ audio: true })); assert.deepEqual(quiet.sent.at(-1), ['micAsk'], 'dokunmadan istenince oyuncu ayarlara götürülmez');
 });
 test('satış: durum yazı olarak okunur, biten pencere bir kez; ürün adları oyununkidir', () => {
-  const { N, sent } = page(); N.set({ shop: { prices: { coins_60k: '₺29,99' }, owned: [{ id: 'coins_60k', token: 'a.b.c', paid: true, done: false }], ended: { id: 'coins_60k', how: 'ok', token: 'a.b.c' } } }); assert.equal(JSON.parse(N.shopRead()).ended.how, 'ok'); assert.equal(JSON.parse(N.shopRead()).ended, undefined);
-  assert.equal(N.shop(), true); N.shopOpen('coins_60k,starter'); N.shopBuy('coins_60k', '12'); N.shopDone('a.b.c', false); assert.deepEqual(sent.slice(1), [['shopOpen', 'coins_60k,starter'], ['shopBuy', 'coins_60k'], ['shopDone', 'a.b.c']]);
+  const { N, sent } = page(); N.set({ shop: { prices: { coins_40k: '₺29,99' }, owned: [{ id: 'coins_40k', token: 'a.b.c', paid: true, done: false }], ended: { id: 'coins_40k', how: 'ok', token: 'a.b.c' } } }); assert.equal(JSON.parse(N.shopRead()).ended.how, 'ok'); assert.equal(JSON.parse(N.shopRead()).ended, undefined);
+  assert.equal(N.shop(), true); N.shopOpen('coins_40k,starter'); N.shopBuy('coins_40k', '12'); N.shopDone('a.b.c', false); assert.deepEqual(sent.slice(1), [['shopOpen', 'coins_40k,starter'], ['shopBuy', 'coins_40k'], ['shopDone', 'a.b.c']]);
   assert.match(swift['Shop.swift'], new RegExp(`once = "${STARTER.id}"`)); const guide = read('docs/IOS.md'); for (const p of [...PACKS, STARTER]) assert.ok(guide.includes('`' + p.id + '`'), p.id + ' docs/IOS.md içinde yok');
 });
 test('GitHub işi yalnız elle başlar, sırlar dosyada durmaz', () => {

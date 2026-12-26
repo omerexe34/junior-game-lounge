@@ -1,4 +1,5 @@
 import { SESLI } from '../audio/dost.js';
+import { SESLENDIRME } from '../audio/sesler.js';
 import { LANGS, guess, lang, t } from '../i18n/index.js';
 import { h, text } from './dom.js';
 import { DAY, partOf, skyText } from './gok.js';
@@ -20,7 +21,7 @@ export function createBasics(ctx, C) {
   C.on(() => { const s = ctx.net?.sky; hour.hidden = !!s; shared.hidden = !s; change.hidden = !s?.mine; text(sky, skyText(s)); });
   return {
     game: [C.choice('assist', t('Riding help'), ASSIST, { note: help, after: assist }), C.choice('rivals', t('Rivals'), ON, { at: s => s.rivals !== false, note: h('span', null, t('Five riders race you down')) }), C.choice('ghost', t('Your best ride as a ghost'), ON, { at: s => s.ghost ?? s.rivals === false }), hour, shared, C.choice('weather', t('Rain'), SKY, { note: h('span', null, t('Wet roads are slippery. Friends in a room share the weather')) }), C.choice('mud', t('Mud'), ON, { at: s => s.mud !== false }), tongue],
-    sound: [C.slider('sound', t('Sound'), [0, 1, 0.05], volume), C.slider('music', t('Music'), [0, 1, 0.05], volume), C.slider('hub', t('Hub sound'), [0, 1.5, 0.05], volume), C.slider('voices', t('Voices'), [0, 1, 0.05], volume), C.slider('friend', t('Friend with the camera'), [0, 1, 0.05], volume), C.choice('dost', t('The friend talks'), [['acik', t('The whole ride')], ['ders', t('Lessons and races')], ['kapali', t('Off|setting')]]), C.choice('dostdil', t('Language of the friend'), [['', t('Same as the game')], ...SESLI.map(c => [c, LANGS.find(l => l.code === c).name])]), ctx.touch && C.choice('buzz', t('Vibration'), ON, { after: () => ctx.buzz(25) })],
+    sound: [C.slider('sound', t('Sound'), [0, 1, 0.05], volume), C.slider('music', t('Music'), [0, 1, 0.05], volume), C.slider('hub', t('Hub sound'), [0, 1.5, 0.05], volume), C.slider('voices', t('Voices'), [0, 1, 0.05], volume), ...(SESLENDIRME ? [C.slider('friend', t('Friend with the camera'), [0, 1, 0.05], volume), C.choice('dost', t('The friend talks'), [['acik', t('The whole ride')], ['ders', t('Lessons and races')], ['kapali', t('Off|setting')]]), C.choice('dostdil', t('Language of the friend'), [['', t('Same as the game')], ...SESLI.map(c => [c, LANGS.find(l => l.code === c).name])])] : []), ctx.touch && C.choice('buzz', t('Vibration'), ON, { after: () => ctx.buzz(25) })],
     graphics,
   };
 }

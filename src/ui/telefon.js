@@ -27,14 +27,13 @@ export function createPhoneView(ctx) {
   function act() { const T = tel(); if (does === 'follow') T.drop(); else if (does === 'nearby') T.follow('rider', T.near.ref); else T.ride(); }
 
   // --- Parmaklar ---
-  const down = new Map(); let far = 0, at = 0, moved = 0, two = false;
-  const spread = () => { const [a, b] = [...down.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  glass.addEventListener('pointerdown', e => { if (e.button) return; try { glass.setPointerCapture(e.pointerId); } catch { /* bitmiş dokunuş */ } if (!down.size) { at = performance.now(); moved = 0; two = false; } down.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (down.size === 2) { two = true; far = spread(); } });
+  // Çeviren ve yakınlaştıran core/look.js; burada yalnız dokunuş (arkadaşı seç) ve izlemeyi bırakan çekiş ayrılır
+  const down = new Map(); let at = 0, far = 0, two = false;
+  glass.addEventListener('pointerdown', e => { if (e.button || !tel()) return; try { glass.setPointerCapture(e.pointerId); } catch { /* bitmiş dokunuş */ } if (!down.size) { at = performance.now(); far = 0; two = false; } down.set(e.pointerId, [e.clientX, e.clientY]); two ||= down.size > 1; if (two || !tel().following) for (const [id, p] of down) tel().look.down(id, ...p); });
   glass.addEventListener('pointermove', e => {
-    const p = down.get(e.pointerId), T = tel(); if (!p || !T?.lens) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (down.size === 2) { const d = spread(); if (far > 20 && d > 20) T.eye.pinch(d / far); far = d; return; }
-    if (two || moved < TAP) return; if (T.following && moved > 46) T.drop(); if (!T.following) T.eye.drag(dx / innerHeight, dy / innerHeight);
+    const p = down.get(e.pointerId), T = tel(); if (!p || !T?.lens) return; far = Math.max(far, Math.hypot(e.clientX - p[0], e.clientY - p[1])); if (T.following && !two) { if (far < 46) return; T.drop(); T.look.down(e.pointerId, e.clientX, e.clientY); } T.look.move(e.pointerId, e.clientX, e.clientY);
   });
-  const lift = e => { if (!down.delete(e.pointerId) || down.size) return; if (e.type === 'pointerup' && !two && moved < TAP && performance.now() - at < QUICK && tel()?.lens) { if (tel().tap(e.clientX, e.clientY)) ctx.buzz(12); } }; glass.addEventListener('pointerup', lift); glass.addEventListener('pointercancel', lift);
+  const lift = e => { tel()?.look.up(e.pointerId, false); if (!down.delete(e.pointerId) || down.size) return; if (e.type === 'pointerup' && !two && far < TAP && performance.now() - at < QUICK && tel()?.lens) { if (tel().tap(e.clientX, e.clientY)) ctx.buzz(12); } }; glass.addEventListener('pointerup', lift); glass.addEventListener('pointercancel', lift);
   glass.addEventListener('wheel', e => tel()?.eye.pinch(Math.exp(-e.deltaY * 0.0012)), { passive: true });
   addEventListener('keydown', e => { const T = tel(); if (!T?.lens || ctx.host.dataset.screen || e.repeat) return; const k = { Digit1: () => T.eye.pick(0.5), Digit2: () => T.eye.pick(1), Digit3: () => T.eye.pick(3), Enter: () => T.shutter(), KeyV: () => { T.kind = T.kind === 'video' ? 'photo' : 'video'; }, KeyQ: () => act(), KeyX: () => T.turn() }[e.code]; if (k) { e.preventDefault(); k(); } });
 

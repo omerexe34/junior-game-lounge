@@ -69,7 +69,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     b.of('frame'); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
     b.of('fork');
     // Çatal; kadronun kendi tamponu ile çamurluğu yalnız fabrika çatalına oturur
-    if (F.has('fender') && o.fork === FORKS[forkBody(o.id)]) { put(F, 'bumper', { bone: BONE.steer }); put(F, 'fender', { bone: BONE.lowers }); }
+    if (F.has('fender') && o.fork === FORKS[forkBody(o.id)]) { if (F.has('bumper')) put(F, 'bumper', { bone: BONE.steer }); put(F, 'fender', { bone: BONE.lowers }); }
     // Çatal
     const swap = forkSwap(o.fork), legs = (x, y, z, nx, mat) => mat === 'lowers' ? print(x, y, z, nx) : mat === 'leg' ? S.blank : null; const kendi = F.has('masa') && !set.fork?.body; if (kendi) put(F, 'halka', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); put(kendi ? F : P.fork, kendi ? 'masa' : o.forkId + '.lowers', { m: FM, bone: BONE.lowers, swap, warp: o.legs ? o.leg : null, uv: legs }); put(kendi && F.has('tac') ? F : P.fork, kendi && F.has('tac') ? 'tac' : o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer, swap, uv: legs }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer, swap, uv: legs }); if (P.fork.has(o.forkId + '.yazi') && (set.fork?.line || o.fork.print[1]) === 'ultimate') { const u = S.legInk; put(P.fork, o.forkId + '.yazi', { m: FM, bone: BONE.lowers, swap, warp: o.legs ? o.leg : null, uv: () => u }); } yield;
     b.of('shock');
@@ -108,7 +108,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
   function* lines(lv) {
     const L = (a, b, c, d) => [a, b, c, d][lv], n = L(40, 26, 14, 8);
     b.of('fork');
-    soup(s => { s.mat = ids.stanchion; if (!o.fork.usd) for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, n); s.mat = ids.ano; s.rod([0, o.a2c + 0.004, 0], [0, stemY + 0.002, 0], 0.0152, 0.0152, L(28, 18, 10, 6)); if (!o.dual && stemY - top > 0.009) { s.mat = ids.ano; s.lathe([[0, 0]], 1); } }, { m: FM, bone: BONE.steer });
+    soup(s => { s.mat = ids.stanchion; if (!o.fork.usd) for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, n); if (o.ring1 && !set.fork?.body) { s.mat = b.own('knobB'); const y = o.a2c - o.fork.gap - 0.0005; s.rod([o.legX, y - 0.0042, o.legZ], [o.legX, y, o.legZ], o.stanchion + 0.0030, o.stanchion + 0.0030, n, { caps: true }); } s.mat = ids.ano; s.rod([0, o.a2c + 0.004, 0], [0, stemY + 0.002, 0], 0.0152, 0.0152, L(28, 18, 10, 6)); if (!o.dual && stemY - top > 0.009) { s.mat = ids.ano; s.lathe([[0, 0]], 1); } }, { m: FM, bone: BONE.steer });
     b.of('bar');
     soup(s => { s.mat = ids.bar; const Fr = frames(BC.pts, L(72, 44, 26, 14), { ref: [0, 1, 0] }), w = BC.w; tube(s, null, t => { const x = Math.abs(t * 2 - 1) * w; return 0.0111 + (0.0175 - 0.0111) * (1 - smooth(0.034, 0.125, x)); }, { F: Fr, sides: L(22, 14, 9, 6), caps: true });
       if (bar?.brace) { // üst çubuk: iki dirseğin arasında, ortasında köpük yastık

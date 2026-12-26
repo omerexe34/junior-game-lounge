@@ -33,9 +33,10 @@ You win Coins by riding, with a gift and three tasks every day. If you want them
 
 Put your helmet on, count the steps, let go of the brakes.
 
-YENİLİKLER (2.12.0, en çok 500 karakter)
+YENİLİKLER (2.13.0, en çok 500 karakter)
 Welcome to Stepdown.
 Hold the jump button longer to jump higher.
+Ride on one wheel: a button lifts the front wheel.
 Maçka is here: a long stair street with a double and a triple.
 Ride and race with friends, and talk while you ride.
 A phone in your pocket: film your friend and keep the shot.
@@ -51,4 +52,4 @@ Cycling, Extreme sports, Open world, Offline
 [e-posta adresin]
 
 GÖRSELLER (bu klasörde, her dilde aynı)
-Simge: icon-512.png   Öne çıkan görsel: kapak.jpg   Telefon ekran görüntüleri: ekran-1.jpg ... ekran-6.jpg (sırayla)
+Simge: icon-512.png   Öne çıkan görsel: kapak.jpg   Telefon ekran görüntüleri: ekran-1.jpg ... ekran-8.jpg (sırayla)
