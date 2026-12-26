@@ -4,9 +4,9 @@ import { readCourse } from '../server/src/scores.js';
 import { COURSE, online, sleep } from './online-yardim.mjs';
 
 /** Yarışın kuralları saat elle ilerletilerek sınanır: n sürücü, hepsi odada. */
-function setup(n = 3, course = COURSE) {
+function setup(n = 3, course = COURSE, all = false) {
   const said = [], saved = [], riders = Array.from({ length: n }, (_, i) => ({ seat: i, id: 'P' + i, name: 'Ad' + i, user: 100 + i, x: 0, z: -60, heard: -1e9, here: true })); let t = 5000;
-  const race = createRace({ room: { tell: m => said.push(structuredClone(m)), present: () => riders.filter(r => r.here) }, course: readCourse(course), by: riders[0], now: t, record: (user, c, ms) => { saved.push([user, ms]); return { ms, record: true, rank: 1 }; } });
+  const race = createRace({ room: { tell: m => said.push(structuredClone(m)), present: () => riders.filter(r => r.here) }, course: readCourse(course), by: riders[0], all, now: t, record: (user, c, ms) => { saved.push([user, ms]); return { ms, record: true, rank: 1 }; } });
   return { race, riders, said, saved, get t() { return t; }, last: () => said.at(-1), at: ms => { t = said.findLast(m => m.race?.at)?.race.at + ms; race.step(t); return t; }, go: ms => { t += ms; race.step(t); return t; }, who: s => said.at(-1).race.riders.find(r => r.s === s) };
 }
 test('yarış: öneri, katılım, geri sayım, kapılar, bitiş, sıralı sonuç', () => {
@@ -18,6 +18,15 @@ test('yarış: kimse gelmezse öneri düşer; öneren tek başına da başlatabi
   let g = setup(); g.go(31e3); assert.deepEqual([g.race.phase, g.last()], ['over', { t: 'race', race: null, why: 'alone' }]); g = setup(); g.race.pass(g.riders[1], g.t); g.race.pass(g.riders[2], g.t); assert.equal(g.last().why, 'alone'); g = setup(); g.race.join(g.riders[1], g.t); g.go(31e3); assert.equal(g.race.phase, 'count', 'süre dolunca gelenlerle başlar');
   g = setup(); assert.throws(() => g.race.go(g.riders[1], g.t), /not_yours/); g.race.go(g.riders[0], g.t); assert.equal(g.race.phase, 'count'); assert.throws(() => g.race.join(g.riders[1], g.t), /late/); g = setup(); g.race.join(g.riders[1], g.t); g.race.quit(g.riders[0], g.t); assert.equal(g.last().race.by, 1, 'öneren çıkarsa sıradaki sahiplenir'); g.race.quit(g.riders[1], g.t); assert.equal(g.last().why, 'left');
 });
+test('yarış: hemen başla: odadaki herkes sorulmadan aynı anda sayıma girer', () => {
+  const g = setup(3, COURSE, true), r = g.last().race; assert.deepEqual([g.said.length, r.phase, r.riders.map(q => q.s), r.at - g.t], [1, 'count', [0, 1, 2], 6000]);
+  g.race.quit(g.riders[2], g.t); assert.equal(g.who(2).out, 'left', 'istemeyen bırakır'); g.at(0); assert.equal(g.race.phase, 'run');
+});
+online('hemen başla: arkadaş odasında üç telefona aynı başlangıç anı gider, açık odada yalnız sorulur', async s => {
+  const a = await s.phone(), b = await s.phone(), c = await s.phone(), { code } = await a.create(); await b.join(code); await c.join(code); a.send({ t: 'race', course: COURSE, all: true });
+  const got = []; for (const p of [a, b, c]) got.push((await p.next('race')).race); assert.deepEqual(got.map(r => [r.phase, r.riders.length]), Array(3).fill(['count', 3])); assert.equal(new Set(got.map(r => r.at)).size, 1);
+  const d = await s.phone(), e = await s.phone(); await d.quick(); await e.quick(); d.send({ t: 'race', course: COURSE, all: true }); const r = (await e.next('race')).race; assert.deepEqual([r.phase, r.riders.length], ['open', 1], 'yabancı yarışa çekilmez');
+}, { times: { wait: 5000, lead: 250, after: 1500, show: 400, lost: 500 } });
 test('yarış: kopan, bırakan ve geç kalan ötekileri bekletmez', () => {
   const g = setup(), [a, b, c] = g.riders; g.race.join(b, g.t); g.race.join(c, g.t); g.at(0); b.here = false; g.at(1000); g.at(20000); assert.equal(g.race.phase, 'run', 'yarış sürerken kopanın dönmesine izin var'); b.here = true; g.at(20500); g.race.end(a, 21000, 0, g.at(21000)); g.race.quit(c, g.t); assert.equal(g.who(2).out, 'left'); assert.equal(g.race.phase, 'run'); b.here = false; g.at(21500); g.at(32000); assert.deepEqual([g.race.phase, g.who(1).out], ['done', 'lost']);
   const h = setup(2); h.race.join(h.riders[1], h.t); h.at(0); h.race.end(h.riders[0], 5000, 0, h.at(5000)); h.at(49000); assert.equal(h.race.phase, 'run'); h.at(51000); assert.deepEqual([h.race.phase, h.who(1).out], ['done', 'time']); const k = setup(2); k.race.go(k.riders[0], k.t); k.at(0); k.at(190e3); assert.deepEqual([k.race.phase, k.who(0).out], ['done', 'time'], 'kimse bitirmese de biter');

@@ -18,7 +18,7 @@ const hostOf = req => { const h = req.head('host').toLowerCase(); return /^[a-z0
  * handle({ method, url (yol ve soru), address, head(ad) başlık ya da '', body(en çok bayt) -> yazı }) -> { status, head, text }.
  * rooms: { mates(user id) odadakilerin id'leri, renamed(user), gone(user id), stats() }. up: kaç saniyedir açık.
  */
-export function createApi({ accounts: A, saves, scores, rooms, mail = '', version = 'dev', up = () => 0, lag = () => 0, log = console }) {
+export function createApi({ accounts: A, saves, scores, rooms, mail = '', copies = 14, version = 'dev', up = () => 0, lag = () => 0, log = console }) {
   const guests = createLimiter(1 / 20, 30), strangers = createLimiter(1, 60), users = createLimiter(2, 60), writes = createLimiter(1 / 15, 8), limits = [guests, strangers, users, writes];
   const pass = (l, k) => { const wait = l.take(k); if (wait) refuse('slow', 429, { wait }); }, told = (u, r) => { rooms.renamed({ ...u, name: r.name }); return r; };
   const course = b => readCourse(b.course), mates = (c, b) => (b.of === 'room' ? rooms.mates(c.user.id) : null);
@@ -45,7 +45,7 @@ export function createApi({ accounts: A, saves, scores, rooms, mail = '', versio
     'POST /api/board/steps': { user: true, run: c => scores.stairs(c.user.id, mates(c, c.body)) },
   };
   const PAGES = {
-    'GET /': req => home(rooms.stats(), { host: hostOf(req), agent: req.head('user-agent'), tongue: req.head('accept-language'), missing: /\?yok$/.test(req.url) }), 'GET /privacy': () => privacy(mail), 'GET /delete': () => deletePage(),
+    'GET /': req => home(rooms.stats(), { host: hostOf(req), agent: req.head('user-agent'), tongue: req.head('accept-language'), missing: /\?yok$/.test(req.url) }), 'GET /privacy': () => privacy(mail, copies), 'GET /delete': () => deletePage(),
     async 'POST /delete'(req, address) {
       const f = new URLSearchParams(await req.body(BODY)); let why = null; try { const u = await A.login(f.get('name'), f.get('password'), address); const me = A.who(u.token); await A.remove({ ...me, pass: null }); rooms.gone(me.id, 'deleted'); } catch (e) { if (!(e instanceof Refusal)) throw e; why = e.message; } return deleted(why);
     },

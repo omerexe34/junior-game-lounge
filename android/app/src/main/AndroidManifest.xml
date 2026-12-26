@@ -7,6 +7,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- WebView interneti ancak bu izinle izler: izinsiz navigator.onLine hep doğrudur, wifi ile hat arasında geçiş duyulmaz -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- WebGL 2 için OpenGL ES 3.0 -->
