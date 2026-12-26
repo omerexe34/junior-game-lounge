@@ -52,7 +52,7 @@ export const ITEMS = [
   B('sahin', 'Trax Recess', 19000, 'Park laps, big jumps',
     { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.352, wheelbase: 1.245, hta: 63.8, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#bf8f3f', accent: '#17181a', fork: '#17181b' }, 4),
   B('kartal', 'Ravine Newton', 24000, 'Big drops, roof to roof',
-    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.352, wheelbase: 1.235, hta: 63.5, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#d6402b', accent: '#17181a', fork: '#d8b04a', text: '#fbf3e2' }, 5),
+    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#cf0812', accent: '#141517', fork: '#d8b04a', text: '#ffffff' }, 5),
   B('taklaci', 'DR Dirt Crush', 31000, 'Flips and tailwhips',
     { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#00b0b4', accent: '#ffffff', fork: '#17181a' }, 6),
   B('firtina', 'DR Monday', 36000, 'Steep, rocky, race ready',
@@ -168,7 +168,7 @@ export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
 export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
-export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, tires: 'ti_tan', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
+export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 
 /** Bisikletin fabrikadan gelen freni ya da lastiği; öteki yuvalarda fabrika parçasının kendisi. */
 export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || FACTORY[slot]];
