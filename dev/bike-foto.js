@@ -21,7 +21,7 @@ function see(x, y, z, c) { // yönde görünen parlaklık
   c[0] = c[1] = c[2] = k;
 }
 /** Telefon malzemesinin ışık takımı (lite-light.js): aynı stüdyo, gölge haritası yok. */
-function studio(env, sun) {
+export function studio(env, sun) {
   const map = new EnvMap(128), t = noShade(), light = { map: () => map, shadows: { length: 3, 0: t, 1: t, 2: t }, fill }, around = new Lights(light), c = [0, 0, 0], N = 600, l = Math.hypot(...KEY), k = sun / Math.PI, d = KEY.map(v => v / l); around.dim(); finish(map.bake((x, y, z, o) => { see(x, y, z, o); for (let i = 0; i < 3; i++) o[i] *= env; }));
   for (let i = 0; i < N; i++) { const y = 1 - (i + 0.5) / N * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963; see(Math.cos(a) * r, y, Math.sin(a) * r, c); around.beam(c, 4 / N * env, Math.cos(a) * r, y, Math.sin(a) * r); }
   const still = around.v.slice(V.amb * 4, V.near * 4);

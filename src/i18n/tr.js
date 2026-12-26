@@ -992,6 +992,8 @@ export default {
   'Light, for the first rides': 'Hafif, ilk sürüşler için',
   'Open face, deep back': 'Açık yüz, ensesi derin',
   'Light full face, honeycomb core': 'Hafif tam yüz, petek iç',
+  'Deep trail helmet, honeycomb core': 'Derin iz kaskı, petek iç',
+  'Round shell for street and dirt': 'Sokak ve toprak pisti için yuvarlak kabuk',
   'Race full face, long visor': 'Yarış tam yüzü, uzun siperlik',
   'Light full face, every day': 'Her gün için sade tam yüz',
   'Turning': 'Dönüş',
