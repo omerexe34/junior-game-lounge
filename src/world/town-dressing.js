@@ -187,9 +187,9 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
   /** Hattan görünen ev köşelerine tırmanan begonvil: kapıya ve vitrine uzak, komşusundan en az 18 m ötede. */
   function climbers() {
     const spots = []; for (const h of houses) {
-      if (h.flat || h.id) continue; const n = [Math.round(Math.sin(h.yaw || 0)), Math.round(Math.cos(h.yaw || 0))];
+      if (h.flat || h.id) continue; const n = [Math.round(Math.sin(h.yaw || 0)), Math.round(Math.cos(h.yaw || 0))], t = h.yaw ? -1 : 1, boya = h.mural && { front: [0, t], left: [t, 0], right: [-t, 0] }[h.mural.face]; // boya: resimli yüz, sarmaşık onu örtmez
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        if (h.shop && a === n[0] && b === n[1]) continue; const face = a ? h.w / 2 : h.d / 2, half = (a ? h.d : h.w) / 2 - 0.75;
+        if ((h.shop && a === n[0] && b === n[1]) || (boya && a === boya[0] && b === boya[1])) continue; const face = a ? h.w / 2 : h.d / 2, half = (a ? h.d : h.w) / 2 - 0.75;
         for (const e of [1, -1]) {
           const x = h.x + a * (face + 0.02) + b * e * half, z = h.z + b * (face + 0.02) - a * e * half; let best = 0; // hattaki sürücü bu duvarı ne kadar uzun ve karşıdan görüyor?
           for (const T of TRAILS) for (let i = 0; i < T.length; i += 2) { const t = T[i], vx = t.x - x, vz = t.z - z, q = vx * vx + vz * vz; if (q < 16 || q > 256) continue; const D = Math.sqrt(q), seen = (vx * a + vz * b) / D, ahead = -(vx * t.tx + vz * t.tz) / D; if (seen > 0.3 && ahead > 0.6) best += seen * ahead * (1 - D / 18); }

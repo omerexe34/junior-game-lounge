@@ -77,17 +77,23 @@ const orta = s => [s.o[0] + s.r[0] * s.w / 2, s.o[2] + s.r[2] * s.w / 2];
 /** Merdiven kenarındaki (x'e bakan) duvarda resim aşağıya, denize doğru gider. */
 const cevir = (s, yon) => (yon && Math.abs(s.n[0]) > 0.5 ? Math.sign(s.r[2]) !== yon : false);
 let son = null, zemin = null;
-/** Büyük resimlerin planı. Her adımda, kalan duvarlarla kalan resimlerin en iyi eşleşmesi alınır: çok görünen duvar ile oraya oturan resim. */
+/**
+ * Büyük resimlerin planı: çok görünen duvarla oraya oturan resim eşleşir. Önce en iyi ikili seçile seçile dizilir, sonra iki resim yer değiştirince ya da biri boş duvara taşınınca toplam artıyorsa öyle yapılır.
+ * Aynı renk ailesinden iki resim birbirini gören yerde durmaz.
+ */
 export function planMurals(ground) {
-  if (son && zemin === ground) return son; const E = gozler(ground), D = duvarlar().map(s => ({ s, ...pencere(s, gorunus(s, E, ground)) })).filter(q => q.top > 0.03 && q.w > 3 && q.h > 2.3 && q.w * q.h > 13), kalan = new Set(BUYUKLER), out = [], uzak = (q, m) => out.every(o => Math.hypot(o.x - q.x, o.z - q.z) > m);
-  for (const q of D) [q.x, q.z] = orta(q.s);
-  while (kalan.size) {
-    let en = 0, sec = null; for (const q of D) { if (q.dolu || !uzak(q, 13)) continue; for (const ad of kalan) {
-      const H = HUY[ad], y = yerlestir(ad, q.w, q.h), c = y.ceza + (q.s.k < H.sev[0] || q.s.k > H.sev[1] ? 0.14 : 0) + (out.some(o => HUY[o.ad].renk === H.renk && Math.hypot(o.x - q.x, o.z - q.z) < 55) ? 0.35 : 0), p = Math.sqrt(q.top) * (0.8 - c); if (p > en) { en = p; sec = { ad, q, y }; }
-    } }
-    if (!sec) break; const { ad, q, y } = sec; q.dolu = true; kalan.delete(ad); out.push({ ad, s: q.s, x: q.x, z: q.z, pay: q.top, ayna: cevir(q.s, HUY[ad].yon), karo: HUY[ad].karo, yas: 0.4, ...Object.fromEntries(['X0', 'X1', 'sol'].map(k => [k, y[k] + q.x0])), ...Object.fromEntries(['Y0', 'Y1', 'alt'].map(k => [k, y[k] + q.y0])), boy: y.boy, kenar: y.kenar });
+  if (son && zemin === ground) return son; const E = gozler(ground), L = [], ara = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), D = duvarlar().map(s => ({ s, ...pencere(s, gorunus(s, E, ground)) })).filter(q => q.top > 0.03 && q.w > 3 && q.h > 2.3 && q.w * q.h > 13);
+  for (const q of D) { [q.x, q.z] = orta(q.s); q.yer = {}; q.guc = Math.sqrt(q.top); }
+  const puan = (q, ad, ...yok) => { const H = HUY[ad], k = q.s.k; return q.guc * (0.8 - (q.yer[ad] ??= yerlestir(ad, q.w, q.h)).ceza - (k < H.sev[0] || k > H.sev[1] ? 0.14 : 0) - (L.some(o => o.ad !== ad && !yok.includes(o) && HUY[o.ad].renk === H.renk && ara(o.q, q) < 55) ? 0.35 : 0)); };
+  const bos = (q, ...yok) => L.every(o => yok.includes(o) || ara(o.q, q) > 13), kalan = new Set(BUYUKLER);
+  while (kalan.size) { let en = 0, sec = null; for (const q of D) if (bos(q)) for (const ad of kalan) { const p = puan(q, ad); if (p > en) { en = p; sec = { q, ad }; } } if (!sec) break; L.push(sec); kalan.delete(sec.ad); }
+  for (let tur = 0, oldu = true; oldu && tur < 8; tur++) {
+    oldu = false; for (const a of L) {
+      for (const b of L) if (a !== b) { const once = puan(a.q, a.ad) + puan(b.q, b.ad), sonra = puan(a.q, b.ad, a, b) + puan(b.q, a.ad, a, b); if (sonra > once + 1e-6) { [a.ad, b.ad] = [b.ad, a.ad]; oldu = true; } }
+      for (const q of D) if (q !== a.q && bos(q, a) && puan(q, a.ad, a) > puan(a.q, a.ad) + 1e-6) { a.q = q; oldu = true; }
+    }
   }
-  zemin = ground; return son = out;
+  zemin = ground; return son = L.map(({ ad, q }) => { const y = q.yer[ad], H = HUY[ad]; return { ad, s: q.s, x: q.x, z: q.z, pay: q.top, ayna: cevir(q.s, H.yon), karo: H.karo, yas: 0.4, X0: y.X0 + q.x0, X1: y.X1 + q.x0, sol: y.sol + q.x0, Y0: y.Y0 + q.y0, Y1: y.Y1 + q.y0, alt: y.alt + q.y0, boy: y.boy, kenar: y.kenar }; });
 }
 
 // ---------------------------------------------------------------- ikiz merdivenin arasındaki duvar
@@ -121,7 +127,8 @@ function tasYuzler(ground) {
 /** Göz hizasındaki küçük işler: üçlü ikili afişler, transferlerden önce ok ve dişli, aralarda kedi. */
 function kucukler(ground, buyuk) {
   const E = gozler(ground).filter(e => e[6] < 100); for (const e of E) e[6] = 20; const kalkis = TRANSFERS.map(t => [t.at[0], t.at[1], Math.sin(t.yaw || 0), Math.cos(t.yaw || 0)]); for (const [x, z, s, c] of kalkis) for (const u of [3, 7, 11]) E.push([x - s * u, ground.height(x - s * u, z - c * u, 400) + 2.1, z - c * u, s, c, 1.5, 16]);
-  const D = [], out = [], evler = duvarlar().filter(s => buyuk.every(b => b.s.o.some((v, i) => Math.abs(v - s.o[i]) > 0.1))); for (const s of [...evler, ...tasYuzler(ground)]) { const n = Math.max(1, Math.floor(s.w / 3.6)), w = s.w / n; for (let i = 0; i < n; i++) D.push({ ...s, o: s.o.map((v, q) => v + s.r[q] * w * i), u0: s.u0 + w * i, w, h: Math.min(s.h, 2.5) }); }
+  const D = [], out = [], evler = duvarlar().filter(s => buyuk.every(b => b.s.o.some((v, i) => Math.abs(v - s.o[i]) > 0.1)) && s.o[1] - ground.height(s.o[0] + s.r[0] * s.w / 2 + s.n[0], s.o[2] + s.r[2] * s.w / 2 + s.n[2], s.o[1] + 0.5) < 1.1); // afiş sokaktan yapıştırılır, üst kata çıkmaz
+  for (const s of [...evler, ...tasYuzler(ground)]) { const n = Math.max(1, Math.floor(s.w / 3.6)), w = s.w / n; for (let i = 0; i < n; i++) D.push({ ...s, o: s.o.map((v, q) => v + s.r[q] * w * i), u0: s.u0 + w * i, w, h: Math.min(s.h, 2.5) }); }
   for (const s of D) { s.top = gorunus(s, E, ground, 2, 2).reduce((a, b) => a + b, 0); [s.x, s.z] = orta(s); } let n = 0;
   const koy = (s, ad, X, Y, en, o) => { const boy = en * YER[ad][3] / YER[ad][2]; out.push({ ad, s, sol: X, alt: Y, boy, X0: X, X1: X + en, Y0: Y, Y1: Y + boy, kenar: 0, yas: 0.12, ...o }); };
   for (const s of D.sort((a, b) => b.top - a.top)) {
