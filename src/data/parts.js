@@ -104,7 +104,7 @@ export const PARTS = [
   brake('br_h2', 'Shimada Duo', 'Black', 1500, { desc: 'Stops with one finger', stop: 65, model: 'hyd2', rotor: 0.18, color: '#22252a' }),
   brake('br_m5', 'Magma M5', 'Black', 2300, { desc: 'Four pistons, long lever', stop: 77, model: 'm5', rotor: 0.203, color: '#22252a' }, 3),
   brake('br_h4', 'Shimada Saynt', 'Gold', 3600, { desc: 'Stays cool on descents', stop: 85, model: 'saynt', rotor: 0.203, color: '#dca63c' }, 4),
-  brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, model: 'hyd4', rotor: 0.203, color: '#c5cacf' }, 5),
+  brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, model: 'hyd4', rotor: 0.203, color: '#c5cacf', calC: '#8e9399' }, 5),
   brake('br_magma', 'Magma M7 Pro', 'Neon', 5600, { desc: 'Bites hard, stops short', stop: 94, model: 'm7', rotor: 0.203, color: '#d4ec1c' }, 6),
   brake('br_m7r', 'Magma M7 Raceline', 'Neon', 6200, { desc: 'The race team colour', stop: 95, model: 'm7r', rotor: 0.203, color: '#d6e200' }, 7),
   brake('br_gustaf', 'Magma Gustaf Pro', 'Black', 6900, { desc: 'Huge caliper, never fades', stop: 98, model: 'gustaf', rotor: 0.22, color: '#d4ec1c' }, 7),

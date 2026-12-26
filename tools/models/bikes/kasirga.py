@@ -89,8 +89,9 @@ def carcass(f, core):
 
 def armour(f, core):
     """Alt borunun zırhı: dipte dirseğe dek kalın lastik, yukarıda taşımalık için ayrı yastık; ikisi de yandan siyah şerit görünür."""
-    low = zone((-.060, -.030), (-.022, -.004), (-.012, .024), (.028, .068), (.078, .118), (.122, .154), (.136, .176), (.100, .220), (-.080, .110)); f.add(peel(M.solid(cover(core, low, -.0026, .0042, .0016), .0014, half=True), core), 'rubber')
-    mid = zone((.298, .290), (.312, .298), (.404, .367), (.426, .394), (.400, .430), (.260, .330)); f.add(peel(M.solid(cover(core, mid, -.0024, .0058, .0016), .0014, half=True), core), 'rubber')
+    def groove(p): u = np.abs(p[:, 0]); s = (p[:, 1] - o.bb[1]) * .8 + (p[:, 2] - o.bb[2]) * .6 - u * .55; return -.0016 * np.clip((.0024 - np.abs((s % .0115) - .00575)) / .0010, 0, 1) * np.clip((.0215 - u) / .002, 0, 1)  # taşıma yastığının ok dişleri
+    low = zone((-.060, -.030), (-.022, -.004), (-.012, .024), (.028, .068), (.078, .118), (.122, .154), (.136, .176), (.100, .220), (-.080, .110)); f.add(peel(M.solid(cover(core, low, -.0026, .0042, .0016, groove), .0014, half=True), core), 'rubber')
+    mid = zone((.298, .290), (.312, .298), (.404, .367), (.426, .394), (.400, .430), (.260, .330)); f.add(peel(M.solid(cover(core, mid, -.0024, .0058, .0016, groove), .0014, half=True), core), 'rubber')
 
 
 def badge(f, core):
@@ -146,8 +147,8 @@ def slap():
     """Zincir maşasını saran siyah koruyucu: üst kenarında zincire bakan dişler; omuzda da çamura karşı ince siyah şerit."""
     core = swing(True); c = lambda q: np.clip(q, 0, 1); side = slab(K.poly(b(.05, -.120), b(.05, -.362), b(-.05, -.372), b(-.05, -.128), r=.003).difference(BEAM.buffer(.004)), -.2, 0)
     def ribs(p): t = (p[:, 2] - o.bb[2]) / .0195 % 1; k = c((.16 - np.abs(t - .5)) / .06); return .0036 * k * k * (3 - 2 * k) * c((p[:, 1] - o.bb[1] - .006) / .004)
-    fin = K.poly(b(.186, -.100), b(.224, -.016), b(.208, -.010), b(.170, -.095), r=.0015); fin = slab(fin, -.0500, .0500)
-    return [(cover(core, side, -.0024, .0016, .0012, ribs), 1), (cover(core, side, -.0024, .0042, .0010), 4), (cover(core, fin, -.0024, .0034, .0012), 3)]
+    fin = K.poly(b(.186, -.100), b(.224, -.016), b(.208, -.010), b(.170, -.095), r=.0015); fin = slab(fin, -.0490, .0490)
+    return [(cover(core, side, -.0024, .0016, .0012, ribs), 1), (cover(core, side, -.0024, .0042, .0010), 4), (cover(core, fin, -.0024, .0022, .0009), 3)]
 
 
 OUT = {'rear': (b(.0740, -.352, .0850), M.unit(np.array([.25, .55, -.80]))), 'gear': (d_(-.0045, .044, -.0905), M.unit(np.array([-.14, -.22, -.96])))}
@@ -178,6 +179,6 @@ PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}
 META = {'ports': {'rear': [F.vec(PORT), F.vec(DIR)], 'gear': [F.vec(PORT * [-1, 1, 1]), F.vec(DIR * [-1, 1, 1])]}, 'exit': {k: ['stay', F.vec(OUT[k][0]), F.vec(OUT[k][1])] for k in ('rear', 'gear')},
         'wide': [[.058, .622, .098], [.050, .495, .086], [.036, .405, .066]],  # ön fren hortumunun geniş yayı, çatal yerelinde
         'caliper': CAL, 'caliperBone': 'stay', 'post': {'r': .0157, 'top': F.vec(TOP + UPST * .0012), 'dir': F.vec(UPST)}, 'shock': {'body': 'P6', 'pig': -1}}
-LOOK = {'paint': ('#4a5722', .42, 0, 1), 'paintB': ('#e9ff17', .40, 0, 1), 'anoC': ('#1a1b1e', .32, .85, 0), 'rubber': ('#101113', .8, 0, 0)}
+LOOK = {'paint': ('#434a0b', .42, 0, 1), 'paintB': ('#e9ff17', .40, 0, 1), 'anoC': ('#1a1b1e', .32, .85, 0), 'rubber': ('#101113', .8, 0, 0)}
 OCCLUDERS = occluders
 VIEWS = lambda: F.side_views(o)
