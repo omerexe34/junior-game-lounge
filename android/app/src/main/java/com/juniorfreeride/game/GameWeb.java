@@ -54,13 +54,16 @@ final class GameWeb extends WebView {
     private final Activity activity;
     private final Bridge bridge;
     private final Host host;
+    /** Açık sayfanın sürümü: inmiş güncelleme, null ise paketin kendi oyunu (Updates). Sayfa kapanana kadar değişmez. */
+    private final UpdateStore.Source update;
 
     @SuppressLint({ "SetJavaScriptEnabled", "AddJavascriptInterface" })
-    GameWeb(Activity activity, Bridge bridge, Host host) {
+    GameWeb(Activity activity, Bridge bridge, Host host, UpdateStore.Source update) {
         super(activity);
         this.activity = activity;
         this.bridge = bridge;
         this.host = host;
+        this.update = update;
         setBackgroundColor(activity.getResources().getColor(R.color.emaye, null)); // sayfa boyanana kadar beyaz parlamasın
 
         WebSettings s = getSettings();
@@ -109,7 +112,7 @@ final class GameWeb extends WebView {
         if (isOurs(url)) {
             String path = "/".equals(url.getPath()) ? "/index.html" : url.getPath();
             try {
-                return answer(200, "OK", mime(path), activity.getAssets().open("www" + path, AssetManager.ACCESS_STREAMING));
+                return answer(200, "OK", mime(path), update != null ? update.open(path.substring(1)) : activity.getAssets().open("www" + path, AssetManager.ACCESS_STREAMING));
             } catch (IOException e) { /* aşağıda 404 */ }
         }
         if (bridge.reaches(url)) return null; // sertifikası geçersizse WebView yanıtı vermez (onReceivedSslError varsayılanı iptaldir)

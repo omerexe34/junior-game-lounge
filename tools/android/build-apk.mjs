@@ -6,6 +6,8 @@
 //   Oyunun dosyaları www/ klasöründen gelir (tools/app.mjs); kaynaktan burada yenilenir, gerekirse hazır dünya da pişer (Playwright ister).
 //     --www verilirse o klasör olduğu gibi paketlenir; içinde bu kaynağa ait iki hazır dünya da olmalıdır, yoksa durur (yayın sürümünde bunu kullan).
 //   --yanina: adı "Stepdown Deneme" olan ayrı uygulama; telefondaki asıl oyunun yanına kurulur, kaydına dokunmaz (asıl imza anahtarı elde yokken bunu ver).
+//   Uzaktan güncelleme (docs/GUNCELLEME.md) ortam değişkenleriyle açılır: GUNCELLE=https://yayının/adresi/ (boş: kapalı), GUNCELLE_ANAHTAR=açık anahtarın dosyası
+//     (varsayılan ~/.junior-freeride/guncelleme-acik.pem), GUNCELLE_KANAL (varsayılan deneme; --aab ile magaza).
 // Araçlar: ANDROID_HOME altındaki SDK (build-tools + platform) varsa o; yoksa Ubuntu paketleri:
 //   apt-get install aapt android-framework-res apksigner zipalign dalvik-exchange   (aapt paketi aapt2'yi de getirir)
 // Anahtar: ~/.junior-freeride/debug.keystore, yoksa üretilir. Depoya KONMAZ. Aynı anahtarla imzalanan yeni sürüm eskisinin üstüne
@@ -18,6 +20,8 @@ import { homedir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { LEVELS, prepareApp, readApp } from '../app.mjs';
 import { ROOT, STORE_MARK, VERSION, sourceStamp } from '../build.mjs';
+import { KABUK } from '../../src/core/guncelle.js';
+import { buildNow, hostOf, listText, publicKey, serversOf, split } from '../guncelle/liste.mjs';
 import { makeBundle } from './aab.mjs';
 import { unzip } from './zip.mjs';
 
@@ -122,6 +126,14 @@ if (missing.length) {
 for (const [name, body] of Object.entries(www)) { mkdirSync(dirname(work('assets/www', name)), { recursive: true }); writeFileSync(work('assets/www', name), body); }
 step(`oyun: ${Object.keys(www).length} dosya, ${kb(Object.values(www).reduce((n, b) => n + b.length, 0))}`);
 
+// Uzaktan güncelleme: paketin kendi dosya listesi, yayın adresi ve açık anahtar (UpdateList.java okur). Adres yoksa dosya da yoktur, kabuk hiç bakmaz.
+const extra = {}, UPDATE = hostOf(process.env.GUNCELLE), CHANNEL = process.env.GUNCELLE_KANAL || (AAB ? 'magaza' : 'deneme');
+if (UPDATE) {
+  const pem = process.env.GUNCELLE_ANAHTAR || join(HOME, 'guncelleme-acik.pem'); if (!existsSync(pem)) throw new Error(`Uzaktan güncellemenin açık anahtarı yok: ${pem} (node tools/guncelle/anahtar.mjs)`);
+  extra['guncelle.txt'] = Buffer.from(listText({ channel: CHANNEL, version: VERSION, build: buildNow(), shell: KABUK, address: UPDATE, key: publicKey(readFileSync(pem)), servers: serversOf(www['oyun.js']), entries: split(www) }));
+  writeFileSync(work('assets/guncelle.txt'), extra['guncelle.txt']); step(`uzaktan güncelleme: ${UPDATE}${CHANNEL}/`);
+} else step('uzaktan güncelleme kapalı (GUNCELLE verilmedi)');
+
 // Gradle paket adını kendisi ekler; burada elle eklenir
 const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${BASE}" `).replaceAll('${applicationId}', ID);
 writeFileSync(work('AndroidManifest.xml'), manifest);
@@ -155,6 +167,7 @@ run(tools.zipalign, ['-c', '-p', 4, OUT]);
 const signed = run(tools.apksigner, ['verify', '--verbose', '--print-certs', '--min-sdk-version', MIN, OUT]);
 if (!/v2 scheme[^\n]*: true/.test(signed) || !/v3 scheme[^\n]*: true/.test(signed)) throw new Error('İmza doğrulanamadı');
 for (const [name, body] of Object.entries(www)) if (!unzip(OUT, 'assets/www/' + name).equals(body)) throw new Error('Paketteki dosya derlenenle aynı değil: ' + name);
+for (const [name, body] of Object.entries(extra)) if (!unzip(OUT, 'assets/' + name).equals(body)) throw new Error('Paketteki dosya derlenenle aynı değil: ' + name);
 
 const badging = run(tools.aapt2, ['dump', 'badging', OUT]);
 const expected = [`name='${ID}'`, `versionCode='${CODE}'`, `targetSdkVersion:'${TARGET}'`, `application-label:'${LABEL}'`,
@@ -164,7 +177,7 @@ const permissions = [...badging.matchAll(/uses-permission: name='([^']+)'/g)].ma
 if (permissions !== 'android.permission.INTERNET,android.permission.ACCESS_NETWORK_STATE,android.permission.VIBRATE,android.permission.RECORD_AUDIO,android.permission.MODIFY_AUDIO_SETTINGS') throw new Error('Beklenmeyen izin: ' + permissions);
 
 if (AAB) {
-  makeBundle({ run, work, aapt2: tools.aapt2, link: ['--stable-ids', work('kimlik.txt'), ...link], dex: readFileSync(work('dex/classes.dex')), assets: Object.fromEntries(Object.entries(www).map(([name, body]) => ['www/' + name, body])), key, apk: OUT, out: AAB });
+  makeBundle({ run, work, aapt2: tools.aapt2, link: ['--stable-ids', work('kimlik.txt'), ...link], dex: readFileSync(work('dex/classes.dex')), assets: { ...extra, ...Object.fromEntries(Object.entries(www).map(([name, body]) => ['www/' + name, body])) }, key, apk: OUT, out: AAB });
   step('mağaza paketi ' + (statSync(AAB).size / 1024 / 1024).toFixed(2) + ' MB: ' + AAB);
 }
 

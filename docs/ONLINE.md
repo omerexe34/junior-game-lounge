@@ -126,6 +126,8 @@ JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve 
 | `POST /api/board` | `{ course, of: 'room' }` → `{ top: [{ id, name, v }], of, me: { v, rank } }`. `of` verilmezse dünya (ilk 50); `v` ms |
 | `POST /api/steps` | `{ total, time }` → basamak listesi. Oyunun saydığı toplam basamak ve toplam sürüş süresi (sn). |
 | `POST /api/board/steps` | `{ of }` → aynı biçim; `v` basamak |
+| `POST /api/wheelie` | `{ m, time }` → `{ v, rank, record }`. En uzun tek teker (tam metre). Bir önceki rekordan beri geçen zamana (ilk seferde `time`, sürüş süresi) 16 m/s ile sığmayan 422 `odd`. |
+| `POST /api/board/wheelie` | `{ of }` → aynı biçim; `v` metre |
 | `POST /api/report` | `{ id, why: 'name' \| 'cheat' }` |
 | `GET /health` | → `{ ok, game: 'junior-freeride', protocol, version, up, riders, rooms, used }`. Oyun sunucuyu bununla tanır. `used`: yalnız bulutta, günün hakkının yüzde kaçı harcandı. |
 | `GET /k/KOD` | Davet sayfası: Android'de oyunu o odada açar, oyun yoksa kodu gösterir. |

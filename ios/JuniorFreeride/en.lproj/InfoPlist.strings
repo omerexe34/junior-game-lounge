@@ -1,0 +1,3 @@
+/* iOS'un izin sorularında görünen gerekçeler. */
+"NSMicrophoneUsageDescription" = "Your friends in the room hear you while you talk. Nothing is recorded.";
+"NSPhotoLibraryAddUsageDescription" = "Saves the photos and videos you take in the game to your Photos.";

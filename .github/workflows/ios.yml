@@ -1,0 +1,155 @@
+# iPhone uygulaması. Kendiliğinden çalışmaz, biri başlatır:
+#   1. GitHub'da Actions > iPhone > Run workflow. TestFlight'a yükleme yalnız buradaki kutu işaretlenirse yapılır. GitHub bu düğmeyi ancak dosya ana dalda (main) dururken ya da iş bir kez çalıştıktan sonra gösterir.
+#   2. ios- ile başlayan bir etiket göndermek: git tag ios-2.12.0 && git push origin ios-2.12.0. Dosya main'de olmadığı için ilk çalıştırma böyle yapılır; yalnız derler ve dener, hiçbir yere yüklemez.
+#
+# Ne yapar: hazır dünyayı pişirir, uygulamayı imzasız derler, iPhone benzetiminde açıp ekran resmini çalışmanın sayfasına koyar. İstenirse aşağıdaki sırlarla imzalayıp TestFlight'a yükler.
+# Sırlar (Settings > Secrets and variables > Actions), nereden alınacağı docs/IOS.md içinde:
+#   APPLE_TEAM_ID     takım numarası, 10 harf ve rakam
+#   APPSTORE_KEY      App Store Connect API anahtarı: .p8 dosyasının içi, olduğu gibi (rolü Admin)
+#   APPSTORE_KEY_ID   anahtarın numarası            APPSTORE_ISSUER_ID   Issuer ID
+#   ONLINE            isteğe bağlı: oyun sunucusu, wss:// ile
+name: iPhone
+
+on:
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: TestFlight'a da yükle
+        type: boolean
+        default: false
+  push:
+    tags: ['ios-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Şehri pişirmek tarayıcı ister. Burada sunucu adresi yoktur: ek dosyayı herkes indirebilir.
+  dunya:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Hazır dünyayı pişir
+        run: |
+          npm ci
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          npm run ios
+          test -s www/dunya-low.bin && test -s www/dunya-mid.bin || { echo "::error::Hazır dünya pişmedi, yukarıya bak"; exit 1; }
+      - name: Kabuğun sınamaları
+        run: node --import ./tools/node-assets.mjs --test tests/ios-kabuk.test.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dunya
+          path: www/dunya-*.bin
+          retention-days: 2
+
+  uygulama:
+    needs: dunya
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      ONLINE: ${{ secrets.ONLINE }}
+      DERLEME: ${{ github.run_number }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY: ${{ secrets.APPSTORE_KEY }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+      YUKLE: ${{ inputs.testflight || false }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/download-artifact@v7
+        with:
+          name: dunya
+          path: dunya
+
+      - name: Telefona dokunmayan Swift'i sına
+        run: |
+          xcodebuild -version
+          mkdir -p "$RUNNER_TEMP/sinama"
+          cp ios/JuniorFreeride/GamePack.swift ios/JuniorFreeride/PageCall.swift "$RUNNER_TEMP/sinama/"
+          cp tools/ios/sinama.swift "$RUNNER_TEMP/sinama/main.swift"
+          cd "$RUNNER_TEMP/sinama" && xcrun swiftc -swift-version 5 *.swift -o sinama && ./sinama
+
+      # --magaza: satılan yapım, sınırsız para yoktur
+      - name: Oyunu hazırla
+        run: |
+          npm ci
+          npm run ios -- --paket dunya --magaza
+          cat ios/Surum.xcconfig
+
+      - name: Benzetim için derle (imzasız)
+        run: |
+          set -o pipefail
+          xcodebuild build -project ios/Stepdown.xcodeproj -scheme Stepdown -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/derleme CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/derleme.txt" | grep -E "error:|warning:|BUILD" || true
+          grep -E "error:" "$RUNNER_TEMP/derleme.txt" | sort -u | head -30 | sed 's/^/::error::/' || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/derleme.txt"
+
+      # Asıl kanıt: uygulama açılıyor mu, oyunun başlık ekranı geliyor mu. Yükleme burada yavaş olabilir: üç resim çekilir.
+      - name: Benzetimde aç, resmini çek
+        run: |
+          APP=ios/derleme/Build/Products/Release-iphonesimulator/Stepdown.app
+          ID=$(xcrun simctl list devices available -j | node -e "const d=Object.entries(JSON.parse(require('fs').readFileSync(0)).devices).filter(([k])=>/iOS/.test(k)).flatMap(([,l])=>l).filter(x=>/^iPhone/.test(x.name));console.log((d.find(x=>/Pro/.test(x.name))||d[0]).udid)")
+          mkdir -p "$RUNNER_TEMP/resim"
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl launch "$ID" com.juniorfreeride.game
+          for s in 5 40 90; do sleep $s; xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/resim/$s.png"; done
+          xcrun simctl spawn "$ID" launchctl list | grep -q com.juniorfreeride.game || { echo "::error::Uygulama açıldıktan sonra kapandı"; KAPANDI=1; }
+          xcrun simctl spawn "$ID" log show --last 5m --style compact --predicate 'subsystem == "com.juniorfreeride.game"' > "$RUNNER_TEMP/resim/gunluk.txt" || true
+          # GitHub sırrı yalnız ekrandaki yazıda gizler, indirilen dosyada gizlemez: sunucunun adı burada silinir
+          node -e "const f=process.argv[1],fs=require('fs'),h=(process.env.ONLINE||'').replace(/^\w+:\/\//,'').split(/[\/:]/)[0];if(h)fs.writeFileSync(f,fs.readFileSync(f,'utf8').replaceAll(h,'SUNUCU'))" "$RUNNER_TEMP/resim/gunluk.txt"
+          tail -20 "$RUNNER_TEMP/resim/gunluk.txt"
+          test -z "$KAPANDI"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: benzetim-resimleri
+          path: ${{ runner.temp }}/resim
+
+      # Arşiv imzasız alınır, imzayı dışa aktarma atar: geliştirme sertifikası kayıtlı bir telefon isterdi, mağaza imzası istemez
+      - name: Telefon için arşivle
+        run: |
+          set -o pipefail
+          xcodebuild archive -project ios/Stepdown.xcodeproj -scheme Stepdown -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Stepdown.xcarchive" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/arsiv.txt" | grep -E "error:|ARCHIVE" || true
+          grep -E "error:" "$RUNNER_TEMP/arsiv.txt" | sort -u | head -30 | sed 's/^/::error::/' || true
+          grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/arsiv.txt"
+          test -s "$RUNNER_TEMP/Stepdown.xcarchive/Products/Applications/Stepdown.app/www/index.html"
+
+      - name: İmzala ve TestFlight'a yükle
+        if: env.YUKLE == 'true'
+        run: |
+          for v in TEAM KEY KEY_ID ISSUER; do [ -n "${!v}" ] || { echo "::error::TestFlight için eksik sır: $v (docs/IOS.md)"; EKSIK=1; }; done; [ -z "$EKSIK" ]
+          grep -q '<meta name="magaza"' www/index.html || { echo "::error::Bu yapımda sınırsız para açık (tools/app.mjs --magaza bilmiyor): mağazaya gönderilmez"; exit 1; }
+          umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/anahtar.p8"
+          cat > "$RUNNER_TEMP/disari.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Stepdown.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/disari.plist" -exportPath "$RUNNER_TEMP/cikti" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/anahtar.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+          echo "Yüklendi. 10-30 dakika sonra App Store Connect > TestFlight'ta görünür." >> "$GITHUB_STEP_SUMMARY"
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/anahtar.p8"

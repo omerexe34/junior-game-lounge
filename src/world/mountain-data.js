@@ -39,6 +39,8 @@ export function mountainData(ground) {
   const scoreZones = [
     { id: 'dag_ocak', name: 'The Big Line', ...T(P.buyuk, 78), r: 48, target: { bronze: 1200, silver: 3000, gold: 6500 } }, { id: 'dag_pump', name: 'Pump Pit', x: 178, y: pitY(-34), z: -34, r: 26, target: { bronze: 700, silver: 1800, gold: 4000 } }, { id: 'dag_kaz', name: 'Wild Goose, Midway', ...T(kaz, 285), r: 55, target: { bronze: 1500, silver: 3500, gold: 7500 } },
   ];
+  /** Tek teker yolu (game/mile.js): servis yolunun şehrin üstünden inen son düzlüğü. Çizgisi yolun eksenidir, araç kendi şeridinde geçer. */
+  const miles = [{ id: 'mil_tepe', name: 'Skygate Mile', w: 3.4, pts: Array.from({ length: 44 }, (_, i) => T(road, 216 - i * 4)) }];
   const deliveries = [{ id: 'dag_t_zirve', name: 'Summit Café', ...on(-7, -516.4) }, { id: 'dag_t_bag', name: 'Terrace Farm', ...on(FARM.x, FARM.z - 4) }, { id: 'dag_t_degirmen', name: 'Mill Hill', ...on(MILL.x + 5, MILL.z) }, { id: 'dag_t_ocak', name: 'Quarry Kiosk', ...on(169, -58.9) }];
   const simit = [fly(cam, 2), fly(cam, 8), T(cam, 470, 0, 0.9), fly(kaz, 'dam'), fly(kaz, 'yolGap', 2), fly(kaz, 'hip'), fly(sarikiz, 'kokStep'), T(sarikiz, 150, 0, 0.9), fly(P.buyuk, 'devGap2'), fly(P.mega, 0, 3), { x: K.x, y: K.top + 1, z: -71.8 - 2.3 }, { x: 175, y: pitY(-28) + 1.1, z: -29 }, { x: -14, y: SUMMIT.y + 1.08, z: -490 }, on(MILL.x + 3, MILL.z - 7, 0.9), fly(OLIVES.patika, 'terasGap'), on(FARM.x + 1, FARM.z - 1, 0.9)];
   const zones = [{ name: 'Cresta Peak', x: 0, z: -506, r: 34 }, { name: 'Pine Wood', x: -130, z: -390, r: 105 }, { name: 'Wild Goose', x: 75, z: -350, r: 90 }, { name: 'Finish Field', x: 0, z: -166, r: 28 }, { name: 'The Quarry', x: 224, z: -48, r: 78 }, { name: 'The Old Terraces', x: -225, z: 20, r: 78 }, { name: 'Mill Hill', x: MILL.x, z: MILL.z, r: 26 }];
@@ -55,7 +57,7 @@ export function mountainData(ground) {
   for (let i = n; i >= 0; i--) loop.push(T(road, lane(i), LANE)); turn(0, -131, 0, 1);
   const at = (x, z, yaw) => ({ ...on(x, z), yaw });
   return {
-    places: { summit: { ...at(15, -513, -Math.PI / 2), name: 'Cresta Peak' }, park: { ...at(spot.x, spot.z, spot.yaw), name: 'The Quarry' } }, transfers, races, scoreZones, deliveries, simit, zones, walkPaths: [], carPaths: [{ closed: true, points: loop }],
+    places: { summit: { ...at(15, -513, -Math.PI / 2), name: 'Cresta Peak' }, park: { ...at(spot.x, spot.z, spot.yaw), name: 'The Quarry' } }, transfers, races, scoreZones, miles, deliveries, simit, zones, walkPaths: [], carPaths: [{ closed: true, points: loop }],
     shuttleStops: [{ id: 'zirve', name: 'Cresta Peak', ...at(15, -513, -Math.PI / 2) }, { id: 'park', name: 'The Quarry', ...at(spot.x, spot.z, spot.yaw) }],
   };
 }

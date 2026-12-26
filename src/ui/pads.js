@@ -6,15 +6,16 @@ import { FREN, HAREKET, HOP, SUPERMAN, TAILWHIP, TEKER } from './icons.js';
 
 /** Düğme -> simge. Ana diskte yazı yoktur: hep aynı yerde, hep aynı resim. */
 const DRAWN = { jump: HOP, teker: TEKER, brake: FREN, superman: SUPERMAN, tailwhip: TAILWHIP }, FACES = { jump: 0, teker: 0, brake: 0, pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
+const ADVICE = '<svg viewBox="0 0 56 52"><path d="M28 4L52 30H38V48H18V30H4Z" fill="currentColor" stroke="#14202b" stroke-width="4" stroke-linejoin="round"/></svg>'; // tek tekerin öğüdü: ileri it, geri çek
 const STEPS = 10, WHEEL = 72; // WHEEL px: yönlerin parmağa uzaklığı, başparmağın altında kalmasınlar
 
 /**
  * Dokunmatik kumandanın görünüşü: camsı diskler, parmağın altına gelen çubuk halkası (ileri pedal, geri fren) ve parmak havada basılıyken çıkan yön halkası.
  * Oyun ve ayarlardaki canlı önizleme aynı parçaları kullanır; dokunuşu ui/touch.js izler.
- *   place(L): padLayout sonucunu uygular · show(kip): 'ride' | 'air' | 'walk' | 'crash' · paint(F): parmak durumunu gösterir · charge(0..1)
+ *   place(L): padLayout sonucunu uygular · show(kip): 'ride' | 'air' | 'walk' | 'crash' · paint(F): parmak durumunu gösterir · charge(0..1) · poise(-1 | 0 | 1): tek tekerde çubuğun öğüdü, ileri it ya da geri çek
  */
 export function createPads() {
-  const knob = h('i', null, h('s.fren', null, icon('stop')), h('s.krank', null, icon('krank'))), stick = h('div.stick', null, h('em.ileri'), h('em.geri'), knob), ways = h('div.ways', null, Object.entries(SWIPES).map(([dir, move]) => h('em.' + dir, null, icon(move))));
+  const knob = h('i', null, h('s.fren', null, icon('stop')), h('s.krank', null, icon('krank'))), stick = h('div.stick', null, h('em.ileri'), h('em.geri'), knob, h('b.ogut', { svg: ADVICE })), ways = h('div.ways', null, Object.entries(SWIPES).map(([dir, move]) => h('em.' + dir, null, icon(move))));
   const el = h('div.pads', { 'aria-hidden': 'true' }, stick), pads = {};
   for (const id in FACES) {
     // Klasikte dört hareket düğmesi yan yanadır: adsız ayırt edilmez
@@ -22,7 +23,7 @@ export function createPads() {
     pads[id] = { box, show: shower(box), press: toggler(box, 'on'), at: '' };
   }
   const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(fill); el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz
-  const showStick = shower(stick), setAir = toggler(el, 'hava'), setPlain = toggler(el, 'sade'), setTilt = toggler(el, 'egik'), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map(d => [d, toggler(ways, 'to-' + d)]);
+  const showStick = shower(stick), setAir = toggler(el, 'hava'), setPlain = toggler(el, 'sade'), setTilt = toggler(el, 'egik'), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setUp = toggler(el, 'kaldir'), setDown = toggler(el, 'indir'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map(d => [d, toggler(ways, 'to-' + d)]);
   const ring = mover(stick), thumb = mover(knob), wheel = mover(ways); let L = null, mode = '', filled = 0;
 
   function put(id, p) {
@@ -45,6 +46,7 @@ export function createPads() {
       for (const p of F.set) pads[p.id].press(F.held(p.id)); if (F.arrows) for (const p of F.arrows) pads[p.id].press(F.held(p.id));
       setWays(v.ways); if (v.ways) { const m = (WHEEL + 22) * L.k; wheel(Math.min(L.w - m, Math.max(m, v.wx)), Math.min(L.h - m, Math.max(m, v.wy))); for (const [d, set] of dirs) set(v.swipe === d); }
     },
+    poise(n) { setUp(n < 0); setDown(n > 0); },
     /** Düzenlemede seçili disk. */
     pick(id) { for (const k in pads) pads[k].box.classList.toggle('sec', k === id); stick.classList.toggle('sec', id === 'stick'); },
     charge(c) { const k = Math.round(c * STEPS); if (k !== filled) { filled = k; fill.style.transform = `scaleY(${k / STEPS})`; setFull(k === STEPS); } },

@@ -6,6 +6,7 @@ import { TRICKS } from '../game/tricks.js';
 import { h, icon, text } from './dom.js';
 import { SWIPES } from './fingers.js';
 import { RIDER } from './icons.js';
+import { createUpdateRow } from './guncelleme.js';
 import { createGamepadPage } from './kol.js';
 import { createPads } from './pads.js';
 import { padLayout } from './padlayout.js';
@@ -96,7 +97,7 @@ export function createSettings(ctx) {
     sure = on; if (on) { put(wiping, t('Are you sure?'), t('Your coins, bikes and records will be gone'), [ctx.btn('btn.red', t('Delete'), () => { ctx.store.reset(); wipe(); ctx.toast({ text: t('Save deleted') }); }), ctx.btn('btn', t('Cancel'), () => wipe())]); wiping.querySelector('.btn:last-child').focus(); }
     else put(wiping, t('Delete my save'), t('You start over, your settings stay'), [ctx.btn('btn', t('Delete'), () => wipe(true))]);
   }
-  const version = h('b'), purse = h('span'), told = C.on(() => text(purse, ctx.store.rich ? t('Everything in the shop is open') : t('You earn it by riding')));
+  const fresh = createUpdateRow(ctx), version = h('b'), purse = h('span'), told = C.on(() => text(purse, ctx.store.rich ? t('Everything in the shop is open') : t('You earn it by riding')));
   const money = C.choice('bol', t('Unlimited money'), [['acik', t('On|setting')], ['kapali', t('Off|setting')]], { note: purse, at: () => (ctx.store.rich ? 'acik' : 'kapali'), after: told });
 
   const panes = {
@@ -104,7 +105,7 @@ export function createSettings(ctx) {
       ctx.kask?.rec.type && [C.choice('kayit', t('Helmet camera films'), [['gor', t('What I see')], ['kask', t('Its own view')]]), C.choice('kayitsayi', t('Speed and height on the film'), ON, { at: s => !!s.kayitsayi }), ctx.kask.moments && C.choice('anlar', t('Catch good moments'), [['acik', t('On|setting')], ['kapali', t('Off|setting')]], { note: h('span', null, t('A button keeps the last seconds after a good trick')) })]),
     game: h('div.scroll', null, basics.game), sound: h('div.scroll', null, basics.sound),
     flow: h('div.scroll', null, basics.graphics, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
-    pad: h('div'), save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), !ctx.store.magaza && money, moving, wiping, row(t('Version'), version)),
+    pad: h('div'), save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), !ctx.store.magaza && money, moving, wiping, row(t('Version'), h('div.ikili.surumu', null, version, fresh.btn), fresh.note)),
   };
   const kol = createGamepadPage(ctx); panes.pad.append(kol.el); let page = 'game', kolla = !ctx.touch; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
   const pads1 = () => { kolla ||= [...navigator.getGamepads?.() || []].some(Boolean); names[2].hidden = !kolla && page !== 'pad'; }; addEventListener('gamepadconnected', pads1);
@@ -117,7 +118,7 @@ export function createSettings(ctx) {
   return {
     el, resize() { if (page === 'ctl' && ctx.touch) drawPads(); },
     /** id: açılacak bölüm (PAGES). */
-    open(id) { panes.ctl.replaceChildren(ctx.touch ? touchPane : keyPane); C.sync(); wipe(); move(); text(version, String(ctx.native?.version || t('in development'))); show(panes[id] ? id : page); },
+    open(id) { panes.ctl.replaceChildren(ctx.touch ? touchPane : keyPane); C.sync(); wipe(); move(); text(version, String(ctx.native?.version || t('in development'))); fresh.draw(); show(panes[id] ? id : page); },
     close() { clearInterval(timer); clearInterval(leaning); kol.close(); },
     esc() { if (!sure && !step) return false; wipe(); move(); return true; },
   };

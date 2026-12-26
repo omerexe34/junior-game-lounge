@@ -68,7 +68,7 @@ export function drawMap(g, v, dpr = 1, { lines: L = [], on } = {}) {
 }
 
 const INK = '#14202b', TAU = Math.PI * 2;
-/** Harita işareti, merkez (x, y), css pikseli. kind: gecis (transfer) | meydan | durak | koli (teslimat) | kapi | bayrak. on: seçili (büyük), done: yapılmış (içi boş). */
+/** Harita işareti, merkez (x, y), css pikseli. kind: gecis (transfer) | meydan | mil | durak | koli (teslimat) | kapi | bayrak. on: seçili (büyük), done: yapılmış (içi boş). */
 export function mark(g, kind, x, y, { on, done } = {}) {
   const r = on ? 9 : 6; g.lineWidth = 2; g.lineJoin = 'round'; g.strokeStyle = INK; g.fillStyle = done ? '#fbf7ee' : '#ffc629'; g.beginPath();
   if (kind === 'durak' || kind === 'kapi') { // durak: mavi levhada önden bakan minibüs, her dilde aynı
@@ -77,6 +77,9 @@ export function mark(g, kind, x, y, { on, done } = {}) {
     box('#fff', -4.5, -5.5, 9, 9); box('#fff', -4, 3.5, 2, 2); box('#fff', 2, 3.5, 2, 2); box(BLUE, -3.2, -3.6, 6.4, 3.6); box(BLUE, -3.2, 1.3, 1.5, 1.2); box(BLUE, 1.7, 1.3, 1.5, 1.2); return;
   }
   if (kind === 'koli') { const q = r + 0.5; g.fillStyle = done ? '#fbf7ee' : '#d9a05b'; g.rect(x - q, y - q * 0.85, q * 2, q * 1.7); g.fill(); g.stroke(); g.fillStyle = INK; g.fillRect(x - q, y - q * 0.3, q * 2, 1.5); g.fillRect(x - 1.5, y - q * 0.3, 3, q * 0.55); return; }
+  if (kind === 'mil') { // arka tekerinin üstünde bir bisiklet: iki teker, arasında kalkık kadro
+    const q = (r + 3) / 9; g.arc(x, y, r + 3, 0, TAU); g.fill(); g.stroke(); g.lineWidth = 1.7 * q; g.beginPath(); g.moveTo(x - 1.4 * q, y + 3.2 * q); g.arc(x - 3.2 * q, y + 3.2 * q, 2.1 * q, 0, TAU); g.moveTo(x + 5 * q, y - 2.6 * q); g.arc(x + 2.9 * q, y - 2.6 * q, 2.1 * q, 0, TAU); g.moveTo(x - 3.2 * q, y + 3.2 * q); g.lineTo(x + 2.9 * q, y - 2.6 * q); g.lineTo(x - 0.4 * q, y - 5.2 * q); g.stroke(); return;
+  }
   if (kind === 'meydan') { for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - TAU / 4, q = (r + 3) * (i & 1 ? 0.45 : 1); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
   else if (kind === 'bayrak') { g.moveTo(x, y); g.lineTo(x, y - r * 2.4); g.stroke(); g.beginPath(); g.moveTo(x, y - r * 2.4); g.lineTo(x + r * 1.7, y - r * 1.7); g.lineTo(x, y - r); g.closePath(); }
   else g.arc(x, y, r, 0, TAU);

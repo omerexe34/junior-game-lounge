@@ -5,6 +5,7 @@ import { HITS, SAZ_ROOTS, renderHit, renderLoop } from './bank.js';
  * Karıştırıcı: kanallar, yankı, sınırlayıcı ve tampon önbelleği. AudioContext da OfflineAudioContext da olur.
  *   ride (sürekli sürüş) + fx (vuruşlar) + amb (ortam) -> world -> sound ┐
  *   ui -------------------------------------------------> sound ---------┼-> yapıştırıcı -> sınırlayıcı -> yumuşak kırpma
+ *   konuşma (arkadaş) --------------------------------------------------> sınırlayıcı; konuşurken oyun (game) 6 dB iner
  *   music -> süzgeç (sky) --------------------------------- musicVol ----┘
  * Yük bu ağın büyüklüğüyle belirlenir (telefonda ses ipi de aynı çekirdekleri paylaşır): tek yankı, sesi kısılınca duran üreteçler,
  * sınırlı ses sayısı. o.voices: aynı anda en çok ses; o.bank: loadBank() (yoksa burada üretilir);
@@ -16,7 +17,7 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
   const clip = ctx.createWaveShaper(), curve = new Float32Array(1025); for (let i = 0; i <= 1024; i++) { const x = i / 512 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); } clip.curve = curve; clip.connect(ctx.destination);
   const comp = (th, kn, ra, at, re) => { const c = ctx.createDynamicsCompressor(); c.threshold.value = th; c.knee.value = kn; c.ratio.value = ra; c.attack.value = at; c.release.value = re; return c; };
   const trim = node(boost, clip), limit = comp(-4.5, 4, 16, 0.0015, 0.09), glue = comp(-12, 12, 1.9, 0.014, 0.2); limit.connect(trim); glue.connect(limit); // büyük ile küçük vuruşun farkı burada ezilmesin: basınç azdır, sınırlayıcı yalnız en büyüklere değer
-  const sound = node(1, glue), musicVol = node(1, glue), world = node(1, sound), low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = boost > 1 ? 85 : 48; low.connect(world);
+  const game = node(1, glue), sound = node(1, game), musicVol = node(1, game), speech = node(0, limit), world = node(1, sound), low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = boost > 1 ? 85 : 48; low.connect(world);
   const thin = ctx.createBiquadFilter(), veil = ctx.createBiquadFilter(); thin.type = 'highpass'; thin.frequency.value = 20; veil.type = 'lowpass'; veil.frequency.value = 7000; veil.connect(thin); thin.connect(musicVol);
   const AMB = 0.34; let open1 = 1, room1 = 1; const REST = { ride: 0.5, amb: AMB, music: 1 }, bus = { ride: node(REST.ride, low), fx: node(1, low), amb: node(REST.amb, world), ui: node(1, sound), music: node(REST.music, veil) };
 
@@ -42,6 +43,12 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
   const M = {
     /** Arkadaş konuşurken oyunun bütün sesi 6 dB iner, susunca ağırca döner. */
     under(on) { trim.gain.setTargetAtTime(boost * (on ? 0.5 : 1), ctx.currentTime, on ? 0.09 : 0.35); },
+    /** Arkadaşın sözü (dost.js): oyun 6 dB iner, söz bitince döner. Süren sözü kesen { stop() } verir. */
+    talk(buffer) {
+      if (!awake()) return null; const src = ctx.createBufferSource(), g = node(1, speech), t = ctx.currentTime; src.buffer = buffer; src.connect(g); game.gain.cancelScheduledValues(t); game.gain.setTargetAtTime(0.63, t, 0.05); game.gain.setTargetAtTime(1, t + buffer.duration, 0.25);
+      src.start(t); return { stop() { const q = ctx.currentTime; g.gain.setTargetAtTime(0, q, 0.02); src.stop(q + 0.12); } };
+    },
+    speech: speech.gain,
     ctx, out: clip, bus, send, sendUi, duck(k, tau) { world.gain.setTargetAtTime(k, ctx.currentTime, tau); wetWorld.gain.setTargetAtTime(k * 0.75, ctx.currentTime, tau); }, world: world.gain, sound: sound.gain,
     /** Vuruş anında geri kalan her şey (sürüş, ortam, müzik) kısa bir an çekilir: iniş küçük hoparlörde de seçilsin. k: kalan pay (0.63: 4 dB), hold: ne kadar (sn). */
     dip(k = 0.63, hold = 0.12) { const t = ctx.currentTime; held = t + hold; for (const n in REST) { const g = bus[n].gain; g.cancelScheduledValues(t); g.setTargetAtTime(REST[n] * (n === 'ride' ? k : Math.max(k, 0.63)), t, 0.005); g.setTargetAtTime(REST[n], held, 0.08); } },

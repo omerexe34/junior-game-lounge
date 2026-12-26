@@ -4,7 +4,7 @@ import { drawMap, drawMate, drawPlayer, mark } from './pafta.js';
 const GAP = 70, STEP = 0.4, TURN = 0.025; // en sık çizim aralığı (ms), çizmeye değer yol (m) ve dönüş (rad)
 const NEAR = 236, SLACK = 24, BOX = 24;   // yakın kopyanın kenarı ve oyuncunun ortadan kayabileceği pay (m); işaret resminin kenarı (px)
 /** Görevlerin işaret türü -> haritadaki işaret (pafta.js mark). Yarışın kendi işareti yoktur, hattı çizilidir. */
-const KIND = { transfer: 'gecis', score: 'meydan', scoreZone: 'meydan', shuttle: 'durak', cafe: 'koli', delivery: 'koli', garage: 'kapi', shop: 'kapi' }, GOALS = new Set(['objective', 'marker', 'bike', 'checkpoint']); // hedefler haritadan taşınca kenarda kalır
+const KIND = { transfer: 'gecis', score: 'meydan', scoreZone: 'meydan', mile: 'mil', shuttle: 'durak', cafe: 'koli', delivery: 'koli', garage: 'kapi', shop: 'kapi' }, GOALS = new Set(['objective', 'marker', 'bike', 'checkpoint']); // hedefler haritadan taşınca kenarda kalır
 
 /**
  * Köşedeki kare harita: basılı paftadan kesilmiş parça, bakış yönü yukarıda. Yalnız bir şey kıpırdayınca, saniyede en çok 14 kez çizilir.

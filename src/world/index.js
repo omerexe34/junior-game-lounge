@@ -18,7 +18,7 @@ import { baking, keep } from './pismis.js';
 import { mountainField, seedField } from './mountain-field.js';
 import { seedSurface, townSurface } from './town-terrain.js';
 
-const LISTS = ['transfers', 'races', 'scoreZones', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops', 'yards', 'bezler', 'seyirci'];
+const LISTS = ['transfers', 'races', 'scoreZones', 'miles', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops', 'yards', 'bezler', 'seyirci'];
 /**
  * Bütün dünyayı kurar. progress(0..1, yazı) yükleme çubuğu içindir. textures: prepareTextures sözü; dünya dokuları beklemeden kurulur (verilmezse dokular burada üretilir).
  * baked: pişmiş dünya sözü (pismis.js openBaked). Gelirse kasaba ve dağ hesaplanmaz: geometri, çarpışma ve oyun verisi paketten alınır, burada yalnız çizim nesneleri kurulur.
@@ -32,7 +32,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
   await tick(0.35, t('Laying the stairs')); const a = town.build(ctx, hot), m = macka.build(ctx, hot), resim = createMurals(ctx, hot);
   await tick(0.6, t('Opening the trails')); const b = mountain.build(ctx, hot); if (baking && !hot) { keep('yer', ground.dump()); keep('izgara', { dag: mountainField().M, kasaba: townSurface() }); }
-  await tick(0.8, t('Planting the grass')); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, macro: mats.ground.macro, tuft: mats.tuft }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality, 'statik', hot), things = kit.flush(hot); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
+  await tick(0.8, t('Planting the grass')); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, rich: quality.rich, macro: mats.ground.macro, tuft: mats.tuft }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality, 'statik', hot), things = kit.flush(hot); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
   /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
   const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready, resim.ready]).then(() => { closeCrew(); for (const k in hot) delete hot[k]; env.setWorld({ ground, roots }); onceAll(roots); for (const t of [mats.ground.detail, mats.leafcard.map, mats.tuft, ...(b.nature.materials || []).map(m => m.map)]) if (t) onceTexture(t); /* bunları bir daha kimse okumaz; lamba, gürültü ve zemin haritaları işlemciden de okunur, kalır */ }), env, mats, spawn: a.spawn, places: { ...b.places, ...m.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || []), ...(m[k] || [])];
@@ -43,7 +43,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
     kit.update?.(dt, c && view ? kitView : view); if (view?.camera) { batch.lod.update(view.camera.position); land.lod.update(view.camera.position); } grass?.update(view); env.drawSun(view);
   };
   /** Telefon kareyi yetiştiremeyince (core/quality.js pacer) ayrıntıyı kısar. k: 2 tam, 0 en az; ara değerler de olur. Derleme ya da yeniden kurma yoktur, yalnız kademe uzaklıkları kısalır. */
-  let spare = 1, zoom = 1; const reach = () => { LOD.k = spare / zoom; }; /** Telefonun yakınlaştıran objektifi: uzaktaki de yakındaki ayrıntısıyla çizilir (çerçeveye az şey girer). */ world.setZoom = z => { if (z !== zoom) { zoom = z; reach(); } };
+  let spare = 1, zoom = 1; const reach = () => { LOD.k = spare * (quality.rich ? 0.75 : 1) / zoom; }; reach(); /** Telefonun yakınlaştıran objektifi: uzaktaki de yakındaki ayrıntısıyla çizilir (çerçeveye az şey girer). */ world.setZoom = z => { if (z !== zoom) { zoom = z; reach(); } };
   world.setDetail = k => { spare = 1 + (2 - Math.max(0, Math.min(2, k))) * 0.4; reach(); kit.setDetail?.(k); grass?.setDetail(k); };
   await tick(0.9, t('Getting the bike ready')); return world;
 }

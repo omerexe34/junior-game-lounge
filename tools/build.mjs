@@ -8,8 +8,8 @@ import { LANGS } from '../src/i18n/index.js';
 import { readServer } from '../src/net/config.js';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Oyunda ikisi de betiğin dışında durur (crates). */
-export const LOADERS = { '.css': 'text', '.bin': 'base64', '.webp': 'binary', '.jpg': 'binary', '.png': 'binary' };
+/** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Arkadaşın sesleri (.ses) resim gibi istenince okunur (audio/konus.js). Oyunda hepsi betiğin dışında durur (crates). */
+export const LOADERS = { '.css': 'text', '.bin': 'base64', '.webp': 'binary', '.jpg': 'binary', '.png': 'binary', '.ses': 'binary' };
 export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 
 /** Birlikte sürüş sunucusu: ONLINE=wss://sunucu.adresi; verilmezse src/net/config.js'teki. Yanlış yazılan adres sessizce kapalı bir oyun üretmesin. */
@@ -44,7 +44,7 @@ function warnGlyphs(js, rest) {
  * İşçide 'three' yalnız matematik sınıflarıdır (src/core/three-math.js); arşivler pakete girmez, işle birlikte gönderilir.
  */
 const TABLE = /src[\\/]i18n[\\/][a-z]{2}(-\w+)?\.js$/; // dil tabloları: tr.js, pt-BR.js; index.js değil
-const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); b.onLoad({ filter: TABLE }, () => ({ loader: 'js', contents: 'export default {};' })); } };
+const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg|ses)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); b.onLoad({ filter: TABLE }, () => ({ loader: 'js', contents: 'export default {};' })); } };
 export const workers = minify => ({ name: 'isci', setup(b) {
   b.onResolve({ filter: /\?isci$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -5)), namespace: 'isci' }));
   b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, alias: { three: join(ROOT, 'src/core/three-math.js') }, plugins: [bare], target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
@@ -59,7 +59,7 @@ const crates = (into, apart) => ({ name: 'kutu', setup(b) {
     const id = a.path.slice(ROOT.length + 1).replace(/[^\w]+/g, '-'), at = JSON.stringify(join(ROOT, 'src/core/crate.js')); into.set(id, JSON.stringify((await import(pathToFileURL(a.path))).default).replace(/</g, '\\u003c'));
     return { loader: 'js', resolveDir: ROOT, contents: `import { crate } from ${at};\nexport default () => JSON.parse(crate(${JSON.stringify(id)}));` };
   });
-  b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, a => {
+  b.onLoad({ filter: /\.(bin|webp|png|jpg|ses)$/ }, a => {
     const path = a.path.slice(ROOT.length + 1).replaceAll('\\', '/'), lazy = LOADERS[extname(path)] === 'base64', id = apart ? 'veri/' + path.replace(/^(assets|src)\//, '').replaceAll('/', '-') : path.replace(/[^\w]+/g, '-'), name = JSON.stringify(id);
     if (into.has(id)) throw new Error('aynı adlı iki veri: ' + id); into.set(id, readFileSync(a.path)); const at = (what, f) => `import { ${what} } from ${JSON.stringify(join(ROOT, f))};\n`, crate = at('crate', 'src/core/crate.js');
     return { loader: 'js', resolveDir: ROOT, contents: apart ? (lazy ? `${at('shelf', 'src/core/crate.js')}export default () => shelf(${name});` : `export default ${name};`)

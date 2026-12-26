@@ -115,6 +115,8 @@ export function routes(ground) {
       { id: 'cinaralti', name: 'Lantern Hill', x: 0, y: at(0, -18.9, L[7] + 2), z: -18.9, r: 16, target: { bronze: 800, silver: 2000, gold: 4500 } }, { id: 'saatli', name: 'Clock Square', x: -8, y: at(-8, 107.3, L[2] + 2), z: 107.3, r: 16, target: { bronze: 1000, silver: 2500, gold: 5500 } },
       { id: 'kordon', name: 'The Harbour', x: 0, y: at(0, 169, 4), z: 169, r: 18, target: { bronze: 700, silver: 1800, gold: 4000 } }, { id: 'bacanak', name: 'The Rooftops', x: -66, y: at(-66, -14, L[7] + 1), z: -14, r: 18, target: { bronze: 1500, silver: 3500, gold: 7500 } },
     ],
+    // Tek teker yolu (game/mile.js): rıhtımın kesintisiz tek düzlüğü; durağın önünden dolanır, tribünle masaların arasından geçer, deniz sağda. İlk 12 m hız payıdır
+    miles: [{ id: 'mil_liman', name: 'Harbour Mile', w: 2.6, pts: [[-54, 163.9], [-44, 163.9], [-32, 162.6], [-16, 162.4], [-8, 162.8], [2, 164], [12, 164.7], [18, 165], [23, 165.3], [102, 165.3]].map(([x, z]) => ({ x, y: at(x, z, 4), z })) }],
     deliveries: DELIVERIES.map(([name, x, z], i) => ({ id: 'teslim' + (i + 1), name, x, y: at(x, z), z })),
     simit: COGS.map(([x, z, top, up]) => ({ x, y: at(x, z, top) + up, z })),
     zones: ZONES.map(([name, x, z, r]) => ({ name, x, z, r })),

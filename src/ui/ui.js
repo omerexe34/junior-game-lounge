@@ -49,7 +49,7 @@ export function createUI(opts) {
     get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, /** Birlikte sürüş (net/index.js); açılışta bir an yoktur. */ get net() { return opts.net || null; }, /** Odadaki yarış, arkadaşının yanı (game/birlikte.js). */ get together() { return opts.together || null; },
     get native() { return api.native; }, /** Kasa: mağazadan Coin (game/till.js). */ get till() { return api.till; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, /** Kask kamerasının kaydı (game/kask-kayit.js). */ get kask() { return opts.kask; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
-    host, open, back, leave,
+    host, open, back, leave, /** Başlıktan açılan ekranlardayız: süren bir sürüş yok. */ get home() { return stack[0] === 'title'; },
     /** Bütün ekranları kapatıp sürüşe geç; başlıktan gelindiyse oyunu başlatır. fn önce çalışır. */
     ride(fn) { const fresh = stack[0] === 'title'; leave(() => { fn?.(); act(fresh && opts.actions?.play ? 'play' : 'resume'); }); },
     /** Titreşim (ms). Ayardan kapanır; fare ve klavyede çalışmaz. */
