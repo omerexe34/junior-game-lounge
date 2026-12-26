@@ -51,7 +51,7 @@ export const ITEMS = [
   B('sahin', 'Trax Recess', 19000, 'Park laps, big jumps',
     { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.352, wheelbase: 1.245, hta: 63.8, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#bf8f3f', accent: '#17181a', fork: '#17181b' }, 4),
   B('kartal', 'Ravine Newton', 24000, 'Big drops, roof to roof',
-    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#c20f1c', accent: '#141517', fork: '#d8b04a', text: '#ffffff' }, 5),
+    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#b80a14', accent: '#141517', fork: '#d8b04a', text: '#ffffff' }, 5),
   B('taklaci', 'DR Dirt Crush', 31000, 'Flips and tailwhips',
     { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#00b0b4', accent: '#ffffff', fork: '#17181a' }, 6),
   B('firtina', 'DR Monday', 36000, 'Steep, rocky, race ready',

@@ -3,7 +3,7 @@ Kimliği: üst boru, yay ve üst kollar birbirine koşut üç çizgi; kafa borus
 sele direğini iki yandan saran siyah salıncak; zincir kolu ve dip baştan sona siyah, boyalı gövde onların üstünde durur."""
 import numpy as np
 import shapely
-from jf import hidroform as K, sdf as S, mesh as M, frame as F
+from jf import hidroform as K, sdf as S, mesh as M, frame as F, marka
 from jf.frame import X
 from jf.kabartma import Relief as R
 from jf.hidroform import V, collars, cups, drops, fil, post_ears, races, solid
@@ -60,30 +60,35 @@ def lugs(axis, body, t0, pitch, n_, wide, base, rise, reach):
     return g
 
 
-def armour(p, axis, zone, t0, pitch, n_, reach, T=.0030):
+def armour(p, axis, zone, t0, pitch, n_, reach, T=.0030, fine=(0, 1)):
     """Alt borunun karnını saran basamaklı kauçuk. axis: kenar doğrusu (iki nokta), zone: kapladığı alan."""
     u = M.unit(axis[1] - axis[0]); n = V(u[1], -u[0]); base = lambda y, z: BODY.half(y, z) + T
     steps = [shapely.Polygon([axis[0] + u * (t + a) + n * d for a, d in ((-.0066, .004), (-.0044, -T - .0018), (.0044, -T - .0018), (.0066, .004))]) for t in t0 + np.arange(n_ + 1) * pitch]
     shape = shapely.unary_union([BODY_SHAPE.buffer(T).intersection(zone)] + [q.intersection(zone) for q in steps])
-    R(shape, base, .0012).add(lugs(axis, BODY.half, t0, pitch, n_, .0088, T, .0018, reach)).put(p, 'rubber', levels=(0, 1), q=1.4); R(BODY_SHAPE.buffer(T + .0008).intersection(zone), base, .0012).put(p, 'rubber', levels=(2, 3))
+    R(shape, base, .0012).add(lugs(axis, BODY.half, t0, pitch, n_, .0088, T, .0018, reach)).put(p, 'rubber', levels=fine, q=1.6); R(BODY_SHAPE.buffer(T + .0008).intersection(zone), base, .0012).put(p, 'rubber', levels=[q for q in range(4) if q not in fine], q=1.3)
 
 
 def welds(p, *cuts):
-    """Kalın borunun iki yüzünden geçen düz dikiş: (y, z) uçları verilen doğru boyunca, gövdenin kırımlarını izler; yalnız vitrinde."""
+    """Kalın borunun iki yüzünden geçen taşlanmış geniş dikiş: (y, z) uçları verilen doğru boyunca, gövdenin kırımlarını izler; yalnız vitrinde."""
     for a, c in cuts:
         a, c = V(*a) + B2, V(*c) + B2; e = M.unit(c - a) * .0035
-        for s in (1, -1): q = [BODY.surf(*(a + e + (c - a - 2 * e) * t), s) for t in np.linspace(0, 1, 44)]; p.add(drops(np.array([w[0] for w in q]), np.array([w[1] for w in q]), .0030, .0031, .0002, .30, rise=.40), 'weld', 2)
+        for s in (1, -1): q = [BODY.surf(*(a + e + (c - a - 2 * e) * t), s) for t in np.linspace(0, 1, 44)]; p.add(drops(np.array([w[0] for w in q]), np.array([w[1] for w in q]), .0042, .0024, -.0002, .10, rise=.30), 'weld', 2)
+
+
+def put(B, p, mat, both=False, q=1.35):
+    """Kabartmayı dört düzeyde ekler; oyunun yakın düzeyi vitrinden q kadar kaba kurulur, siluet ve kırım çizgileri aynı kalır."""
+    B.put(p, mat, both, (0,)); B.put(p, mat, both, (1, 2, 3), q)
 
 
 def frame():
     """Ana kadro: tek kabartma gövde; önde amortisör kulakları, ortada salıncak kulesi, alt boruda iki kauçuk zırh."""
-    f = M.Part('frame'); BODY.put(f, 'paint')
-    R(FOOT, .00330, .0010).chamfer(.0070, .0018, to=1).boss(p2(P6), .0100, .0038).at(lambda y, z: .0183).put(f, 'paint', both=True)  # göze oturan iki kulak
+    f = M.Part('frame'); put(BODY, f, 'paint', q=1.25)
+    R(FOOT, .00330, .0010).chamfer(.0070, .0018, to=1).boss(p2(P6), .0100, .0038).at(lambda y, z: .0183).put(f, 'paint', both=True, q=1.3)  # göze oturan iki kulak
     collars(f, o, HR0, HR1); F.headset(f, o, HR0, HR1, 'ano'); cups(f, o, HALF); races(f, P4, .0219, .0226, .0145)
     ax_ = [B2 + q for q in (D2, D1)]
     armour(f, ax_, poly((-.07, -.024, 0), (-.014, -.020, .010), (.010, .022, .03), (.066, .092, .10), (.152, .176, .006), (.120, .210, .006), (-.07, .11, 0)), -.064, .0165, 8, .017)
-    armour(f, ax_, poly((.300, .240, .006), (.332, .2915, .006), (.440, .3700, .006), (.415, .420, .006), (.250, .300, .006)), .262, .0165, 7, .009, .0036)  # kamyonet kasasına dayanan yastık
-    LD = np.linalg.norm(D1 - D2); R(fil([hull((*at_dt(LD - .092, .026), .0095), (*at_dt(LD - .052, .026), .0095))], .001), .0040, .0016).chamfer(.0045, .0022, to=1).at(lambda y, z: BODY.half(y, z) + .0030).put(f, 'rubber', both=True, levels=(0, 1, 2))  # çatal tacının dayandığı takoz
+    pad = [at_dt(*q) + B2 for q in ((.232, -.03), (.232, .003), (.244, .0135), (.392, .0135), (.404, .003), (.404, -.03))]; armour(f, ax_, shapely.Polygon(pad), .250, .0160, 8, .006, .0032, (0,))  # kamyonet kasasına dayanan yastık
+    LD = np.linalg.norm(D1 - D2); R(fil([shapely.Polygon([at_dt(LD - a, n) + B2 for a, n in ((.104, .018), (.094, .036), (.060, .036), (.050, .026), (.050, .018))])], .001, .003), .0040, .0016).chamfer(.0045, .0022, to=1).at(lambda y, z: BODY.half(y, z) + .0030).put(f, 'rubber', both=True, levels=(0, 1, 2))  # çatal tacının dayandığı takoz
     g = GUSSET + V(.004, .004); tg = (g - D2) @ _du; welds(f, (at_dt(tg, .0), at_dt(tg, .078)), (g + V(.006, -.002), g + V(top(g[1] - .012) - g[0], -.012)), ((.4120, -.0695), (.3480, -.0420)))
     for e in (1, -1): f.add(M.bolt(X(P6, e * .0222), (e, 0, 0), .0086, h=.0026, kind='dome', seg=18), 'steel', 3)
     K.clamp(f, sp(.3980), sp(.4115), .0181, .0042, side=-1); d = V(0, *M.unit(D2 - D1))
@@ -102,8 +107,8 @@ EXIT = {'rear': (.0240, -.232, 1), 'gear': (.0000, -.318, -1)}
 
 def arm():
     """Zincir kolu: siyah, önde 52 mm derin, ana milde iki ağız, sele direğinin arkasında köprü; sağda kaburgalı lastik."""
-    a = M.Part('arm'); CS.put(a, 'link', both=True)
-    R(poly((.058, -.040, .004), (.053, -.0640, .006), (.028, -.0700, .008), (.014, -.0680, .006), (.016, -.050, .006), (.032, -.040, .006)), .0430, .0024).put(a, 'link')
+    a = M.Part('arm'); put(CS, a, 'paint', True)
+    R(poly((.058, -.040, .004), (.053, -.0640, .006), (.028, -.0700, .008), (.014, -.0680, .006), (.016, -.050, .006), (.032, -.040, .006)), .0430, .0024).put(a, 'paint', q=1.5)
     K.pivot(a, P1, .0410, .0158); races(a, P1, .0267, .0274, .0150)
     ln = [V(.0275, -.075) + B2, V(.0010, -.312) + B2]; u = M.unit(ln[1] - ln[0]); n = V(u[1], -u[0]) * -1; n = n if n[0] > 0 else -n; T = .0020; at = lambda t, d: ln[0] + u * t + n * d; Z = np.linalg.norm(ln[1] - ln[0])
     zone = shapely.Polygon([at(-.004, .06), at(-.004, .012), at(.006, -.008), at(Z - .010, -.006), at(Z + .004, .004), at(Z + .004, .06)]).buffer(-.003).buffer(.003)
@@ -111,7 +116,7 @@ def arm():
     tops = [shapely.Polygon([at(t + q, .010) for q in (-.0062, .0062)] + [edge(t + q, T + .0026) for q in (.0040, -.0040)]) for t in np.arange(.014, Z - .008, .0175)]
     shape = shapely.unary_union([CSP.buffer(T).intersection(zone)] + tops); neg = lambda y, z: -CSX(y, z); base = lambda y, z: CS.half(y, z) + T
     def ribs(y, z): t = (y - ln[0][0]) * u[0] + (z - ln[0][1]) * u[1] - .014; d = (y - ln[0][0]) * n[0] + (z - ln[0][1]) * n[1]; return base(y, z) + .0015 - np.maximum(np.abs(t - np.round(np.clip(t / .0175, 0, 12)) * .0175) - .0040, 0) - np.maximum(.004 - d, 0) * .5
-    R(shape, base, .0010).add(ribs).at(neg).put(a, 'rubber', levels=(0, 1), q=1.6); R(CSP.buffer(T + .0012).intersection(zone), base, .0010).at(neg).put(a, 'rubber', levels=(2, 3)); return a
+    R(shape, base, .0010).add(ribs).at(neg).put(a, 'rubber', levels=(0, 1), q=1.9); R(CSP.buffer(T + .0012).intersection(zone), base, .0010).at(neg).put(a, 'rubber', levels=(2, 3)); return a
 
 
 _s = lambda t, n, v: (*ss(t, n), v)
@@ -123,7 +128,7 @@ def stay():
     """Üst kol: kafa borusundan inen çizgiyi dingile taşıyan iki düz dövme lama, dingilde dropout. Dingili, fren ayağını ve aktarıcı kulağını taşır."""
     s = M.Part('stay'); P = SSP
     shell = lambda: R(P, DSW, .0014).chamfer(.0088, .0032, to=2).boss(p2(P3), .0135, .0045)
-    shell().boss(p2(ax), .0150, .0060).at(DSX, shell().boss(p2(ax), .0110, .0057).dip(p2(P2), .0170, .0028)).put(s, 'paint', both=True)
+    put(shell().boss(p2(ax), .0150, .0060).at(DSX, shell().boss(p2(ax), .0110, .0057).dip(p2(P2), .0170, .0028)), s, 'paint', True)
     c, u, t = post_ears(o, META['caliper']); x = c[0][0]; dr = lambda y, z: ax + V(0, y, z)
     ribs = fil([F.hull2([(c[0] - u * .0100, .0070), (b(*ss(.80, -.004)), .0080)]), F.hull2([(c[1] - u * .0062, .0060), (dr(.0040, .0400), .0070)]), F.chain2([(c[1] - u * .0070, .0045), ((c[0] + c[1]) / 2 - u * .0170, .0046), (c[0] - u * .0120, .0055)])], .0050)
     ears = [S.cyl(q - u * k_, q, .0078, round_=.0007) for q, k_ in zip(c, (.016, .0095))]
@@ -138,7 +143,9 @@ def rock():
     """Salıncak: kulenin iki yanında siyah dövme üçgen; içi baştan sona boşaltılmış, mafsal başları göbekli."""
     r = M.Part('rock'); win = K.inset(RKP, .0062, .0030, shapely.Point(*_4).buffer(.0205), shapely.Point(*_5).buffer(.0160), shapely.Point(*_3).buffer(.0160))
     f = lambda: R(RKP, .0044, .0010).chamfer(.0046, .0020, to=2)
-    f().pocket(win, .0034, 1.4).boss(_4, .0178, .0052).boss(_5, .0130, .0052).boss(_3, .0128, .0050).at(lambda y, z: np.full(np.shape(y), .0242), f()).put(r, 'link', both=True)
+    put(f().pocket(win, .0034, 1.4).boss(_4, .0178, .0052).boss(_5, .0130, .0052).boss(_3, .0128, .0050).at(lambda y, z: np.full(np.shape(y), .0242), f()), r, 'link', True)
+    name = marka.mark('newton', .0115); c = (P4 + P3) / 2 + V(0, .0045, .002)
+    for e in (1, -1): r.add(M.plate(name, .0245, .0284, bevel=.0004, R=np.array([[e, 0, 0], [0, 0, 1], [0, -e, 0]], float), o=X(c, 0)), 'alloy', 1)  # cebin dibinden yükselen freze yazı
     K.pivot(r, P4, .0294, .0150); K.pivot(r, P5, .0294, .0110); r.both(M.rod(X(P5, .0143), X(P5, .0202), .0100, seg=22), 'ano', 3); return r
 
 

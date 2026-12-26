@@ -37,9 +37,9 @@ const ART = {
   },
   /** Ravine Newton: alt boruyu dolduran marka; dip ve kule siyah, boyaya boruya dik iki keskin kesikle geçer. */
   kartal(s, dt, tt, ss, b) {
-    s.within([b(-0.09, -0.068), b(0.330, -0.068), b(0.262, 0.125), ...[0.099, 0.099].map((a, i) => dt.at(a + (i ? 0 : 0.034), i ? -0.052 : 0.050)), b(-0.09, 0.10)], () => s.poly([b(-0.09, -0.1), b(0.4, -0.1), b(0.4, 0.3), b(-0.09, 0.3)]));
-    for (const [a, w] of [[0.124, 0.0065], [0.139, 0.0030]]) s.ribbon(dt, a, a + w, -0.052, 0.052, { slant: 0.34 });
-    s.along('ravine', dt, 0.330, 0.0560); s.along('newton', tt, 0.155, 0.0150); s.along('200', tt, 0.268, 0.0150, { ch: '#f00' }); s.along('newton', ss, 0.190, 0.0105);
+    s.within([b(-0.09, -0.068), b(0.330, -0.068), b(0.262, 0.125), dt.at(0.122, 0.052), dt.at(0.086, -0.054), b(-0.09, 0.10)], () => s.poly([b(-0.09, -0.1), b(0.4, -0.1), b(0.4, 0.3), b(-0.09, 0.3)]));
+    s.hole(dt, 0, 0, [[0.074, -0.054], [0.110, 0.052], [0.1135, 0.052], [0.0775, -0.054]]); s.poly([b(-0.05, -0.03), b(0.072, -0.03), b(0.064, -0.06), b(0.022, -0.350), b(0.014, -0.376), b(-0.05, -0.376)]);
+    s.along('ravine', dt, 0.298, 0.0480, { off: 0.0065 }); s.along('newton', tt, 0.155, 0.0150); s.along('200', tt, 0.262, 0.0150, { ch: '#f00' }); s.along('gravity 200', ss, 0.180, 0.0088);
   },
   /** Şahin: altından karaya dönen boğaz, akan yazı. */
   sahin(s, dt, tt, ss, b) {
