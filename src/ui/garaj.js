@@ -132,7 +132,7 @@ export function createGarage(ctx) {
   });
   stage.addEventListener('pointerup', e => { if (tap && performance.now() - tap[2] < 400) touch(e.clientX, e.clientY); }); const lift = e => { ptr.delete(e.pointerId); pinch = 0; tap = null; }; stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift);
   /** Denenen bisiklet senin değilken parçası da açılmaz: pano hep bindiğin bisikletindir. */
-  function touch(x, y) { if (slot === 'hub' && sel) ctx.act('spinHub', sel); const s = (slot !== 'bike' || sel === L().bike) && ctx.act('pick', x, y); if (!s || s === slot || (s === 'paint' && slot === 'paint2')) return; ctx.sfx('click'); go(s); }
+  function touch(x, y) { const s = (slot !== 'bike' || sel === L().bike) && ctx.act('pick', x, y); if (slot === 'hub' && (!s || /hub|rims|tires|rotor/.test(s))) { ctx.act('spinHub', sel); return; } /* tekere dokunan onu yeniden döndürür */ if (!s || s === slot || (s === 'paint' && slot === 'paint2')) return; ctx.sfx('click'); go(s); }
   stage.addEventListener('wheel', e => { e.preventDefault(); ctx.act('zoom', -Math.sign(e.deltaY) * Math.min(1.5, Math.abs(e.deltaY) / 100)); }, { passive: false });
 
   /** Panonun ve künyenin kapattığı kenarları sahneye bildir; bisiklet boş kalan alanın ortasında durur. Künye büyüyüp küçülünce bisiklet oynamasın diye payı sabittir. */

@@ -2,20 +2,20 @@ import { clamp, rng, sat } from '../core/math.js';
 import { SR } from './dsp.js';
 /**
  * Arka göbeğin sesi. Boşta dönerken her tırnak dişten düşer ve kovana vurur: saniyedeki vuruş = teker hızı × diş sayısı. Yürürken tık tık sayılır, hızlanınca takırdar, sonra bir perdeye erir.
- * Vuruşlar kuru darbedir ve döngülerde gerçek sıklığında durur; kovanın tınısı döngünün içinde değil, ardındaki sabit süzgeçlerdedir. Hız değişince döngü yalnız ±%50 hızlanır, sıklık değişir ama kovanın sesi
- * yerinde kalır: bir kayıt hızlandırılsaydı göbek küçülmüş gibi duyulurdu. Her iki kat hızda bir döngü vardır (BANDS), aralarında kısa bir geçişle değişilir.
+ * Vuruşlar kuru darbedir ve döngülerde gerçek sıklığında durur; kovanın tınısı döngünün içinde değil, ardındaki sabit süzgeçlerdedir. Hız değişince döngü yalnız ±%28 hızlanır, sıklık değişir ama kovanın sesi
+ * yerinde kalır: bir kayıt hızlandırılsaydı göbek küçülmüş gibi duyulurdu. Hız her 1,4 katına çıktığında sıradaki döngüye (BANDS) kısa bir geçişle değişilir; aralık açılırsa değişim yerinde sesin parlaklığı sıçrar.
  *
  * Göbeğin sesi (data/parts.js, hub): pts bir turdaki vuruş, sets kaç takım tırnağın sırayla vurduğu (takımların gücü eşit değildir: vızıltının altına daha pes bir hırıltı ekler),
  * odd dişler arası düzensizlik, snap darbenin keskinliği (yay sert, gres azsa 1), shell kovanın tınıları [Hz, Q, pay], top en üst sıklık (gres kısar), loud düzey.
  */
-export const TURN = 2.1, BANDS = [0.25, 0.5, 1, 2, 4, 8, 16]; // m: tekerin çevresi; m/s: döngünün kendi hızı
+export const TURN = 2.1, BANDS = Array.from({ length: 13 }, (_, i) => 0.25 * 2 ** (i / 2)); // m: tekerin çevresi; m/s: döngünün kendi hızı
 const NONE = { pts: 0 };
 /** v hızında (m/s) saniyedeki vuruş. */
 export const rateOf = (voice, v) => (voice?.pts || 0) * Math.abs(v) / TURN;
 
 /** BANDS[b] hızında bir döngü. Takım sayısının katı kadar vuruş içerir, eklemi duyulmaz. */
 export function hubLoop(o, b, r = rng(97 + b)) {
-  const v = BANDS[b], rate = rateOf(o, v), sets = o.sets || 1, turn = TURN / v, len = clamp(turn * Math.max(1, Math.ceil(0.5 / turn)), 0.5, 2.2), n = Math.max(sets, Math.round(len * rate / sets) * sets), d = new Float32Array(Math.round(n / rate * SR)), N = d.length;
+  const v = BANDS[b], rate = rateOf(o, v), sets = o.sets || 1, turn = TURN / v, len = clamp(turn * Math.max(1, Math.ceil(0.5 / turn)), 0.5, 1.05), n = Math.max(sets, Math.round(len * rate / sets) * sets), d = new Float32Array(Math.round(n / rate * SR)), N = d.length;
   const teeth = Array.from({ length: o.pts }, () => [r() - 0.5, r() - 0.5]), force = Array.from({ length: sets }, (_, i) => (sets > 1 ? 1 - 0.42 * ((i * 0.618) % 1) : 1)), odd = o.odd ?? 0.05;
   const tau = SR * (0.00022 - 0.00013 * o.snap), w = 2 * Math.PI * (2600 + 3600 * o.snap) / SR, hiss = SR * 0.0005, L = Math.round(tau * 9), H = Math.max(L, Math.round(hiss * 3));
   const puff = Array.from({ length: 8 }, () => Float32Array.from({ length: H }, (_, i) => 0.16 * Math.exp(-i / hiss) * (r() * 2 - 1))), fall = Math.exp(-1 / tau), c = 2 * fall * Math.cos(w), f2 = fall * fall;
@@ -59,8 +59,8 @@ export function createHub(ctx, to, { whole = true } = {}) {
     set(v, g, tau = 0.03) {
       v = Math.abs(v); if (!voice.pts || !(g > 0.0006) || v < 0.12) g = 0; const t = ctx.currentTime;
       if (g) {
-        idle = 0; const x = v / (BANDS[band] || 1e-9); if (!src || x > 1.55 || x < 0.62) {
-          let b = 0; while (b < BANDS.length - 1 && v > BANDS[b] * 1.42) b++;
+        idle = 0; const x = v / (BANDS[band] || 1e-9); if (!src || x > 1.28 || x < 0.78) {
+          let b = 0; while (b < BANDS.length - 1 && v > BANDS[b] * 1.19) b++;
           if (!src || b !== band) { drop(src, t); band = b; const n = ctx.createBufferSource(), e = gain(0, level), q = bufs.at(b); n.buffer = q; n.loop = true; n.connect(e); e.gain.setTargetAtTime(1, t, 0.008); n.start(t, Math.random() * q.duration); src = { n, g: e, rate: 0 }; }
         }
         const k = clamp(v / BANDS[band], 0.3, 2.4); if (Math.abs(k - src.rate) > src.rate * 0.004) { if (src.rate) src.n.playbackRate.setTargetAtTime(k, t, 0.025); else src.n.playbackRate.value = k; src.rate = k; }
