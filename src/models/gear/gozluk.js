@@ -1,4 +1,4 @@
-/** Gözlük: çerçeve, üç katlı sünger, kollar, cam ve kayışın resmi (üreten: tools/models/gear/gozluk.py; resim kareleri oradaki META'dan gelir). Katalog satırı: frame çerçeve, arm kol ve burun siperi, accent küçük parçalar, lens [ana renk, açı değişince beliren renk], strap [zemin, yazı, vurgu], clear saydam cam. */
+/** Gözlük: çerçeve, üç katlı sünger, kollar ('dar': berede ve kepte başa yaslanır), cam ve kayışın resmi (üreten: tools/models/gear/gozluk.py; resim kareleri oradaki META'dan gelir). Katalog satırı: frame çerçeve, arm kol ve burun siperi, accent küçük parçalar, lens [ana renk, açı değişince beliren renk], strap [zemin, yazı, vurgu], clear saydam cam. */
 import { dark, glow, inkOn, light, line, lum, mix, poly, word } from './boya.js';
 
 const kalip = i => i.model || 'armeda', knott = i => kalip(i) === 'ufuk';
@@ -36,7 +36,7 @@ export function kayisBoya(c, i, w, h) {
 const YAZI = [0.01, 0.02, 0.22, 0.24, 44, 13];
 export default {
   pack: 'gozluk', box: [0.5, 0.75, 0.5, 0.25],
-  parts: i => (i.style === 'none' ? [] : [[kalip(i)], [kalip(i) + '.cam']]),
+  parts: (i, g) => (i.style === 'none' ? [] : [[kalip(i), g?.helmet.style === 'none' ? 'dar' : null], [kalip(i) + '.cam']]),
   mats: i => {
     const f = i.frame || '#1b1d21', a = i.arm || f, v = i.accent || '#e2342b', [l] = i.lens || ['#888888']; const g = lum(f) > 0.5;
     return { frame: { color: f, rough: 0.55, coat: 0.12 }, label: { color: f, rough: 0.55, coat: 0.12, kind: 1 }, frameB: { color: a, rough: 0.5, coat: 0.15 }, plate: { color: i.plate || v, rough: 0.42, coat: 0.3, kind: 1 }, plastic: { color: g ? '#2b2d32' : '#0c0d0f', rough: 0.3, coat: 0.5 }, dark: { color: '#08090a', rough: 0.95 },

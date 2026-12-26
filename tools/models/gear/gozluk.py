@@ -20,6 +20,7 @@ MODEL = {
 # süngerin yüze değdiği çizgi: önden görünen açı (90 üst, 0 yan, -90 burun) -> başın çevresinde açı, yükseklik
 TEMAS = [(90, 0, 1.6785), (70, 10, 1.6793), (50, 24, 1.6785), (35, 38, 1.6740), (18, 50, 1.6640), (0, 56, 1.6450), (-15, 55, 1.6240), (-28, 48, 1.6085), (-40, 38, 1.6010), (-52, 27, 1.6015), (-62, 19, 1.6065), (-72, 13, 1.6130), (-82, 7, 1.6195), (-90, 0, 1.6215)]
 YOL = [(.0872, .1262), (.0935, .1232), (.1005, .1185), (.1070, .1122), (.1115, .1050)]  # kolun üstten görünen yolu (x, z)
+YOL_DAR = [(.0872, .1262), (.0918, .1212), (.0943, .1145), (.0952, .1065), (.0950, .0970)]; KULAK_DAR = np.array([.0950, 1.6435, .0970])  # berede ve kepte: kol başa yaslanır
 
 birim = M.unit
 def yuzey(o, x, y, w=0.0): a = np.arcsin(np.clip(np.asarray(x, float) / R, -1, 1)); r = R - (y - YC) ** 2 / (2 * o['RV']) - w; return np.stack([r * np.sin(a), y, ZC + r * np.cos(a)], -1)
@@ -102,7 +103,9 @@ def burun(p, o, ad, keep):
 
 
 # ---------------------------------------------------------------- kollar
-C = S.curve(np.array([(a, 0, b) for a, b in YOL], float), 80); BOY = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; LK = BOY[-1]; NK = birim(np.cross([0, 1, 0], np.gradient(C, axis=0))); NK *= np.sign(NK[:, :1])
+def kol_yolu(Y, boy=None):
+    c = S.curve(np.array([(a, 0, b) for a, b in Y], float), 80); b = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; n = birim(np.cross([0, 1, 0], np.gradient(c, axis=0))); return c, b * ((boy or b[-1]) / b[-1]), n * np.sign(n[:, :1])
+GENIS = kol_yolu(YOL); LK = GENIS[1][-1]; DAR = kol_yolu(YOL_DAR, LK); C, BOY, NK = GENIS
 def tasi(q, w): q = np.asarray(q, float); return np.stack([np.interp(q[:, 0], BOY, C[:, i]) + np.interp(q[:, 0], BOY, NK[:, i]) * w for i in range(3)], 1) + np.c_[0 * q[:, 0], q[:, 1] + KULAK[1], 0 * q[:, 0]], birim(np.stack([np.interp(q[:, 0], BOY, NK[:, i]) for i in range(3)], 1))
 def levha(P, w0, w1, pah, res, uv=False, alt=True):
     """Kolun yolu üstünde pahlı levha: P (a boyuna, b yükseklik) çokgeni, w0 iç yüz, w1 dış yüz. -> [(ağ, uv)] dış yüz ve pah, kenar, iç yüz."""
@@ -130,15 +133,20 @@ KOL_BICIM = {  # gövde (a, yarı yükseklik), delikler, üstteki kabartma levha
     'yaris': (sim([(0, 17), (5, 19.5), (9, 19.5), (_L - 10.5, _h), (_L - 1, _h), (_L, _h - 1.2)], [YARIK, [(6, 14), (_L - 11, 18.8), (_L - 11, 10.2), (9, 8.4)], [(6, -14), (9, -8.4), (_L - 11, -10.2), (_L - 11, -18.8)]]), sim([(1.5, 5.6), (_L - 9.6, 7.0)]), 'plate'),
     'ufuk': (sim([(0, 11.5), (4, 11.5), (9, 16), (_L - 11, _h), (_L - 1, _h), (_L, _h - 1.2)], [YARIK, [(9.5, 11.5), (_L - 11.2, 17.5), (_L - 11.2, 13.2), (9.5, 7.6)], [(9.5, -11.5), (9.5, -7.6), (_L - 11.2, -13.2), (_L - 11.2, -17.5)]]), sim([(3, 5.4), (9.5, 5.0), (_L - 10.0, 9.0)]), 'plate')}
 def kol(p, ad, keep):
+    """Kollar iki yolda kurulur: kaskın genişliğinde ve başa yakın ('dar': berede, kepte kol şakaktan kanat gibi ayrılmasın)."""
+    for (m, mat, uv, uvr), (d, *_) in zip(*(kol_parca(ad, keep, y) for y in (GENIS, DAR))): p.both(m, mat, keep, w='head', uv=uv, uvr=uvr, alt={'dar': d[:2]})
+def kol_parca(ad, keep, yol):
+    global C, BOY, NK; C, BOY, NK = yol; L = []
     G, U, mat = KOL_BICIM[ad]; x, y, w, h = KOL
     if keep == 5: G = Cok(G.exterior).simplify(.0015)
-    for m, _ in levha(G, -.0016, .0016, .0007 if keep == 1 else 0, {1: .012, 7: .016, 5: .04}[keep], alt=keep == 1): p.both(m, 'frameB', keep, w='head')
-    if keep != 5:
-        for i, (m, q) in enumerate(levha(U, .0014, .0028, .0006 if keep == 1 else 0, .012, alt=False)):
-            ao = (U.bounds[0] + U.bounds[2]) / 2; uv = None if q is None else np.stack([x + w * np.clip(.5 + (q[:, 0] - ao) / LK, 0, 1), y + h * np.clip(.5 + q[:, 1] / .052, 0, 1)], 1); uv = np.tile([x + w * .5, y + .002], (len(m[0]), 1)) if uv is None else uv; p.both(m, mat, keep, w='head', uv=uv, uvr=None if q is None else np.c_[2 * x + w - uv[:, 0], uv[:, 1]])
-    if keep != 5:  # yarıktan çıkıp dikmenin üstünden dönen kayış ve dikişi
-        a = np.array([LK - .0062, LK - .0050, LK - .0036, LK - .0008, LK + .0002]); wv = np.array([-.0012, .0022, .0036, .0036, .0016]); a, wv = (a, wv) if keep == 1 else (a[[0, 2, 3, 4]], wv[[0, 2, 3, 4]]); R_, N_ = zip(*[tasi(np.c_[a, np.full(len(a), b)], 0) for b in (-KH, KH)]); Q = [r + n * wv[:, None] for r, n in zip(R_, N_)]; tn = birim(np.gradient(Q[0], axis=0)); nn = birim(np.cross([0, 1, 0], tn)); nn *= np.sign((nn * N_[0]).sum(1).mean()); p.both(K.strip(Q, [nn, nn]), 'strap', keep, w='head')
-        if keep == 1: [p.both(K.strip([q, q - nn * .0018], np.tile([0, e, 0.], (2, len(a), 1))), 'strap', 1, w='head') for q, e in ((Q[0], -1.), (Q[1], 1.))]
+    for m, _ in levha(G, -.0016, .0016, .0007 if keep == 1 else 0, {1: .012, 7: .016, 5: .04}[keep], alt=keep == 1): L.append((m, 'frameB', None, None))
+    if keep == 5: return L
+    for m, q in levha(U, .0014, .0028, .0006 if keep == 1 else 0, .012, alt=False):
+        ao = (U.bounds[0] + U.bounds[2]) / 2; uv = np.tile([x + w * .5, y + .002], (len(m[0]), 1)) if q is None else np.stack([x + w * np.clip(.5 + (q[:, 0] - ao) / LK, 0, 1), y + h * np.clip(.5 + q[:, 1] / .052, 0, 1)], 1); L.append((m, mat, uv, None if q is None else np.c_[2 * x + w - uv[:, 0], uv[:, 1]]))
+    # yarıktan çıkıp dikmenin üstünden dönen kayış
+    a = np.array([LK - .0062, LK - .0050, LK - .0036, LK - .0008, LK + .0002]); wv = np.array([-.0012, .0022, .0036, .0036, .0016]); a, wv = (a, wv) if keep == 1 else (a[[0, 2, 3, 4]], wv[[0, 2, 3, 4]]); R_, N_ = zip(*[tasi(np.c_[a, np.full(len(a), b)], 0) for b in (-KH, KH)]); Q = [r + n * wv[:, None] for r, n in zip(R_, N_)]; tn = birim(np.gradient(Q[0], axis=0)); nn = birim(np.cross([0, 1, 0], tn)); nn *= np.sign((nn * N_[0]).sum(1).mean()); L.append((K.strip(Q, [nn, nn]), 'strap', None, None))
+    if keep == 1: L += [(K.strip([q, q - nn * .0018], np.tile([0, e, 0.], (2, len(a), 1))), 'strap', None, None) for q, e in ((Q[0], -1.), (Q[1], 1.))]
+    return L
 
 
 # ---------------------------------------------------------------- modele özgü parçalar

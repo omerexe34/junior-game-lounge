@@ -6,7 +6,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 from jf import body as B, fast, mesh as M, sdf as S
 from jf.soft import SPart
 from gear import kabuk as K, yuz
-from gear.gozluk import KH, KULAK
+from gear.gozluk import KH, KULAK_DAR
 
 O, sm = np.array([0, 1.655, .043]), K.sm
 TEPE, SIPER, ETIKET = (.004, .470, .992, .526), (.004, .004, .455, .390), (.55, .10, .20, .10)  # kepin açılmış tepesi, siperliği; berenin etiketi
@@ -89,7 +89,7 @@ def kayis(H, ad):
     from gear.koruma import rays, far_hit; q = (bere if ad == 'bere' else kep)(H); v, n, t, m, k = q.arrays()[:5]; v = q.soft()[-1]['ters'][0] if ad == 'kep' else v; from jf.soft import MID; T = t[(k[t[:, 0]] == 1) & (m[t[:, 0]] != MID['label'])]; hv, ht = yuz.Kafa(yuz.biciml(H)).ten; I = rays(np.vstack([v, hv]), np.vstack([T, ht + len(v)])); a, y, e = np.radians(np.linspace(-180, 180, 181)), np.linspace(1.585, 1.735, 61), .02
     A, Y = np.meshgrid(a, y, indexing='ij'); d = np.stack([np.sin(A), 0 * A, np.cos(A)], -1).reshape(-1, 3); G = far_hit(I, np.stack([0 * A, Y, 0 * A + e], -1).reshape(-1, 3), d, .17).reshape(A.shape); G = gaussian_filter(np.maximum(G, gaussian_filter(np.nan_to_num(G, nan=.08), [1.5, 2], mode=['wrap', 'nearest'])), [1, 1.5], mode=['wrap', 'nearest'])  # siperlik yüksekte kalır: kayış altından geçer
     f = lambda P: np.hypot(P[:, 0], P[:, 2] - e) - map_coordinates(G, [(np.arctan2(P[:, 0], P[:, 2] - e) + np.pi) / (2 * np.pi) * 180, np.clip((P[:, 1] - y[0]) / (y[1] - y[0]), 0, 60)], order=1, mode='nearest')
-    return K.kayis(p, f, [(-.08, 1.6620), (-.04, 1.6650), (.02, 1.6640), (.07, 1.6540), (.105, 1.6435)], KULAK, KH, .0020)
+    return K.kayis(p, f, [(-.08, 1.6620), (-.04, 1.6650), (.02, 1.6640), (.07, 1.6530), (.097, 1.6435)], KULAK_DAR, KH, .0020)
 
 
 PARTS = {'bere': bere, 'kep': kep, **{k + '.kayis': (lambda H, k=k: kayis(H, k)) for k in ('bere', 'kep')}}
