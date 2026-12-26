@@ -57,7 +57,7 @@ function nodeY(x, q, y) {
   const r = nearRoad(x, q), S = STREET;
   if (x >= 140) {
     if (q <= S.z1 && q >= 50) { const out = Math.max(S.x0 - x, x - S.x1, 0), h = lerp(S.y, y, smooth(0, 10, out)); y = q < S.z0 - 1 ? lerp(y, h, smooth(50, 54, q)) : h; } // sokak düzlüğü; evlerin arkasında yamaç başlar
-    else if (q > S.z1) { const [a, b] = edges(q - 0.01), [a1, b1] = edges(q + 0.01), lo = Math.max(a, a1), hi = Math.min(b, b1), all = Math.min(a, a1) < x && x < Math.max(b, b1); y = q > FOOT_Z ? lerp(surfY(q) - 0.02, y, Math.max(smooth(174, 186, q), smooth(24, 44, Math.max(a - x, x - b)))) : (x > lo && x < hi) || all ? surfY(q) - (q > 171 ? 0.04 : 0.7) : bankY(x, q, y); } // tuğlanın altındaki düğümler gömülür, meydanın ucunda araziye oturur
+    else if (q > S.z1) { const [a, b] = edges(q - 0.01), [a1, b1] = edges(q + 0.01), lo = Math.max(a, a1), hi = Math.min(b, b1), all = Math.min(a, a1) < x && x < Math.max(b, b1); y = q > FOOT_Z ? lerp(surfY(q) - 0.02, y, Math.max(smooth(174, 186, q), smooth(24, 44, Math.max(a - x, x - b)))) : bankY(x, q, y); if (q < FOOT_Z && ((x > lo && x < hi) || all)) return surfY(q) - (q > 171 ? 0.04 : 0.7); } // tuğlanın altındaki düğümler gömülür, meydanın ucunda araziye oturur
   }
   return r.d < 9 && x > 111 ? lerp(r.h, y, smooth(3, 9, r.d)) : y; // yolun iki yanı 3 m düz
 }
