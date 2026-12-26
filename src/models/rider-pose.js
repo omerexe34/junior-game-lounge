@@ -26,8 +26,8 @@ const TUCK = [[0.42, -0.2, 1.02], [0.42, -0.2, 1.22]];
 const OPEN = { nohander: 1, superman: 0.9, nofoot: 1, onehand: 1, tabletop: 0.4 }; // açılırken taşabilen hareketler
 const TORSO = 0.463; // kalça kemiğinden omuza (m)
 const CALM = 0.94; // sarsıntının bacak ve kollarda yutulan payı: gövde ve baş sakin kalır
-/** Yere çarpışta kalçanın çöktüğü yol (m): düşüşün enerjisiyle büyür. 0,4 m'den 9 cm, 0,8 m'den 15 cm, 3 m'den 38 cm. */
-const plunge = v => 0.38 * Math.pow(Math.min(v, 9.5) / 8.5, 1.45);
+/** Yere çarpışta kalçanın çöktüğü yol (m): bacak düşüşün enerjisini yolla yer, yol onunla büyür. 0,4 m'den 5 cm, 0,8 m'den 10 cm, 3 m'den 38 cm (kalça seleye varınca kalanını göğüs ve kollar yer). */
+const plunge = v => 0.38 * (Math.min(v, 9.5) / 8.5) ** 2;
 /** Düzensiz küçük salınım (-1..1): denge arayan beden hiçbir an bir öncekinin aynısı değildir. Üç uyumsuz dalganın değeri karede bir kez alınır (stir), her eklem onu kendi evresiyle karıştırır. */
 const PHASE = [0.5, 2.2, 4.1, 1.1, 1.6, 3, 1.3, 5, 2, 4.6, 3.4, 5.3].map(a => [a, a * 2.1 + 1.3, a * 0.7 + 0.4].flatMap((p, i) => [Math.cos(p), Math.sin(p)].map(v => v * (i > 1 ? 0.26 : 0.37)))), WAVE = new Float64Array(6);
 const stir = t => { WAVE[0] = Math.sin(t * 2.3); WAVE[1] = Math.cos(t * 2.3); WAVE[2] = Math.sin(t * 3.7); WAVE[3] = Math.cos(t * 3.7); WAVE[4] = Math.sin(t * 5.9); WAVE[5] = Math.cos(t * 5.9); };
