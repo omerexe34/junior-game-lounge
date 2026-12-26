@@ -97,7 +97,7 @@ export function createRooms({ scores, now = () => performance.now(), random = Ma
       away(r, m) { const on = m.on === true; if (on === r.away) return; r.away = on; r.fresh = true; if (r.room) tell(r.room, { t: 'in', r: face(r) }, r); },
       race(r, m) {
         const room = inside(r), course = readCourse(m.course); if (room.race && !['done', 'over'].includes(room.race.phase)) refuse('race_on', 409); const wait = offers.take(r.user); if (wait) refuse('slow', 429, { wait });
-        room.race = createRace({ room: { tell: x => tell(room, x), present: () => room.riders.filter(q => q.link && !q.away) }, course, by: r, now: now(), record: scores.record, times });
+        room.race = createRace({ room: { tell: x => tell(room, x), present: () => room.riders.filter(q => q.link && !q.away) }, course, by: r, all: m.all === true && !room.open, now: now(), record: scores.record, times });
       },
       'race-in': r => race(r).join(r, now()), 'race-pass': r => race(r).pass(r, now()), 'race-go': r => race(r).go(r, now()), 'race-out': r => race(r).quit(r, now()),
       gate: (r, m) => race(r).gate(r, m.i, m.ms, m.fine ?? 0, now()), end: (r, m) => race(r).end(r, m.ms, m.fine ?? 0, now()),
