@@ -16,7 +16,7 @@ const CELL = 2, CHUNK = 64, FAR_LOD = { low: [16, 60, 125], mid: [100, 210, 340]
 const inB = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
 /** Fizik malzemesi → [katman, köşe tonu]. Tonlar doku rengini çarpar. */
 const LAYER_OF = {
-  grass: ['grass', '#ffffff'], dirt: ['dirt', '#ffffff'], trail: ['trail', '#ffffff'], sand: ['sand', '#ffffff'], rock: ['rock', '#ffffff'], gravel: ['gravel', '#ffffff'],
+  grass: ['grass', '#ffffff'], dirt: ['dirt', '#ffffff'], trail: ['dirt', '#ffffff'], sand: ['sand', '#ffffff'], rock: ['rock', '#ffffff'], gravel: ['gravel', '#ffffff'],
   cobble: ['cobble', '#ffffff'], asphalt: ['asphalt', '#ffffff'], concrete: ['asphalt', '#ffffff', 2.1], stone: ['cobble', '#fff4dc', 1.12], tile: ['cobble', '#ffe0c8', 1.1], wood: ['dirt', '#ffffff'], metal: ['asphalt', '#ffffff'],
 };
 
