@@ -1,0 +1,27 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync, statSync } from 'node:fs'; import { transformSync } from 'esbuild';
+import { text } from '../tools/arayuz/pafta.mjs'; import { makeWorld } from './feel-world.mjs'; import { ITEMS } from '../src/data/catalog.js';
+import { hasPhoto } from '../src/ui/foto.js'; import { lineLength, profile } from '../src/ui/pafta.js';
+
+const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8'), css = read('src/ui/style.css').replace(/\/\*[\s\S]*?\*\//g, ''), { world } = makeWorld();
+const ui = readdirSync(new URL('src/ui/', root)).filter(f => f.endsWith('.js')), sources = [...ui.map(f => 'src/ui/' + f), 'src/index.html', 'src/main.js'].map(read).join('\n');
+
+test('harita, kasaba planıyla aynı', () => assert.ok(text === read('src/ui/pafta-veri.js'), 'plan değişti: node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs'));
+test('her hattın kesiti ve fotoğrafı, her meydanın fotoğrafı var; hepsi 80 KB sığar', () => {
+  for (const r of world.races) { assert.ok(hasPhoto(r.id), r.id); assert.ok(lineLength(r.id) > 100, r.id); assert.doesNotMatch(profile(r.id, 200, 40), /NaN|undefined/, r.id); } for (const z of world.scoreZones) assert.ok(hasPhoto('m_' + z.id), z.id);
+  const dir = new URL('assets/foto/', root), all = readdirSync(dir).reduce((n, f) => n + statSync(new URL(f, dir)).size, 0); assert.ok(all < 80 * 1024, all + ' bayt');
+});
+test('tek görünüş: iki yazı tipi, tek köşe, bulanıklık ve ışıma yok', () => {
+  assert.doesNotMatch(css, /blur\(|backdrop|filter:|text-transform|letter-spacing/); for (const [, r] of css.matchAll(/border-radius:\s*([^;}]+)/g)) assert.match(r.trim(), /^(?:(?:0|2px|3px|4px)(?: (?:0|2px|4px)){0,3}|50%|inherit)$/, 'köşe ' + r);
+  for (const [, f] of css.matchAll(/font:\s*([^;}]+)/g)) assert.match(f, /var\(--(?:yazi|boya)\)|inherit|monospace/, 'yazı ' + f); for (const [, s] of css.matchAll(/box-shadow:\s*([^;}]+)/g)) for (const part of s.replace(/calc\([^)]*\)/g, '0').split(/,(?![^(]*\))/)) { const n = part.match(/-?[\d.]+(?:px|rem)?(?= |$)/g) || []; assert.ok(n.length < 3 || parseFloat(n[2]) === 0, 'bulanık gölge: ' + part); }
+});
+test('stil dosyasında ölü sınıf, çift ya da boşta duran canlandırma yok', () => {
+  const names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]); assert.equal(new Set(names).size, names.length, 'aynı adlı iki @keyframes: ' + names.filter((n, i) => names.indexOf(n) !== i)); for (const n of names) assert.match(css, new RegExp(`animation[^;}]*\\b${n}\\b`), n);
+  const cls = new Set([...css.replace(/\{[^{}]*\}/g, '{}').matchAll(/\.([a-zA-Z][\w-]*)/g)].map(m => m[1])); assert.deepEqual([...cls].filter(c => !new RegExp(`(?<![\\w-])${c}(?![\\w-])`).test(sources)), []);
+});
+/** Kaynaktaki yazılar: yorumlar atılır, içinde Türkçe harf ya da iki sözcük olan dizgiler kalır. */
+const words = file => [...transformSync(read(file), { charset: 'utf8', minifyWhitespace: true, legalComments: 'none' }).code.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map(m => (m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, '0')).filter(s => /[çğışöüÇĞİŞÖÜ]/.test(s) && !/[<>{}]|^\W*$/.test(s));
+test('sözler sade: noktalı virgül, uzun çizgi, üç nokta, emoji yok', () => {
+  const files = [...ui.map(f => 'src/ui/' + f), 'src/game/missions.js', 'src/game/missions-data.js', 'src/game/missions-modes.js', 'src/game/store.js', 'src/game/assist.js', 'src/game/assist-hint.js', 'src/game/tricks.js', 'src/main.js'], bad = [];
+  for (const f of files) for (const s of words(f)) if (/[;–—…]|\.\.\.|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(s)) bad.push(`${f}: ${s}`); assert.deepEqual(bad, []);
+  for (const i of ITEMS) assert.ok(!i.desc || i.desc.split(' ').length <= 6 && !/[;.–—…]/.test(i.desc), `${i.id}: ${i.desc}`); for (const t of world.transfers) assert.ok(t.desc.split(' ').length <= 6 && !/[;.–—…]/.test(t.desc), `${t.id}: ${t.desc}`);
+});

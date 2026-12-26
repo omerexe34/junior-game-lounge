@@ -106,7 +106,7 @@ window.__denetle = () => {
   }
   // Oyun sırasında levhalar, düğmeler ve kumanda birbirine binmemeli. Düğmeler yuvarlak: köşeleri boş sayılır
   const round = (e, c, r) => {
-    if (!e.matches('.pad, .stick, .mini-btn')) return 1e9; const x = (c.left + c.right) / 2, y = (c.top + c.bottom) / 2;
+    if (!e.matches('.pad, .stick')) return 1e9; const x = (c.left + c.right) / 2, y = (c.top + c.bottom) / 2;
     return c.width / 2 - Math.hypot(Math.max(r.left - x, x - r.right, 0), Math.max(r.top - y, y - r.bottom, 0));
   };
   if (!document.querySelector('.ui.open')) {
