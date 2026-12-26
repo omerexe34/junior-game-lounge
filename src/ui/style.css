@@ -443,6 +443,9 @@ kbd {
 
 /* Başlık: ad solda, yollar altta, ortası sahnenin. Levhalar soldan sağa sırayla yerine oturur */
 .title { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; place-items: end stretch; gap: 0 1rem; padding: calc(.75rem + var(--st)) calc(1rem + var(--sr)) calc(1rem + var(--sb)) calc(1.25rem + var(--sl)); background: none; }
+.guncel { position: absolute; right: calc(1rem + var(--sr)); top: calc(1.4rem + 48px + var(--st)); display: grid; justify-items: start; align-content: center; gap: .1rem; text-align: left; }
+.guncel:disabled { box-shadow: none; opacity: 1; }
+.surumu { align-items: center; }
 .marka { grid-column: 1 / -1; align-self: start; justify-self: start; width: 21rem; }
 .marka svg { display: block; width: 100%; height: auto; }
 .yollar { display: flex; flex-wrap: wrap; gap: .6rem; min-width: 0; } /* uzun kelimeli dilde levhalar okun altına girmez, ikinci sıraya çıkar */

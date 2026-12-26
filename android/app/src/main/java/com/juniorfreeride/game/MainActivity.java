@@ -29,7 +29,7 @@ import android.window.OnBackInvokedDispatcher;
  *
  * Bu paketteki kod bilerek Java 8 ve lambda'sızdır: Android Studio'suz, çevrimdışı derleme (tools/android/build-apk.mjs) de okuyabilsin.
  */
-public final class MainActivity extends Activity implements GameWeb.Host, Bridge.Host {
+public final class MainActivity extends Activity implements GameWeb.Host, Bridge.Host, Updates.Host {
     /** Sayfa bu sürede yanıt vermezse geri tuşu uygulamayı küçültür: takılan oyun kullanıcıyı içeride tutamaz. */
     private static final long BACK_WAIT_MS = 1500;
     /** Çizim süreci bu sürede bu kadar kez ölürse yeniden açmayı bırakıp ne olduğunu söyle. */
@@ -42,6 +42,8 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     private GameSound sound;
     private Bridge bridge;
     private GameWeb web;
+    /** Uzaktan güncelleme; kapalıysa null. */
+    private Updates updates;
     private boolean resumed, reopen;
     private int crashes;
     private long firstCrash;
@@ -71,6 +73,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
             }
         });
         bridge = new Bridge(this, this);
+        updates = Updates.of(this, this);
         root = new FrameLayout(this);
         root.setBackgroundColor(getResources().getColor(R.color.emaye, null));
         setContentView(root);
@@ -118,9 +121,10 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         reopen = false;
         root.removeAllViews();
         try {
-            web = new GameWeb(this, bridge, this);
+            web = new GameWeb(this, bridge, this, updates == null ? null : updates.choose());
         } catch (RuntimeException e) {
             web = null;
+            if (updates != null) updates.crashed(true);
             showNotice(R.string.no_webview_title, R.string.no_webview_text);
             return;
         }
@@ -203,6 +207,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
+        if (updates != null) updates.resume();
         if (reopen) openGame();
         if (web != null) { web.resumeTimers(); web.onResume(); }
         window.hideBars();
@@ -213,6 +218,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
 
     @Override protected void onPause() {
         resumed = false;
+        if (updates != null) updates.pause();
         js("pause()"); // oyun mola ekranını açar, kaydeder ve yedeği yollar; betik sırada olduğundan sayfa uyumadan önce çalışır
         sound.stop();
         if (web != null) web.onPause();
@@ -223,6 +229,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         // onPause'daki betik çoktan çalıştı. Zamanlayıcılar uygulamadaki bütün sayfalar için birden durur: "Çık"tan hemen sonra yeniden
         // açılan oyunun sayfası da durmasın diye kapanan ekran bunu yapmaz (sayfası onDestroy'da zaten yok edilir).
         if (web != null && !isFinishing()) web.pauseTimers();
+        if (updates != null) updates.stop();
         super.onStop();
     }
 
@@ -232,6 +239,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         window.close();
         closeWeb();
         bridge.close();
+        if (updates != null) updates.leave(this);
         super.onDestroy();
     }
 
@@ -259,6 +267,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         if (dead != web) return;
         forgetBack();
         closeWeb();
+        if (updates != null) updates.crashed(!resumed);
         if (!resumed) { reopen = true; return; } // arka planda belleği boşaltmak için kapatıldı, çökme sayılmaz: dönünce aç
         long now = SystemClock.elapsedRealtime();
         if (crashes == 0 || now - firstCrash > CRASH_WINDOW_MS) { crashes = 0; firstCrash = now; }
@@ -308,7 +317,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
 
     @Override public void onGameReady() {
         main.post(new Runnable() {
-            @Override public void run() { window.ready(); sound.tell(); }
+            @Override public void run() { window.ready(); sound.tell(); if (updates != null) updates.ready(); }
         });
     }
 
@@ -316,6 +325,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         main.post(new Runnable() {
             @Override public void run() {
                 window.playing(playing);
+                if (updates != null) updates.playing(playing);
                 if (playing && resumed) sound.wake();
             }
         });
@@ -343,6 +353,25 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         main.post(new Runnable() {
             @Override public void run() { if (!isFinishing()) startActivity(chooser); }
         });
+    }
+
+    // --- Uzaktan güncelleme (Updates) ---
+
+    @Override public String onUpdate(String what) {
+        if (updates == null) return "";
+        if (!what.isEmpty()) updates.ask(what);
+        return updates.state();
+    }
+
+    @Override public void onUpdateState() { js("update()"); }
+
+    /** Hazır sürümle (ya da bozuk çıkandan öncekiyle) sayfayı yeniden açar. Ekran arkadaysa öne gelince. */
+    @Override public void onUpdateRestart() {
+        if (isFinishing() || isDestroyed()) return;
+        forgetBack();
+        closeWeb();
+        crashes = 0;
+        if (resumed) openGame(); else reopen = true;
     }
 
     @Override public String insets() { return window.insets(); }

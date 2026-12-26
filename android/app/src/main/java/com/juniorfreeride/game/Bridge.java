@@ -42,6 +42,7 @@ final class Bridge {
         String takeLink();
         void onShare(String text);
         void onMic(boolean on);
+        String onUpdate(String what);
     }
 
     private final Host host;
@@ -139,6 +140,9 @@ final class Bridge {
     @JavascriptInterface public boolean otherMusic() { return host.otherMusic(); }
 
     @JavascriptInterface public void updateWebView() { host.onUpdateWebView(); }
+
+    /** Uzaktan güncelleme (Updates): "" yalnız durumu sorar, "bak" yayına baktırır, "kur" hazır sürümle yeniden açar. Dönen: {durum, surum, boy}; güncelleme kapalıysa boş. */
+    @JavascriptInterface public String update(String what) { return host.onUpdate(what); }
 
     // --- Birlikte sürüş (src/net) ---
 
