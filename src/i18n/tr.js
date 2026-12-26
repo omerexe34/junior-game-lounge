@@ -780,6 +780,8 @@ export default {
   'Big wheels, rough ground': 'İri teker, engebeli yol',
   'Climbs well, descends better': 'İyi tırmanır, daha iyi iner',
   'Built for huge drops': 'Dev düşüşler için yapıldı',
+  'Low, long, never nervous': 'Alçak, uzun, hiç telaşlanmaz',
+  'High pivot, hidden gears': 'Yüksek mafsal, gizli vites',
   'Big pads, calm under heat': 'İri balatalı, ısınsa da sakin',
   'Tall knobs, grips everywhere': 'Uzun dişli, her zeminde tutar',
   'Tall wide knobs, soft ground': 'Dişleri uzun ve geniş, yumuşak zemin için',
