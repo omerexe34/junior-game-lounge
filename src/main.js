@@ -97,7 +97,7 @@ async function boot() {
   let stats = deriveStats(wear()); const film = deriveStats(PRO_LOADOUT), ph = createPhysics({ ground, bus: pbus, stats: () => (demo ? film : stats), geo: () => byId[wear().bike].geo, obstacles: life, wet: () => weather.wet }), P = ph.player;
   const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer, ground });
   for (const k of ['sound', 'music', 'hub', 'friend']) audio.setVolume?.(k, store.data.settings[k]); audio.dost(store.data.settings.dost, store.data.settings.dostdil);
-  const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0; cam.head = S.bas ?? 50;
+  const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0; cam.zoom = S.uzak; cam.onZoom = z => store.setting('uzak', +z.toFixed(2)); cam.head = S.bas ?? 50;
   const avatar = createAvatar({ scene, ground, quality, player: P, loadout: wear(), cam, fx, isDemo: () => demo }), { vf, bike, rider, pose, endCrash, crashView } = avatar;
   const guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality }), assist = createAssist({ player: P, ground, world, missions, store, bus, guide });
   const sp = world.spawn; ph.place(sp.x, sp.y, sp.z, sp.yaw); cam.snap(P);
@@ -180,7 +180,7 @@ async function boot() {
       return Object.assign(f, tellFlow(f)); // cumle: oyuncuya; yazi: kopyalanacak özet
     }, report: () => kutu.text(),
     /** Sayfayı yeniler (dil ya da görüntü kalitesi değişti); oyuncu aynı yere, verilen ekrana döner. */ renew(screen) { store.save(); comeback.renew(screen, store.data.settings.lang); },
-    drag(dx, dy) { shopRoom.show?.drag(dx, dy); }, zoom(d) { shopRoom.show?.zoom(d); }, inset(o) { shopRoom.show?.setInset(o); }, toggleBike() { ph.dismount(); }, clearMarker() { marker = null; flag.visible = false; }, get marker() { return marker; },
+    look(what, no, x, y) { return shopRoom.show?.look[what](no, x, y); }, zoom(d) { shopRoom.show?.zoom(d); }, inset(o) { shopRoom.show?.setInset(o); }, toggleBike() { ph.dismount(); }, clearMarker() { marker = null; flag.visible = false; }, get marker() { return marker; },
   };
   ui = createUI({ root, store, bus, input, actions, missions, world, touch: TOUCH, tel, kask }); stage.tap = (src, x, y, w, h) => { tel.frame(src, x, y, w, h); kask.frame(src, x, y, w, h); };
   bus.on('ui-open', d => ui.open(d.screen)); bus.on('goto', d => (d.stop ? actions.travel(d.stop) : teleport(d.x, d.y, d.z, d.yaw)));

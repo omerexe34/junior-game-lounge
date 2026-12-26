@@ -132,13 +132,10 @@ export function createGarage(ctx) {
   }
 
   // Sahne: tek parmak çevirir, iki parmak ya da teker yakınlaştırır, kısa dokunuş o parçayı açar
-  const ptr = new Map(); let pinch = 0, tap = null;
-  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; tap = ptr.size === 1 ? [e.clientX, e.clientY, performance.now()] : null; });
-  stage.addEventListener('pointermove', e => {
-    const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) > 9) tap = null; if (ptr.size === 1) { if (!tap) ctx.act('drag', dx, dy); return; }
-    const [a, b] = [...ptr.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) ctx.act('zoom', (l - pinch) / 40); pinch = l;
-  });
-  stage.addEventListener('pointerup', e => { if (tap && performance.now() - tap[2] < 400) touch(e.clientX, e.clientY); }); const lift = e => { ptr.delete(e.pointerId); pinch = 0; tap = null; }; stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift);
+  let tap = null; const still = 9;
+  stage.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; try { stage.setPointerCapture(e.pointerId); } catch { /* parmak çoktan kalkmış */ } ctx.act('look', 'down', e.pointerId, e.clientX, e.clientY); tap = tap ? null : [e.clientX, e.clientY, performance.now()]; });
+  stage.addEventListener('pointermove', e => { if (tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) > still) tap = null; ctx.act('look', 'move', e.pointerId, e.clientX, e.clientY); });
+  for (const ev of ['pointerup', 'pointercancel']) stage.addEventListener(ev, e => { ctx.act('look', 'up', e.pointerId); if (ev === 'pointerup' && tap && performance.now() - tap[2] < 400) touch(e.clientX, e.clientY); tap = null; });
   /** Denenen bisiklet senin değilken parçası da açılmaz: pano hep bindiğin bisikletindir. */
   function touch(x, y) { const s = (slot !== 'bike' || sel === L().bike) && ctx.act('pick', x, y); if (slot === 'hub' && (!s || /hub|rims|tires|rotor/.test(s))) { ctx.act('spinHub', sel); return; } /* tekere dokunan onu yeniden döndürür */ if (!s || s === slot || (s === 'paint' && slot === 'paint2')) return; ctx.sfx('click'); go(s); }
   stage.addEventListener('wheel', e => { e.preventDefault(); ctx.act('zoom', -Math.sign(e.deltaY) * Math.min(1.5, Math.abs(e.deltaY) / 100)); }, { passive: false });

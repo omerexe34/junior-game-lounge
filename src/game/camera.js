@@ -1,6 +1,7 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import { clamp, damp, dampAngle, lerp, sat, smooth, wrap } from '../core/math.js';
 import { mark } from '../i18n/index.js';
+import { TIP, TURN } from '../core/look.js';
 import { heft } from './impact.js';
 
 export const CAM_MODES = [mark('Chase'), mark('Close'), mark('Wide'), mark('Helmet|camera')];
@@ -24,6 +25,9 @@ const SPIN_MAX = 1.4; // en hızlı dönüş (rad/sn): sürücü birden döner, 
 /** Hareketin görünüşü: [yan açı, geri çekilme payı]. Arkadan bakınca gövdenin örttükleri daha yandan ve yakından; superman'de ayaklar merceğe uzanır, yaklaşılmaz. */
 const SHOW = { barspin: [0.58, 0.2], xup: [0.58, 0.2], tailwhip: [0.58, 0.4], superman: [0.5, 1] }, PLAIN = [0.44, 0.3];
 const EDGE = [0.55, 1, 1.6]; // önündeki zemine bu oranlardaki uzaklıklardan bakılır
+const FREE = [1.5, 5.2, 9], NEED = 0.75; // elle bakış: bırakıldıktan sonra sürerken beklediği süre (sn), arkaya dönüşün çevikliği (1/sn), kalkışta, merdivende ve çift dokunuşta çevikliği; NEED (sn): dudağa bu kadar kala bakış yola döner
+const FAR = [2.8, 9]; // m: iki parmakla en yakın ve en uzak
+const LOW = -0.3, TOP = 1.36; // rad: elle bakışın en alçağı (yere yakın) ve en tepesi
 /** Yumuşak kalkıp yumuşak duran izleyici (kritik sönümlü yay). s: [değer, hız], w: çeviklik (1/sn). Hedef bir karede değişse de değer sıçramaz. */
 function ease(s, to, w, dt) { const x = w * dt, k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = s[0] - to, q = (s[1] + w * c) * dt; s[1] = (s[1] - w * q) * k; return s[0] = to + (c + q) * k; }
 const SEAT = [0, -0.17, 0.29], CENE = [-0.25, 0.13, 112, 0.46], LENS = [99, 6], REAR = [0.3, 0.22], SIT = 0.4, CLEAR = 0.5, LOOK = 0.38, HANDS = 0.7, HEAD = 1.15; // göz: başın ortasına göre [_, yukarı, geri] m (biraz geriden: gidon ve kollar telefonun yassı ekranına sığar); yatay görüş açısı ve hızla açılması (derece). CENE: kaskın çenesindeki kamera (kayıt sürerken): [yukarı, geri, yatay açı, en çok aşağı bakış]. REAR: tek tekerde baş uzanır, gidonun üstünden yola bakar (m). CLEAR: gözden çıkılırken kamera gözün bıraktığı yere bundan yakınken (m) sürücü çizilmez, kaskın içi görünürdü. LOOK: en çok bu kadar aşağı bakar (rad), HANDS: elcikler ekranın ortasıyla altı arasında buradadır
@@ -33,11 +37,12 @@ const put = (s, v) => { s[1] = 0; return s[0] = v; };
  * Takip kamerası. Telefonda mide bulandırmasın diye sakin: küçük sallantıları izlemez, dönüşü yumuşak başlayıp biter, az yatar, az titrer.
  * Gideceği yeri gösterir: dönüşün içine ve yolun kıvrımına (P.ahead) döner, düşüş yaklaşınca yükselip aşağı bakar, uçuşta inilecek yeri kadraja alır.
  * Uzun uçuşta ve harekette sürücünün yanına süzülür (yan = C.yaw'a KATILMAZ, yön duygusu şaşmaz), inişten önce toparlanır.
- * Duvara girmez: arkası kapalıysa sırta yapışmak yerine yana kayar ya da tepeden bakar. Köşeyi ve şemsiyeyi önceden görüp yumuşakça yaklaşır. Elle çevrilirse birkaç saniye sonra geri döner.
+ * Duvara girmez: arkası kapalıysa sırta yapışmak yerine yana kayar ya da tepeden bakar. Köşeyi ve şemsiyeyi önceden görüp yumuşakça yaklaşır. Elle çevrilen görüntü elindir (`gaze`).
  */
 export function createCamera({ camera, ground, input, reduced = false }) {
   const foc = new Vector3(), pos = new Vector3(), tgt = new Vector3(), dir = new Vector3(), far = new Vector3(), hit = {};
-  let mode = 0, t = 0, yaw = 0, spin = 0, turn = 0, oy = 0, op = 0, idle = 9; // yön ve elle bakış
+  let mode = 0, t = 0, yaw = 0, spin = 0, turn = 0, oy = 0, op = 0, idle = 9, own = 0, home = 0, turned = 0, tipped = 0, zoom = 1, zoomT = 0; // yön ve elle bakış; own: görüntü şu an elin (0..1), kendiliğinden kaymalar durur; home: 1 arkaya dönüyor, 2 çabuk; turned, tipped: bu karede elin döndürdüğü (rad), hız sınırına katılmaz
+  const oyS = [0, 0], opS = [0, 0];
   let stair = 0, joltA = 0.0001, joltV = 0.0001, tiltA = 0.0001, tiltV = 0.0001, slams = -1, due = 0, pull = 0, speedWas = 0, high = 9; const was = new Quaternion(), aim = new Quaternion(), shown = new Quaternion(); // merdiven: varlık, vuruşun sallaması (eğim ve yatış, yaylı); görülen son çarpış; hızlanınca geride kalma payı; son karenin yüksekliği ve yönü
   let peek = 0, peekN = 0, want = 0; const lip = { ok: false, t: 9, d: 0, y: 0, x: 0, h: 0, z: 0, far: 1 }; // peek: dudağın ötesine bakmak için yükselme payı; lip: önündeki dudak (d uzaklık, y kot) ve oradan uçanın ineceği yer (x, h, z; far dudağa uzaklığı)
   let chin = false, ck = 0; // çenedeki kamera; ck: göz ile çene arasındaki geçiş
@@ -66,10 +71,25 @@ export function createCamera({ camera, ground, input, reduced = false }) {
   }
 
   /* ---- Yön ---- */
+  /**
+   * Elle bakış. Parmağın yolu o karede olduğu gibi döner. Bırakılınca dururken ve yayan kaldığı yerde durur; sürerken biraz sonra, yolun görülmesi gerekince (kalkış, dudak, merdiven) hemen sürücünün ardına süzülür. Parmak basılıyken hiç dönmez.
+   */
+  function gaze(dt, P, hs, walk, snap) {
+    const y0 = oy, p0 = op, x = input.lookX || 0, y = input.lookY || 0, z = input.zoom || 1; turned = tipped = 0; if (snap) { home = own = 0; put(oyS, 0); put(opS, 0); input.lookX = input.lookY = 0; input.lookBack = false; return; }
+    const lens = seat > 0.5; if (x || y) { oy = wrap(oy - x * TURN); op = lens ? clamp(op + y * TIP, -1, 0.9) : clamp(tilt[0] + op + y * TIP, LOW, TOP) - tilt[0]; } input.lookX = input.lookY = 0; // sınıra dayanan parmak geri dönerken boşluk bulmaz
+    if (x || y || input.looking) { idle = home = 0; own = 1; } else idle += dt;
+    if (z !== 1) { const F = (walk ? WALK : FRAMES[mode] || FRAMES[0])[0]; zoom = clamp(F * zoom * z, Math.min(F, FAR[0]), FAR[1]) / F; input.zoom = 1; zoomT = 0.6; } else if (zoomT > 0 && (zoomT -= dt) <= 0) C.onZoom?.(zoom);
+    if (input.lookBack) { input.lookBack = false; home = 2; }
+    if (own && !home && !walk && hs > 2.5) { if (P.airborne ? P.airTime > 0.12 : lip.ok && lip.t < NEED || P.stair?.k > 0.5) home = idle > 0.06 ? 2 : 0; else if (idle > FREE[0]) home = 1; }
+    if (home) {
+      const to = walk ? wrap(P.yaw - yaw) : 0, w = FREE[home]; if (oyS[1] === 0) { oyS[0] = oy; opS[0] = op; } oyS[0] = to + wrap(oyS[0] - to); oy = ease(oyS, to, w, dt); op = ease(opS, 0, w, dt);
+      if (Math.abs(oy - to) + Math.abs(op) < 0.004) { home = own = op = 0; oyS[1] = opS[1] = 0; if (walk) { yaw = P.yaw; oy = 0; } else oy = 0; }
+    } else oyS[1] = opS[1] = 0;
+    turned = Math.abs(wrap(oy - y0)); tipped = Math.abs(op - p0);
+  }
   function steer(dt, P, hs, walk, snap) {
-    if (input.lookX || input.lookY) { oy -= input.lookX * 0.0042; op = clamp(op + input.lookY * 0.0032, -0.5, 1.05); idle = 0; input.lookX = input.lookY = 0; } else idle += dt;
-    oy = wrap(oy); if (!walk && idle > 1.3 && hs > 2.5) { oy = dampAngle(oy, 0, 2.2, dt); op = damp(op, 0, 1.8, dt); }
-    if (walk) { spin = 0; if (snap) yaw = P.yaw; else if (idle > 1.5 && hs > 1) yaw = dampAngle(yaw, P.yaw - oy, 0.9, dt); return; }
+    gaze(dt, P, hs, walk, snap);
+    if (walk) { spin = 0; if (snap) yaw = P.yaw; else if (!own && hs > 1) yaw = dampAngle(yaw, P.yaw, 0.9, dt); return; } // yayan: bakışı oyuncu koyduysa orada kalır, çift dokunuş arkaya alır
     // Havada takla ve dönüşü değil gidiş yönünü izler
     const move = hs > 1.5 ? Math.atan2(P.vel.x, P.vel.z) : yaw, flying = P.airborne || P.mode === 'crash';
     let to = flying ? move : P.stoppie?.on ? P.stoppie.way + P.stoppie.turn * 0.4 : P.speed < -0.2 || hs < 3 ? P.yaw : P.yaw + wrap(move - P.yaw) * 0.5;
@@ -118,20 +138,20 @@ export function createCamera({ camera, ground, input, reduced = false }) {
   function flank(dt, P, a, pit, walk, left, snap) {
     let k = 0; if (P.wheelie?.on && P.manual > 0.5 && !walk) k = WHEELIE; else if (P.stoppie?.on && P.stoppie.a > 0.25 && !walk) k = NOSE[0]; else if (P.stair?.on && !P.airborne && !walk) k = FLANK;
     else if (P.airborne && P.mode === 'ride' && !walk) { const show = P.trick || Math.abs(P.flip) > 0.5 || Math.abs(P.spin) > 0.9; if (show ? P.airTime > 0.05 && left > 0.3 : P.airTime > 0.3 && P.airTime + left > 0.9 && left > 0.34) k = !show ? 0.3 : (P.trick && SHOW[P.trick.id] || PLAIN)[0]; }
-    if (!k) { berthT = sideTo = 0; if (Math.abs(side) < 0.03) sideDir = 0; } else if ((berthT -= dt) <= 0) { berthT = 0.12; sideTo = berth(P, a, k, pit); sideDir = Math.sign(sideTo) || sideDir; }
+    if (!k) { berthT = sideTo = 0; if (Math.abs(side) < 0.03) sideDir = 0; } else if (own) sideTo = side; else if ((berthT -= dt) <= 0) { berthT = 0.12; sideTo = berth(P, a, k, pit); sideDir = Math.sign(sideTo) || sideDir; }
     side = snap ? put(flankS, sideTo = 0) : ease(flankS, sideTo, k ? 7 : 6, dt);
   }
 
   /** Düz sürüşte küçük yan bakış; o yanda duvar varsa tam arkaya döner. Yan kayma başlayınca ona bırakır. */
   function aside(dt, P, a, pit, walk, sk, snap) {
-    if ((asideT -= dt) <= 0 || snap) { asideT = 0.15; const d = probe(a + BIAS * 3, pit, dist); if (d < dist * 0.8) open = 0; else if (d > dist * 0.95) open = 1; }
+    if (own && !snap) return; if ((asideT -= dt) <= 0 || snap) { asideT = 0.15; const d = probe(a + BIAS * 3, pit, dist); if (d < dist * 0.8) open = 0; else if (d > dist * 0.95) open = 1; }
     const to = walk || P.mode === 'crash' ? 0 : BIAS * open * (1 - sat(sk)); bias = snap ? to : damp(bias, to, to < bias ? 3 : 1.2, dt);
   }
 
   /** Arkası kapalıysa yeterli mesafeyi veren en küçük kayma + yükselme. Aday taraması saniyede sekiz kez yapılır. */
   function dodge(dt, P, a, pit, walk, hs, snap) {
     const need = Math.min(dist, 2.6) * 0.86; let best = P.mode === 'crash' && gap[0] > 1.6 ? 9 : walk ? clear(a, pit, dist) : probe(a, pit, dist); dodgeT -= dt;
-    if (best >= need) wantL = wantS = 0;
+    if (own && P.mode !== 'crash' || best >= need) wantL = wantS = 0;
     else if (dodgeT <= 0 || snap) {
       dodgeT = 0.12; wantL = wantS = 0;
       for (let i = 0; i < DODGE.length && best < need; i++) {
@@ -187,11 +207,11 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     const S = P.stair, onStair = S && !walk ? S.k : 0; stair = snap ? 0 : damp(stair, onStair, 5, dt);
     // Bisiklet ileri atılınca kamera geride kalır; frende ona sokulur, burnunu eğer. Hızlanınca yere yaklaşır: yol altından akar
     const surge = dt > 0 && !snap && !P.airborne && !walk ? clamp((hs - speedWas) / dt, -11, 7) : 0; speedWas = hs; pull = snap ? 0 : damp(pull, surge, surge < pull ? 7 : 4, dt);
-    const lean = F[1] + clamp(-slope, -0.32, 0.5) * lerp(0.62, 0.45, stair) + drop * 0.26 * (1 - 0.85 * stair) + fall - 0.035 * smooth(7, 12, hs) * (1 - stair) * (1 - drop) + Math.max(0, -pull) * 0.006 - 0.05 * (P.airborne ? 0 : P.manual || 0) - NOSE[1] * (P.airborne ? 0 : P.stoppie?.k || 0) + peek * rising(), pit = clamp((snap ? put(tilt, lean) : ease(tilt, lean, 8, dt)) + op, -0.4, 1.35); flank(dt, P, a, pit, walk, left, snap); const sk = Math.abs(side) / 0.44;
+    const lean = F[1] + clamp(-slope, -0.32, 0.5) * lerp(0.62, 0.45, stair) + drop * 0.26 * (1 - 0.85 * stair) + fall - 0.035 * smooth(7, 12, hs) * (1 - stair) * (1 - drop) + Math.max(0, -pull) * 0.006 - 0.05 * (P.airborne ? 0 : P.manual || 0) - NOSE[1] * (P.airborne ? 0 : P.stoppie?.k || 0) + peek * rising(), pit = clamp((snap ? put(tilt, lean) : ease(tilt, lean, 8, dt)) + op, own ? LOW : -0.4, own ? TOP : 1.35); flank(dt, P, a, pit, walk, left, snap); const sk = Math.abs(side) / 0.44;
     aside(dt, P, a, pit, walk, sk, snap);
     // Hızlanınca mercek açılır, kamera o kadar yaklaşır: sürücü ekranda küçülmez, çevresi akar
     const base = camera.aspect < 0.8 ? 74 : lerp(62, 58, sat((camera.aspect - 1.7) / 0.5)), dolly = Math.tan(base * 0.00873) / Math.tan((snap ? base : fov) * 0.00873);
-    const full = (F[0] * dolly * (1 - 0.16 * stair) * (1 + 0.08 * sat(hs / 18)) + ((drop * 0.2 + smooth(0.4, 0.9, drop) * 0.4) * (1 - stair) + Math.max(peek * 0.9, P.airborne ? Math.min(0.5, P.airTime * 0.5) : 0) + sk * 0.4) * away + (P.mode === 'crash' ? 1 : 0) + (reduced ? 0 : pull * 0.06)) * (input.zoom ?? 1); dist = snap ? full : damp(dist, full + ease(widen, wide = damp(wide, 0, 1.6, dt), 9, dt) * WIDEN[0], T ? 5 : 3, dt);
+    const full = (F[0] * zoom * dolly * (1 - 0.16 * stair) * (1 + 0.08 * sat(hs / 18)) + ((drop * 0.2 + smooth(0.4, 0.9, drop) * 0.4) * (1 - stair) + Math.max(peek * 0.9, P.airborne ? Math.min(0.5, P.airTime * 0.5) : 0) + sk * 0.4) * away + (P.mode === 'crash' ? 1 : 0) + (reduced ? 0 : pull * 0.06)); dist = snap ? full : damp(dist, full + ease(widen, wide = damp(wide, 0, 1.6, dt), 9, dt) * WIDEN[0], T ? 5 : 3, dt);
     dodge(dt, P, a + side + bias, pit, walk, hs, snap);
     // Yer: katı engelin hep önünde. Az sonra kapanacak yere ve beze (şemsiye, tente) yumuşak yaklaşır: köşe dönerken görüntü sıçramaz. Duvar dibinden geçerken yandan da pay bırakır
     const b = a + side + bias + swing, e = Math.min(1.38, pit + lift - sk * 0.1), next = hs > 2 || Math.abs(spin) > 0.3 ? Math.max(1.8, soon(P, b, e, dist, sideTo - side)) : dist, wall = probe(b, e, dist, false), bez = veil(foc.x, foc.y + 0.15, foc.z, dir, dist);
@@ -199,16 +219,16 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     if (snap || wall <= gap[0]) put(gap, Math.max(0.7, wall)); else { const to = Math.min(wall, bez, hold); ease(gap, to, to < gap[0] ? 10 : 4, dt); } const d = clamp(Math.min(gap[0], dist), 0.7, 12); near = d < 1.05;
     pos.copy(foc).addScaledVector(dir, d); pos.y += 0.15; const g = ground.height(pos.x, pos.z, pos.y + 0.3) - pos.y, low = g > -0.3 && g < 0.4; rise = damp(rise, low ? g + 0.3 : 0, snap ? 99 : 14, dt); pos.y += low ? Math.max(rise, g + 0.1) : rise; // set kenarından geçerken yumuşakça yükselir
     if (d > 1.4) { ground.collide(pos.x, pos.z, 0.3, pos.y - 0.2, pos.y + 0.2, hit); if (hit.hit && Math.hypot(hit.x - pos.x, hit.z - pos.z) < 0.35) { pos.x = hit.x; pos.z = hit.z; } }
-    // Bakış: sürücünün biraz önü; tepeden bakarken yakını
-    const up = Math.min(1, lift), ahead = (F[2] + up * (1 - up) * 1.2 - up * (F[2] - 0.9)) * (1 - sk * 0.7), ta = a + swing * 0.4;
+    // Bakış: sürücünün biraz önü; tepeden bakarken yakını (elle tepeye çıkarken kendisi)
+    const up = Math.min(1, lift), ahead = (F[2] + up * (1 - up) * 1.2 - up * (F[2] - 0.9)) * (1 - sk * 0.7) * (own ? 1 - 0.85 * smooth(0.5, 1.2, pit) : 1), ta = a + swing * 0.4;
     tgt.set(foc.x + Math.sin(ta) * ahead, foc.y + (walk ? 0.05 : -0.02) - up * up * 0.2, foc.z + Math.cos(ta) * ahead);
     // Uçuşta inilecek yer de kadraja girer; sürücü karenin dışına itilmez
     const h = Math.hypot(tgt.x - pos.x, tgt.z - pos.z), p0 = Math.atan2(pos.y - tgt.y, h); let more = drop * 0.12 + stair * 0.06 + peek * want * 0.55;
     if (L) { const low = Math.atan2(pos.y - L.y, Math.hypot(L.x - pos.x, L.z - pos.z)), me = Math.atan2(pos.y - foc.y, d), top = me + camera.fov * 0.0055; more = clamp((low + me) / 2, p0, top) - p0; more *= sat((P.pos.y - L.y) / 2.5) * sat(P.airTime * 5); }
     const down = snap ? put(look, 0) : ease(look, Math.max(0, more), 8, dt); if (h > 0.2) tgt.y = pos.y - Math.tan(Math.min(1.4, p0 + down)) * h;
-    const y = pos.y - foc.y; high = snap ? y : clamp(y, high - RISE_MAX * dt, high + RISE_MAX * dt); pos.y = foc.y + high; camera.position.copy(pos); camera.lookAt(tgt);
+    const y = pos.y - foc.y; high = snap ? y : clamp(y, high - RISE_MAX * dt - tipped * d * 1.2, high + RISE_MAX * dt + tipped * d * 1.2); pos.y = foc.y + high; camera.position.copy(pos); camera.lookAt(tgt);
     roll = damp(roll, reduced ? 0 : -P.lean * 0.085 * sat(hs / 8), 4.5, dt); camera.rotateZ(roll);
-    if (!snap) limit(was, TURN_MAX * dt); was.copy(camera.quaternion); quake(dt, P); if (!snap) limit(shown, TURN_MAX * 1.08 * dt); shown.copy(camera.quaternion);
+    const free = (turned + tipped) * 1.3; if (!snap) limit(was, TURN_MAX * dt + free); was.copy(camera.quaternion); quake(dt, P); if (!snap) limit(shown, TURN_MAX * 1.08 * dt + free); shown.copy(camera.quaternion);
     fov = snap ? base : damp(fov, base + (reduced ? 0 : smooth(3, 13, hs) * 12 + stair * 3 + drop * 2 + widen[0] * WIDEN[1]), 3 + widen[0] * 2, dt); // geniş ekranda dikey açı biraz dardır: yanlar uzamaz
   }
 
@@ -221,7 +241,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     get chin() { return chin; }, set chin(v) { if (v && !chin) cut = true; /* filmin ilk karesi de çenedendir */ chin = v; },
     /** Baş hareketi (0..100; 50: olağan, 0: görüntü sallanmaz, yatmaz). */
     set head(v) { bob = reduced ? 0 : clamp(v, 0, 100) / 50; },
-    get near() { return near; }, get side() { return side; }, get lift() { return lift; }, get drop() { return drop; },
+    get near() { return near; }, /** Oyuncunun uzaklık çarpanı (iki parmak, teker); onZoom(z): elini çekince. */ get zoom() { return zoom; }, set zoom(z) { zoom = clamp(z || 1, 0.4, 3.5); }, onZoom: null, /** Görüntü şu an elin mi. */ get own() { return own > 0; }, get side() { return side; }, get lift() { return lift; }, get drop() { return drop; },
     /** Bisikletin bu karede yediği basamak vuruşu (avatar.js; gücü vuruştan vuruşa değişir): görüntü önce çöker, kendi yayıyla söner. */
     jolt(v) { if (reduced) return; joltV -= v * JOLT * 62; tiltV += Math.sin(v * 977) * v * JOLT * 26; },
     /** v: darbenin gücü (0..1). Açı güçle doğru orantılıdır, üst üste gelen darbeler toplanır. */

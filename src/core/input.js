@@ -1,5 +1,6 @@
 import { clamp } from './math.js';
 import { createDouble } from './double.js';
+import { createLook } from './look.js';
 
 const TRICK_KEYS = Object.entries({ KeyJ: 'tailwhip', KeyK: 'barspin', KeyL: 'superman', KeyU: 'nohander', KeyI: 'cancan', KeyO: 'tabletop', KeyP: 'xup',
   KeyN: 'nofoot' });
@@ -9,7 +10,7 @@ const IN_MENU = new Set(['pause', 'map', 'missions']); // ekran açıkken de ge�
 const PAD = { 1: 'dismount', 3: 'interact', 8: 'map', 9: 'pause', 10: 'camera', 11: 'phone', 12: 'marker', 13: 'goto', 14: 'respawn', 15: 'missions' };
 // Menüde oyun kolu: yön tuşları ve çubuk ok tuşu, A seç, B geri. Arayüzün klavye düzeni aynen kullanılır.
 const MENU = { 1: 'Escape', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
-const IDLE = { steer: 0, pitch: 0, back: 0, pedal: false, brake: false, jump: false, press: false, manual: false, trick: null };
+const IDLE = { steer: 0, pitch: 0, back: 0, pedal: false, brake: false, jump: false, press: false, manual: false, trick: null, undo: false };
 const dead = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
 
 /**
@@ -20,11 +21,16 @@ const dead = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
  */
 export function createInput(canvas, onAction) {
   const keys = new Set();
-  const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, hold: false, press: false, manual: false, trick: null, run: false, auto: false, nose: 0 }; // nose: çifte çekiş tutuluyor, çubuk ne kadar geride (0..1; 0: yok)
+  const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, hold: false, press: false, manual: false, trick: null, run: false, auto: false, nose: 0, undo: false }; // undo: zıplatan parmak bakışa döndü, zıplama geri alınır; nose: çifte çekiş tutuluyor, çubuk ne kadar geride (0..1; 0: yok)
   const twice = createDouble(); let deep = 0; // deep: tuşun yumuşatılmış derinliği
-  const input = { state: S, enabled: true, touch: { ...IDLE, auto: false }, lookX: 0, lookY: 0, sens: 1, invert: false, lastDevice: 'key' };
+  const input = { state: S, enabled: true, touch: { ...IDLE, auto: false }, lookX: 0, lookY: 0, zoom: 1, looking: false, lookBack: false, sens: 1, invert: false, lastDevice: 'key' };
   input.press = a => onAction(a);
-  input.addLook = (dx, dy) => { input.lookX += dx * input.sens; input.lookY += dy * input.sens * (input.invert ? -1 : 1); };
+  /** Bakış (core/look.js): parmak, fare ve oyun kolu aynı yere yazar. Okuyan (camera.js, telefon.js) lookX, lookY'yi (px) ve zoom'u (çarpan) alıp sıfırlar; looking: el hâlâ bakışta, lookBack: çift dokunuldu. */
+  const view = input.view = createLook(); input.addLook = (dx, dy) => view.push(dx, dy);
+  function see(dt, on) {
+    if (!on) { view.release(); input.lookX = input.lookY = 0; input.looking = input.lookBack = false; return; }
+    const V = view.step(dt); input.lookX += V.x * input.sens; input.lookY += V.y * input.sens * (input.invert ? -1 : 1); input.zoom *= V.zoom; input.looking = V.busy; if (V.back) input.lookBack = true;
+  }
 
   // --- Klavye ---
   const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '');
@@ -36,21 +42,20 @@ export function createInput(canvas, onAction) {
   });
   addEventListener('keyup', e => keys.delete(e.code));
   /** Odak gidince basılı kalan hiçbir şey olmasın: tuş bırakma olayı bize gelmez. */
-  const drop = () => { keys.clear(); Object.assign(input.touch, IDLE); };
+  const drop = () => { keys.clear(); Object.assign(input.touch, IDLE); input.view.release(); };
   for (const ev of ['blur', 'pagehide']) addEventListener(ev, drop);
   document.addEventListener('visibilitychange', () => document.hidden && drop());
 
-  // --- Fare: sürükleyince bakış, teker yakınlaştırır ---
-  let drag = null;
+  // --- Fare: sürükleyince bakış, çift tık arkaya döner, teker yakınlaştırır ---
   canvas.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse') return; drag = e.pointerId;
+    if (e.pointerType !== 'mouse') return; view.down('fare', e.clientX, e.clientY);
     try { canvas.setPointerCapture(e.pointerId); } catch { /* işaretçi çoktan bitmiş */ }
   });
-  canvas.addEventListener('pointermove', e => { if (e.pointerId === drag) input.addLook(e.movementX, e.movementY); });
-  for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (e.pointerId === drag) drag = null; });
+  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') view.move('fare', e.clientX, e.clientY); });
+  for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (e.pointerType === 'mouse') view.up('fare', ev === 'pointerup'); });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => {
-    e.preventDefault(); input.zoom = clamp((input.zoom ?? 1) * Math.exp(e.deltaY * 0.001), 0.7, 1.8);
+    e.preventDefault(); view.pinch(Math.exp(clamp(e.deltaY, -240, 240) * 0.001));
   }, { passive: false });
 
   // --- Oyun kolu ---
@@ -107,15 +112,15 @@ export function createInput(canvas, onAction) {
         if (down(1)) trick = alt ? 'cancan' : 'barspin';
         if (down(3)) trick = alt ? 'tabletop' : 'superman';
       }
-      input.addLook(stick(gp, 2) * dt * 900, stick(gp, 3) * dt * 600);
+      const lx = stick(gp, 2), ly = stick(gp, 3); if (lx || ly) input.addLook(lx * (0.35 + 0.65 * Math.abs(lx)) * dt * 560, ly * (0.35 + 0.65 * Math.abs(ly)) * dt * 380); // az itilen çubuk ince döner
       padEdges(gp, airborne); if (!on && !input.trying) menuStick(ax, ay, dt);
     }
+    see(dt, on);
     if (!on) {
-      S.steer = S.pitch = S.moveY = S.brake = 0; S.pedal = S.jump = S.hold = S.press = S.manual = S.run = S.auto = false; S.trick = null; S.nose = 0; twice.clear();
-      input.lookX = input.lookY = 0; return S;
+      S.steer = S.pitch = S.moveY = S.brake = 0; S.pedal = S.jump = S.hold = S.press = S.manual = S.run = S.auto = false; S.trick = null; S.nose = 0; S.undo = false; twice.clear(); return S;
     }
     S.steer = clamp(steer, -1, 1); S.pitch = clamp(pitch, -1, 1); S.moveY = clamp(moveY, -1, 1);
-    S.pedal = !!pedal; S.brake = clamp(brake, 0, 1); S.jump = !!jump; S.hold = !!(jump || T.hold); S.press = !!press; S.manual = !!manual; S.trick = trick;
+    S.pedal = !!pedal; S.brake = clamp(brake, 0, 1); S.jump = !!jump; S.hold = !!(jump || T.hold); S.press = !!press; S.manual = !!manual; S.trick = trick; S.undo = !!T.undo;
     // Tuş ya basılıdır ya değil: derinliği basış süresi verir, dokunuşlarla ayarlanır
     if (pedal) twice.clear(); const held = twice.step(dt, pulled, !airborne); deep = y < 0 && pulled === 1 ? Math.min(1, Math.max(deep, 0.3) + dt * 2.2) : Math.max(0, deep - dt * 3.5); S.nose = !held ? 0 : Math.max(0.001, y || deep > 0.01 && !T.back ? deep : pulled);
     S.run = !!(press || T.pedal); S.auto = !!T.auto && input.lastDevice !== 'pad'; // oyun kolunun kendi pedalı var

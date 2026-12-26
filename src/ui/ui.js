@@ -32,7 +32,7 @@ import { createTouch } from './touch.js';
  * - Bir ekran açıkken Esc / M arayüzündür (yakalama aşamasında durdurulur); oynarken arayüz tuş dinlemez.
  * - ui.back() (Android geri tuşu, Esc): önce ekranın içinde açılanı kapatır, sonra bir üst ekrana, en sonda oyuna döner.
  * - ui.native: Android köprüsü (core/native.js); main.js kurduktan sonra verir. Titreşim ve "Çık" bunu kullanır.
- * - İsteğe bağlı eylemler: actions.drag(dx,dy), actions.zoom(d), actions.inset({left,right,top,bottom}) showroom'a aktarılır.
+ * - İsteğe bağlı eylemler: actions.look('down' | 'move' | 'up', no, x, y), actions.zoom(d), actions.inset({left,right,top,bottom}) showroom'a aktarılır.
  */
 const CALM = new Set(['title', 'pause', 'online', 'account']); // iki kayıttan hangisi kalsın sorusu yalnız bu ekranların üstünde sorulur
 export function createUI(opts) {
