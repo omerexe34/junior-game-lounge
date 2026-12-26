@@ -41,6 +41,7 @@ Ortak parçanın görünüşü yalnız `temel.css`'te değişir; ekran dosyası 
 | zaman çizelgesi | `.cizelge` > `*` > `b` yer, ad, `small`, `b` süre; oyuncu `.sen` |
 | sayı ve birim, değişim | `sayi(n, birim, fark)` (`ui/oge.js`): `.sayi`, `.fark`, `.fark.az` |
 | ilerleme | `ilerle(k)` (`ui/oge.js`): `.ilerle` (`--k`) |
+| kutusuna sığmayan iri yazı (uzun dil, iri para) | `sigdir(el…)` (`ui/oge.js`), ekran açılınca ve boy değişince |
 | yarış bandı | `bant()` (`ui/oge.js`): `.bant`, asıl işin hemen üstünde ya da bitişte |
 | cüzdan, fiyat, parçanın hâli | `.cuzdan`, `.fiyat` (`.az` parası yetmez), `.takili`, `.senin`, `.kilit` |
 | raf gözü | `.asili` > `.urun[aria-selected]` (`garaj.css`) |
@@ -49,6 +50,12 @@ Ortak parçanın görünüşü yalnız `temel.css`'te değişir; ekran dosyası 
 | soru, bildirim | `.soru.basamak`, `ctx.toast` (`.toast`, `.bad`) |
 
 Hâller: basılı `.bas` (`ui.js` koyar; yazılı olan ters döner, resimli olan çerçeve alır), seçili ters renk, kilitli soluk resim ve nedeni, kapalı `:disabled` gri. Klavye odağı iki renkli iç çerçevedir; `clip-path` keseceği için dışarı çizilmez.
+
+## Başlık, mola, sonuç, Coin (`baslik.css`)
+- Başlık: üç levha 84, 72, 60 px boyunda basamak basamak iner, sonunda "Sür": yanında hattın adı ve kaç metre indiği.
+- Mola: solda kenardan kenara harita, sağda beyaz sütun; yollar satır satır, durumu sağa yaslı.
+- Sonuç: rakip varsa takozda dev derece ve çizelge (ilk gelenin süresi, ötekilerin farkı); yoksa takoz genişler, içinde süre, altında koşunun dökümü. Madalya ve para sağ üstten iner. Kart açıkken kamera sürücüyü sağdaki açıklığa alır (`main.js` `yana`).
+- Coin: yedi günün hediyesi yükselen merdivendir. Sayfanın tek sarı işi hediyeyi almaktır, satış mürekkeple yazılır.
 
 ## Yasak
 - Yuvarlak köşe (yalnız başparmak diskleri, derece ve kayıt noktası yuvarlaktır), gölge, ışıma, bulanıklık, cam, renk geçişi, çift çerçeve.
