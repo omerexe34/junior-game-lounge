@@ -1,6 +1,7 @@
 import { Vector3, Quaternion, Euler, Matrix4 } from 'three';
 import { clamp, lerp, sat, smooth, damp, dampAngle, wrap, TAU } from '../core/math.js';
 import { BOUNDS } from '../world/layout.js';
+import { frontTravel } from '../data/catalog.js';
 import { accent, clearBeats, countBeats } from './stair-beat.js';
 import { mark } from '../i18n/index.js';
 
@@ -180,7 +181,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   }
 
   function ride(dt, input) {
-    const st = stats(), gm = geo(), wb = gm.wheelbase, trF = Math.max(gm.travelF, 0.09), trR = Math.max(gm.travelR, 0.07), tr = (trF + trR) / 2;
+    const st = stats(), gm = geo(), wb = gm.wheelbase, trF = Math.max(frontTravel(gm), 0.09), trR = Math.max(gm.travelR, 0.07), tr = (trF + trR) / 2;
     sinceJump += dt; P.lift.t = sinceJump; landLock = Math.max(0, landLock - dt); P.impact = damp(P.impact, 0, 5, dt); P.rub = Math.max(0, P.rub - dt); P.wobble = Math.max(0, P.wobble - dt); clock += dt; about = damp(about, 0, 8, dt); if (airborne || P.mode !== 'ride') P.slip = skate = damp(P.slip, 0, 9, dt); P.turn = about + P.slip;
     const sp = Math.sin(P.pitch), cp = Math.cos(P.pitch), hb = wb / 2; fwd();
 

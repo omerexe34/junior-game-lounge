@@ -86,7 +86,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
   const R = yield* parts(level); yield;
 
   // --- Düz borular (iç borular, gidon borusu, gidon, sele borusu), kablolar ve zincir
-  const seal = o.leg(fm.sealTop ?? o.a2c - 0.2), y0 = seal - o.geo.travelF / o.up[0] * 0.25 - 0.02, y1 = o.dual ? top + (fm.legTop ?? 0.028) : o.a2c - 0.012, lm = P.cock.meta[stop.lever] || {}, chain = flex ? new ChainPath(o) : null;
+  const seal = o.leg(fm.sealTop ?? o.a2c - 0.2), y0 = seal - o.geo.travelF * 0.25 - 0.02, y1 = o.dual ? top + (fm.legTop ?? 0.028) : o.a2c - 0.012, lm = P.cock.meta[stop.lever] || {}, chain = flex ? new ChainPath(o) : null;
   function* lines(lv) {
     const L = (a, b, c, d) => [a, b, c, d][lv], n = L(40, 26, 14, 8);
     soup(s => { s.mat = ids.stanchion; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, n); s.mat = ids.ano; s.rod([0, o.a2c + 0.004, 0], [0, stemY + 0.002, 0], 0.0152, 0.0152, L(28, 18, 10, 6)); if (!o.dual && stemY - top > 0.009) { s.mat = ids.ano; s.lathe([[0, 0]], 1); } }, { m: FM, bone: BONE.steer });
