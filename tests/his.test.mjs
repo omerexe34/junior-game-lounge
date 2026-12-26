@@ -39,7 +39,7 @@ test('merdiven bisikleti çeker: pedalsız ve frensiz inişte hız basamak basam
 });
 test('ayak ve parmak insan gibi çalışır: pedal aralıklı ve vuruş vuruş, fren seyrek ve kararlı', () => {
   let ped = 0, starts = 0, brakes = 0, held = 0, n = 0; for (const id of ['tepedenLimana', 'gecitler']) for (const k of [1, 2]) {
-    const g = createGame(W, { level: 'kolay', guide: true, stay: true }), P = g.P, M = g.guide.marks, out = { x: 0, z: 0 }; while (!g.guide.net.ready) g.guide.net.build(9999); g.lift(id); let p = false, b = false;
+    const g = createGame(W, { auto: true, level: 'kolay', guide: true, stay: true }), P = g.P, M = g.guide.marks, out = { x: 0, z: 0 }; while (!g.guide.net.ready) g.guide.net.build(9999); g.lift(id); let p = false, b = false;
     const drive = novice(g, s => { const i = nextMark(M, s); if (i >= 0) { out.x = M.x[i]; out.z = M.z[i]; return out; } const H = g.missions.hud(); return H?.x != null ? H : null; }, { seed: k * 17 + 3, wobble: 18 });
     while (g.t < 60 && !g.card) { g.frame(drive()); n++; ped += P.pedaling; starts += P.pedaling && !p; p = P.pedaling; const f = P.brake > 0.1; held += f; brakes += f && !b; b = f; } assert.equal(g.count.crash || 0, 0, `${id} ${k}: kaza`);
   }

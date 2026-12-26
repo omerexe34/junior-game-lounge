@@ -3,7 +3,7 @@ import { ZONE_PAY, linePay, transferBase } from '../game/missions-econ.js';
 import { coins, num, t, time, upper } from '../i18n/index.js';
 import { h, cls } from './dom.js';
 import { hasPhoto, photo } from './foto.js';
-import { drawMap, drawPlayer, lineColor, lineLength, mark, route, X0, X1, Z0, Z1 } from './pafta.js';
+import { drawMap, drawMate, drawPlayer, lineColor, lineLength, mark, route, X0, X1, Z0, Z1 } from './pafta.js';
 import { best, coin, missionId, places } from './worldinfo.js';
 
 const EDGE = 0.25, MARKS = 1.9, NAMES = 2.5, MOST = 5, HOLD = 450, TAP = 9; // tuvalin ekrandan taşan payı; işaretlerin ve adlarının göründüğü ölçekler, en yakın ölçek (px/m); ms: basılı tutunca işaret konur; px: bundan az kayan parmak dokunuştur
@@ -16,8 +16,9 @@ const HALO = '#f4ecd8', INK = '#14202b';
  */
 export function createMapScreen(ctx) {
   const cv = h('canvas', { tabindex: 0, 'data-focus': true, role: 'application', 'aria-label': t('Map. Arrow keys move it, plus and minus zoom, Enter picks what is in the middle.') }), g = cv.getContext('2d');
+  const crowd = h('canvas', { hidden: true, 'aria-hidden': 'true' }), cg = crowd.getContext('2d'); let crowded = 0.5; // birlikte sürenler: ayrı ve ekran boyunda, pafta yeniden çizilmeden akarlar
   const head = h('header.ust', null, ctx.btn('geri', h('span', null, t('Map')), () => ctx.back(), { 'aria-label': t('Back'), 'data-sfx': 'close' })), card = h('div.mkart', { hidden: true, 'aria-live': 'polite' }), cross = h('i.arti', { hidden: true });
-  const lost = ctx.btn('btn.neredeyim', t('Where am I'), () => { const p = ctx.hud.player; glide(p.x, p.z); }, { hidden: true }), el = h('section.screen.harita', { role: 'dialog', 'aria-label': t('Map') }, cv, head, lost, card, cross);
+  const lost = ctx.btn('btn.neredeyim', t('Where am I'), () => { const p = ctx.hud.player; glide(p.x, p.z); }, { hidden: true }), el = h('section.screen.harita', { role: 'dialog', 'aria-label': t('Map') }, cv, crowd, head, lost, card, cross);
   let W = 0, H = 0, cw = 0, ch = 0, s = 0, cx = 0, cz = 0, drawn = null, pts = [], sel = null, rem = 16, vx = 0, vz = 0, to = null, last = 0; // drawn: tuvaldeki çizimin ortası ve ölçeği
   const X = x => cw / 2 + (x - drawn.cx) * drawn.s, Y = z => ch / 2 + (z - drawn.cz) * drawn.s; // tuvaldeki yer
   const low = () => Math.min(W / (X1 - X0 + 24), H / (Z1 - Z0 + 24)), inside = (c, a, b, size) => { const k = Math.min(size / s * 0.42, (b - a) / 2); return clamp(c, a + k, b - k); };
@@ -26,7 +27,15 @@ export function createMapScreen(ctx) {
   function move(settled) {
     s = clamp(s, low(), MOST); cx = inside(cx, X0, X1, W); cz = inside(cz, Z0, Z1, H); const k = drawn ? s / drawn.s : 0, dx = drawn ? (drawn.cx - cx) * s : 0, dy = drawn ? (drawn.cz - cz) * s : 0;
     const spare = Math.abs(dx) > (cw * k - W) / 2 || Math.abs(dy) > (ch * k - H) / 2; if (!drawn || spare || (settled && Math.abs(k - 1) > 0.002) || k > 2.2 || k < 0.6) return draw();
-    cv.style.transform = `translate(${(W - cw * k) / 2 + dx}px,${(H - ch * k) / 2 + dy}px) scale(${k})`; const p = ctx.hud?.player; if (p) { const x = Math.abs(p.x - cx) * s, y = Math.abs(p.z - cz) * s, off = x > W / 2 || y > H / 2; if (lost.hidden === off) lost.hidden = !off; }
+    cv.style.transform = `translate(${(W - cw * k) / 2 + dx}px,${(H - ch * k) / 2 + dy}px) scale(${k})`; const p = ctx.hud?.player; if (p) { const x = Math.abs(p.x - cx) * s, y = Math.abs(p.z - cz) * s, off = x > W / 2 || y > H / 2; if (lost.hidden === off) lost.hidden = !off; } friends(true);
+  }
+  /** Arkadaşların okları ve adları; harita ya da biri kıpırdadıysa çizilir. */
+  function friends(moved) {
+    const list = ctx.hud?.others || [], d = Math.min(2, devicePixelRatio || 1), k = rem / 16; if (crowd.hidden === list.length > 0) crowd.hidden = !list.length; if (!list.length) return;
+    let sum = 0.5; for (const q of list) sum += Math.round(q.x * s) + Math.round(q.z * s) * 1.37 + Math.round(q.yaw * 8) * 0.071; if (sum === crowded && !moved) return; crowded = sum;
+    const w = Math.round(W * d), hh = Math.round(H * d); if (crowd.width !== w || crowd.height !== hh) { crowd.width = w; crowd.height = hh; crowd.style.width = W + 'px'; crowd.style.height = H + 'px'; } cg.setTransform(d, 0, 0, d, 0, 0); cg.clearRect(0, 0, W, H);
+    cg.font = `700 ${(rem * 0.92).toFixed(1)}px "Asap Condensed", "Arial Narrow", sans-serif`; cg.textBaseline = 'middle'; cg.lineJoin = 'round'; cg.lineWidth = rem * 0.28; cg.strokeStyle = HALO;
+    const put = []; for (const q of list) { const x = W / 2 + (q.x - cx) * s, y = H / 2 + (q.z - cz) * s; drawMate(cg, x, y, 10 * k, Math.PI - q.yaw, q.color); if (put.some(([a, b]) => Math.abs(a - x) < 6 * rem && Math.abs(b - y) < rem)) continue; put.push([x, y]); cg.strokeText(q.name, x + 13 * k, y); cg.fillStyle = q.color; cg.fillText(q.name, x + 13 * k, y); } // sıkışıkta yalnız ok kalır, yaklaşınca adı çıkar
   }
   function zoomAt(x, y, k) { const wx = cx + (x - W / 2) / s, wz = cz + (y - H / 2) / s; s = clamp(s * k, low(), MOST); cx = wx - (x - W / 2) / s; cz = wz - (y - H / 2) / s; }
   function glide(x, z) { to = [x, z]; vx = vz = 0; }
@@ -121,7 +130,7 @@ export function createMapScreen(ctx) {
     esc() { if (!sel) return false; select(null); return true; },
     /** Parmak kalkınca süzülür, seçilen yere kayar. Duran haritada iş yoktur. */
     update() {
-      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; if (to) { const k = 1 - Math.exp(-dt * 13); cx += (to[0] - cx) * k; cz += (to[1] - cz) * k; const near = Math.hypot(to[0] - cx, to[1] - cz) * s < 0.6; if (near) to = null; return move(near); }
+      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; friends(); if (to) { const k = 1 - Math.exp(-dt * 13); cx += (to[0] - cx) * k; cz += (to[1] - cz) * k; const near = Math.hypot(to[0] - cx, to[1] - cz) * s < 0.6; if (near) to = null; return move(near); }
       if (ptr.size || !vx && !vz) return; cx += vx * dt; cz += vz * dt; const k = Math.exp(-dt * 5); vx *= k; vz *= k; if (Math.hypot(vx, vz) * s < 14) vx = vz = 0; move(!vx);
     },
   };

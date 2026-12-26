@@ -6,10 +6,11 @@ const WAIT = [400, 1000, 2000, 4000, 8000, 15000], SPREAD = 0.3;
 const CONNECT = 8000, SILENT = 7000, PROBE = 2500, PING = 5000, BEAT = 500; // ms: kurulmayan ya da tanıtılamayan bağlantı bırakılır; bu kadar susan hat kopmuş sayılır; bu kadar susunca saat sorusuyla yoklanır
 const WEAK = 1200, SOUND = 5000; // ms: saat sorusu bu kadar yanıtsız kalan hat tıkalıdır; bu kadar ayakta kalan bağlantı sağlamdır, deneme sayısı sıfırlanır
 /** Bu nedenlerle kapanan hat kendiliğinden yeniden kurulmaz: sonuç aynı olurdu ya da iki telefon birbirini atardı. */
-const FINAL = new Set(['elsewhere', 'version', 'banned', 'auth', 'bad', 'idle', 'account', 'logout', 'deleted', 'flood']);
+const FINAL = new Set(['elsewhere', 'version', 'banned', 'auth', 'bad', 'idle', 'account', 'logout', 'deleted', 'flood', 'day']);
 
 /**
  * Sunucuyla tek WebSocket hattı: kurar, tanıtır, saati ölçer, kopunca aralığı açarak yeniden dener.
+ *   url() -> o anki adres (sunucu değişebilir)
  *   hello(back) -> tanıtma iletisinin alanları { map, token, wear }; back: bu hat daha önce kurulmuştu, odadaki yerine dönülür
  *   on: { message(m), states(bayt), state(durum, neden) }
  * Durumlar: 'off' kapalı · 'join' ilk kez bağlanıyor · 'on' açık ve tanıtılmış · 'wait' koptu, yeniden denenecek.
@@ -19,7 +20,7 @@ export function createLine({ url, hello, on, clock = createClock(), socket = u =
   const now = () => performance.now(), set = (s, reason = '') => { if (s === state && !reason) return; state = s; why = reason; on.state?.(s, reason); };
 
   function open() {
-    clearTimeout(timer); timer = 0; clock.reset(); pings = owed = 0; heard = born = now(); let mine; try { mine = ws = socket(url); } catch { ws = null; return again(); } mine.binaryType = 'arraybuffer';
+    clearTimeout(timer); timer = 0; clock.reset(); pings = owed = 0; heard = born = now(); let mine; try { mine = ws = socket(url()); } catch { ws = null; return again(); } mine.binaryType = 'arraybuffer';
     mine.onopen = () => { if (ws !== mine) return; heard = now(); mine.send(JSON.stringify({ t: 'hello', v: PROTOCOL, back: met, ...hello(met) })); probe(); };
     mine.onmessage = e => { if (ws !== mine) return; heard = now(); try { read(e.data); } catch (x) { console.warn('hat', x); if (ws === mine) lost('server'); } }; // sunucunun yerine başka bir şey yanıt veriyor olabilir: oyun düşmez, hat yeniden kurulur
     mine.onclose = () => { if (ws === mine) lost(why); }; mine.onerror = () => {}; // nedeni söylenmez; ardından close gelir
@@ -33,7 +34,7 @@ export function createLine({ url, hello, on, clock = createClock(), socket = u =
   function probe() { if (ws?.readyState !== 1) return; pings++; asked = now(); owed ||= asked; ws.send(clock.ping()); if (pings < 4) setTimeout(probe, 100); }
   function drop() { const w = ws; ws = null; if (w) { w.onopen = w.onmessage = w.onclose = w.onerror = null; try { w.close(); } catch { /* kurulmadan kapanan soket */ } } }
   function lost(reason) { drop(); if (state === 'off') return; if (FINAL.has(reason)) { met = false; clearInterval(beat); beat = 0; return set('off', reason); } again(reason === 'restart' ? 2500 : 0, reason); }
-  function again(least = 0, reason = '') { set(met ? 'wait' : 'join', reason); if (state === 'off') return; const w = Math.max(least, WAIT[Math.min(tries++, WAIT.length - 1)]); clearTimeout(timer); timer = setTimeout(open, w * (1 + (random() - 0.5) * SPREAD)); }
+  function again(least = 0, reason = '') { state = met ? 'wait' : 'join'; why = reason; on.state?.(state, reason); if (state === 'off') return; /* her denemede haber verilir: kaçıncı olduğuna bakan vazgeçer ya da başka sunucu arar */ const w = Math.max(least, WAIT[Math.min(tries++, WAIT.length - 1)]); clearTimeout(timer); timer = setTimeout(open, w * (1 + (random() - 0.5) * SPREAD)); }
   function check() {
     if (!ws) return; const t = now(); if (state !== 'on' && t - born > CONNECT || t - heard > SILENT) return lost(''); if (state === 'on' && t - born > SOUND) tries = 0;
     if (ws.readyState === 1 && t - asked > (t - heard > PROBE ? PROBE / 2 : PING)) probe();

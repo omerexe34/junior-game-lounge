@@ -13,10 +13,12 @@ export function createLimiter(rate, burst, now = Date.now) {
 const LOCAL = /^(127\.|::1$|::ffff:127\.)/;
 /**
  * İsteği yollayan adres. Önümüzdeki Caddy gerçek adresi X-Forwarded-For'un SONUNA yazar; başkasının yazdığına güvenilmez, bu yüzden başlık yalnız yerel bağlantıda okunur.
- * IPv6'da bir eve bütün bir /64 verilir: hepsi tek adres sayılır.
  */
 export function addressOf(req) {
-  let a = req.socket.remoteAddress || ''; if (LOCAL.test(a)) { const f = req.headers['x-forwarded-for']; if (f) a = String(f).split(',').at(-1).trim().slice(0, 45); }
+  let a = req.socket.remoteAddress || ''; if (LOCAL.test(a)) { const f = req.headers['x-forwarded-for']; if (f) a = String(f).split(',').at(-1).trim().slice(0, 45); } return network(a);
+}
+/** Adresin ait olduğu ev: IPv6'da bir eve bütün bir /64 verilir, hepsi tek adres sayılır. */
+export function network(a) {
   a = a.replace(/^::ffff:(?=\d+\.)/i, ''); if (!a.includes(':')) return a; const [head, tail] = a.split('::'), h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
   if (tail !== undefined) while (h.length + t.length < 8) h.push('0'); return [...h, ...t].slice(0, 4).map(p => p.replace(/^0+(?=.)/, '').toLowerCase()).join(':') + '::';
 }
