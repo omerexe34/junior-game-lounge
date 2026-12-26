@@ -25,13 +25,13 @@ export const SHOCK = {
 const DYE = { can: 'shock', trim: 'shockC' };
 
 /** Yayın yazısının malzemesi: koyu yayda açık, açık yayda koyu. */
-function inkOf(item, shock) {
+export function shockInk(item, shock) {
   const c = shock?.spring || STYLE[item.id]?.spring; return c && lum(c) < 0.36 ? 'label' : 'dark';
 }
 /** -> { P: paket, body, shaft, spring, print: parça adları (spring, print yoksa null), ink: yayın yazısının malzemesi, signs: [[parça, [y, z]]] gövdedeki baskılar ve ortaları, seat: { seat0, seat1, len } }. */
 export function shockParts(item, id, shock) {
   if (!id) return null; const P = pack(SHOCK[id].pack), has = n => (P.has(n) ? n : null), spring = has(id + '.spring'), M = { seat0: 0.05, seat1: 0.03, len: 0.15, ...P.meta[id] };
-  return { P, body: id + '.body', shaft: id + '.shaft', spring, print: has(id + '.yazi'), ink: spring && inkOf(item, shock), signs: ['yazih', 'yazik'].filter(k => M[k]).map(k => [`${id}.${k}`, M[k]]), seat: M };
+  return { P, body: id + '.body', shaft: id + '.shaft', spring, print: has(id + '.yazi'), ink: spring && shockInk(item, shock), signs: ['yazih', 'yazik'].filter(k => M[k]).map(k => [`${id}.${k}`, M[k]]), seat: M };
 }
 /** Amortisörün malzemeleri: { ad: { color, rough, metal, coat } }. */
 export function shockLook(id, shock) {

@@ -180,4 +180,4 @@ KIND = {'dhz2': 'coil', 'hx2': 'air', 'hx': 'air', 'hov': 'air', 'hsl': 'mini'}
 PARTS = {'dhz2.body': dhz2_body, 'dhz2.shaft': dhz2_shaft, 'dhz2.spring': dhz2_spring, 'dhz2.yazi': dhz2_print, 'dhz2.yazih': lambda: x2_pig('dhz2', 'DHZ2'), 'hx2.body': hx2_body, 'hx2.shaft': hx2_shaft, 'hx2.yazih': lambda: x2_pig('hx2', 'HOVER X2'),
          'hx.body': hx_body, 'hx.shaft': hx_shaft, 'hx.yazih': hx_pig, 'hx.yazik': hx_can, 'hov.body': hov_body, 'hov.shaft': hov_shaft, 'hov.yazik': hov_can,
          'hsl.body': hsl_body, 'hsl.shaft': hsl_shaft, 'hsl.yazik': hsl_can}
-SCENE, OCCLUDERS, META = shop(KIND, {'dhz2': (SEAT0, SEAT1, SLEN)}, PIG, CAN)
+SCENE, OCCLUDERS, META = shop(KIND, {'dhz2': (SEAT0, SEAT1, SLEN)}, PIG, CAN, CAN)

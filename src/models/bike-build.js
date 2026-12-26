@@ -72,7 +72,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     if (o.fs) { const { e0, e1, n } = shockLay(o, fm0.shock, damp.seat), { seat0, seat1, len } = damp.seat, dir = V(0, e1[0] - e0[0], e1[1] - e0[1]).normalize(), pig = fm0.shock.pig || 1, z = V().crossVectors(V(1, 0, 0), dir), s = (z.z * pig >= 0 ? 1 : -1), A = basis(V(s, 0, 0), dir, z.clone().multiplyScalar(s), V(0, ...e0)), dn = dir.clone().negate(), z2 = V().crossVectors(V(1, 0, 0), dn), B = basis(V(1, 0, 0), dn, z2, V(0, ...e1));
       put(damp.P, damp.body, { m: A, bone: BONE.shockA }); put(damp.P, damp.shaft, { m: B, bone: BONE.shockB }); if (F.has('yoke')) put(F, 'yoke', { bone: BONE.shockB, ...side });
       const wire = damp.spring && { m: A.clone().multiply(at(0, seat0, 0)).scale(V(1, (n - seat0 - seat1) / len, 1)), bone: BONE.spring }; if (wire) put(damp.P, damp.spring, wire);
-      const turn = A.elements[9] < 0; for (const [sign, [y, z]] of damp.signs) put(damp.P, sign, { m: turn ? A.clone().multiply(at(0, 2 * y, 2 * z)).scale(V(1, -1, -1)) : A, bone: BONE.shockA }); // hazne altta duruyorsa baskı yerinde yarım tur döner, baş aşağı okunmaz
+      for (const [sign, [y, z, round]] of damp.signs) put(damp.P, sign, { m: (round ? A.elements[5] > 0 : A.elements[9] < 0) ? A.clone().multiply(at(0, 2 * y, 2 * z)).scale(V(1, -1, -1)) : A, bone: BONE.shockA }); // hazne altta duruyorsa baskı yerinde yarım tur döner, baş aşağı okunmaz; çevre boyunca okunan (round) gövdenin gözü alttaysa döner
       if (damp.print) put(damp.P, damp.print, damp.ink ? { ...wire, swap: { label: damp.ink } } : { m: A, bone: BONE.shockA }); }
     yield;
     b.of('drive');

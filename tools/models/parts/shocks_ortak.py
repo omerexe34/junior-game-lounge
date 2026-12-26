@@ -140,8 +140,8 @@ def lever(p, a, r, h, reach, dirs, mat='dialB'):
 
 
 def valve(p, y, r, mat='ano'):
-    """Hava supabı: omuzdan geriye eğik çıkan kovan ve tırtıllı kapağı."""
-    a, u = np.array([0, y, -r]), M.unit((0, -.42, -1)); p.add(lathe([(5.6, -3), (5.6, 1.4), (5.0, 2.0), (4.2, 2.0)], a, u, 20), 'shock', L0); dial(p, a + u * 2.0, u, 4.5, 6.2, 9, mat, .35); p.add(lathe([(5.2, -3), (4.6, 8), (0, 8)], a, u, 6, 50), mat, L23)
+    """Hava supabı: omuzdan yana çıkan kovan ve tırtıllı kapağı."""
+    u = M.unit((.9, -.16, .42)); a = np.array([.9, 0, .42]) * r + [0, y, 0]; p.add(lathe([(5.6, -3), (5.6, 1.4), (5.0, 2.0), (4.2, 2.0)], a, u, 20), 'shock', L0); dial(p, a + u * 2.0, u, 4.3, 4.6, 9, mat, .35); p.add(lathe([(5.2, -3), (4.4, 6.4), (0, 6.6)], a, u, 6, 50), mat, L23)
 
 
 def rebound(p, neck, y=14.6, mat='shockC', n=24, h=3.6):
@@ -178,7 +178,7 @@ def gauge(p, r, y0, step=7.5, font='ince'):
     for s in (1, -1): wrap(p, g, r, y0 + 13, s * 78, 'label', 0, lift=.3, near=True)
 
 
-def collar(p, r, y0, seat, mat='ano', n=16, dip=1.9, share=.36, R=26.0, lip=27.2, tab='ano'):
+def collar(p, r, y0, seat, mat='ano', n=16, dip=1.9, share=.36, R=23.4, lip=25.0, tab='ano'):
     """Ön yükleme bileziği: sıkma yarıklı tırtıllı somun ve yayın oturduğu ince tabla. r: gövde borusunun yarıçapı."""
     y1 = seat - 2.8; col = minus(prism(notched(n, R, dip, share, 3), y0, y1, 'y', c=.5), cyl((0, y0 - 9, 0), (0, y1 + 9, 0), r - .3), prism(rect(-.7, 10, .7, 40), y0 - 9, y1 + 9, 'y')); mill(p, col, mat, .5, keep=2, err=(.12, .5, .85, 2.4))
     for m, k in ((26, L1), (12, L2), (7, L3)): p.add(lathe([(r - 1, y0), (R - .8, y0 + .2), (R - .8, y1 - .1)], O, Y, m, 40), mat, k); p.add(lathe([(R - .8, y1 - .1), (lip - .1, y1 + .5), (lip - .1, seat), (r - .5, seat)], O, Y, m, 40), tab, k)
@@ -187,8 +187,8 @@ def collar(p, r, y0, seat, mat='ano', n=16, dip=1.9, share=.36, R=26.0, lip=27.2
 
 def cup(p, seat, y0, neck, spokes, arc=26, mat='ano', slot=7.2):
     """Milin ucundaki yay tablası: yandan takılan C yuva ve pencereler. y0: altı, neck: orada koninin yarıçapı; spokes: pencere sayısı, arc: pencerenin yarı açısı."""
-    body = add(meet(cyl((0, y0, 0), (0, seat, 0), 27.0, c=1.0), cyl((0, y0 - 3.6, 0), (0, y0 + 5.4, 0), neck - 1, neck + 23), c=.5), cyl((0, seat - 3.5, 0), (0, seat + 3.7, 0), 16.8, c=.8)); hole = cyl((0, 0, 0), (0, 60, 0), 7.3); sl = prism(rect(-slot, -40, slot, 0), 0, 60, 'y')
-    pts = lambda a: [(q * np.sin(t), q * np.cos(t)) for q, e in ((19.2, 1), (24.2, -1)) for t in np.radians(a + e * np.linspace(-arc, arc, 7))]; W = [prism(outer(Polygon(pts(a)), 1.4), 0, seat + 1, 'y') for a in np.arange(spokes) * 360 / spokes if abs((a - 180 + 180) % 360 - 180) > 24]
+    body = add(meet(cyl((0, y0, 0), (0, seat, 0), 25.2, c=1.0), cyl((0, y0 - 3.6, 0), (0, y0 + 5.4, 0), neck - 1, neck + 23), c=.5), cyl((0, seat - 3.5, 0), (0, seat + 3.7, 0), 16.8, c=.8)); hole = cyl((0, 0, 0), (0, 60, 0), 7.3); sl = prism(rect(-slot, -40, slot, 0), 0, 60, 'y')
+    pts = lambda a: [(q * np.sin(t), q * np.cos(t)) for q, e in ((18.8, 1), (22.6, -1)) for t in np.radians(a + e * np.linspace(-arc, arc, 7))]; W = [prism(outer(Polygon(pts(a)), 1.4), 0, seat + 1, 'y') for a in np.arange(spokes) * 360 / spokes if abs((a - 180 + 180) % 360 - 180) > 24]
     mill(p, minus(body, hole, sl, *W, c=.4), mat, .5, far=body, err=(.5, .9, 1.3, 2.6), nw=1.0, mid=minus(body, hole, sl))
 
 
@@ -219,7 +219,7 @@ def coil_side(name, wheels, seat, spokes, arc, prof, lo, band=None, mat='ano', r
     """Yaylı amortisörün mil yanı: göz, geri tepme tekerleri, yay tablası, mil ve takoz (prof, lo: kesiti; band: açık renk halkası)."""
     p = M.Part(name + '.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 13.0); y = 14.6
     for i in range(wheels): rebound(p, 13.4 - .9 * i, y + 3.2 * i, h=4.2 if wheels == 1 else 2.8, n=n)
-    cup(p, seat, seat - 11.0, cone, spokes, arc, mat, slot)
+    cup(p, seat, seat - 7.2, cone, spokes, arc, mat, slot)
     rounds(p, [*rings(r, (18, 49, 60, 118)), (r, 134), (0, 134)], [(r + .1, 18), (r + .1, 80), (r + .1, 134), (0, 134)], 'shaft', 0, (30, 16, 8, 5)); bumper(p, prof, lo, band); return p
 
 
@@ -240,9 +240,9 @@ def stage(P, id, kind, frame=None, L=None, spring=None):
     return out
 
 
-def shop(KIND, SPRING, PIG={}, CAN={}):
+def shop(KIND, SPRING, PIG={}, CAN={}, ROUND=()):
     """Modülün sahnesi, gölgesi ve META'sı. KIND: {kimlik: 'coil' | 'air' | 'mini'}, SPRING: {kimlik: (seat0, seat1, len)}, PIG ve CAN: baskıların ortası, haznede (y, z), hava kutusunda y; mm.
-    META[kimlik]: seat0, seat1, len (yaylıda), yazih, yazik ([y, z]: JS baskıyı bu noktada ters çevirir, hazne altta duran kadroda yazı baş aşağı kalmasın)."""
+    META[kimlik]: seat0, seat1, len (yaylıda), yazih, yazik ([y, z]: JS baskıyı bu noktada ters çevirir, hazne altta duran kadroda yazı baş aşağı kalmasın). ROUND: kutusunun yazısı çevre boyunca okunan gövdeler (üçüncü sayı 1), onlar gözleri alttayken döner."""
     def SCENE(P):
         ids = [k for k in KIND if k + '.body' in P]; out = []
         for i, k in enumerate(ids):
@@ -250,7 +250,7 @@ def shop(KIND, SPRING, PIG={}, CAN={}):
         return out
     def around(P, n): return {k: v for k, v in P.items() if k == n} if n.endswith('.shaft') else P  # mil gövdeye girip çıkar: duruştaki gölgesi yola çıkan altını kararttığı için yalnız kendi gölgesi pişer
     def OCCLUDERS(P): return {n: bake.Occluder(stage(around(P, n), n.split('.')[0], KIND[n.split('.')[0]], n.split('.')[1], None, SPRING.get(n.split('.')[0]))) for n in P}
-    return SCENE, OCCLUDERS, {k: {**dict(zip(('seat0', 'seat1', 'len'), (round(v * MM, 5) for v in SPRING.get(k, ())))), **({'yazih': [round(v * MM, 5) for v in PIG[k]]} if k in PIG else {}), **({'yazik': [round(CAN[k] * MM, 5), 0]} if k in CAN else {})} for k in KIND}
+    return SCENE, OCCLUDERS, {k: {**dict(zip(('seat0', 'seat1', 'len'), (round(v * MM, 5) for v in SPRING.get(k, ())))), **({'yazih': [round(v * MM, 5) for v in PIG[k]]} if k in PIG else {}), **({'yazik': [round(CAN[k] * MM, 5), 0, *([1] if k in ROUND else [])]} if k in CAN else {})} for k in KIND}
 
 
 BAKE = {'reach': .05, 'ao_floor': .3}

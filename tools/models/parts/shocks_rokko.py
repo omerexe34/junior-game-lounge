@@ -4,7 +4,7 @@ from parts.shocks_ortak import *
 SZ, VZ = 41.5, 45.0  # hazne eksenleri: Super Duplex, Vivant
 PIG = {'sdc': (44.5, SZ), 'sda': (44.5, SZ), 'vvc': (49.0, VZ), 'vva': (49.0, VZ)}; CAN = {'sda': 78.0, 'vva': 72.0}
 SEAT = {'sdc': (56.0, 33.0, 160.0), 'vvc': (57.0, 33.0, 158.0)}
-SPR = {'sdc': dict(L=160.0, R=22.3, r=4.9, turns=7.2, phase=.9), 'vvc': dict(L=158.0, R=21.7, r=5.4, turns=6.8, phase=3.4)}
+SPR = {'sdc': dict(L=160.0, R=21.6, r=4.5, turns=6.6, phase=4.67), 'vvc': dict(L=158.0, R=21.5, r=4.8, turns=6.2, phase=0.89)}
 
 
 def head(z, r, y0, y1, body, web, w, pocket):
@@ -56,7 +56,7 @@ def vvc_body():
     p = M.Part('vvc.body'); p.opt = {'scale': .5}; f, cut = vv_head([(12.6, 5), (14.4, 12), (18.4, 17), (19.2, 20), (19.2, 37)], 31); cast(p, f, cut); vv_dials(p, -8.0); tank(p, VZ, 16.8, 26.5, 72.6, (31.0, 34.2))
     rounds(p, [*threads(17.4, 36.4, 48.4, 2.4, 1.1), *rings(16.8, (48.4, 76, 106)), (16.8, 107), (17.4, 107.6), (17.4, 111)], [(17.0, 36), (17.0, 80), (17.0, 122), (6.5, 122.4)], 'ano', 0, (26, 14, 10, 6), crease=30, lo1=[*rings(17.0, (36, 58, 111))])
     ring_ = prism(notched(20, 17.6, .8, .5, 2), 111, 115.4, 'y', c=.5); mill(p, ring_, 'dialB', .45, keep=2, err=(.12, .5, .85, 2.4)); p.add(lathe([(17.0, 111), (17.5, 111.2), (17.5, 115.2), (17.0, 115.4)], O, Y, 18, 40), 'dialB', L1); p.add(lathe([(17.7, 110.4), (17.7, 115.8)], O, Y, 10, 60), 'dialB', L2)
-    rounds(p, [(17.2, 115.2), (17.4, 115.6), (17.4, 120.6), (16.0, 122.2), (8.8, 122.2)], None, 'ano', 0, (32, 16, 0, 0), keep=2); p.add(lathe([(10.6, 121.8), (10.2, 124), (7.6, 124.8), (7.0, 122)], O, Y, 28), 'rubber', L0); collar(p, 17.0, 47.0, SEAT['vvc'][0], 'shock', 6, 2.4, .3, 26.4, 27.4); return p
+    rounds(p, [(17.2, 115.2), (17.4, 115.6), (17.4, 120.6), (16.0, 122.2), (8.8, 122.2)], None, 'ano', 0, (32, 16, 0, 0), keep=2); p.add(lathe([(10.6, 121.8), (10.2, 124), (7.6, 124.8), (7.0, 122)], O, Y, 28), 'rubber', L0); collar(p, 17.0, 47.0, SEAT['vvc'][0], 'shock', 6, 2.4, .3, 23.8, 25.2); return p
 
 
 def vva_body():

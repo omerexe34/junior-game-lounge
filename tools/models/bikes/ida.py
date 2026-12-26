@@ -193,7 +193,7 @@ def rock():
 PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}
 # ports: hortumların girdiği ağız ve dış yön; exit: arkada çıktığı kemik, ağız, yön; caliper: arka kaliperin açısı; shock: gövde önde (P6), hazne üstte
 META = {'ports': {'rear': [F.vec(PORT), F.vec(DIR)], 'gear': [F.vec(PORT * [-1, 1, 1]), F.vec(DIR * [-1, 1, 1])]}, 'exit': {k: ['arm', F.vec(OUT[k][0]), F.vec(OUT[k][1])] for k in ('rear', 'gear')},
-        'caliper': CAL, 'caliperBone': 'arm', 'post': {'r': .0157, 'top': F.vec(TOP + UPST * .0012), 'dir': F.vec(UPST)}, 'shock': {'body': 'P6', 'pig': 1}}
+        'caliper': CAL, 'caliperBone': 'arm', 'post': {'r': .0157, 'top': F.vec(TOP + UPST * .0012), 'dir': F.vec(UPST)}, 'shock': {'body': 'P6', 'pig': -1}}
 LOOK = {'paint': ('#1557f2', .42, 0, 1), 'paintB': ('#17181c', .42, 0, 1), 'anoC': ('#d7f23a', .4, 0, .6), 'rubber': ('#101113', .8, 0, 0)}
 OCCLUDERS = occluders
 VIEWS = lambda: F.side_views(o)
