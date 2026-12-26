@@ -32,9 +32,9 @@ online('birlikte yarış: öner, katıl, yan yana dizil, aynı anda kalk, sıra,
     // Yeniden: biri yolda bırakır, öteki beklemez
     a.log.length = b.log.length = 0; assert.ok(b.together.crew.offer('hat')); await until(() => a.net.race?.phase === 'open'); a.net.send({ t: 'race-in' }); await until(() => a.missions.active?.phase === 'run' && b.missions.active?.phase === 'run', 'ikinci kalkış', WAIT); a.missions.abort(); b.P.vel.x = 0; b.P.vel.z = 14; await until(() => b.net.race.phase === 'done', 'bırakan bekletti', WAIT);
     assert.deepEqual([a.together.points(b.net.account.me.id), a.together.points(a.net.account.me.id)], [18, 10], 'puanlar iki telefonda aynı'); assert.equal(b.together.points(b.net.account.me.id), 18); b.missions.result();
+    b.P.vel.z = 0; assert.ok(a.together.visit([...a.net.riders.values()][0])); assert.ok(Math.hypot(a.P.pos.x - b.P.pos.x, a.P.pos.z - b.P.pos.z) < 9, 'arkadaşının yanında');
     // Ben yokum: sayım sürerken sessizce çıkılır
     assert.ok(a.together.propose('hat')); await until(() => b.net.race?.phase === 'count' && b.missions.active, 'üçüncü'); b.together.quit(); assert.ok(!b.missions.active); a.together.quit(); await until(() => !a.together.busy && !b.together.busy, 'boş yarış kapanmadı', WAIT);
-    b.P.vel.z = 0; assert.ok(a.together.visit([...a.net.riders.values()][0])); assert.ok(Math.hypot(a.P.pos.x - b.P.pos.x, a.P.pos.z - b.P.pos.z) < 9, 'arkadaşının yanında');
     // Listeler: odadaki yarış da tek başına iniş de yazılır, arkadaşlar yalnız odadakilerdir
     const w = await a.net.scores.board('hat'); assert.deepEqual([w.top.length, w.of, w.me.rank], [2, 2, 1]); b.net.leave(); const id = b.net.account.me.id; b.said.length = 0;
     const at = b.missions.startPoint('hat'); Object.assign(b.P.pos, { x: at.x, y: 0, z: at.z }); b.missions.start('hat'); await until(() => b.missions.active?.phase === 'run', 'tek başına kalkış', WAIT); b.P.vel.z = 20; await until(() => b.said.some(e => e.what === 'rank'), 'iniş listeye yazılmadı', WAIT); const n = await b.net.scores.board('hat'); assert.equal(n.top[0].id, id); assert.equal(n.me.rank, 1);
