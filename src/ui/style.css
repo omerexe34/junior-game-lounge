@@ -45,7 +45,7 @@ kbd {
 /* Ekran kartı bağlamı koptu, sayfa yenileniyor (donus.js): son resmin üstünde tabela */
 .donus { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; color: #fff; background: var(--gece); font: 500 19px/1.3 var(--yazi); text-align: center; }
 .donus canvas { position: absolute; width: 100%; height: 100%; object-fit: cover; opacity: .5; }
-.donus div { position: relative; padding: 18px 30px 20px; background: var(--emaye); border-radius: 8px; box-shadow: inset 0 0 0 3px var(--emaye), inset 0 0 0 5.5px #fff, 0 5px 0 var(--golge); }
+.donus div { position: relative; padding: 18px 30px 20px; background: var(--emaye); border-radius: 4px; box-shadow: inset 0 0 0 3px var(--emaye), inset 0 0 0 5.5px #fff, 0 5px 0 var(--golge); }
 .donus b { display: block; font: 700 30px/1.2 var(--boya); color: var(--gunes); }
 .donus p { margin: 2px 0 0; }
 .donus .btn { margin: 14px auto 0; }
