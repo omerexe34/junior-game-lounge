@@ -156,7 +156,7 @@ Bilinen adres sürüş ortasında susarsa oyun dosyaya kendisi bakar; sahibi ba�
 Ekran yalnız öneriyi yapar, gerisi kendiliğinden yürür: `ctx.act('raceTogether', id)` (`id`: `missions.list` içindeki `kind: 'race'` hatlardan biri; ekranlar aynı işi `ctx.missions` listesiyle resimli gösterebilir). Açık odada soru ekranı `net.send({ t: 'race-in' | 'race-pass' | 'race-go' })` yollar.
 
 - `count` gelince hangi ekranda olursa olsun menü kapanır, katılanlar başlangıçta yan yana dizilir (yer, `race.riders` sırasıdır: her telefonda aynı), son üç saniye ışıklar yanar. Saat sunucunundur: telefon beklese, oyun ağırlaşsa da süre herkes için aynı akar.
-- Yarışta sıra (`2/6`), kapıda en yakındakine fark, bitince sonuç kartında liste: yoldakiler `Still riding`, bırakanlar `Out`; ötekiler geldikçe liste yenilenir (`bus` `'table'`). Karttaki `Again` aynı hattı odaya yeniden önerir. Kapıyı, cezayı ve bitişi bu dosya yollar, ekran yollamaz.
+- Yarışta sıra (`2/6`), kapıda en yakındakine fark, bitince sonuç kartında liste: yoldakiler `Still riding`, bırakanlar `Out`; ötekiler geldikçe liste yenilenir (`bus` `'table'`; `result.table` hep aynı dizidir, kart açılmadan gelen de içindedir). Karttaki `Again` aynı hattı odaya yeniden önerir. Kapıyı, cezayı ve bitişi bu dosya yollar, ekran yollamaz.
 - Gösterge, tek kişilik yarışın rakipleriyle (`rivals.js`) aynıdır; "yarıştaki sürücüler"in biçimi `race-room.js`'in başındadır. Kayıtlı rakipler odada yarışmaz: her telefon onları kendi oyuncusuna göre sürer, sıra iki telefonda ayrı çıkardı.
 - Madalya ve para yine oyuncunun kendi süresinden gelir.
 - Sınama: `tests/yaris-oda.test.mjs` (iki, üç oyun ile sunucunun yarışı), gerçek sayfa ve sunucu: `dev/arkadas-yaris.mjs`.
@@ -172,11 +172,11 @@ Başlıkta ve molada **Online** hep vardır (`ctx.open('online')`). Ekranlar ağ
 | soru levhası | `ui/davet.js` | açık odada biri yarış önerince her ekranın üstünde: katıl, şimdi değil; öneren beklemeden başlatabilir. Arkadaş odasında sayım sürerken altta: ben yokum |
 | sonuç | `ui/kart.js` | tek başına yarışın kartı; `result.table.friends` ise sıra odanınki, düğmeler herkes için yeni yarış başlatır |
 | `board` | `ui/liste.js` | hat başına dünya ve oda listesi, inilen basamak |
-| `account` | `ui/hesap.js` | hesap aç, gir, kurtar, parola, çık, sil, gizlilik sayfası |
+| `account` | `ui/hesap.js` | hesap aç, gir, kurtar, parola, çık, sil, gizlilik sayfası; misafir de sunucudaki adını ve sürelerini siler. Kurtarma kodu ekrandayken yarış başlarsa kod ilk sakin ekranda geri gelir, `Yazdım` denene dek |
 | `saves` | `ui/kayitsec.js` | iki telefonda da ilerlenmişse hangisi kalsın. Başlıkta, molada, Online ve hesap sayfasında sorulur; geri dönene o açılışta bir daha sorulmaz |
 | hazır sözler | `ui/sozler.js` | sürerken duraklatın yanındaki düğme, odada başkası varken |
 
-Sürücülerin resmi `game/portre.js`'ten gelir (`ctx.act('portrait', wear)`): uzak model, kendi ışığıyla, bir kez çekilip saklanır.
+Sürücülerin resmi `game/portre.js`'ten gelir (`ctx.act('portrait', wear)`): uzak model, kendi ışığıyla, bir kez çekilip saklanır. Yalnız menüdeyken çekilir: sürüş başlayınca yarım kalan iş bırakılır.
 
 ### Odadaki yarış (`game/birlikte.js`, `game/race-room.js`)
 - Akış sunucunundur. `race-room.js` yarışı oyundaki yarışa bağlar: `count` gelince ekranlar kapanır, sürücü çizgide yerine konur, ışıklar ve 3 2 1 sunucunun saatiyle yanar, süre de o saatten okunur (molaya basan zamanı durduramaz). Sıra, kapı farkı ve sonuç listesi (`result.table`, bus `'table'`) oradan gelir.

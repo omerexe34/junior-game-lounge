@@ -45,9 +45,9 @@ export function createLine({ url, hello, on, clock = createClock(), socket = u =
     clock, get state() { return state; }, /** Kaçıncı denemedir kurulamıyor. */ get tries() { return tries; }, /** Bağlı görünüyor ama veri akmıyor. */ get weak() { return state === 'on' && weak(); },
     start() { if (state !== 'off') return; tries = 0; met = false; why = ''; set('join'); beat = setInterval(check, BEAT); open(); },
     stop() { clearTimeout(timer); clearInterval(beat); timer = beat = 0; met = false; drop(); set('off'); },
-    /** Ağ geri geldi ya da oyun öne döndü: aralığı beklemeden dener; açık görünen ama ölmüş olabilecek hattı yoklar. */
     /** Saati hemen yeniden ölçer: arka arkaya üç soru. */
     sync() { clock.sharpen(3); if (pings >= 4) { pings = 1; probe(); } },
+    /** Ağ geri geldi ya da oyun öne döndü: aralığı beklemeden dener; açık görünen ama ölmüş olabilecek hattı yoklar. */
     poke() { if (state === 'off') return; if (!ws) { tries = 0; open(); } else if (ws.readyState === 1) { heard = Math.max(heard, now() - SILENT + 1500); probe(); } },
     send(m) { if (state !== 'on' || ws?.readyState !== 1) return false; ws.send(JSON.stringify(m)); return true; },
     /** Durum iletisi. Hat tıkalıysa atlanır: geç varan durum kimseye yaramaz, yalnız asıl iletileri geciktirir. */

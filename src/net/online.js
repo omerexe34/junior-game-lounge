@@ -134,9 +134,9 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     enter, leave() { line.send({ t: 'leave' }); out(); }, call: k => line.send({ t: 'call', k }),
     /** Odadaki yarış: m race { course: codec.js courseOf } | race-in | race-pass | race-go | race-out. */
     send: m => line.send(m), mine,
-    /** Yarışta geçilen kapı ve bitiş; süreyi sunucunun saatinden kendisi okur. fine: kaçan kapıların cezası (ms). Dönen: süre ya da 0. */
-    gate(i, fine = 0) { if (race?.phase !== 'run') return 0; const ms = since0(fine); line.send({ t: 'gate', i, ms, fine }); return ms; },
-    finish(fine = 0) { if (race?.phase !== 'run' || ended) return 0; const ms = since0(fine); ended = { at: race.at, ms, fine }; line.send({ t: 'end', ms, fine }); return ms; },
+    /** Yarışta geçilen kapı ve bitiş. fine: kaçan kapıların cezası (ms); ms: çizginin geçildiği an (kareler arasında), verilmezse şu an sunucunun saatinden okunur. Dönen: süre ya da 0. */
+    gate(i, fine = 0, ms = since0(fine)) { if (race?.phase !== 'run') return 0; line.send({ t: 'gate', i, ms, fine }); return ms; },
+    finish(fine = 0, ms = since0(fine)) { if (race?.phase !== 'run' || ended) return 0; ended = { at: race.at, ms, fine }; line.send({ t: 'end', ms, fine }); return ms; },
     /** Sunucu ayakta mı, kaç kişi sürüyor. Kimlik istemez. */
     look: () => finder.find(true),
     hide(id, on) { account.hide(id, on); for (const r of riders.values()) if (r.id === id) r.hidden = on; tell('riders'); },
