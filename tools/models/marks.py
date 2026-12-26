@@ -153,6 +153,7 @@ def kare(text, W=118, gap=215, slant=0.0, w=30):
     G = {'C': lambda: L((R, 62), (R, h + k), (R - k, h), (h + k, h), (h, h + k), (h, 200 - h - k), (h + k, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 138)),
          'O': lambda: shapely.unary_union([shapely.Polygon(ring).buffer(h, join_style='mitre').difference(shapely.Polygon(ring).buffer(-h, join_style='mitre')), _c((h, 74), (R, 126), w=24)]),
          'M': lambda: shapely.unary_union([L((h, 0), (h, 200)), L((R, 0), (R, 200)), shapely.Polygon([(0, 200), (w + 4, 200), (W / 2, 150), (W - w - 4, 200), (W, 200), (W, 168), (W / 2, 104), (0, 168)])]),
+         'D': lambda: L((h, h), (h, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, h + k), (R - k, h), (0, h)),
          'E': lambda: shapely.unary_union([L((W, h), (h, h), (h, 200 - h), (W, 200 - h)), L((h, 100), (W - 16, 100))]),
          'N': lambda: shapely.unary_union([L((h, 0), (h, 200)), L((R, 0), (R, 200)), shapely.Polygon([(0, 200), (30, 200), (W, 40), (W, 0), (W - 30, 0), (0, 160)])]),
          'S': lambda: L((h, 60), (h, h + k), (h + k, h), (R - k, h), (R, h + k), (R, 100 - k), (R - k, 100), (h + k, 100), (h, 100 + k), (h, 200 - h - k), (h + k, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 140)),
@@ -162,7 +163,7 @@ def kare(text, W=118, gap=215, slant=0.0, w=30):
     return affinity.affine_transform(shapely.unary_union([affinity.translate(G[c](), i * (W + gap)) for i, c in enumerate(text)]), [1, slant, 0, 1, 0, 0])
 
 
-MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL'), 'frx': lambda: kare('FRX', 130, 16, .22, 44)}
+MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL'), 'frx': lambda: kare('FRX', 130, 16, .22, 44), 'descender': lambda: kare('DESCENDER', 112, 14, .2, 38)}
 
 
 def path(g):

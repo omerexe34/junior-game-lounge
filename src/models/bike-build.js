@@ -8,7 +8,7 @@ import { STYLE } from './paint.js';
 import { NATIVE_DISC, discPart, discSize } from './disc-kit.js';
 import { shockParts } from './shock-kit.js';
 import { brakeParts } from './brake-kit.js';
-import { forkSwap } from './fork-kit.js';
+import { FORKS, forkBody, forkSwap } from './fork-kit.js';
 import { FLEX } from './model-material.js';
 import { sideMap } from './livery.js';
 import { pack } from './packs.js';
@@ -64,9 +64,10 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
 
   function* parts(lv) {
     const put = (p, name, opt) => p.has(name) ? b.part(p, name, lv, opt) : miss(name);
-    b.of('frame'); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); yield;
+    b.of('frame'); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
     b.of('fork');
-    // Çatal
+    // Çatal; kadronun kendi tamponu ile çamurluğu yalnız fabrika çatalına oturur
+    if (F.has('fender') && o.fork === FORKS[forkBody(o.id)]) { put(F, 'bumper', { bone: BONE.steer }); put(F, 'fender', { bone: BONE.lowers }); }
     const swap = forkSwap(o.fork); put(P.fork, o.forkId + '.lowers', { m: FM, bone: BONE.lowers, swap, warp: o.legs ? o.leg : null, uv: (x, y, z, nx, mat) => mat === 'lowers' ? print(x, y, z, nx) : mat === 'leg' ? S.blank : null }); put(P.fork, o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer, swap }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer, swap }); yield;
     b.of('shock');
     // Amortisör
@@ -120,7 +121,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
   }
   yield* lines(level); const from = b.ni;
   // --- Tekerler (gölge kopyası istenmeyen düzey 2 düşük ayarın vitrinidir: teller kalın)
-  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, tag: STYLE[item.id]?.tag && b.own('tag'), level, bold: level === 2 && !shadow, ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
+  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, tag: STYLE[item.id]?.tag && b.own('tag'), tagLen: STYLE[item.id]?.tagLen, level, bold: level === 2 && !shadow, ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
   yield* tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 6); yield* tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 6); // 6: sibop ve marka yazısı dükkânda altta durur
   const main = b.ni; let end = main; if (far) yield* lines(shadow);
   if (shadow) { b.shadow(); yield* parts(shadow); end = b.ni; soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }
