@@ -2,6 +2,7 @@ import { Color } from 'three';
 import { rng } from '../core/math.js';
 import { STEP } from './textures.js';
 import { ROADS, CIRCLES, STAIRS, QUAY, SLOPE_Z, layoutStair, roadY, covers, cliffs } from './town-plan.js';
+import { PIERS } from './town-houses.js';
 /**
  * Şehrin taş işçiliği: istinat duvarları, yollar, merdivenler.
  * Her parça hem çizilir (batch) hem çarpışır (ground); ikisi aynı sayılardan üretilir.
@@ -157,6 +158,8 @@ export function createMasonry({ batch, ground, kit }) {
   const rgb = (h, k = 1) => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => ((v / 255 + 0.055) / 1.055) ** 2.4 * k); };
   /** Köşe başına ton taşıyan dörtgen (uv: v bandı ayrı verilir). */
   const tinted = (a, b, c, d, uv, col) => batch.surface([...a, ...b, ...c, ...d], [0, 1, 2, 0, 2, 3], uv, 'step', '#fff', col.flat());
+  /** Evle merdivenin arasındaki yarığı kapatan ayaklar (town-houses.js PIERS). */
+  function piers() { for (const p of PIERS) { ground.addBox({ ...p, mat: 'stone', tag: YOL }); batch.box({ ...p, mat: 'stoneWall', color: '#fbeacb', top: 'marble', topColor: '#efe6d4' }); } }
   function stairs() { STAIRS.forEach((s, i) => stair(s, STYLE[i % 3])); }
   function stair(s, [band, tread, wallMat, wallCol]) {
     const paint = BOYALI[s.id]?.map(c => rgb(c, 1.45)), treadMat = 'cobble'; let nth = 0;
@@ -231,5 +234,5 @@ export function createMasonry({ batch, ground, kit }) {
     }
   }
 
-  return { terraces, roads, stairs, slopedWall, flatWall, newel, disc, frame };
+  return { terraces, roads, stairs, piers, slopedWall, flatWall, newel, disc, frame };
 }

@@ -162,8 +162,8 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   }
   /** Gece okunurluğu: her merdivenin başına ve ayağına, meydanların kıyısına sabit lamba. */
   function beacons() {
-    const L = (x, z, top) => put(0.3, x, z, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }), { lane: 0, top });
-    for (const s of STAIRS) { const b = s.bottom, c = Math.cos(b.yaw), n = Math.sin(b.yaw); for (const q of s.w > 8 ? [0.95, -0.95, 1.9, -1.9, 3, -3] : [0.95, -0.95]) { const w = q + Math.sign(q) * s.w / 2; if (L(b.x + c * w + n * 0.7, b.z - n * w + c * 0.7, streetTop(b.z + 1, b.x))) break; } for (const e of [-1, 1]) if (L(s.x + e * (s.w / 2 + 1.1), s.z - 1.6, s.y + 1)) break; }
+    const hit = {}, L = (x, z, top) => put(0.3, x, z, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }), { lane: 0, top }); // direk dar geçidin ağzını kapatmaz
+    for (const s of STAIRS) { const b = s.bottom, c = Math.cos(b.yaw), n = Math.sin(b.yaw); for (const q of s.w > 8 ? [0.95, -0.95, 1.9, -1.9, 3, -3] : [0.95, -0.95]) { const w = q + Math.sign(q) * s.w / 2, d = w + Math.sign(q) * 1.1; ground.collide(b.x + c * d + n * 0.7, b.z - n * d + c * 0.7, 0.7, b.y + 0.5, b.y + 1.5, hit); if (!hit.hit && L(b.x + c * w + n * 0.7, b.z - n * w + c * 0.7, streetTop(b.z + 1, b.x))) break; } for (const e of [-1, 1]) if (L(s.x + e * (s.w / 2 + 1.1), s.z - 1.6, s.y + 1)) break; }
     for (const [x, z] of [[-9.6, -109.6], [10.6, -109.8], [27.6, -103.6], [-9.6, -103.6], [18, 112.6], [10, 103.6], [-9.4, 112.6], [-21, 27.4], [-9, 27.4]]) L(x, z);
   }
   /** Duvar yazıları, merdiven dibine tebeşirle çizilmiş seksekler, kedi şablonları. */
@@ -180,7 +180,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (let k = TOP; k > 0; k--) for (let x = SIDE[k][0] + 6; x < SIDE[k][1] - 4; x += 15) {
       const x1 = x + R.range(-2, 2), promenade = edgeZ(k, x1) - 0.9; put(0.3, x1, promenade, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }), { top: LEVEL[k] + 1, even: true });
       if (R.chance(0.5)) put(0.9, x1 + 4, promenade - 0.2, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }), { top: LEVEL[k] + 1 });
-      if (R.chance(0.3) && x1 + 9 < SIDE[k][1] - 2) put(0.35, x1 + 9, promenade, (a, b, c) => kit.bin({ x: a, y: b, z: c }), { top: LEVEL[k] + 1 });
+      if (R.chance(0.3) && x1 + 9 < SIDE[k][1] - 2) put(0.35, x1 + 9, promenade, (a, b, c) => kit.bin({ x: a, y: b, z: c }), { top: LEVEL[k] + 1, even: true });
     }
   }
   function parking() {

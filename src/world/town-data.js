@@ -41,7 +41,7 @@ export const FINALE = { x: 0, z: QUAY, y: L[0], yaw: 0, w: 3.6, d: 3.4, h: 0.9, 
 /** Elle yerleştirilen yapılar: transfer damları ve hikâyesi olan binalar. role adları town.js'te kullanılır. */
 export const SPECIAL = [
   { id: 'garaj', x: 21, z: -115.4, w: 10, d: 8, floors: 2, roof: 'gable', y: S('skygate').y, wall: 'plaster', color: '#fbf7ee', shop: { sign: 'GARAGE 48', awning: false, color: '#2d6ea6' }, plain: ['back'], balcony: false },
-  { id: 'dukkan', x: -14.8, z: edgeZ(6, 0) + 4.9, w: 12, d: 9, floors: 2, roof: 'gable', k: 5, wall: 'plaster', color: '#fbf7ee', shop: { sign: 'THE BIKE SHOP', sub: 'bikes · repairs · gear', awning: '#ffc629', color: '#1747a6', signColor: '#1747a6' }, balcony: false },
+  { id: 'dukkan', x: -14.8, z: edgeZ(6, 0) + 4.52, w: 12, d: 9, floors: 2, roof: 'gable', k: 5, hide: { back: L[6] }, wall: 'plaster', color: '#fbf7ee', shop: { sign: 'THE BIKE SHOP', sub: 'bikes · repairs · gear', awning: '#ffc629', color: '#1747a6', signColor: '#1747a6' }, balcony: false },
   { id: 'firin', x: -72, z: -17.1, w: 9, d: 7, floors: 1, roof: 'flat', flat: true, k: 7, shop: { sign: 'BAKERY', awning: false, color: '#8f4038' } },
 ];
 

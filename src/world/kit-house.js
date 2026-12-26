@@ -238,7 +238,7 @@ function hipRoof(S, s, w, d, y, K, ridgeAxis) {
 
 export function buildHouse(o, K) {
   const lite = K.lite; // düşük ayar: duvarın yakın ve uzak hâli ayrıdır
-  const { x, y, z, w, d, floors = 2, yaw = 0, roof = 'gable', foundation = 1.5, shop = null, ridge = 'x', plain = [], props = true } = o, s = persona(o), r = s.r, more = rng((o.seed ?? 1) * 131 + 7), S = new Sculpt(); // more: sonradan eklenen ayrıntının kendi çekilişi, evin geri kalanını kaydırmaz
+  const { x, y, z, w, d, floors = 2, yaw = 0, roof = 'gable', foundation = 1.5, shop = null, ridge = 'x', plain = [], hide = {}, props = true } = o, s = persona(o), r = s.r, more = rng((o.seed ?? 1) * 131 + 7), S = new Sculpt(); // more: sonradan eklenen ayrıntının kendi çekilişi, evin geri kalanını kaydırmaz
   s.shutters = o.shutters ?? (s.kind !== 'yeni' || r.chance(0.5)); s.bandColor = r.chance(0.4) ? s.shut : s.trim; s.ironColor = r.pick([IRON, IRON, WHITE, '#2f6350']);
   const eave = floors * FLOOR_H, wt = roof === 'flat' ? eave : eave - ROOF.t; // yerel yükseklikler; y en sonda eklenir
   const pay = Math.abs(Math.round(o.seed ?? 1)) % 2 ? 0.02 : 0, sacak = eave - pay, tas = 2 * (ROOF.eave - pay); // bitişik evlerin tohumu ardışıktır: çatıları aynı düzleme düşüp birbirini titretmesin
@@ -246,10 +246,11 @@ export function buildHouse(o, K) {
   const wantBal = o.balcony ?? (floors > 1 && s.kind !== 'cumba' && r.chance(0.5)), wantCum = floors > 1 && !wantBal && o.cumba !== false && (o.cumba || s.kind === 'cumba');
   const sides = [['front', 0, w, d / 2], ['back', Math.PI, w, d / 2], ['left', Math.PI / 2, d, w / 2], ['right', -Math.PI / 2, d, w / 2]];
   for (const [name, a, W, half] of sides) S.within(Math.sin(a) * half, 0, Math.cos(a) * half, a, () => {
-    const front = name === 'front', blind = plain.includes(name), n = Math.max(1, Math.floor((W - 0.3) / (front ? 2.2 : 2.7))), sp = W / n, o2 = { yaw: a, half, lite, W }, u = i => -W / 2 + (i + 0.5) * sp, dw = Math.min(s.kind === 'rum' ? 1.3 : 1.12, W - 0.9);
+    const front = name === 'front', blind = plain.includes(name), low = (hide[name] ?? -1e9) - y, n = Math.max(1, Math.floor((W - 0.3) / (front ? 2.2 : 2.7))), sp = W / n, o2 = { yaw: a, half, lite, W }, u = i => -W / 2 + (i + 0.5) * sp, dw = Math.min(s.kind === 'rum' ? 1.3 : 1.12, W - 0.9);
     const dc = n > 2 ? (s.kind === 'rum' ? n >> 1 : r.int(0, n - 1)) : r.int(0, n - 1), bc = wantBal && front ? (n > 2 ? r.int(0, n - 1) : r.int(0, n - 1)) : -1, cw = wantCum && front ? Math.min(W - 0.9, n > 2 ? sp * 2 - 0.5 : Math.max(2.3, sp)) : 0, cc = cw ? (n > 2 ? clamp(u(dc), -W / 2 + cw / 2 + 0.3, W / 2 - cw / 2 - 0.3) : 0) : 0;
     for (let f = 0; f < floors; f++) {
       const y0 = f * FLOOR_H, y1 = f === floors - 1 ? wt : y0 + FLOOR_H, kb = f ? 0.97 : 0.8, kt = f === floors - 1 ? 0.88 : 1;
+      if (y1 <= low + 0.05) continue; // duvara ya da komşuya yaslanan yüz (hide: bu kotun altı görünmez)
       if (f === 0 && front && shop) { shopFront(S, K, s, W, 0, o, o2, floors > 1 && (bc >= 0 || cw > 0)); continue; }
       const ops = [], flat = [], cum = cw && f === 1;
       if (!blind) for (let i = 0; i < n; i++) {
@@ -272,6 +273,7 @@ export function buildHouse(o, K) {
       if (cum) { cumba(S, K, s, cc, cw, y0, y0 + FLOOR_H, o2, !!shop); }
       if (s.course && f > 0 && (front || s.stone)) { S.at().use('plaster').brush(s.trim).grad(); if (!(cum)) S.box(-W / 2 - 0.05, W / 2 + 0.05, y0 - 0.08, y0 + 0.06, 0, 0.055, 'k'); }
     }
+    if (wt <= low + 0.05) return;
     // Subasman ve temel. Köşede yan yüz çizilmez: komşu cephenin subasmanı aynı düzlemdedir, ikisi birbirini titretir
     S.at().use('stoneWall').brush('#ffffff').grad(0.7, 0.86); const e = 0.022; const gaps = front ? (shop ? null : [u(dc) - dw / 2 - 0.06, u(dc) + dw / 2 + 0.06]) : []; if (gaps) { const xs = [-W / 2 - e, ...gaps, W / 2 + e]; for (let i = 0; i < xs.length; i += 2) S.box(xs[i], xs[i + 1], 0, 0.42, 0, e, 'kblr'); } // kapı yanında ucu sövenin içinde kalır
     S.grad(0.6, 0.78); S.box(-W / 2 - e, W / 2 + e, -foundation, gaps ? 0 : -0.012, 0, e, gaps ? 'kblrt' : 'kblr');
