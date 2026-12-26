@@ -32,6 +32,7 @@ export default async function (h) {
   await tap('.ok', 'Garaj'); await at('garage', 'başlıktan garaj'); await back(); await at('title', 'geri: başlık'); await tap('.ok', 'Ayarlar'); await at('settings', 'başlıktan ayarlar'); await tap('.btn', 'Diğer'); await tap('.gad', 'Kayıt');
   ok(await has('.diger', '9.9.9'), 'sürüm kabuktan okunur'); await back(); await at('settings', 'geri: ayarlar'); await back(); await at('title', 'geri: başlık');
   ok((await find('.ok', 'Oyna').innerText()).includes('Tepeden Limana'), 'Oyna\'nın altında ilk hattın adı'); await tap('.ok', 'Oyna'); await at(null, 'Oyna'); ok((await state()).run === 'tepedenLimana', 'Oyna ilk hattı başlatır'); ok(await h.eval(() => __kabuk.playing.at(-1)) === true, 'kabuk sürüşü öğrenir');
+  await h.eval(() => { for (const k of ['steer', 'hop', 'trick']) __game.store.data.done['ders:' + k] = 1; }); // derslerin ağır çekimi süreleri uzatır
   const under = await h.eval(() => ['.pad.jump', '.pad.brake', '.stick', '.mini', '.plate', '.mini-btn', '.short', '.objective'].flatMap(q => [...document.querySelectorAll('.layer ' + q)].map(e => {
     const c = e.getBoundingClientRect(); return c.width && (c.left < 44 || c.right > innerWidth - 34 || c.bottom > innerHeight - 12) ? `${q} ${[c.left, c.right, c.bottom].map(Math.round)}` : '';
   })).filter(Boolean));
@@ -74,8 +75,14 @@ export default async function (h) {
   await run(200); await pause(); await tap('.sadece .btn', 'İşarete dön', 900); s = await state(); ok(near(s, home.mark) < 8 && !(await scr()), 'moladan işarete dönüldü'); await pause(); await tap('.kesik'); await point(home.mark.x - s.x, home.mark.z - s.z); await tap('.mkart .btn', 'Kaldır'); ok(!(await state()).mark, 'işaret kaldırıldı'); await back();
 
   // --- Servis: durağın önündeki düğme, sonra duraklar ---
+  /** Kapının önüne on iki metre geriden gelir (ışınlanan, tam indiği yerdeki kapının düğmesini bir süre görmez) ve düğme çıkana dek durur. */
+  const door = async (id, text) => {
+    const at = back => h.eval(([id, back]) => { const g = __game, w = g.world, q = id === 'shop' ? w.places.shop : w.shuttleStops.find(s => s.id === id), yaw = q.yaw || 0, x = q.x - Math.sin(yaw) * back, z = q.z - Math.cos(yaw) * back; g.ph.place(x, g.ground.height(x, z, (q.y ?? g.ground.height(q.x, q.z)) + 2), z, yaw, 0); }, [id, back]);
+    await h.eval(() => __game.missions.abort()); await at(12); await run(30); for (let i = 0; i < 20 && !(await has('.prompt', text)); i++) { await at(0); await run(120); } await tap('.prompt', text, 300);
+  };
   for (const [id, name] of [['zirve', 'Sarıkız Zirvesi'], ['park', 'Taş Ocağı'], ['liman', 'Liman']]) {
-    await h.eval(() => { const g = __game, q = g.world.shuttleStops.find(s => s.id === 'saatli') || g.world.shuttleStops[1]; if (g.ui.screen) g.ui.close(); g.missions.abort(); g.ph.place(q.x + 40, q.y + 1, q.z, q.yaw, 0); g.frame(1 / 60); g.ph.place(q.x, q.y, q.z, q.yaw, 0); }); await run(900); await tap('.prompt', 'Servise bin'); await at('stops', 'durakta servis');
+    if (await scr()) await h.eval(() => __game.ui.close());
+    await door('meydan', 'Servise bin'); await at('stops', 'durakta servis');
     await tap('.durak', name, 900); s = await state(); const p = await h.eval(id => { const q = __game.world.shuttleStops.find(p => p.id === id); return { x: q.x, z: q.z }; }, id); ok(near(s, p) < 8 && !(await scr()), id + ' durağında', near(s, p).toFixed(1) + ' m');
   }
   await h.eval(() => { const q = __game.world.spawn; __game.ph.place(q.x, q.y, q.z, q.yaw, 6); }); await run(200); const fast = (await state()).v; await pause(); await tap('.sadece .btn', 'Yürü', 1800); s = await state();
@@ -105,9 +112,11 @@ export default async function (h) {
   await h.eval(() => { navigator.getGamepads = () => []; __game.actions.abortMission(); }); await run(80); if (await scr()) await h.eval(() => __game.ui.close()); await ground();
 
   // --- Garaj: sokaktaki kapıdan gir, dene, bitir, satın al ---
-  await h.eval(() => { const D = __game.store.data; D.money = 90000; D.level = 9; }); await run(120); await h.eval(() => { const g = __game, q = g.world.places.shop; g.ph.place(q.x, g.ground.height?.(q.x, q.z) ?? q.y, q.z, q.yaw || 0, 0); }); await run(900); await tap('.prompt', 'Dükkâna gir', 400); await at('garage', 'dükkânın kapısından pano'); ok(await has('.garaj .geri', 'Dükkân'), 'tabelada Dükkân yazar');
+  await h.eval(() => { const D = __game.store.data; D.money = 90000; D.level = 9; }); await run(120); await door('shop', 'Dükkâna gir'); await at('garage', 'dükkânın kapısından pano'); ok(await has('.garaj .geri', 'Dükkân'), 'tabelada Dükkân yazar');
   await tap('.rad', 'Bisiklet'); const own = (await state()).bike, pick = await h.eval(() => { const c = [...document.querySelectorAll('.urun:not(.kilit)')].find(q => q.querySelector('.fiyat')); c.scrollIntoView({ block: 'center' }); c.dataset.dene = 1; return c._id; });
-  await tap('[data-dene]'); await tap('.kunye .btn', 'Dene', 500); s = await state(); ok(s.trial === pick && s.bike === own && !(await scr()), 'Dene: hemen sürüş', `${pick}, para ${s.money}`); await h.eval(() => { __game.P.vel.set?.(0, 0, 0); }); await run(1500); ok(await has('.trial'), 'kalan süre görünür', await find('.trial b').innerText());
+  await tap('[data-dene]'); await tap('.kunye .btn', 'Dene', 500); s = await state(); ok(s.trial === pick && s.bike === own && !(await scr()), 'Dene: hemen sürüş', `${pick}, para ${s.money}`); ok(await has('.otime') && !(await has('.trial')), 'sürerken kalan süre üstteki tabelada', await find('.otime').innerText());
+  for (let i = 0; i < 40 && !(await h.eval(() => document.querySelector('.hud').classList.contains('still'))); i++) { await h.eval(() => { const g = __game, q = g.world.spawn; g.ph.place(q.x, q.y, q.z, q.yaw, 0); }); await run(120); }
+  ok(await has('.trial'), 'durunca deneme plakası ve Bitir', await find('.trial b').innerText());
   await tap('.tend'); ok(!(await state()).trial && !(await has('.trial')), 'Bitir: deneme kapandı');
   await pause(); await tap('.mola .ok', 'Garaj', 300); await tap('.rad', 'Bisiklet'); await h.eval(id => { const c = [...document.querySelectorAll('.urun')].find(q => q._id === id); c.scrollIntoView({ block: 'center' }); c.dataset.al = 1; }, pick); await tap('[data-al]'); await tap('.kunye .btn.yellow', 'Al, ', 200);
   s = await state(); ok(s.bike === pick && s.money < 90000, 'satın alındı ve takıldı', `90000 -> ${s.money}`); ok(await has('.urun[aria-selected=true] .takili', 'Bindiğin') && !(await find('.kunye .btn').count()), 'ipte "Bindiğin" yazar, künyede düğme kalmaz'); await back(); await at('pause', 'garajdan geri: mola');
