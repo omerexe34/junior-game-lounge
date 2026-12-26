@@ -3,7 +3,7 @@
  * Çizim komutları yutulur, her resim o telefonun süresini alır (yer, ısınma, gece, saat yöneticisi). Oyunun her görevi gerçekten koşar; süresi bu makinede ölçülüp telefonun yavaşlığıyla çarpılır.
  * Zaman sanal olduğu için sonuç makinenin yoğunluğundan etkilenmez, 90 ve 120 Hz de sınanır. İki açılış ölçülür: ilki hiçbir şey bilmeden, ikincisi öğrendikleriyle.
  *   node tools/play.mjs dev/tempo-oyun.mjs --size 844x390 --touch --dpr 1 --q 'auto&tempo=1' --url derlenmiş.html      (--url eski bir derleme de olabilir: aynı telefonda yan yana)
- *   env: TELEFON='Mali-G57 MC2,Adreno 610 (600)' HZ=60,90 SURE=60 (sürüş, sn) BASLIK=5 (başlıkta bekleme, sn) ACILIS=2 ISI=serin|sicak|isinir GECE=0..1 IZ=1 (netlik değişimleri, uzun görevler)
+ *   env: TELEFON='Mali-G57 MC2,Adreno 610 (600)' HZ=60,90 SURE=60 (sürüş, sn) BASLIK=5 (başlıkta bekleme, sn) ACILIS=2 ISI=serin|sicak|isinir GECE=0..1 YAVAS=6 (işlemcinin yavaşlığı) IZ=1 (netlik değişimleri, uzun görevler)
  */
 import { build } from 'esbuild'; import { dirname, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PHONES, look } from './telefon.mjs';
@@ -65,7 +65,7 @@ export default async h => {
   const { outputFiles: [{ text }] } = await build({ stdin: { contents: `import * as T from './telefon.mjs'; (${inPage})(T, window.__telefon);`, resolveDir: dirname(fileURLToPath(import.meta.url)) }, bundle: true, write: false, format: 'iife', logLevel: 'error' });
   h.log('telefon, ekran, açılış: yol, ilk karar | başlık geç | ilk 2 sn geç | sürüş: resim/sn, geç, çok geç, dalgalı saniye, en uzun ara, netlik (son), çeyrek saniyede netlik değişimi, hız değişimi | işlemci (oyun + çizim + sayfa) | bu makinede 8 ms\'den uzun görev');
   for (const gpu of list('TELEFON', 'Mali-G57 MC2')) for (const hz of list('HZ', '60').map(Number)) {
-    const spec = PHONES[gpu], page = await h.page.context().newPage(), o = { gpu, hz, name: `ANGLE (Virtual, ${gpu})`, slow: spec.cpu / HERE, gov: num('YONETICI', 0.85), seed: num('TOHUM', 5), heat: E.ISI || 'serin', night: num('GECE', 0), dpr: 2.75, title: num('BASLIK', 5), ride: num('SURE', 60) };
+    const spec = PHONES[gpu], page = await h.page.context().newPage(), o = { gpu, hz, name: `ANGLE (Virtual, ${gpu})`, slow: num('YAVAS', spec.cpu / HERE), gov: num('YONETICI', 0.85), seed: num('TOHUM', 5), heat: E.ISI || 'serin', night: num('GECE', 0), dpr: 2.75, title: num('BASLIK', 5), ride: num('SURE', 60) };
     page.on('pageerror', e => h.log('[HATA]', e.message)); if (E.KONUS) page.on('console', m => h.log('   >', m.text().slice(0, 200))); await page.addInitScript(`window.__telefon = ${JSON.stringify(o)};`); await page.addInitScript(text);
     for (let run = 1; run <= num('ACILIS', 2); run++) {
       await page.goto(pathToFileURL(resolve(arg('url'))).href + '?q=' + arg('q')); if (run === 1) { await page.evaluate(() => localStorage.clear()); await page.reload(); }
