@@ -36,7 +36,7 @@ export const SLOTS = [
 // Eklem noktaları models/bike-spec.js'te. desc: ne işe yarar, en çok beş kelime.
 // Fabrika donanımı [fren, lastik, istenirse disk]: br_orj ve ti_orj bu bisiklette hangi parçadır (worn). Sınıfına yakışanlar; yükseltmeye yer kalır.
 const KIT = {
-  marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim_s'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_guild', 'ti_spear'], sahin: ['br_h4', 'ti_dh'],
+  marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim_s'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_guild', 'ti_krypta_beyaz'], sahin: ['br_h4', 'ti_dh'],
   kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim_s'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_spear'], ida: ['br_pro', 'ti_spear'], kasirga: ['br_cipher', 'ti_spear_sari'], devran: ['br_cipher', 'ti_spear'], yaman: ['br_trq', 'ti_tacky'], boran: ['br_cipher', 'ti_molly_turuncu'], kaya: ['br_guild', 'ti_hawk'], ari: ['br_pro_gumus', 'ti_kendo', 'di_faith_gumus'],
 };
 const B = (id, name, price, desc, stats, geo, colors) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id] }); // seviye kilidi yok: kilit fiyattır (docs/devir/gorev-ekonomi.md)
@@ -58,7 +58,7 @@ export const ITEMS = [
   B('kartal', 'Ravine Newton', 65000, 'Big drops, roof to roof',
     { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#cf0812', accent: '#141517', fork: '#d8b04a', text: '#ffffff' }),
   B('poyraz', 'DR Ibex', 100000, 'Pedal up, fly down',
-    { speed: 80, accel: 80, jump: 70, air: 70, susp: 78, agility: 78 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.25, hta: 64, travelF: 0.17, travelR: 0.168, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#25272b', accent: '#141517', text: '#cfd3d6', fork: '#121316' }),
+    { speed: 80, accel: 80, jump: 70, air: 70, susp: 78, agility: 78 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.254, hta: 64, travelF: 0.17, travelR: 0.167, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#26282b', accent: '#141517', text: '#dcdcd8', fork: '#121316' }),
   B('taklaci', 'DR Dirt Crush', 110000, 'Flips and tailwhips',
     { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#00b0b4', accent: '#ffffff', fork: '#17181a' }),
   B('firtina', 'DR Monday', 90000, 'Steep, rocky, race ready',
@@ -68,7 +68,7 @@ export const ITEMS = [
   B('kasirga', 'Santa Luz V12', 240000, 'Calm at full speed',
     { speed: 93, accel: 74, jump: 76, air: 72, susp: 98, agility: 72 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.293, hta: 63.4, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#3f4703', accent: '#e9ff17', text: '#e9ff17', fork: '#17181a' }),
   B('boran', 'Radion Loop', 170000, 'Big wheels, rough ground',
-    { speed: 83, accel: 80, jump: 75, air: 73, susp: 79, agility: 78 }, { wheelR: 0.374, wheelbase: 1.256, hta: 63.8, travelF: 0.17, travelR: 0.17, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#565a60', accent: '#141517', text: '#0e0f10', fork: '#141518' }),
+    { speed: 83, accel: 80, jump: 75, air: 73, susp: 79, agility: 78 }, { wheelR: 0.374, wheelbase: 1.278, hta: 63.5, travelF: 0.17, travelR: 0.17, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#77787a', accent: '#141517', text: '#221e21', fork: '#141518' }),
   B('devran', 'Gigant Rein', 200000, 'Climbs well, descends better',
     { speed: 85, accel: 84, jump: 74, air: 72, susp: 80, agility: 84 }, { wheelR: 0.374, wheelRr: 0.349, wheelbase: 1.247, hta: 63.9, travelF: 0.17, travelR: 0.16, disc: 0.22, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#c6c6cf', accent: '#262421', text: '#e6e6ee', fork: '#141517' }),
   B('yaman', 'Commensal FRX', 280000, 'Built for huge drops',

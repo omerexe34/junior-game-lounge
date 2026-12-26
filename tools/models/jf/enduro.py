@@ -17,10 +17,10 @@ def along(ps, ds):
 
 
 class Enduro:
-    """o: ölçüler. HALF: orta göbek kovanının yarı eni. cal: arka kaliperin dingil çevresindeki açısı. r0, r1: kafa borusu."""
+    """o: ölçüler. HALF: orta göbek kovanının yarı eni. cal: arka kaliperin dingil çevresindeki açısı. own: bisikletin kendi yan yerleşimi (ARM_OUT, STAY_C, STAY_AT ... yerine geçer). r0, r1: kafa borusu."""
 
-    def __init__(self, o, cal, half=.0365, r0=.0292, r1=.0250, post=.0187):
-        self.o, self.cal, self.half, self.r0, self.r1, self.post = o, cal, half, r0, r1, post; self.ax = o.axR; self.S = unit(o.P6 - o.P5); self.N = np.array([0, self.S[2], -self.S[1]])
+    def __init__(self, o, cal, half=.0365, r0=.0292, r1=.0250, post=.0187, **own):
+        self.__dict__.update(own); self.o, self.cal, self.half, self.r0, self.r1, self.post = o, cal, half, r0, r1, post; self.ax = o.axR; self.S = unit(o.P6 - o.P5); self.N = np.array([0, self.S[2], -self.S[1]])
 
     def zone(self, *ps, r=.004): """Yandan verilen (göbeğe göre) bölge, bütün genişlikte."""; return slab(K.poly(*[self.o.b(*p) for p in ps], r=r), -.2, .2)
     def sk(self, a, n=0.0): """Amortisör çerçevesi: ön gözden geriye a, eksenden yukarı n."""; return self.o.P6 - self.S * a + self.N * n
@@ -37,11 +37,11 @@ class Enduro:
         core = S.union(core, slab(ear[0], -ear[1], ear[1], .0034), k=.009); nut = S.cyl(X(o.P6, ear[1] + .0008), X(o.P6, .06), .0112, round_=.001)
         gap = slab(K.hull((o.P6, .0160), (o.P6 + self.N * slot_up, .0160), (self.sk(.045), .0165)), -slot, slot, .0010); return S.cut(core, gap, S.cyl(self.sk(.0150), self.sk(.070), .0295, round_=.006), nut, nut.mirror(), k=.0020)
 
-    def armour(self, f, core, low, line, pads=(), pitch=.027, slant=.55, thick=.0032):
+    def armour(self, f, core, low, line, pads=(), pitch=.027, slant=.55, thick=.0032, mat='rubber'):
         """Alt borunun zırhı: low bölgesini saran, oluklu kalın lastik (line: olukların sayıldığı çizgi) ve üstte taşımalık yamalar."""
         step = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)); C = K.curve2(line, 220); T = cKDTree(C); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
         def ribs(p): d, j = T.query(p[:, 1:]); u = np.abs(p[:, 0]); g = step((.0030 - np.abs((s[j] + u * slant) % pitch - pitch / 2)) / .0014); return -.0015 * g * step((.027 - u) / .003) * step((s[j] - .02) / .01) * step((s[-1] - .018 - s[j]) / .01)
-        f.add(peel(M.solid(cover(core, low, -.0026, thick, .0014, ribs), .0014, half=True), core), 'rubber')
+        f.add(peel(M.solid(cover(core, low, -.0026, thick, .0014, ribs), .0014, half=True), core), mat)
         for z in pads: f.add(peel(M.solid(cover(core, z, -.0020, .0018, .0010), .0014, half=True), core), 'rubber')
 
     def bosses(self, f, body, pts):
@@ -81,6 +81,8 @@ class Enduro:
         F.pivot_cap(a, o.P1, .0436, .0140, cap); washer(a, o.P1, .0272, .0287, .0150); washer(a, o.P2, .0800, .0814, .0112); return a, core
 
     # ------------------------------------------------------------ üst maşa
+    STAY_CAP = 0  # P3 kapağının maşanın yüzünden dışarı payı (araya kol giriyorsa)
+    STAY_AT = (.0402, .0500)  # maşanın P3 kovanı: iç ve dış yüzü
     STAY_C = [(-.60, .0797), (-.358, .0797), (-.338, .0782), (-.312, .0716), (-.270, .0586), (-.228, .0490), (-.178, .0450), (-.118, .0450), (.05, .0450)]
     STAY_T = [(-.60, .0110), (-.358, .0106), (-.338, .0104), (-.312, .0110), (-.270, .0120), (-.228, .0118), (-.178, .0104), (-.118, .0096), (.05, .0096)]
 
@@ -89,11 +91,11 @@ class Enduro:
     def stay(self, shape, ears=((.052, .037), (.030, -.030)), tone='paint', scale=1.45, cuts=()):
         """shape: maşanın çizimi (P3'ten dingile). Dingili, fren kulaklarını ve aktarıcı kulağını taşır; Horst mafsalında zincir kolunu dıştan kavrar. ears: kulakların gövdeye indiği (r, t)."""
         o, ax = self.o, self.ax; s = part('stay', scale); z_ = lambda z: z - o.bb[2]; mid, th = F.lerp_z(self.STAY_C), F.lerp_z(self.STAY_T); outer = lambda y, z: mid(z_(z)) + th(z_(z)) / 2; inner = lambda y, z: mid(z_(z)) - th(z_(z)) / 2
-        left = K.plate(shape, inner, outer, ((1.0, .0026),), ((.95, .0050), (.32, .0095)), k=.0030); left = S.union(left, S.cyl(X(o.P3, .0402), X(o.P3, .0500), .0150, round_=.0012), S.cyl(X(ax, .0742), X(ax, .0852), .0178, round_=.0014), k=.004)
+        left = K.plate(shape, inner, outer, ((1.0, .0026),), ((.95, .0050), (.32, .0095)), k=.0030); left = S.union(left, S.cyl(X(o.P3, self.STAY_AT[0]), X(o.P3, self.STAY_AT[1]), .0150, round_=.0012), S.cyl(X(ax, .0742), X(ax, .0852), .0178, round_=.0014), k=.004)
         horst = slab(K.fill(K.hull((o.P2, .0136), (ax + [0, .004, .012], .0150)), .002), .0814, .0866, .0014); left = S.union(left, horst, k=.0030); body = S.union(left, left.mirror())
         tabs = [S.cyl(self.cal_(r, t * .8), self.cal_(.0805, .037 * np.sign(t)), .0112, .0082, round_=.0010) for r, t in ears]; body = S.union(body, *tabs, k=.008); rx = F.rotor_x(o.hub)
-        body = S.cut(body, tyre_env(o, .0010), k=.0030); body = S.cut(body, S.cyl(X(o.P3, -.0402), X(o.P3, .0402), .0175), S.cyl(X(ax, -.0742), X(ax, 0), .1090), S.cyl(X(ax, 0), X(ax, .0742), .0190), S.cyl(X(ax, rx - .0029), X(ax, rx + .0029), .1045), F.caliper_room(o, self.cal), *[S.cyl(X(o.P2, e * .0740), X(o.P2, e * .0814), .0160) for e in (1, -1)], *cuts, k=.0014)
-        s.add(M.solid(body, .0015), tone); F.pivot_cap(s, o.P3, .0500, .0112, 'ano'); F.pivot_cap(s, o.P2, .0866, .0100, 'ano'); s.add(M.rod(X(ax, -.0905), X(ax, .0880), .0060, seg=20), 'steel'); s.add(M.bolt(X(ax, .0852), (1, 0, 0), .0100, h=.0034, hexr=.0036, kind='dome'), 'ano')
+        body = S.cut(body, tyre_env(o, .0010), k=.0030); body = S.cut(body, S.cyl(X(o.P3, -self.STAY_AT[0]), X(o.P3, self.STAY_AT[0]), .0175), S.cyl(X(ax, -.0742), X(ax, 0), .1090), S.cyl(X(ax, 0), X(ax, .0742), .0190), S.cyl(X(ax, rx - .0029), X(ax, rx + .0029), .1045), F.caliper_room(o, self.cal), *[S.cyl(X(o.P2, e * .0740), X(o.P2, e * .0814), .0160) for e in (1, -1)], *cuts, k=.0014)
+        s.add(M.solid(body, .0015), tone); F.pivot_cap(s, o.P3, self.STAY_AT[1] + self.STAY_CAP, .0112, 'ano'); F.pivot_cap(s, o.P2, .0866, .0100, 'ano'); s.add(M.rod(X(ax, -.0905), X(ax, .0880), .0060, seg=20), 'steel'); s.add(M.bolt(X(ax, .0852), (1, 0, 0), .0100, h=.0034, hexr=.0036, kind='dome'), 'ano')
         d_ = lambda y, z: ax + np.array([0, y, z]); hang = K.soft(K.hull((ax, .0125), (d_(-.027, .010), .0078)), .002).difference(K.disc(ax, .0061)); s.add(M.plate(hang, -.0905, -.0838, .0007), 'ano'); s.add(M.bolt(X(d_(-.027, .010), -.0905), (-1, 0, 0), .0055, kind='cap'), 'steel', 1); return s, body
 
     # ------------------------------------------------------------ salıncak

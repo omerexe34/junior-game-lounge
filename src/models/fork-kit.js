@@ -60,7 +60,7 @@ export const FORKS = {
 /** Kadronun çizildiği çatal ölçüsü (bike-spec.js S.fork): [dingil ofseti, dipte lastikle kafa borusunun altı arası]. Takılan gövde değişse de kafa borusu buradaki yerinde kalır. */
 export const MOUNT = { dh40: [0.052, 0.022], dh38: [0.050, 0.024], en38: [0.046, 0.030], tr36: [0.046, 0.030], dj34: [0.044, 0.034] };
 /** Bisikletin fabrikadan gelen gövdesi ve üstünde yazan seri; yazmayan, ölçüsünün adını taşıyan eski gövdeyle gelir. */
-const WEARS = { firtina: ['rox40'], ida: ['rox40'], kasirga: ['baxxer_dar'], poyraz: ['zek', 'select'], sahin: ['zek'], boran: ['rox38'], kartal: ['baxxer'], kackar: ['rox38'], devran: ['rox38'], yaman: ['rox40', 'cut'], yoruk: ['rox36'], marti: ['altin35'], taklaci: ['rox36dj'], keci: ['rox36dj'], cakal: ['spikedj'], kaya: ['altin35', 'silver'], ari: ['zek', 'plus'] };
+const WEARS = { firtina: ['rox40'], ida: ['rox40'], kasirga: ['baxxer_dar'], poyraz: ['zek', 'select'], sahin: ['zek'], boran: ['zek'], kartal: ['baxxer'], kackar: ['rox38'], devran: ['rox38'], yaman: ['rox40', 'cut'], yoruk: ['rox36'], marti: ['altin35'], taklaci: ['rox36dj'], keci: ['rox36dj'], cakal: ['spikedj'], kaya: ['altin35', 'silver'], ari: ['zek', 'plus'] };
 export const forkBody = (bike, mount, fork) => fork?.body || WEARS[bike]?.[0] || mount;
 /** Bacakta yazan sözler: 'model seri yol' (fork-art.js); eski gövdede null. fork.line seriyi değiştirir (elite, rhythm ...). */
 export const forkPrint = (F, fork, travel, bike) => (F.print ? [F.print[0], fork?.line || (!fork?.body && WEARS[bike]?.[1]) || F.print[1], Math.round(travel * 1000)].join(' ') : null);

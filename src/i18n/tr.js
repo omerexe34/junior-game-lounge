@@ -768,6 +768,7 @@ export default {
   'Climbs well, descends better': 'İyi tırmanır, daha iyi iner',
   'Built for huge drops': 'Dev düşüşler için yapıldı',
   'Big pads, calm under heat': 'İri balatalı, ısınsa da sakin',
+  'Tall knobs, grips everywhere': 'Uzun dişli, her zeminde tutar',
   'Tall wide knobs, soft ground': 'Dişleri uzun ve geniş, yumuşak zemin için',
   'Big side knobs for berms': 'Yan dişleri iri, bermler için',
   'Fastest on race day': 'Yarış gününün en hızlısı',
