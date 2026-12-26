@@ -63,7 +63,7 @@ export function repairSave(raw) {
     if (!['string', 'number', 'boolean'].includes(typeof v) || (typeof v === 'number' && !Number.isFinite(v)) || (CHOICES[k] && !CHOICES[k].includes(v))) continue;
     d.settings[k] = LIMITS[k] ? num(v, d.settings[k], ...LIMITS[k]) : v;
   }
-  d.settings.cam = Math.round(d.settings.cam);
+  d.settings.cam = Math.round(d.settings.cam); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
   return d;
 }
 
@@ -122,9 +122,9 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   function setting(k, v) { if (v === undefined) return data.settings[k]; data.settings[k] = LIMITS[k] ? num(v, SETTINGS[k], ...LIMITS[k]) : v; touch(); bus.emit('setting', { key: k, value: data.settings[k] }); return data.settings[k]; }
   /** İstatistik işle. mode 'add' toplar, 'max' rekoru saklar. */
   function stat(k, v, mode = 'add') { const o = data.stats[k] || 0; if (!Number.isFinite(v)) return o; const n = mode === 'max' ? Math.max(o, v) : o + v; if (n !== o) { data.stats[k] = n; touch(); } return n; }
-  /** İlerlemenin yerine next geçer, ayarlar kalır. */
+  /** İlerlemenin yerine next geçer; ayarlar ve birlikte sürüş kimliği telefonda kalır (kayıt kodu kimseyi başka sunucuya götüremesin). */
   function swap(next) {
-    const { settings, loadout } = data; Object.assign(data, next, { settings }); save(); bus.emit('reset', {});
+    const { settings, loadout, net } = data; Object.assign(data, next, { settings, net }); save(); bus.emit('reset', {});
     for (const slot in data.loadout) if (data.loadout[slot] !== loadout[slot]) bus.emit('equip', { id: data.loadout[slot], slot }); // modeller eski donanımda kalmasın
   }
   const reset = () => swap(fresh()), /** Başka aygıttan taşınan kaydı alır (savecode.js). */ adopt = raw => swap(repairSave(raw));
