@@ -4,17 +4,18 @@
  * Dizin düzeni: [siperlik, çerçeve | kollar, bacaklar | geri kalan beden | gölge kopyası].
  */
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { clamp } from '../core/math.js';
 import { SCALE } from './rider-build.js';
 import { B, L, RIM, SIDE_N, VISOR } from './rider-rig.js';
 
-const HIDE = new Set([B.pelvis, B.spine, B.chest, B.neck, B.head, B.lids, B.clav, B.hip, B.clav + SIDE_N, B.hip + SIDE_N]);
+const HIDE = new Set([B.pelvis, B.spine, B.chest, B.neck, B.head, B.lids, B.clav, B.clav + SIDE_N]);
 /** Gözün bağlama uzayındaki yeri (m). */
 const EYE = new Vector3(0, 1.645, 0.1), ZOOM = 3; // kamerayla gelen parçalar gözün çevresinde bu kadar büyütülür: görüntü aynı kalır, yakın kesme düzlemine değmezler
 const TIP = 0.065, HALF = 0.5, EDGE = 1.16; // siperlik ekranın üstünden bu pay kadar sarkar; çerçevenin dışı ekrandan bu kadar taşar
 const peak = (x, y, z) => z > 0.175 && y > 1.68, rim = (x, y, z, mat) => (mat === 'foam' || mat === 'padB') && (y > 1.625 || Math.abs(x) > 0.05); // çerçevenin yalnız koyu süngeri; burun payı gidonu örterdi
 
-/** Omuzların kameraya göre yeri (sol; m) ve kolun en uzun hâli (üst kol biraz uzatılır: kolun kesik ucu hep ekranın altında kalsın): ekranın hemen altında dururlar, kollar yanlardan girer ve gidona uzanır. Gerçek omuzlar telefonun geniş merceğinde kesik kesik görünürdü. Eller yerinden oynamaz. */
-const SHOULDER = new Vector3(-0.25, -0.33, -0.24), UPPER = L.upper * 1.22, REACH = 0.985 * (UPPER + L.fore), POLE = new Vector3(-1, 0.1, 0.35);
+/** Omuzların kameraya göre yeri (sol; m) ve kolun en uzun hâli (uzanamayınca üst kol uzatılır, kısalma görülmez: kolun kesik ucu hep ekranın altında kalsın): ekranın hemen altında dururlar, kollar yanlardan girer ve gidona uzanır. Gerçek omuzlar telefonun geniş merceğinde kesik kesik görünürdü. Eller yerinden oynamaz. */
+const SHOULDER = new Vector3(-0.25, -0.33, -0.24), LONG = L.upper * 1.75, REACH = 0.985 * (LONG + L.fore), POLE = new Vector3(-1, 0.1, 0.35);
 
 /** Kameraya bağlanan parçalar: [yuva kaydı, parça adı, birleştirici seçenekleri]. */
 export function eyeParts(list) {
@@ -48,8 +49,8 @@ export class Own {
   /** W: kameradan sürücü uzayına. */
   arms(W) {
     const { J, quat } = this.rig, p = this.p; for (let s = 0; s < 2; s++) {
-      const x = s ? -1 : 1, w = J.W[s]; p.copy(SHOULDER).setX(SHOULDER.x * x).applyMatrix4(W).sub(w); const d = p.length(); if (d > REACH) p.multiplyScalar(REACH / d);
-      this.rig.solve(J.S[s].copy(w).add(p), w, J.armPole[s].copy(this.pole.copy(POLE).setX(POLE.x * x).transformDirection(W)), UPPER, L.fore, J.E[s]); this.rig.armJoints(s, this.hand.copy(quat[B.hand + s * SIDE_N]));
+      const x = s ? -1 : 1, w = J.W[s]; p.copy(SHOULDER).setX(SHOULDER.x * x).applyMatrix4(W).sub(w); const d = p.length(); if (d > REACH) p.multiplyScalar(REACH / d); const upper = clamp(d / 0.96 - L.fore, L.upper, LONG);
+      this.rig.solve(J.S[s].copy(w).add(p), w, J.armPole[s].copy(this.pole.copy(POLE).setX(POLE.x * x).transformDirection(W)), upper, L.fore, J.E[s]); this.rig.armJoints(s, this.hand.copy(quat[B.hand + s * SIDE_N]));
     }
   }
   see(camera) {
