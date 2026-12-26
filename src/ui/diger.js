@@ -18,7 +18,8 @@ const KEYS = [
   [t('Getting around'), [['R', t('Get up, back on track')], ['T', t('Plant a flag')], ['G', t('Back to my flag')], ['C', t('Camera')], ['M', t('Map')], ['Tab', t('Challenges')], ['B', t('Bell')], ['Esc', t('Pause')]]],
 ];
 const PAGES = [['ctl', t('Controls')], ['cam', t('Camera')], ['flow', t('Smoothness')], ['save', t('Save data')]];
-const CONTROLS = [['basit', t('Simple')], ['klasik', t('Classic')]], KIND = { basit: t('The bike pedals by itself'), klasik: t('You do the pedalling') };
+const CONTROLS = [['basit', t('Simple')], ['klasik', t('Classic')]], KIND = { basit: t('Ride with one thumb, hop with the other'), klasik: t('Pedal, brake and hop have their own buttons') };
+const PEDALS = [['elle', t('You')], ['oto', t('Automatic')]];
 const CAMS = CAM_MODES.map((name, i) => [i, t(name)]), FPS = [['auto', t('Auto')], ['30', '30'], ['60', '60'], ['max', t('Highest')]];
 
 /** Önizlemede gösterilen işler: [ad, yazı, kip, basılı düğmeler, parmak]. L: padLayout sonucu. half: anlatılan yarı ('yon' çubuğunki, 'is' öbürü). */
@@ -26,7 +27,8 @@ function demos(s, L) {
   const tus = s.steerBy === 'tus', at = { stick: !tus, bx: L.stick.x, by: L.stick.y, kx: 0, ky: 0 }, j = L.sets.air.find(p => p.id === 'jump');
   const turn = [t('Turn'), tus ? t('Press an arrow to turn that way') : s.hand === 'sol' ? t('Touch the right half, slide sideways') : t('Touch the left half, slide sideways'), 'ride', tus ? ['right'] : [], { ...at, kx: L.reach * 0.6, half: tus ? '' : 'yon' }];
   if (s.controls === 'klasik') return [turn, [t('On the ground'), t('Pedal, brake and hop have their own buttons'), 'ride', ['pedal'], {}], [t('In the air'), t('Press a trick, let go before you land'), 'air', ['superman'], {}]];
-  return [turn, [t('Brake'), tus ? t('Press both arrows') : t('Pull the same finger down'), 'ride', tus ? ['left', 'right'] : [], { ...at, ky: L.reach * 0.75, slow: true, half: tus ? '' : 'yon' }],
+  const go = [t('Pedal'), tus ? t('Hold the button above the arrows') : t('Push the same finger up'), 'ride', tus ? ['pedal'] : [], { ...at, ky: -L.reach * 0.7, go: true, half: tus ? '' : 'yon' }];
+  return [...(s.pedal === 'oto' ? [] : [go]), turn, [t('Brake'), tus ? t('Press both arrows') : t('Pull the same finger down'), 'ride', tus ? ['left', 'right'] : [], { ...at, ky: L.reach * 0.75, slow: true, half: tus ? '' : 'yon' }],
     [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
 }
 
@@ -46,9 +48,9 @@ export function createMore(ctx) {
     pads.paint({ view: { stick: false, slow: false, ways: false, swipe: null, ...finger }, set: L.sets[mode], arrows: L.arrows, held: id => on.includes(id) });
   }
   const moves = row(t('Swipe in the air'), h('div.yonler', null, Object.entries(SWIPES).map(([d, id]) => h('div', null, h('span', null, { up: t('Up|swipe'), left: t('Left|swipe'), right: t('Right|swipe'), down: t('Down|swipe') }[d]), icon(id), h('b', null, t(TRICKS[id].name))))));
-  moves.classList.add('genis'); const kind = h('span'), mode = C.on(() => { text(kind, KIND[all().controls]); moves.hidden = all().controls === 'klasik'; });
+  moves.classList.add('genis'); const kind = h('span'), mode = C.on(() => { text(kind, KIND[all().controls]); moves.hidden = feet.hidden = all().controls === 'klasik'; }), feet = C.choice('pedal', t('Pedalling'), PEDALS, { after: drawPads });
   const touchPane = h('div.kontrol', null, preview, h('div.scroll', null,
-    C.choice('controls', t('Layout'), CONTROLS, { note: kind, after: () => { mode(); drawPads(); } }), C.choice('steerBy', t('Steering'), [['cubuk', t('Stick')], ['tus', t('Arrows')]], { after: drawPads }),
+    feet, C.choice('controls', t('Layout'), CONTROLS, { note: kind, after: () => { mode(); drawPads(); } }), C.choice('steerBy', t('Steering'), [['cubuk', t('Stick')], ['tus', t('Arrows')]], { after: drawPads }),
     C.slider('padScale', t('Button size'), [0.75, 1.5, 0.05], pct), C.slider('padAlpha', t('Visibility'), [0.25, 1, 0.05], pct), moves,
     row(t('Lessons'), ctx.btn('btn', t('Show again'), () => { ctx.hints?.reset(); ctx.toast({ text: t('Lessons start again while you ride') }); }))));
   ctx.bus.on('setting', ({ key }) => { if (!el.hidden && page === 'ctl' && (key === 'padScale' || key === 'padAlpha')) drawPads(); });

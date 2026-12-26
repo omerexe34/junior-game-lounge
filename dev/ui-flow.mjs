@@ -28,7 +28,7 @@ export default async function (h) {
 
   await h.load(); await h.eval(() => __game.manual(true)); await run(300);
   // --- Başlık ---
-  await at('title', 'oyun başlıkta açılır'); ok(await back() === false && await scr() === 'title', 'başlıkta geri tuşu kabuğa kalır'); await tap('.exit'); ok(await h.eval(() => __kabuk.exit) === 1, '"Çık" uygulamayı kapatır');
+  await at('title', 'oyun başlıkta açılır'); ok(await back() === false && await scr() === 'title', 'başlıkta geri tuşu kabuğa kalır'); await tap('.kose .btn:last-child'); ok(await h.eval(() => __kabuk.exit) === 1, '"Çık" uygulamayı kapatır');
   await tap('.ok', 'Garaj'); await at('garage', 'başlıktan garaj'); await back(); await at('title', 'geri: başlık'); await tap('.ok', 'Ayarlar'); await at('settings', 'başlıktan ayarlar'); await tap('.btn', 'Diğer'); await tap('.gad', 'Kayıt');
   ok(await has('.diger', '9.9.9'), 'sürüm kabuktan okunur'); await back(); await at('settings', 'geri: ayarlar'); await back(); await at('title', 'geri: başlık');
   ok((await find('.ok', 'Oyna').innerText()).includes('Tepeden Limana'), 'Oyna\'nın altında ilk hattın adı'); await tap('.ok', 'Oyna'); await at(null, 'Oyna'); ok((await state()).run === 'tepedenLimana', 'Oyna ilk hattı başlatır'); ok(await h.eval(() => __kabuk.playing.at(-1)) === true, 'kabuk sürüşü öğrenir');
