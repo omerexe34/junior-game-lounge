@@ -253,6 +253,17 @@ Oyun hat hat oynanır: tepede yuvarlanarak başla, in, sonuç kartı, "Yukarı �
 - **Kaldığı yerden dönüş** (`ui/donus.js`): Android arkadaki sayfanın ekran kartı bağlamını geri alabilir ya da sayfayı kapatabilir. Köşelerin kopyası tutulmadığı için (`core/release.js`) dünya yerinde kurtarılamaz: durum yazılır, sayfa yenilenir, açılış başlığa uğramadan "Mola"da ve aynı yerde açılır. Yazılan: yer, yön, hız, denenen bisiklet ve süren görev (`main.js` `ride`, `missions.keep()`/`load()`; havadayken kalkış yeri, denizdeyken kıyı). Yeni bir görev türü eklenince koşusu `keep()` ile durumunu verir, `load(s)` ile geri alır; `tests/donus.test.mjs` ve `tests/missions-play.test.mjs` denetler. İki dakikada üç kez koparsa kendiliğinden yenilemez, düğme gösterir.
 - `game/savecode.js` kaydı tek satırlık koda çevirir (`JF1.<base64>.<sağlama>`, hayalet ve ayarlar dışında). `store.adopt` okunanı süzer: bilinmeyen parça ya da bozuk sayı kayda giremez. Android'de `core/native.js` aynı kaydı kabuğa da yedekler.
 
+## Yarıştaki rakipler (`game/rivals.js`, `rivals-cast.js`, `rivals-data.js`)
+Her yarışta beş rakip (düşük ayarda üç) oyuncuyla iner: Juno, Dex, Moss, Zola, Kit. Çizimleri `others.js`'indir (`source`), sesleri `audio/company.js`'indir (en yakın iki kişinin lastiği ve cırcırı, sağdan soldan). Ayar: Settings, More, Races.
+
+- **Kayıt** `assets/yaris.bin` (150 KB): `dev/rakip.mjs` usta robota her hattı on kadar hızda, zıplayarak ya da düzgün indirir; saniyede on örnek ve iki yandaki boşluk yazılır. Hatlar değişince `tests/rakip.test.mjs` söyler: `node --import ./tools/node-assets.mjs dev/rakip.mjs [yarış]`.
+- **Sıra madalyadır.** İlk üç rakibin sınırı altın, gümüş, bronz süresidir; dördüncünün daha geniş, beşincinin yoktur. Oyuncunun varacağı süre kestirilir: sınırın altındaysa rakip hemen arkasında, üstündeyse önünde bitirir. Hemen öndeki, farkın yarısı kadar önde gider: gözden kaybolmaz ama oyuncu hızlandıkça sınırına iner, altın yine altındır. Madalyayı yalnız oyuncunun saati verir.
+- **Yakınlık:** kayıt en çok birkaç yüzde hızlı ya da yavaş oynar, havada oynamaz, hattın son üçte birinde yakınlık payı yoktur. Arkada görülmeyen rakip daha çabuk yetişebilir ya da başka kayda geçer.
+- **Kimse kimsenin içinden geçmez:** rakip geniş yerde yana açılır, dar yerde arkada bekler, kaçamıyorsa arkaya düşer. Oyuncuya hiç dokunmaz.
+- Listeden yarış ışıkla (üç kırmızı, yeşil; yeşilde zıplayan iyi çıkar), "Yukarı çık" ve Oyna yuvarlanarak başlar. İlk inişte rakip yoktur, çizimleri de yüklenmez.
+- Odadaki arkadaşlarla yarış aynı göstergeyi kullanır: `game/race-room.js`, docs/ONLINE.md.
+- Bedeli: orta ayarda en çok 6 çizim ve 15 bin üçgen, düşükte 4 ve 6 bin; karar karede 0,1 ms.
+
 ## Bütçe
 | kademe | çizim | üçgen | gölge |
 |---|---|---|---|

@@ -56,8 +56,8 @@ export function createRoomRace({ net, missions, ground, bus, enter }) {
       if (!S.on) return null; S.on = S.racing = false; const r = race(); if (time === null) { if (r?.phase === 'count' || r?.phase === 'run') net.send({ t: 'race-out' }); return null; }
       done = { id: item.id, at: r?.at, time, seat: net.room?.seat, last: r }; net.finish(fine(time)); return table();
     },
-    /** Odaya yarış öner; hat yoksa ya da yarış sürüyorsa sunucu neden olmadığını söyler. */
-    offer(id) { const it = lineOf(id); if (it) net.send({ t: 'race', course: courseOf(it.src) }); return !!it; }, join: () => net.send({ t: 'race-in' }), pass: () => net.send({ t: 'race-pass' }), go: () => net.send({ t: 'race-go' }),
+    /** Odaya yarış öner; yarış sürüyorsa sunucu neden olmadığını söyler. Arkadaş odasında sorulmaz, herkes hemen çizgidedir (all); açık odada sunucu önce sorar. */
+    offer(id) { const it = lineOf(id); if (it) net.send({ t: 'race', course: courseOf(it.src), all: true }); return !!it; }, join: () => net.send({ t: 'race-in' }), pass: () => net.send({ t: 'race-pass' }), go: () => net.send({ t: 'race-go' }),
   });
   /** Kaçan kapıların cezası (ms): yarışın süresi eksi sunucunun saati. */
   function fine(time) { return Math.max(0, Math.round((time + left()) * 1000 / 100) * 100); }

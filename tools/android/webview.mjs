@@ -140,7 +140,7 @@ const PARTS = {
     const world = await a.ev(() => performance.getEntriesByType('mark').find(m => m.name.startsWith('jf:pismis'))?.name.slice(10));
     check(world === (packs.length ? 'hazır' : 'yok'), packs.length ? 'hazır dünya kullanıldı' : 'hazır dünya yok: oyun kendisi kurdu', world);
     const calls = await a.ev(() => shell.calls.map(c => c.join(':')).join());
-    check(calls === 'playing:true,ready,fps:auto,playing:false', 'açılış sırası', calls);
+    check(calls.replace(/,reach:[^,]*/g, '') === 'playing:true,ready,fps:auto,playing:false', 'açılış sırası', calls); // sunucu adresiyle derlenen oyun izinli adreslerini de söyler
     const fonts = await a.ev(() => [...document.fonts].map(f => f.status).join());
     check(fonts === 'loaded,loaded,loaded', 'yazı tipleri gömülü', fonts);
     const left = await a.ev(() => getComputedStyle(document.documentElement).getPropertyValue('--sl'));
