@@ -7,6 +7,7 @@ import { pack, packNames } from '../models/packs.js';
 import { createRider } from '../models/rider.js';
 import { DEFAULT_LOADOUT, worn } from '../data/catalog.js';
 import { loadoutOf } from '../net/wear.js';
+import { createBreakage } from './kirik.js';
 import { createOtherPose } from './other-pose.js';
 import { SEAT_COLOR, createTags } from './other-tags.js';
 
@@ -24,13 +25,14 @@ const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken, 
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
   const desk = quality.level === 'high', deck = { height: (x, z, y, o) => { const h = ground.height(x, z, y, o); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, o) => ground.collide(x, z, r, lo, hi, o) };
+  const wrecks = { get on() { return view.fragile !== false; }, list: Array.from({ length: DOLLS }, () => createBreakage({ ground, few: true })) };
   const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.rich ? 'high' : quality.level] || SEEN.mid, tags = createTags(scene, seats); let from = net, job = null, suit = null, ready = false, plain = null, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight;
   bus.on('net', () => { dirty = true; }); addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
   /** Haritaların okuduğu işaretler; nesneler saklanır, dizi yerinde yenilenir. */
   const marks = []; const shades = view.others = [];
 
   function person(i) {
-    const far = createFarRider({ quality, plain }), pose = createOtherPose({ ground, deck }); scene.add(far.mesh);
+    const far = createFarRider({ quality, plain }), pose = createOtherPose({ ground, deck, wrecks }); scene.add(far.mesh);
     return { i, r: null, far, pose, look: '', wear: null, slot: null, d: 1e9, gap: 0, due: 0, a: 0.001, near: 0, tag: { i, s: 0, x: 0.5, y: 0.5, z: 0.5, d: 0.5, a: 0.5, call: -1, near: false }, mark: { x: 0.5, z: 0.5, yaw: 0.5, color: '', name: '' }, shade: { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, k: 0, ride: false, v: 0.5, free: false, hub: null } };
   }
   function slot() {

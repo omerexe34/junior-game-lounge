@@ -143,7 +143,7 @@ async function boot() {
   }
 
   let net = null, others = null; const shopRoom = createRoom({ renderer, quality, scene, progress: k => ui.showroomWait(k) }), tidyUp = () => { freePacks(); freeImages(); freeThumbs(); };
-  let playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0; const view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos };
+  let playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0; const view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos, /** Ayar: sert düşüşte bisiklet kırılsın mı (kendi ve arkadaşınki). */ get fragile() { return store.data.settings.kirik !== false; } };
   const teleport = (x, y, z, yaw, then, v = 0) => cut(() => { endCrash(); ph.clearSafe(); ph.place(x, y, z, yaw, v); bus.emit('respawn', { travel: true }); then?.(); });
   /** Kart kapandı, oyuncu burada kalıyor: denizdeki rıhtıma alınır. */
   function ashore() { const q = finale.phase === 'sea' && finale.sea.shore; if (q) teleport(q[0], ground.height(q[0], q[1], 4), q[1], q[2]); else { finale.clear(); shots.drop(); } }
@@ -193,7 +193,7 @@ async function boot() {
   }
   /** Sert düşüşte bisiklet kırılır (game/kirik.js). Dağılınca zaman bir an ağırlaşır; yarışta ağırlaşmaz, kalkma süresi de uzamaz. */
   let heavy = 0; const clank = { name: '', g: 0.5, pan: 0.5, hits: 0 }, HEAVY = 0.6; avatar.clatter = (name, g, x, y, z, P) => { const m = camera.matrixWorld.elements, dx = x - m[12], dy = y - m[13], dz = z - m[14], d = Math.hypot(dx, dy, dz); clank.name = name; clank.g = g / (1 + Math.max(0, d - 4) * 0.12); clank.pan = d > 0 ? (dx * m[0] + dy * m[1] + dz * m[2]) / d * 0.7 : 0; clank.hits = P.hits; bus.emit('parca', clank); };
-  bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.fragile = store.data.settings.kirik !== false; avatar.startCrash(ph.matrix); { const g = avatar.broken.grade; if (g) bus.emit('kirik', { grade: g, part: P.hurt.part }); heavy = g > 1 && !REDUCED && !missions.active ? HEAVY : 0; } fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
+  bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.fragile = view.fragile; avatar.startCrash(ph.matrix); { const g = avatar.broken.grade; if (g) bus.emit('kirik', { grade: g, part: P.hurt.part }); heavy = g > 1 && !REDUCED && !missions.active ? HEAVY : 0; } fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
   bus.on('land', d => { if (d.quality !== 'crash' && d.airTime > 0.2) { const k = sat(d.impact / 11); if (d.seat) fx.burst(P.pos, 'basamak', 0.45 + k * 0.5, P); else if (k > 0.12) fx.burst(P.pos, P.mat, k * 0.8, P); cam.kick(k * 0.6); } });
   bus.on('chain', d => { if (d.phase === 'link' && d.n > 1) cam.open(Math.min(1, 0.4 + d.n * 0.1)); });
   bus.on('stairs', d => { if (d.phase === 'floor') { cam.kick(0.22 + d.v * 0.05); fx.burst(P.pos, P.mat, sat(d.v / 12), P); } });
