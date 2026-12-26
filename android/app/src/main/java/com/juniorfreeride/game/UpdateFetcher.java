@@ -82,7 +82,11 @@ final class UpdateFetcher {
             store.keep(body, list);
             return new Result(READY, list.version, 0);
         } catch (Stopped e) { return new Result(STOPPED, list == null ? "" : list.version, left); }
-        catch (IOException e) { return new Result(store.free() < SPARE / 4 ? FULL : FAILED, list == null ? "" : list.version, left); }
+        catch (IOException e) {
+            boolean full = store.free() < SPARE / 4;
+            if (full) store.clean(null); // yarım dosyalar dolu telefonda yer tutmasın
+            return new Result(full ? FULL : FAILED, list == null ? "" : list.version, left);
+        }
         catch (RuntimeException e) { return new Result(FAILED, "", 0); }
     }
 
