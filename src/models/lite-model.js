@@ -152,12 +152,12 @@ const tiled = t => { t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFil
 /** Karbon örgünün parlaklığı; x, y: örgü gözü. */
 const twill = (x, y) => (((Math.floor(x) + Math.floor(y)) % 4) < 2 ? 1.38 : 0.62);
 let patterns = null;
-/** Takımın desenleri; değer 2'ye bölünmüştür, ortalaması 1'dir. R karbon örgü (4x4 göz), G fitilli örgü (2 fitil x 2 sıra), B delikli kumaş (2x2 delik). */
+/** Takımın desenleri; değer 2'ye bölünmüştür, ortalaması 1'dir. R karbon örgü (4x4 göz), G fitilli örgü (2 fitil x 2 sıra), B petek (2x2 altıgen göz: dibi gölgede, duvarı aydınlık; file ve delikli köpük). */
 const gearPatterns = () => {
   if (patterns) return patterns; const N = 64, d = new Uint8Array(N * N * 4), S = v => Math.max(0, Math.min(1, v)), put = v => Math.round(S(v / 2) * 255);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = (i + 0.5) / N * 2, y = (j + 0.5) / N * 2, f = (y + (Math.floor(x) % 2) * 0.5) % 1, u = (x + 0.5 * (Math.floor(y) % 2)) % 1 - 0.5, w = y % 1 - 0.5, q = S((Math.hypot(u, w) - 0.16) / 0.14), k = (j * N + i) * 4;
-    d[k] = put(twill(x * 2, y * 2)); d[k + 1] = put((0.55 + 0.5 * (0.5 + 0.5 * Math.sin(x * Math.PI * 2)) + 0.12 * Math.abs(f - 0.5) * 2) / 0.86); d[k + 2] = put((0.5 + 0.55 * q * q * (3 - 2 * q)) / 0.955); d[k + 3] = 255;
+    const x = (i + 0.5) / N * 2, y = (j + 0.5) / N * 2, f = (y + (Math.floor(x) % 2) * 0.5) % 1, [u, w] = [0, 1, 2].map(j => [x + 0.5 * j - Math.round(x + 0.5 * j), y - j]).reduce((a, b) => (Math.hypot(...b) < Math.hypot(...a) ? b : a)), q = S((Math.max(Math.abs(u), Math.abs(u) * 0.4 + Math.abs(w) * 0.8) - 0.37) / 0.07), h = q * q * (3 - 2 * q), k = (j * N + i) * 4;
+    d[k] = put(twill(x * 2, y * 2)); d[k + 1] = put((0.55 + 0.5 * (0.5 + 0.5 * Math.sin(x * Math.PI * 2)) + 0.12 * Math.abs(f - 0.5) * 2) / 0.86); d[k + 2] = put((0.74 - 0.34 * w) * (1 - h) + 1.45 * h); d[k + 3] = 255;
   }
   return patterns = tiled(new DataTexture(d, N, N));
 };
