@@ -1,6 +1,6 @@
 /** Coin dükkânı: indirim takvimi, günlük hediye ve görevler, satın alma fişi. */
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createBus } from '../src/core/events.js'; import { ITEMS, byId } from '../src/data/catalog.js'; import { GIFTS, PACKS, ROTA, STARTER, saleAt, tasksOf } from '../src/data/market.js'; import { createStore, repairSave } from '../src/game/store.js';
+import { createBus } from '../src/core/events.js'; import { ITEMS, byId } from '../src/data/catalog.js'; import { GIFTS, PACKS, ROOMS, ROOM_FREE, ROTA, STARTER, saleAt, tasksOf } from '../src/data/market.js'; import { createStore, repairSave } from '../src/game/store.js';
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime(), mk = t => { const o = { t }; o.s = createStore(createBus(), { storage: null, now: () => o.t }); return o; };
 
 test('paketler: büyüdükçe Coin ucuzlar, liste artan sıradadır; başlangıç paketi hepsinden kârlıdır', () => {
@@ -33,3 +33,7 @@ test('satın alma: aynı fiş bir kez, ilk paket iki kat, başlangıç paketi bi
   assert.ok(!s.starter()); s.data.stats.time = 4000; assert.ok(s.starter()); assert.equal(s.grant('starter', 'c'), 40000); assert.ok(STARTER.items.every(s.owned) && !s.starter()); assert.equal(s.data.loadout.bike, 'sahin');
 });
 test('bozuk dükkân kaydı onarılır', () => { for (const market of [null, 5, [], { step: 'x', paid: 'ab', seen: [1], got: NaN }, { step: 99 }]) { const d = repairSave({ v: 3, market }); assert.ok(d.market.step >= 0 && d.market.step < 7 && Array.isArray(d.market.paid) && !d.market.seen.length && d.market.got === 0); } });
+test('oda geçişleri: büyüdükçe kişi başı ucuzlar; fişi kayda girer ama Coin vermez', () => {
+  for (const k of ['usd', 'tl']) for (let i = 1; i < ROOMS.length; i++) assert.ok(ROOMS[i].seats / ROOMS[i][k] > ROOMS[i - 1].seats / ROOMS[i - 1][k] && ROOMS[i][k] > ROOMS[i - 1][k], ROOMS[i].id + ' ' + k); assert.ok(ROOMS[0].seats > ROOM_FREE);
+  const { s } = mk(at(2027, 1, 5)), was = s.data.money; assert.equal(s.grant('room_m', 'f1'), 0); assert.equal(s.data.money, was); assert.deepEqual(s.data.market.seen, ['f1']); assert.equal(s.data.market.bought, 0); assert.equal(s.grant('coins_40k', 'f1'), 0, 'aynı fişle Coin alınmaz');
+});

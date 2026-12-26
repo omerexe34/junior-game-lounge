@@ -27,4 +27,10 @@ export const STEPS = [`
 `
   CREATE TABLE receipt (hash TEXT PRIMARY KEY, user INTEGER REFERENCES user ON DELETE SET NULL, item TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;
   CREATE INDEX receipt_user ON receipt (user);
+`, // 5: oda geçişleri (passes.js). void: iadesi alınmış makbuz, sayılmaz ama yeniden de kullanılamaz; room: oyuncunun açık duran geçişli odası, roomed: orada en son görüldüğü an
+`
+  ALTER TABLE receipt ADD COLUMN void INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE user ADD COLUMN room TEXT;
+  ALTER TABLE user ADD COLUMN roomed INTEGER NOT NULL DEFAULT 0;
+  CREATE INDEX user_room ON user (room) WHERE room IS NOT NULL;
 `];

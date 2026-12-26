@@ -64,3 +64,20 @@ test('satışı olmayan kabukta ve tarayıcıda kasa kapalıdır', E(async () =>
   const g = play(); g.shell = (s => () => ({ ...s(), shop: () => false }))(g.shell); const a = await launch(g, mem()); assert.equal(a.till.open, false); assert.equal(a.native.buy, undefined); a.till.start(); a.till.resume(); await a.till.pull(); assert.deepEqual(a.till.prices, {});
 }));
 test('fiş sunucununkiyle aynı hesaptır', async () => { for (const s of ['a', 'oghcp.AO-J1Oy_çş', 'x'.repeat(900)]) assert.equal(await receiptOf(s), createHash('sha256').update(s).digest('base64url')); });
+
+/* Oda geçişi: onu sunucu verir. Sunucu yazmadan mağazaya "verildi" denmez, Coin gelmez, ilk paketin iki katı harcanmaz. */
+const hall = (reply = () => ({ ok: true }), sells = ['google']) => { const s = server(reply), { purchases } = s.account; s.account.pass = { size: 5 }; s.account.purchases = async () => ({ ...(await purchases()), pass: s.account.pass, sells }); const buy = s.account.purchase; s.account.purchase = async (id, token) => { const r = await buy(id, token); if (r.ok && id === 'room_m') s.account.pass = { size: 12 }; return r; }; return s; };
+/** Kasa Android'deki gibi: mağazası Google. */
+const google = async f => { const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 (Linux; Android 14)' }, configurable: true }); try { await f(); } finally { was ? Object.defineProperty(globalThis, 'navigator', was) : delete globalThis.navigator; } };
+test('oda geçişi: sunucu yazınca işler ve bitirilir; Coin vermez, ilk paketin iki katı durur, sonraki açılışta yeniden gelmez', E(() => google(async () => {
+  const g = play(), disk = mem(), net = hall(), a = await launch(g, disk, net); assert.deepEqual(await a.till.buy('room_m'), { pass: { size: 12 } }); assert.equal(a.store.data.money, START_MONEY); assert.deepEqual(g.finished.map(f => f[1]), [false]); assert.equal(a.store.data.market.bought, 0); assert.equal((await a.till.buy('coins_40k')).coins, 80000);
+  const b = await launch(g, disk, net); b.till.start(); await tick(); await tick(); await b.till.pull(); assert.equal(b.store.data.money, P60); assert.deepEqual(b.got, []); assert.equal(net.asked.length, 2);
+})));
+test('oda geçişi: sunucu yoksa, susuyorsa ya da mağazayı doğrulayamıyorsa ödeme penceresi açılmaz', E(() => google(async () => {
+  for (const [net, why] of [[null, 'closed'], [hall(undefined, []), 'shop'], [hall(undefined, ['apple']), 'shop'], [server(), 'shop']]) { const g = play(), a = await launch(g, mem(), net); assert.deepEqual(await a.till.buy('room_m'), { closed: why }); assert.equal(g.buys.length, 0); }
+  const g = play(), mute = hall(); mute.account.purchases = async () => ({ ok: false, error: 'net' }); assert.deepEqual(await (await launch(g, mem(), mute)).till.buy('room_m'), { closed: 'net' }); const out = hall(); out.account.me.out = true; assert.deepEqual(await (await launch(g, mem(), out)).till.buy('room_m'), { closed: 'auth' }); assert.equal(g.buys.length, 0);
+})));
+test('oda geçişi: ödendikten sonra sunucu susarsa alım mağazada bekler, sunucu dönünce geçiş gelir ve haber verilir', E(() => google(async () => {
+  let why = 'net'; const g = play(), disk = mem(), net = hall(() => (why ? { ok: false, error: why } : { ok: true })), a = await launch(g, disk, net), said = []; for (why of ['net', 'shop', 'bad', 'test']) { g.owned.clear(); assert.deepEqual(await a.till.buy('room_m'), { later: true }, why); assert.equal(g.owned.size, 1, 'mağazada durur'); } assert.equal(g.finished.length, 0); assert.equal(a.store.data.net?.owed, undefined);
+  const b = await launch(g, disk, net); b.bus.on('shop', e => { if (e.pass) said.push(e.pass.size); }); b.till.start(); await tick(); await tick(); assert.deepEqual(said, []); why = ''; b.bus.emit('net', { what: 'server' }); await tick(); await tick(); assert.deepEqual(said, [12]); assert.equal(g.owned.size, 0); assert.equal(b.store.data.money, START_MONEY);
+})));

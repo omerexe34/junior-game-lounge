@@ -1137,6 +1137,7 @@ export default {
   'You cannot play online until {date}': '{date} gününe kadar birlikte süremezsin',
   'No room with this code': 'Bu kodla oda yok',
   'The room is full': 'Oda dolu',
+  'The room is full. It holds {n} rider.|The room is full. It holds {n} riders.': 'Oda dolu. {n} kişilik.',
   'Your friend has another version of the game': 'Arkadaşında oyunun başka sürümü var',
   'A race is already on': 'Şu anda bir yarış sürüyor',
   'The race is over': 'Yarış bitti',

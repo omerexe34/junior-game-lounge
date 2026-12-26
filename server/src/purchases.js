@@ -1,10 +1,11 @@
 import { createAppStore } from './apple.js';
 import { createLimiter } from './limits.js';
+import { PASSES } from './passes.js';
 import { refuse } from './refusal.js';
 
 const STARTER = 'starter';
 /** Satılan ürünler. Oyunun listesinden (src/data/market.js) alınmaz: o dosya sözlüğü ve kataloğu da sunucuya taşırdı. Ayrılırlarsa tests/online-satis.test.mjs düşer. */
-export const KNOWN = ['coins_40k', 'coins_100k', 'coins_300k', 'coins_750k', STARTER];
+export const KNOWN = ['coins_40k', 'coins_100k', 'coins_300k', 'coins_750k', STARTER, ...Object.keys(PASSES)];
 const APPLE_MAX = 16384; // Apple'ın imzaladığı yazı sertifikalarını da taşır, birkaç KB'tır
 const PACKAGE = 'com.juniorfreeride.game', SCOPE = 'https://www.googleapis.com/auth/androidpublisher', text = new TextEncoder();
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), json64 = o => b64(text.encode(JSON.stringify(o)));
@@ -46,28 +47,36 @@ export function createPlayStore({ key, auth = 'https://oauth2.googleapis.com/tok
  * Başlangıç paketi tüketilmez, Google hesabında durur: sahibi misafirken telefon değiştirdiyse ya da hesabını sildiyse yeni kimliğine geçer. Parolalı hesaptan alınmaz, o hesaba girmek yeter.
  * play: createPlayStore'un seçenekleri, apple: createAppStore'unkiler; anahtar (Apple'da kök sertifika) yoksa sunucu o mağazayı bilmez ('shop'), oyun makbuzu saklar ve sonra yeniden sorar.
  * Bir daha geçmeyecek makbuza hep 'unpaid' ya da 'used' denir, 'bad' değil: oyun ancak o zaman yollamayı bırakır.
+ * Oda geçişi (passes.js) aynı yoldan geçer; onu sunucu verir, bu yüzden yanıtta pass vardır. Mağaza bilinen bir geçiş makbuzu için artık "ödenmedi" derse (iade) geçiş düşer. onPass(hesap): geçişi değişti, açık odası yeniden ölçülsün.
  */
-export function createPurchases({ db, play = null, apple = null, now = () => Math.floor(Date.now() / 1000), log = console }) {
+export function createPurchases({ db, play = null, apple = null, passes, onPass = () => {}, now = () => Math.floor(Date.now() / 1000), log = console }) {
   let store = null; if (play?.key) try { store = createPlayStore(play); } catch (e) { log.error('satış', e.message); } const asks = createLimiter(1 / 20, 20), appStore = apple && createAppStore(apple);
   const find = hash => db.get('SELECT receipt.*, user.pass FROM receipt LEFT JOIN user ON user.id = receipt.user WHERE hash = ?', hash);
   /** Google yanıtlarken hesap silinmiş, makbuz başka telefondan yazılmış olabilir: burada yeniden bakılır. */
   function write(user, id, hash) {
     db.tx(() => {
-      if (!db.get('SELECT 1 FROM user WHERE id = ?', user.id)) refuse('auth', 401); const r = find(hash); if (r && r.user !== user.id && !loose(r, id)) refuse('used', 409);
+      if (!db.get('SELECT 1 FROM user WHERE id = ?', user.id)) refuse('auth', 401); const r = find(hash); if (r?.void) refuse('unpaid', 409); if (r && r.user !== user.id && !loose(r, id)) refuse('used', 409);
       db.run('INSERT INTO receipt (hash, user, item, at) VALUES (?, ?, ?, ?) ON CONFLICT (hash) DO UPDATE SET user = excluded.user', hash, user.id, id, now());
-    }); return { receipt: hash };
+    }); if (Object.hasOwn(PASSES, id)) onPass(user.id); return done(user, id, hash);
   }
+  const done = (user, id, hash) => ({ receipt: hash, ...(Object.hasOwn(PASSES, id) && { pass: passes.state(user.id) }) });
+  /** Parası geri verilen oda geçişi düşer; makbuzu kullanılmış kalır. Coin'e dokunulmaz: o çoktan harcanmış olabilir, verildiği yer de telefondur. */
+  function revoke(hash) { const r = find(hash); if (!r || r.void || !Object.hasOwn(PASSES, r.item)) return; db.run('UPDATE receipt SET void = 1 WHERE hash = ?', hash); if (r.user) onPass(r.user); }
   const loose = (r, id) => r.item === STARTER && id === STARTER && !r.pass, slowly = user => { const wait = asks.take(user.id); if (wait) refuse('slow', 429, { wait }); };
   async function addApple(user, id, token) {
     if (!KNOWN.includes(id) || typeof token !== 'string') refuse('bad'); if (!appStore) refuse('shop', 503); slowly(user); if (token.length > APPLE_MAX) refuse('unpaid', 409);
-    const { state, deal, why } = await appStore.ask(id, token); if (why) log.warn?.('satış', 'Apple: ' + why); if (state !== 'paid') refuse(state, 409); const hash = await receiptOf('apple:' + deal), old = find(hash); if (old?.user === user.id && old.item === id) return { receipt: hash }; return write(user, id, hash);
+    const { state, deal, back, why } = await appStore.ask(id, token); if (why) log.warn?.('satış', 'Apple: ' + why); if (back) revoke(await receiptOf('apple:' + back)); if (state !== 'paid') refuse(state, 409); const hash = await receiptOf('apple:' + deal), old = find(hash); if (old?.void) refuse('unpaid', 409); if (old?.user === user.id && old.item === id) return done(user, id, hash); return write(user, id, hash);
   }
   async function add(user, id, token, from) {
-    if (from === 'apple') return addApple(user, id, token); if (!KNOWN.includes(id) || typeof token !== 'string' || !/^[\x21-\x7e]{10,2000}$/.test(token)) refuse('bad'); const hash = await receiptOf(token), mine = { receipt: hash }, old = find(hash);
-    if (old?.user === user.id) return old.item === id ? mine : refuse('unpaid', 409); if (old && !loose(old, id)) refuse('used', 409);
+    if (from === 'apple') return addApple(user, id, token); if (!KNOWN.includes(id) || typeof token !== 'string' || !/^[\x21-\x7e]{10,2000}$/.test(token)) refuse('bad'); const hash = await receiptOf(token), old = find(hash); if (old?.void) refuse('unpaid', 409);
+    if (old?.user === user.id) { if (old.item !== id) refuse('unpaid', 409); if (Object.hasOwn(PASSES, id) && await returned(user, id, token)) { revoke(hash); refuse('unpaid', 409); } return done(user, id, hash); } if (old && !loose(old, id)) refuse('used', 409);
     if (!store) refuse('shop', 503); slowly(user);
     let state = ''; try { state = await store.ask(id, token); } catch (e) { log.error('satış', e.message); refuse('shop', 503); } if (state === 'pending') refuse('pending', 409); if (state !== 'paid') refuse('unpaid', 409);
     return write(user, id, hash);
   }
-  return { add, /** Eskiden yeniye. */ list: user => ({ list: db.all('SELECT item AS id, hash AS receipt FROM receipt WHERE user = ? ORDER BY at, hash', user) }), sweep() { asks.sweep(); } };
+  /** Bilinen geçiş yeniden sorulunca Google'a da bir daha bakılır: iade edilmiş olabilir. Sorulamazsa geçiş durur. */
+  async function returned(user, id, token) { if (!store || asks.take(user.id)) return false; try { return await store.ask(id, token) === 'unpaid'; } catch (e) { log.error('satış', e.message); return false; } }
+  return {
+    add, /** Hesaptaki alımlar eskiden yeniye; oda geçişinin durumu; sells: bu sunucunun doğrulayabildiği mağazalar (oyun geçişi yalnız onlarda satar: ödenip verilemeyen geçiş olmasın). */ list: user => ({ list: db.all('SELECT item AS id, hash AS receipt FROM receipt WHERE user = ? AND void = 0 ORDER BY at, hash', user), pass: passes.state(user), sells: [store && 'google', appStore && 'apple'].filter(Boolean) }), sweep() { asks.sweep(); },
+  };
 }
