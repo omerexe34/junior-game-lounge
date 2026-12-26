@@ -70,8 +70,8 @@ export function modelMaterial({ bones, palette, livery = null, tread = null, coa
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS(bones, !!flex)}\nflat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal;`)
       .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} ${GLSL_KROM} float mCoat; vec2 mTilt = vec2(0.);
-${GLSL_TURNED}`)
+flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);
+${GLSL_KROM} ${GLSL_TURNED}`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x;
 if (p1.z > .5) {
