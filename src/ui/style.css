@@ -955,6 +955,12 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .vsimsek.go { animation: vsimsek .32s ease-out; }
 @keyframes vsimsek { from { opacity: 1; } }
 
+/* Bankta oturan (ui/oturma.js): telefonun camıyla aynı işaretler, ekranın kenarlarında; el dinlenince solar */
+.kalk { left: calc(24px + var(--sl)); bottom: calc(20px + var(--sb)); }
+.seyret { left: 50%; bottom: calc(20px + var(--sb)); transform: translateX(-50%); }
+.vyan { position: absolute; right: calc(22px + var(--sr)); bottom: calc(18px + var(--sb)); display: flex; flex-direction: column; gap: 12px; }
+.dingin button { opacity: .5; }
+
 /* ---------- Galeri: panoya bantlanmış baskılar ---------- */
 .cyer { margin: 0 0 0 auto; font-weight: 500; color: var(--soluk); }
 .cgovde { position: relative; min-height: 0; flex: 1; display: flex; flex-direction: column; }

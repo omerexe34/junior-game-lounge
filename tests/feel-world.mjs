@@ -12,7 +12,7 @@ export function makeWorld() {
   const batch = new Batch(), scene = new THREE.Scene(), quality = { level: 'high', foliage: 1, shadows: false }, kit = createKit({ scene, batch, ground, quality, mats: {} }), ctx = { scene, batch, ground, quality, mats: {}, kit, plans };
   const a = town.build(ctx), m = macka.build(ctx), b = mountain.build(ctx), world = { spawn: a.spawn, places: { ...b.places, ...m.places, ...a.places } };
   for (const k of ['transfers', 'races', 'scoreZones', 'miles', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'shuttleStops', 'yards', 'seyirci']) world[k] = [...(a[k] || []), ...(b[k] || []), ...(m[k] || [])];
-  return { ground, world };
+  world.oturaklar = kit.seats; return { ground, world };
 }
 export const IN = o => ({ steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, ...o });
 /** Oyuncu + olay kaydı. run(sn, girdi|fn(P,t)) 60 Hz adımlar; durdurma için fn false döndürür. */

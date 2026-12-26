@@ -1144,6 +1144,7 @@ export default {
   'Frameless mirror lens': 'Çerçevesiz, aynalı cam',
 
   // Oyundaki telefon
+  'Sit': 'Otur', 'Stand up': 'Kalk', 'Watch': 'İzle', 'Applaud': 'Alkışla', 'Zoom': 'Yakınlık', 'One moment': 'Bir saniye', 'Nobody rides here now': 'Şu an burada süren yok', 'No other rider near here': 'Yakında başka sürücü yok', 'Swipe for the next rider': 'Sıradaki sürücü için kaydır',
   'Phone': 'Telefon', 'Take out your phone': 'Telefonunu çıkar', 'Put the phone away': 'Telefonu cebine koy', 'Turn the camera round': 'Kamerayı çevir', 'Video': 'Video', 'Photo': 'Fotoğraf', 'Shoot': 'Çek', 'Zoom {n}': 'Yakınlık {n}',
   'Follow {name}': 'İzle: {name}', 'Following {name}': 'İzleniyor: {name}', 'Following': 'İzleniyor', 'Ride for me': 'Benim için sür', '{name} is getting ready': '{name} hazırlanıyor', 'No jump near here': 'Yakında atlanacak yer yok',
   'Tap a rider and the phone follows': 'Sürücüye dokun, telefon onu izler', 'Click a rider and the phone follows': 'Sürücüye tıkla, telefon onu izler', 'This phone cannot film. Photos work.': 'Bu telefon video çekemiyor. Fotoğraf çekebilirsin.', 'Your album is full. Delete something first.': 'Albümün dolu. Önce bir şey sil.',

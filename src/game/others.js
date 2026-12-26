@@ -83,6 +83,8 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** Başın tepesi, sürücünün yerinden yukarıda (m): çömelince, devrilince levha onunla iner. */
   function head(q, v) { if (q.pose.doll) return 1; const { rider } = q.slot?.ready ? q.slot : q.far; return clamp(top.copy(rider.headPos).applyMatrix4(q.pose.body).y - v.y, 0.4, 2) + 0.3; }
 
+  /** Bankta oturan arkadaş alkışladı. */
+  function clapping(v) { const C = view.cues; if (C && C.n < C.list.length) { const s = C.list[C.n++]; s.name = 'alkis'; s.x = v.x; s.y = v.y + 1; s.z = v.z; s.g = 0.9; } }
   function place(q, v) { const m = q.mark; m.x = v.x; m.y = v.y; m.z = v.z; m.yaw = v.yaw; marks.push(m); }
   /** Menüde yalnız haritanın işaretleri akar. */
   function chart() { marks.length = 0; for (const q of list) { const t = q.r.track; if (t.n && !q.r.hidden && !t.view.hidden) place(q, t.view); } }
@@ -99,7 +101,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
       const { r, far, pose, tag } = q, v = r.track.view, show = r.hidden || q.d > 1e8 ? 0 : r.track.shown; q.gap += dt; if (!show) { hide(q); pose.reset(); q.a = 0.001; continue; } if (v.fresh) { pose.reset(); q.gap = Math.min(q.gap, 0.05); }
       const want = clear(v); q.a = v.fresh ? want : damp(q.a, want, 9, dt); const a = q.a * show, model = q.d < reach, full = model && q.slot?.ready, solid = full && a > 0.985; hide(q);
       if (model) {
-        const pair = full ? q.slot : far, bike = q.wear.bike; pose.use(pair); if (full) { pose.place(v, dt, true, bike); pose.pose(v, dt, true, dolls < DOLLS); q.gap = 0; } else { pose.place(v, dt, q.d < NEAR, bike); if (q.due < 0 || pose.doll || !q.posed) { pose.pose(v, q.gap, q.d < NEAR, dolls < DOLLS && q.d < 45); q.gap = 0; far.pose(); q.posed = true; if (q.due < 0) q.due = 0; } }
+        const pair = full ? q.slot : far, bike = q.wear.bike; pose.use(pair); if (full) { pose.place(v, dt, true, bike); pose.pose(v, dt, true, dolls < DOLLS); q.gap = 0; if (pose.clap) clapping(v); } else { pose.place(v, dt, q.d < NEAR, bike); if (q.due < 0 || pose.doll || !q.posed) { pose.pose(v, q.gap, q.d < NEAR, dolls < DOLLS && q.d < 45); q.gap = 0; far.pose(); q.posed = true; if (q.due < 0) q.due = 0; } }
         if (solid) { q.slot.vf.matrix.copy(pose.vf); q.slot.body.matrix.copy(pose.body); q.slot.vf.matrixWorldNeedsUpdate = q.slot.body.matrixWorldNeedsUpdate = true; q.slot.vf.visible = !pose.bikeless; q.slot.body.visible = true; q.posed = false; }
         else if (a > 0.02) { if (full) far.pose(q.slot); far.place(pose.vf, pose.body, pose.bikeless, pose.doll ? pose.at : null); far.tiny(q.d > TINY); far.show(a > 0.985 ? 1 : a); far.mesh.visible = true; }
         const s = q.shade, body = pose.doll ? pose.at : null; s.x = body ? body.x : v.x; s.y = body ? body.y : v.y; s.z = body ? body.z : v.z; s.yaw = v.yaw; s.k = a * sat((reach - q.d) / 10); s.ride = v.mode === 'ride'; s.v = v.speed; s.free = s.ride && (!v.pedal || v.stairs) && Math.abs(v.speed) > 1; s.hub = q.hub; shades.push(s);

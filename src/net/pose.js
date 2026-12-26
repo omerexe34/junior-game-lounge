@@ -18,4 +18,4 @@ export function poseOf(P, o, paused = false, ground = null) {
 function stand(o, ground) { const s = Math.sin(o.yaw) * 0.6, c = Math.cos(o.yaw) * 0.6, y = ground.height(o.x, o.z, o.y + 0.6), a = ground.height(o.x + s, o.z + c, y + 0.7), b = ground.height(o.x - s, o.z - c, y + 0.7), flat = Math.abs(a - b) < 1.3; o.y = flat ? (a + b) / 2 : y; o.pitch = flat ? Math.atan2(a - b, 1.2) : 0; }
 
 /** Oyuncu duruyor mu: durum bir öncekiyle göze görünür biçimde aynı. */
-export const same = (a, b) => a.mode === b.mode && a.trick === b.trick && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) < 0.02 && Math.abs(a.yaw - b.yaw) + Math.abs(a.pitch - b.pitch) + Math.abs(a.lean - b.lean) + Math.abs(a.steer - b.steer) < 0.03 && Math.hypot(a.vx, a.vy, a.vz) < 0.15;
+export const same = (a, b) => a.mode === b.mode && a.trick === b.trick && (a.mode !== 'walk' || Math.abs(a.crouch - b.crouch) < 0.03) && /* oturanın tavrı */ Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) < 0.02 && Math.abs(a.yaw - b.yaw) + Math.abs(a.pitch - b.pitch) + Math.abs(a.lean - b.lean) + Math.abs(a.steer - b.steer) < 0.03 && Math.hypot(a.vx, a.vy, a.vz) < 0.15;

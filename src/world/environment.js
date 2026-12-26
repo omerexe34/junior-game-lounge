@@ -237,7 +237,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   const bakeEnv = () => { if (!pmrem) return; const rt = pmrem.fromScene(envScene, 0, 0.1, 10); scene.environment = rt.texture; envRT?.dispose(); envRT = rt; envHour = hour; };
 
   // ---- gün döngüsü
-  let hour = DEFAULT_HOUR, flow = true, applied = -99, night = 0; const dir = new THREE.Vector3(), light = new THREE.Vector3(), lastLight = new THREE.Vector3(), farDir = new THREE.Vector3(), farAt = new THREE.Vector3(1e9, 0, 0); let farAge = 1e9;
+  let pace = 1, hour = DEFAULT_HOUR, flow = true, applied = -99, night = 0; const dir = new THREE.Vector3(), light = new THREE.Vector3(), lastLight = new THREE.Vector3(), farDir = new THREE.Vector3(), farAt = new THREE.Vector3(1e9, 0, 0); let farAge = 1e9;
   const tint = (c, [a, b]) => c.setRGB(c.r * lerp(a.x, b.x, night), c.g * lerp(a.y, b.y, night), c.b * lerp(a.z, b.z, night));
   const applyHour = () => {
     applied = hour; sunDirection(hour, dir); const el = Math.asin(clamp(dir.y, -1, 1)) / RAD; let i = 1; while (i < COLS.length - 1 && el > COLS[i][0]) i++;
@@ -264,7 +264,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   };
   const env = {
     sun, sky, sea, far, group: root, maps,
-    get hour() { return hour; }, get nightFactor() { return night; }, get flowing() { return flow; },
+    get hour() { return hour; }, get nightFactor() { return night; }, get flowing() { return flow; }, /** Zamanın akışı kaç kat (bankta dinlenen için güneş yürür: game/oturma.js). */ get pace() { return pace; }, set pace(v) { pace = v; },
     /** Saate atlar; zaman oradan yavaşça akmayı sürdürür. hold=true: o saatte sabitler. setHour(null): sabitlemeyi kaldırır. */
     setHour(h, hold = false) { flow = !hold; if (h == null) return; const was = hour; hour = ((h % 24) + 24) % 24; farAge = 1e9; applyHour(); if (Math.abs(hour - was) > 0.05) maps?.refresh(); },
     /** WebGL bağlamı geri gelince GPU'da silinen yansıma ve uzak gölge haritasını yeniler. */
@@ -294,7 +294,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     setClouds(k) { U.uBulut.value = k; },
     update(dt, view) {
       S.uTime.value = (S.uTime.value + dt) % 7200; U.uCloudT.value += dt; lit?.update();
-      if (flow) { hour = (hour + dt / SECONDS_PER_HOUR * (night > 0.95 ? 4 : 1)) % 24; if (Math.abs(hour - applied) > 0.004) applyHour(); }
+      if (flow) { hour = (hour + dt / SECONDS_PER_HOUR * Math.max(pace, night > 0.95 ? 4 : 1)) % 24; if (Math.abs(hour - applied) > 0.004) applyHour(); }
       const cam = view?.camera, p = view?.player?.pos || cam?.position; if (!p) return;
       if (shadows) {
         c.copy(p); if (cam) { cam.getWorldDirection(fwd); fwd.y = 0; c.addScaledVector(fwd.normalize(), SHADOW_HALF * 0.5); }

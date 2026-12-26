@@ -3,6 +3,7 @@ import { clamp, damp, lerp, sat, smooth, wrap } from '../core/math.js';
 import { BONE as BIKE } from './bike-spec.js';
 import { SCALE } from './builder.js';
 import { filming } from './phone.js';
+import { sitting } from './sit.js';
 import { B as BONE, L, frameYZ } from './rider-rig.js';
 
 /**
@@ -68,6 +69,7 @@ export class Pose {
     this.a = V(); this.b = V(); this.d = V(); this.e = new Euler(0, 0, 0, 'YXZ'); this.qp = new Quaternion(); this.qc = new Quaternion(); this.qh = new Quaternion(); this.q1 = new Quaternion(); this.q2 = new Quaternion();
     this.W = [V(), V()]; this.A = [V(), V()]; this.qf = [new Quaternion(), new Quaternion()]; this.qg = [new Quaternion(), new Quaternion()]; this.gw = [V(), V()]; this.pa = [V(), V()]; this.pq = [new Quaternion(), new Quaternion()]; this.p0 = [V(), V()]; this.carry = 0; this.pel = V(); this.pole = V(); this.lift = V(); this.qb = new Quaternion(); this.F = { sy: 0.6, sz: -0.15, ay: 0.05, az: -0.43, R: 0.352 }; this.curl = [0, 0, 0, 0]; this.curlR = [0, 0, 0, 0]; this.tab = 0; decimals(this); decimals(this.M); decimals(this.F);
   }
+  /** Parametrelerin yeri (models/sit.js): I tek, Q yan başına [sol, sağ]. */ get I() { return K; } get Q() { return Q; }
   set(n, v) { this.t[K[n]] = v; }
   add(n, v) { this.t[K[n]] += v; }
   mix(n, v, k) { const i = K[n]; this.t[i] += (v - this.t[i]) * k; }
@@ -247,7 +249,7 @@ export class Pose {
       const up = smooth(-1.5, 2.5, vy), f = smooth(-3, -9, vy); this.mix('cp', lerp(0.14, 0.05, up) + 0.15 * f, air); this.mix('hy', 0.95, air);
       for (let s = 0; s < 2; s++) { const l = s ? 0.6 : 1; this.foot(s, 0.11 + 0.1 * f, lerp(0.12, 0.2 + 0.14 * l, up), lerp(0.1 - 0.16 * s, 0.24 - 0.4 * s, up), lerp(0.35, 0.5 + 0.35 * s, up), air); this.hand(s, lerp(0.42, 0.2, up), lerp(0.02 + 0.22 * f, -0.05, up), lerp(0.12, 0.33, up), air); this.elbow(s, 0.8, -0.6, -0.7, air); this.back(s, 0.4, 0.9, 0, air); this.blend(Q.cu, s, 0.1, air); this.blend(Q.sp, s, 1, air); }
     }
-    const rate = this.since > 0.3 ? lerp(12, 45, m * (1 - air)) : 12; if (p.phone) return filming(this, p.phone, idle, rate); // telefon elindeyken kollar ve gövde oradan (models/phone.js)
+    let rate = this.since > 0.3 ? lerp(12, 45, m * (1 - air)) : 12; if (p.sit) rate = sitting(this, p.sit, rate); /* bankta: models/sit.js */ if (p.phone) return filming(this, p.phone, idle, rate); // telefon elindeyken kollar ve gövde oradan (models/phone.js)
     return rate; // adım eğrileri zaten sürekli: gecikmesiz izle
   }
 

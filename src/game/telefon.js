@@ -14,8 +14,8 @@ import { createStunt } from './telefon-dublor.js';
 const RAISE = 0.85, LOWER = 0.35, HIGH = 1.5, LOW = 0.62, REACH = 0.4, ARM = 0.8; // sn; m: göz ve çömelme yüksekliği, telefonun gövdeden uzaklığı, öz çekimde kolun boyu
 const SEE = 170, HERE = 70, PATIENCE = 12, // m: kimler izlenebilir; telefon kalkarken kendiliğinden dönülecek kadar yakın olan; sn: dublörün modeli en çok bu kadar beklenir
    PHOTO = { low: [1600, 900], mid: [1920, 1080], high: [2560, 1440] };
-const thing = () => ({ kind: '', ref: null, name: '', x: 0.5, y: 0.5, z: 0.5, vx: 0.5, vy: 0.5, vz: 0.5, tall: 1.8, fresh: false });
-const READ = {
+export const thing = () => ({ kind: '', ref: null, name: '', x: 0.5, y: 0.5, z: 0.5, vx: 0.5, vy: 0.5, vz: 0.5, tall: 1.8, fresh: false });
+export const READ = {
   rider(q, o) { const r = o.ref, v = r.track.view; if (v.hidden || r.track.shown < 0.05) return false; o.name = r.name; o.x = v.x; o.y = v.y + (v.mode === 'crash' ? 0.4 : v.mode === 'walk' ? 0.92 : 0.74); o.z = v.z; o.vx = v.vx; o.vy = v.vy; o.vz = v.vz; o.tall = 1.65; o.fresh = v.fresh; return true; },
   person(q, o) { const w = o.ref; if (w.gone) return false; move(o, w.x, w.y + 0.95, w.z, q); o.tall = 1.75; return true; }, cat(q, o) { const w = o.ref; move(o, w.x, w.y + 0.16, w.z, q); o.tall = 0.5; return true; }, gull(q, o) { const w = o.ref; move(o, w.x, w.y, w.z, q); o.tall = 0.9; return true; },
 };
@@ -47,9 +47,11 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   function follow(k, ref) { target.name = ref.name || ''; seen = at0(target, k, ref); if (!seen && ref !== stunt.rider) return false; /* dublör daha belirmemiş olabilir */ eye.lose(); following = true; bus.emit('phone', { what: 'follow', name: target.name }); return true; }
 
   /* ---- Çıkarma, kaldırma ---- */
+  /** Göz yüksekliği; bankta oturan (game/oturma.js) daha alçaktan çeker. */
+  const tall = () => (view.seat ? view.seat.h + 0.72 : HIGH);
   function open() {
-    if (phase !== 'off' || !can()) return false; rode = P.mode === 'ride'; const yaw = P.yaw; if (rode && !ph.dismount()) return false; P.yaw = yaw; eye.self = false; eye.start(yaw, -0.03); high = HIGH; t = 0; phase = 'raise'; wanted = true; following = false; fov0 = camera.fov; scan = 0; bus.emit('phone', { what: 'up' });
-    nearest(); if (near0 && Math.hypot(near.x - P.pos.x, near.z - P.pos.z) < HERE) { const a = Math.atan2(near.x - P.pos.x, near.z - P.pos.z); eye.yaw = eye.lookYaw = a; eye.pitch = eye.lookPitch = clamp(Math.atan2(near.y - P.pos.y - HIGH, Math.hypot(near.x - P.pos.x, near.z - P.pos.z)), -0.7, 0.5); } return true; // arkadaş nerede ise telefon oraya kalkar
+    if (phase !== 'off' || !can()) return false; rode = P.mode === 'ride'; const yaw = P.yaw; if (rode && !ph.dismount()) return false; P.yaw = yaw; eye.self = false; eye.start(yaw, -0.03); high = tall(); t = 0; phase = 'raise'; wanted = true; following = false; fov0 = camera.fov; scan = 0; bus.emit('phone', { what: 'up' });
+    nearest(); if (near0 && Math.hypot(near.x - P.pos.x, near.z - P.pos.z) < HERE) { const a = Math.atan2(near.x - P.pos.x, near.z - P.pos.z); eye.yaw = eye.lookYaw = a; eye.pitch = eye.lookPitch = clamp(Math.atan2(near.y - P.pos.y - tall(), Math.hypot(near.x - P.pos.x, near.z - P.pos.z)), -0.7, 0.5); } return true; // arkadaş nerede ise telefon oraya kalkar
   }
   function close() { if (phase === 'off' || phase === 'lower') return; rec.stop(); wanted = false; phase = 'lower'; t = 0; following = false; eye.self && eye.turn(false); cam.snap(P); if (stunt.on) endStunt(); bus.emit('phone', { what: 'down' }); }
   function off() { phase = 'off'; f.k = f.low = f.self = 0; mesh.visible = false; view.star = null; view.zoom = 1; world.setZoom?.(1); if (rode && P.mode === 'walk') ph.dismount(); rode = false; }
@@ -66,6 +68,8 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
     };
     if (q.move) moveTo(q.move, go); else go();
   }
+  /** Banktan izlenen gösteri (game/oturma.js): dublör, oturanın gözünün önündeki atlayışı yapar; kimse yerinden oynamaz. Dönen söz: izlenecek sürücü ya da null. */
+  async function show(e, still) { if (asked || stunt.on) return stunt.on ? stunt.rider : null; const j = stunt.seen(e); if (!j) return null; asked = true; const crew = await others(true).catch(() => null); asked = false; if (!crew || !still()) return null; crowd = null; stunt.start(j); waiting = true; waited = 0; bus.emit('net', { what: 'dublor' }); return stunt.rider; }
   function endStunt() { stunt.stop(); view.hurry = waiting = false; if (target.ref === stunt.rider) following = false; bus.emit('net', { what: 'dublor' }); }
 
   /* ---- Çekim ---- */
@@ -84,30 +88,32 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   /* ---- Her kare ---- */
   /** Objektifin yeri (at): gövdenin önünde, bakışın yönünde; duvara girmez. Öz çekimde kolun ucunda. */
   function stand(dt) {
-    const low = eye.zoom < 0.8 && !eye.self ? 1 : 0; high = damp(high, low ? LOW : HIGH, 6, dt); const walk = P.walk.speed || 0, y0 = P.pos.y + high;
-    if (eye.self) { const c = Math.cos(eye.lookPitch); at.set(P.pos.x - Math.sin(eye.lookYaw - 0.2) * c * ARM, P.pos.y + 1.6 - Math.sin(eye.lookPitch) * ARM, P.pos.z - Math.cos(eye.lookYaw - 0.2) * c * ARM); } else { reach = damp(reach, REACH, 5, dt); at.set(P.pos.x + Math.sin(eye.lookYaw) * reach, y0, P.pos.z + Math.cos(eye.lookYaw) * reach); }
+    const S = view.seat, o = S || P.pos, low = eye.zoom < 0.8 && !eye.self && !S ? 1 : 0; high = damp(high, low ? LOW : tall(), 6, dt); const walk = P.walk.speed || 0, y0 = P.pos.y + high;
+    if (eye.self) { const c = Math.cos(eye.lookPitch); at.set(o.x - Math.sin(eye.lookYaw - 0.2) * c * ARM, y0 + 0.1 - Math.sin(eye.lookPitch) * ARM, o.z - Math.cos(eye.lookYaw - 0.2) * c * ARM); } else { reach = damp(reach, REACH, 5, dt); at.set(o.x + Math.sin(eye.lookYaw) * reach, y0, o.z + Math.cos(eye.lookYaw) * reach); }
     ground.collide(at.x, at.z, 0.2, at.y - 0.12, at.y + 0.12, col); if (col.hit) { if (!eye.self) reach = Math.max(0, reach - Math.hypot(col.x - at.x, col.z - at.z)); at.x = col.x; at.z = col.z; } at.x += Math.cos(eye.lookYaw) * eye.dx; at.z -= Math.sin(eye.lookYaw) * eye.dx; at.y += eye.dy; return walk;
   }
   function update(dt, real) {
-    if (phase === 'off') return; if (stunt.on) { if (waiting) view.hurry = waiting = (waited += real) < PATIENCE && !others()?.list.some(q => q.r === stunt.rider && q.slot?.ready); else stunt.update(dt); } if (P.mode === 'ride' || P.mode === 'crash') { wanted = false; rec.stop(); rode = false; if (stunt.on) endStunt(); bus.emit('phone', { what: 'down' }); return off(); }
+    if (stunt.on) { if (waiting) view.hurry = waiting = (waited += real) < PATIENCE && !others()?.list.some(q => q.r === stunt.rider && q.slot?.ready); else stunt.update(dt); } if (phase === 'off') return; if (P.mode === 'ride' || P.mode === 'crash') { wanted = false; rec.stop(); rode = false; if (stunt.on) endStunt(); bus.emit('phone', { what: 'down' }); return off(); }
     if (following && target.kind === 'rider' && target.ref !== stunt.rider && !around(target.ref)) { following = false; eye.lose(); } // odadan çıktı ya da çok uzağa gitti
     if (following) { seen = READ[target.kind](dt, target); if (!seen && target.kind !== 'rider') { following = false; eye.lose(); } } if ((scan -= dt) <= 0) { scan = 0.25; nearest(); } else if (near0) near0 = READ.rider(dt, near);
     const S = input.state; if (phase === 'lens') { if (input.lookX || input.lookY) eye.drag(input.lookX / 700, input.lookY / 700); if (input.zoom && input.zoom !== 1) { eye.pinch(1 / input.zoom); input.zoom = 1; } if (S.jump && !held) shutter(); held = S.jump; } S.jump = false; input.lookX = input.lookY = 0;
-    const walk = stand(dt); eye.aspect = 16 / 9; eye.update(real, following && seen ? target : null, at.x, at.y, at.z, walk); if (walk < 0.2) P.yaw = dampAngle(P.yaw, eye.yaw + (eye.self ? Math.PI : 0), 9, dt); const low = clamp((HIGH - high) / (HIGH - LOW), 0, 1);
+    const walk = stand(dt); eye.aspect = 16 / 9; eye.update(real, following && seen ? target : null, at.x, at.y, at.z, walk); if (walk < 0.2 && !view.seat) P.yaw = dampAngle(P.yaw, eye.yaw + (eye.self ? Math.PI : 0), 9, dt); const low = view.seat ? 0 : clamp((HIGH - high) / (HIGH - LOW), 0, 1);
     ease(f, real, { on: wanted, low, self: eye.self, pitch: eye.self ? -eye.lookPitch : eye.lookPitch }); f.in = phase === 'lens' ? 1 : 0; view.star = following && target.kind === 'rider' ? target.ref : null; t += real; const k = phase === 'raise' ? smooth(0.42, 1, t / RAISE) : phase === 'lower' ? 1 - smooth(0, 1, t / LOWER) : 1;
     if (phase === 'raise' && t >= RAISE) { phase = 'lens'; bus.emit('phone', { what: 'lens' }); } if (phase === 'lower' && t >= LOWER) return off();
     e.set(eye.lookPitch, eye.lookYaw + Math.PI, eye.roll); q1.setFromEuler(e); const see = eye.fov * 57.2958, tall = frameOf(innerWidth, innerHeight, rect).h / innerHeight, fov = tall < 1 ? 2 * Math.atan(Math.tan(see / 114.592) / tall) * 57.2958 : see; // dar ekranda çerçeve yandan yana: objektif değişmez, üstü altı fazladan görünür
     if (k < 1) { was.copy(camera.position); q0.copy(camera.quaternion); fov0 = camera.fov; v.lerpVectors(was, at, k); v.y += Math.sin(k * Math.PI) * 0.12; camera.position.copy(v); camera.quaternion.slerpQuaternions(q0, q1, k); camera.fov = lerp(fov0, fov, k); } else { camera.position.copy(at); camera.quaternion.copy(q1); camera.fov = fov; }
-    camera.updateProjectionMatrix(); view.zoom = k < 1 || eye.self ? 1 : Math.max(0.55, eye.zoom); world.setZoom?.(view.zoom < 1 ? Math.max(0.4, view.zoom * view.zoom) : view.zoom); /* geniş objektif çok şey görür ama hepsi küçüktür: ayrıntı daha yakında başlar */ avatar.rider.group.visible = eye.self || k < 0.8 && Math.hypot(camera.position.x - P.pos.x, camera.position.y - P.pos.y - 1.5, camera.position.z - P.pos.z) > 0.75; // camın içinden bakarken kendi kolları görünmez
+    camera.updateProjectionMatrix(); view.zoom = k < 1 || eye.self ? 1 : Math.max(0.55, eye.zoom); world.setZoom?.(view.zoom < 1 ? Math.max(0.4, view.zoom * view.zoom) : view.zoom); /* geniş objektif çok şey görür ama hepsi küçüktür: ayrıntı daha yakında başlar */ avatar.rider.group.visible = eye.self || k < 0.8 && Math.hypot(camera.position.x - P.pos.x, camera.position.y - P.pos.y - tall(), camera.position.z - P.pos.z) > 0.75; // camın içinden bakarken kendi kolları görünmez
   }
 
   const tel = {
-    /** Dublör sürerken çizilecekler (others.js source), yoksa null. */ get cast() { return stunt.on ? both : null; }, eye, target, near, rec, album, stunt, mesh, rect, longest: LONGEST, get phase() { return phase; }, get up() { return phase !== 'off'; }, get lens() { return phase === 'lens'; }, get following() { return following; }, get seen() { return seen; }, /** Dublörün modeli kuruluyor. */ get waiting() { return waiting; }, get nearby() { return near0; }, get kind() { return kind; }, get canVideo() { return !!rec.type; }, get last() { return last; }, get shots() { return shots; }, can, open, close, shutter, stop, ride, endStunt, update, follow,
+    /** Dublör sürerken çizilecekler (others.js source), yoksa null. */ get cast() { return stunt.on ? both : null; }, eye, target, near, rec, album, stunt, mesh, rect, longest: LONGEST, get phase() { return phase; }, get up() { return phase !== 'off'; }, get lens() { return phase === 'lens'; }, get following() { return following; }, get seen() { return seen; }, /** Dublörün modeli kuruluyor. */ get waiting() { return waiting; }, get nearby() { return near0; }, get kind() { return kind; }, get canVideo() { return !!rec.type; }, get last() { return last; }, get shots() { return shots; }, can, open, close, shutter, stop, ride, show, endStunt, update, follow,
     toggle() { return phase === 'off' ? open() : (close(), true); }, set kind(v2) { if (!rec.on) kind = v2 === 'video' && rec.type ? 'video' : 'photo'; }, drop() { following = false; eye.lose(); }, turn() { if (rec.on) return; following = false; eye.turn(!eye.self); },
     /** Ekranda (x, y) noktasına dokunuldu (CSS pikseli): oradaki kimse izlenir. */
-    tap(x, y, w = innerWidth, h = innerHeight) {
+    tap(x, y, w, h) { const r = tel.at(x, y, w, h); return r ? follow(r.k, r.ref) : false; },
+    /** O noktadaki: { k, ref } ya da null. */
+    at(x, y, w = innerWidth, h = innerHeight) {
       let bk = '', br = null, bd = 1; each((k, ref) => { if (!at0(probe, k, ref)) return; v.set(probe.x, probe.y, probe.z); const d = v.distanceTo(camera.position); if (d > SEE) return; v.project(camera); if (v.z > 1) return; const size = probe.tall / (2 * d * Math.tan(camera.fov / 114.592)) * h, r = Math.max(34, size * 0.7), q = Math.hypot((v.x + 1) / 2 * w - x, (1 - v.y) / 2 * h - y) / r * (k === 'rider' ? 0.6 : 1); if (q < bd) { bd = q; bk = k; br = ref; } });
-      return br ? follow(bk, br) : false;
+      return br ? { k: bk, ref: br } : null;
     },
     /** Kaydın ekrandaki çerçevesi: { x, y, s (boyu), on (ekranda mı), side (değilse ne yanda: -1 sol, 1 sağ, 0 yukarı, 2 aşağı) }; o doldurulur. */
     mark(o, out, w = innerWidth, h = innerHeight) { v.set(o.x, o.y, o.z); const d = v.distanceTo(camera.position); v.project(camera); out.on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1.05; out.side = v.z >= 1 ? -Math.sign(v.x) || 1 : Math.abs(v.x) < 1 ? (v.y < 0 ? 2 : 0) : Math.sign(v.x); out.x = (v.x + 1) / 2 * w; out.y = (1 - v.y) / 2 * h; out.s = o.tall / (2 * d * Math.tan(camera.fov / 114.592)) * h; return out; },

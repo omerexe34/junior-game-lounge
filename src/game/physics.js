@@ -483,7 +483,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     if (P.mode === 'walk') { const far = Math.hypot(P.pos.x - P.bikePos.x, P.pos.z - P.bikePos.z) > 4 || Math.abs(P.pos.y - P.bikePos.y) > 2.5; if (far) place(P.pos.x, P.pos.y, P.pos.z, P.yaw); else place(P.bikePos.x, P.bikePos.y, P.bikePos.z, P.bikeYaw); bus.emit('mount', { on: true, called: far }); return true; }
   }
   function walkStep(dt, input, camYaw) {
-    const W = P.walk, mx = input.steer, mz = input.moveY, mag = Math.min(1, Math.hypot(mx, mz)), sp = mag * (input.run ? 5.6 : 2.7);
+    P.crouch = 0; /* yayanda bu, oturanın tavrıdır (oturma.js) */ const W = P.walk, mx = input.steer, mz = input.moveY, mag = Math.min(1, Math.hypot(mx, mz)), sp = mag * (input.run ? 5.6 : 2.7);
     if (mag > 0.1) { const a = camYaw + Math.atan2(mx, mz), old = P.yaw; P.yaw = dampAngle(P.yaw, a, 10, dt); W.turn = wrap(P.yaw - old) / Math.max(dt, 1e-4); } else W.turn = 0;
     W.speed = damp(W.speed, sp, 9, dt); W.run = input.run && mag > 0.1; fwd(); const vx = f.x * W.speed, vz = f.z * W.speed;
     if (input.jump && W.grounded && !P.walkJump) { W.vy = 4.4; W.grounded = false; } P.walkJump = input.jump;

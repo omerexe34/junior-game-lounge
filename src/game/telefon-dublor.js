@@ -13,7 +13,7 @@ const FEEL = { ...RULES.kolay, low: 0, lift: 1, snap: 1 }, STATS = deriveStats({
 const KIT = { bike: 'firtina', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_yok', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 const TRICKS = [null, { trick: 'superman', need: 0.95 }, { trick: 'tabletop', need: 0.6 }, { pitch: 1, need: 1.15 }, { trick: 'nohander', need: 0.7 }, { trick: 'tailwhip', need: 0.8 }, { steer: 1, need: 0.95 }, { trick: 'cancan', need: 0.65 }, { trick: 'barspin', need: 0.7 }];
 const IDLE = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false };
-export const CLOSE = 42; // m: filmci transfere bu kadar yakınsa yerinde kalır
+export const SIGHT = 70, CLOSE = 42; // m: filmci transfere bu kadar yakınsa yerinde kalır
 
 export function createStunt({ ground, world }) {
   const dry = { on() {}, emit() {} }, ph = createPhysics({ ground, bus: dry, stats: () => STATS, geo: () => byId[KIT.bike].geo }), P = ph.player, inp = { ...IDLE }, spots = new Map(); let T = null, turn = 0, t = 0, down = 0, run = 0, act = null, on = false;
@@ -36,6 +36,8 @@ export function createStunt({ ground, world }) {
     /** Oyuncuya en yakın, çekilebilir transfer: { jump, move: gidilecek yer | null }. */
     pick(p) { let best = null, bd = 1e9; for (const q of world.transfers || []) { const d = far(q, p); if (d < bd && spot(q)?.good) { bd = d; best = q; } } if (!best) return null; const e = { x: p.x, y: p.y + 1.5, z: p.z }, F = best.from, O = best.to, dx = O.x - F.x, dz = O.z - F.z, off = Math.abs((p.x - F.x) * dz - (p.z - F.z) * dx) / (Math.hypot(dx, dz) || 1), here = bd < CLOSE && off > 2 && seen(e, F, 1) && seen(e, O, 0.9); // yolun üstünde duran ya da inişi göremeyen, iyi yere alınır
       return { jump: best, move: here ? null : spot(best) }; },
+    /** Oturanın gözünden (e) kalkışı ve inişi görünen en yakın transfer ya da null. */
+    seen(e) { let best = null, bd = SIGHT; for (const q of world.transfers || []) { const d = far(q, e); if (d < bd && seen(e, q.from, 1) && seen(e, q.to, 0.9)) { bd = d; best = q; } } return best; },
     start(q) { T = q; turn = 0; on = true; ready(); view.hidden = false; rider.track.shown = 0.001; }, stop() { on = false; T = null; rider.track.shown = 0; },
     update(dt) {
       if (!on || !(dt > 0)) return; t += dt; const f = T.from, s = Math.sin(f.yaw), c = Math.cos(f.yaw), d = (P.pos.x - f.x) * s + (P.pos.z - f.z) * c, left = P.landing ? P.landing.t : 1; Object.assign(inp, IDLE);

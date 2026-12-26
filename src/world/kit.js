@@ -33,7 +33,7 @@ const BUNTING = ['#c8302a', '#ffc629', '#1747a6', '#f4f1e8', '#2f6350'];
 const HOUSE_MAT = { plaster: 'plaster', stoneWall: 'stoneWall', concrete: 'concrete' };
 
 export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
-  const U = { uKitTime: { value: 0 }, uKitGlow: { value: 0.1 } }, fx = createFxMaterial(U), leafMap = mats.leafcard?.map || null, solid = new Swarm(), leaves = new Swarm(), signs = createSigns(), trim = new Map(), trimNear = new Map(), props = [], rotors = [], hands = [], crowd = [], lamps = [], M = new THREE.Matrix4();
+  const U = { uKitTime: { value: 0 }, uKitGlow: { value: 0.1 } }, fx = createFxMaterial(U), leafMap = mats.leafcard?.map || null, solid = new Swarm(), leaves = new Swarm(), signs = createSigns(), trim = new Map(), trimNear = new Map(), props = [], rotors = [], hands = [], crowd = [], lamps = [], seats = [], M = new THREE.Matrix4();
   const CHUNK = 72, low = quality.level === 'low', lodK = { low: 0.65, mid: 0.85, high: 1 }[quality.level] ?? 1; let flushed = false, clockMin = 17 * 60 + 10, stat = { houses: 0, tris: 0 };
 
   const seedOf = o => o.seed ?? Math.abs(Math.round(o.x * 7.3 + o.z * 13.7 + (o.y || 0))) + 1;
@@ -55,6 +55,8 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
       pole(cx, cz, r, y0, y1, a = 0, mat = 'metal', noTop = r < 0.2) { const p = at(cx, cz, a, 0); return ground.addCylinder({ x: p.x, z: p.z, r, y0: y + y0, y1: y + y1, mat, noTop }); },
       surface(pos, idx, mat, base) { const v = new THREE.Vector3(), out = []; T.multiplyMatrices(W, base); for (let i = 0; i < pos.length; i += 3) { v.set(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(T); out.push(v.x, v.y, v.z); } ground.addSurface(out, idx, mat); },
       shade(cx, cz, w, d, y0, y1) { const p = at(cx, cz, 0, 0); ground.addShade({ x: p.x, z: p.z, w, d, y0: y + y0, y1: y + y1, yaw }); },
+      /** Oturulacak yer (oturaklar): oturağın üstü yerelde (cx, cy, cz), +z'ye bakar. */
+      seat(cx, cy, cz, o = {}, a = 0) { const p = at(cx, cz, a, 0); kit.seat({ ...o, x: p.x, y: y + cy, z: p.z, yaw: yaw + a }); },
       block(base, w, d, y0, y1) { T.multiplyMatrices(W, base); const q = T.elements; ground.addBox({ x: q[12], z: q[14], w, d, y0: y + y0, y1: y + y1, yaw: Math.atan2(q[8], q[10]), mat: 'tile' }); },
       detail(type, m, color) { return addProp(type, m.premultiply(W), color); },
       sign(o) { o.matrix.premultiply(W); signs.add(o); },
@@ -83,16 +85,21 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
   const prop = (type, o, color) => addProp(type, frame(o, SCALED.has(type) || type.startsWith('seyirci') ? o.s || 1 : 1), color);
 
   const kit = {
-    lamps, material: fx, swarms: { solid, leaves }, lite: low,
+    lamps, seats, material: fx, swarms: { solid, leaves }, lite: low,
     get stats() { return { props: props.length, ...stat, solid: solid.stats, leaves: leaves.stats }; },
     /** Kare temposu yükü azaltınca eşya erken sadeleşir ve kaybolur. k: 2 tam, 1 az, 0 en az. */
     setDetail(k) { const r = [0.6, 0.8, 1][k] ?? 1; solid.setReach(r); leaves.setReach(r); },
     house(o) { const r = buildHouse(o, { local, lite: low, far: phonePath() }); stat.houses++; stat.tris += r.tris; return r; },
 
+    /**
+     * Oturulacak yer: her oturak kurulurken kendini buraya yazar, oyun (game/oturma.js) yalnız bu listeyi bilir. (x, y, z) kalçanın değdiği yer, oturağın üstünde; oturan yaw'a bakar.
+     * n: yan yana kaç kişi, gap: aralıkları (m), on: kalçadan ön kenara (m), back: arkalık var mı, tip: 'bank' | 'sandalye' | 'masa' (önü masa, yandan geçilir) | 'tribun' | 'duvar' | 'balya'.
+     */
+    seat({ x, y, z, yaw = 0, n = 1, gap = 0.8, on = 0.28, back = 0, tip = 'bank' }) { const r = v => Math.round(v * 1000) / 1000; seats.push({ x: r(x), y: r(y), z: r(z), yaw: r(yaw), n, gap: r(gap), on, back, tip }); },
     // ---- Küçük eşyalar
     /** kind: 'direk' (varsayılan) | 'duvar'. Işık noktası kit.lamps listesine eklenir. */
     lamp(o) { const wall = o.kind === 'duvar' || o.kind === 'wall', yaw = o.yaw || 0; prop(wall ? 'duvarLambasi' : 'lamba', o); if (!wall) loc(o).pole(0, 0, 0.13, -0.2, 3.5, 0, 'metal'); const r = wall ? 0.3 : 0.66; lamps.push({ x: o.x + Math.sin(yaw) * r, y: (o.y || 0) + (wall ? -0.1 : 3.1), z: o.z + Math.cos(yaw) * r }); return o; },
-    bench(o) { prop(o.kind === 'park' ? 'parkBank' : 'bank', o); const K = loc(o); K.solid(0, 0.03, 1.72, 0.42, -0.1, 0.455, 'wood'); K.solid(0, -0.235, 1.72, 0.1, 0.45, 0.88, 'wood'); return o; },
+    bench(o) { prop(o.kind === 'park' ? 'parkBank' : 'bank', o); const K = loc(o); K.solid(0, 0.03, 1.72, 0.42, -0.1, 0.455, 'wood'); K.solid(0, -0.235, 1.72, 0.1, 0.45, 0.88, 'wood'); K.seat(0, 0.455, -0.03, { n: 2, gap: 0.84, back: 1 }); return o; },
     /** w: boy (m, varsayılan 1.28) */
     planter(o) { const w = o.w || 1.28; addProp('tekneSaksi', compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw || 0, 0, 0, w / 1.28, 1, 1), o.color || pick(o, SHOP_FLOWERS)); loc(o).solid(0, 0, w, 0.52, -0.2, 0.5, 'stone'); return o; },
     /** kind: 'saksi' toprak saksı | 'teneke' zeytinyağı tenekesi */
@@ -101,10 +108,10 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     /** kind: 'bistro' ya da (verilmezse) örtülü kare masa; chairs 0-4; umbrella true/renk */
     cafeTable(o) {
       const bis = o.kind === 'bistro', n = o.chairs ?? 4, r = rng(seedOf(o)), col = o.color || pick(o, ['#2d6ea6', '#2d6ea6', '#3f7a5c', '#8a5a35', '#c8502b']), K = loc(o), W = frame(o); prop(bis ? 'bistro' : 'masa', o); bis ? K.pole(0, 0, 0.35, 0, 0.75, 0, 'wood', false) : K.solid(0, 0, 0.8, 0.8, 0, 0.74, 'wood');
-      for (let i = 0; i < n; i++) { const a = i * Math.PI / 2 + (bis ? 0.6 : 0) + r.range(-0.14, 0.14), d = 0.68 + r.range(0, 0.14), cx = Math.sin(a) * d, cz = Math.cos(a) * d, m = compose(new THREE.Matrix4(), cx, 0, cz, a + Math.PI + r.range(-0.2, 0.2)).premultiply(W), e = m.elements; addProp('sandalye', m, col); const C = local(m, Math.atan2(e[8], e[10]), o.y || 0); C.solid(0, 0, 0.4, 0.38, 0, 0.465, 'wood'); C.solid(0, -0.21, 0.4, 0.07, 0.46, 0.88, 'wood', 0, 0, true); }
+      for (let i = 0; i < n; i++) { const a = i * Math.PI / 2 + (bis ? 0.6 : 0) + r.range(-0.14, 0.14), d = 0.68 + r.range(0, 0.14), cx = Math.sin(a) * d, cz = Math.cos(a) * d, m = compose(new THREE.Matrix4(), cx, 0, cz, a + Math.PI + r.range(-0.2, 0.2)).premultiply(W), e = m.elements; addProp('sandalye', m, col); const C = local(m, Math.atan2(e[8], e[10]), o.y || 0); C.solid(0, 0, 0.4, 0.38, 0, 0.465, 'wood'); C.solid(0, -0.21, 0.4, 0.07, 0.46, 0.88, 'wood', 0, 0, true); C.seat(0, 0.465, -0.02, { on: 0.21, back: 1, tip: 'masa' }); }
       if (o.umbrella) kit.umbrella({ x: o.x + Math.sin((o.yaw || 0) + 0.785) * 0.62, y: o.y, z: o.z + Math.cos((o.yaw || 0) + 0.785) * 0.62, yaw: o.yaw, color: typeof o.umbrella === 'string' ? o.umbrella : undefined }); return o;
     },
-    chair(o) { prop('sandalye', o, o.color || '#2d6ea6'); loc(o).solid(0, 0, 0.4, 0.38, 0, 0.465, 'wood'); return o; },
+    chair(o) { prop('sandalye', o, o.color || '#2d6ea6'); const K = loc(o); K.solid(0, 0, 0.4, 0.38, 0, 0.465, 'wood'); K.seat(0, 0.465, -0.02, { on: 0.21, back: 1, tip: 'sandalye' }); return o; },
     umbrella(o) { prop('semsiye', o, o.color || pick(o, ['#c8502b', '#1747a6', '#2f6350', '#e0a526'])); const K = loc(o), { r, y0, y1, n } = SEMSIYE, pos = [0, y1, 0], idx = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283185; pos.push(Math.sin(a) * r, y0, Math.cos(a) * r); idx.push(0, i + 1, (i + 1) % n + 1); } K.surface(pos, idx, 'metal', new THREE.Matrix4()); ground.addShade({ x: o.x, z: o.z, w: r * 1.8, d: r * 1.8, y0: (o.y || 0) + y0 - 0.3, y1: (o.y || 0) + y1 + 0.2, yaw: o.yaw || 0 }); K.pole(0, 0, 0.27, -0.1, 0.06, 0, 'metal', false); K.pole(0, 0, 0.04, 0, y1 - 0.05, 0, 'metal', true); return o; },
     /** kind: 'sebze' | 'zeytin' */
     stall(o) { const v = o.kind ? (o.kind === 'zeytin' ? 1 : 0) : seedOf(o) % 2, K = loc(o); prop('tezgah' + v, o, o.color || pick(o, ['#c8302a', '#1747a6', '#2f6350', '#e0a526'])); K.solid(0, 0, 2.2, 1.0, 0, 0.92, 'wood'); K.profile(0, 0, TEZGAH.w, TEZGAH.d, TEZGAH.y0 - 0.03, [TEZGAH.y1, TEZGAH.y0], 'metal'); for (const x of [-1.05, 1.05]) for (const z of [-0.52, 0.52]) K.solid(x, z, 0.07, 0.07, 0, 2, 'wood', 0, 0, true); return o; },
@@ -134,7 +141,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     photographer(o) { prop('fotografci', o); loc(o).solid(0, 0, 0.5, 0.6, 0, 1.1, 'wood', 0, 0, true); return o; },
     /** Çelik bariyer, 2.3 m; +z ön yüzü. Panosu bezdir (town-race.js). */
     barrier(o) { prop('bariyer', o); loc(o).solid(0, 0, 2.3, 0.1, 0, 1.06, 'metal', 0, 0, true); return o; },
-    hay(o) { prop('balya', o); loc(o).solid(0, 0, 1, 0.5, -0.1, 0.46, 'grass'); return o; },
+    hay(o) { prop('balya', o); const K = loc(o); K.solid(0, 0, 1, 0.5, -0.1, 0.46, 'grass'); for (const a of [0, Math.PI]) K.seat(0, 0.46, 0, { on: 0.25, tip: 'balya' }, a); return o; },
     foam(o) { prop('minder', o, o.color || '#1747a6'); loc(o).solid(0, 0, 1.5, 0.5, -0.1, 0.98, 'grass'); return o; },
     tent(o) { prop('cadir', o, o.color || '#1747a6'); const K = loc(o); for (const x of [-1.47, 1.47]) for (const z of [-1.47, 1.47]) K.solid(x, z, 0.08, 0.08, 0, 2.2, 'metal', 0, 0, true); K.solid(0, -0.42, 1.9, 0.65, 0, 0.78, 'wood'); K.surface([-1.5, 2.2, 1.5, 1.5, 2.2, 1.5, 1.5, 2.2, -1.5, -1.5, 2.2, -1.5, 0, 3.15, 0], [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4], 'metal', new THREE.Matrix4()); ground.addShade({ x: o.x, z: o.z, w: 3, d: 3, y0: (o.y || 0) + 1.9, y1: (o.y || 0) + 3.15, yaw: o.yaw || 0 }); return o; },
     finishArch(o) { prop('sismeTak', o, o.color || '#e8402c'); const K = loc(o), { x, r } = Y.TAK; for (const e of [1, -1]) K.pole(e * x, 0, r, -0.2, 5, 0, 'metal', true); return o; },
