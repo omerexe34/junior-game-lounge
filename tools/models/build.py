@@ -21,6 +21,7 @@ def _key(mod, fn, name):
     for q in ('kadro', 'karbon', 'kalip', 'hidro', 'hidroform'):
         if q in src and os.path.exists(f'{HERE}/jf/{q}.py'): body += open(f'{HERE}/jf/{q}.py', encoding='utf8').read()  # yalnız onu kullananlar eskisin
     for d in getattr(mod, 'LIBS', ()): body += open(f'{HERE}/{d}', encoding='utf8').read()  # modülün kendi yardımcı dosyaları
+    for f in ('catal', 'amor'): body += open(f'{HERE}/jf/{f}.py', encoding='utf8').read() if f'jf.{f} import' in src else ''
     if hasattr(mod, 'ID'): import json; spec = json.dumps(json.loads(spec).get(mod.ID))
     elif not getattr(mod, 'SPEC', False): spec = ''
     return hashlib.sha1((body + inspect.getsource(fn) + name + _lib() + spec).encode()).hexdigest()[:16]
