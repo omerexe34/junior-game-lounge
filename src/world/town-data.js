@@ -21,7 +21,7 @@ const roof = (id, name, desc, dif, v, next, to) => { const s = S(id), n = s.go[0
 export const TRANSFERS = [
   lip('c9', 'First Flight', 'Off the street, onto the stairs', 1, 6.5, 4.2), lip('c8', 'Rooster Tail', 'The long flight below Upper Town', 1, 6.5, -4.2), lip('c7', 'Lantern Lip', 'Short stairs, short flight', 2, 6.2, 4.2, { h: 0.4, d: 2 }, [2.6, 11]),
   lip('c5', 'Boulevard Jump', 'Between the cars, down the stairs', 2, 6.5, -4.2), lip('c4', 'Old Town Jump', 'Off the wall into Old Town', 2, 6.5, 4.2, { h: 0.45, d: 2 }, [2.8, 12.4]), lip('c3', 'Clock Drop', 'Down to Clock Square', 2, 6.8, -4.2), lip('c2', 'Market Jump', 'Over the market steps', 2, 6.5, 4.2, { h: 0.45, d: 2 }, [2.8, 12.4]),
-  lip('c1', 'Grand Stairs', 'Over the landing to the second flight', 3, 8.4, 5.2, { h: 0.5, d: 2.2 }, [6.9, 21.3]), { ...lip('c1', 'Grand Leap', 'Two landings in one flight', 5, 11.6, -10, { h: 0.42, d: 2.6 }, [13.5, 21.4]), id: 'c1b' },
+  lip('c1', 'Grand Stairs', 'Over the landing to the second flight', 3, 8.4, 5.2, { h: 0.5, d: 2.2 }, [6.9, 21.3]), { ...lip('c1', 'Grand Leap', 'Two landings in one flight', 5, 11.6, -4.8, { h: 0.42, d: 2.6 }, [13.5, 21.4]), id: 'c1b' },
   zip(10, 'Zipper One'), zip(9, 'Zipper Two'), zip(8, 'Zipper Three'), zip(7, 'Zipper Four'), zip(6, 'Zipper Five'), zip(5, 'Zipper Six'), zip(4, 'Zipper Seven'), zip(3, 'Zipper Eight'), zip(2, 'Zipper Nine'), zip(1, 'Zipper Ten'),
   over(10, 'Overpass', 'From the landing, over the street', 4, 10.4, 'o9', { h: 0.62, d: 2.6 }, [0.6, 14.6]), over(8, 'Second Overpass', 'Over the street, onto the next stairs', 4, 10.4, 'o7', { h: 0.62, d: 2.6 }, [0.6, 11.9]), over(6, 'Road Gap', 'Over the cars, onto the stairs', 5, 11.6, 'o5', { h: 0.7, d: 2.8 }, [0.6, 14.6]), over(4, 'Third Overpass', 'Over the awnings, onto the stairs', 4, 10.4, 'o3', { h: 0.62, d: 2.6 }, [0.6, 16]),
   straight(10, 'Straight On', 'The stairs turn, you do not'), straight(8, 'Missed Turn', 'Out of the corner, over the alley'), straight(5, 'No Left Turn', 'Out of the corner, over the alley'), straight(3, 'Shortcut', 'The fast way to Clock Square'),
@@ -47,5 +47,5 @@ export const SPECIAL = [
 
 /** Teslimat kapıları: [ad, x, z]. Ev ve bahçe yerleşimi bunların önünü boş bırakır. */
 export const DELIVERIES = [
-  ['The Bike Shop', -15, 20], ['Upper Town', 16, -70], ['Lantern Hill', -20, -20], ['The Bakery', -66, -4], ['Old Town', 48, 80], ['Clock Square', 14, 108], ['The Market', -28, 132], ['Lighthouse', -62, 191],
+  ['The Bike Shop', -15, 20], ['Upper Town', 16, -70], ['Lantern Hill', -20, -20], ['The Bakery', -66, -4], ['Old Town', 48, 80], ['Clock Square', 5, 106.5], ['The Market', -28, 132], ['Lighthouse', -62, 191],
 ];
