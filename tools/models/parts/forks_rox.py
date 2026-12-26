@@ -338,6 +338,9 @@ def arch34(d):
     return hoop, [hollow(P, bk, fr, 0.380, [(0, 0.38, 0, 0.43)], 0.0036, 0.0085), prism(both(w), -0.05, 0.12, 'z', 0), lip]
 
 
+LOD['rox34'] = (1.7, 1.3, 1.4, 0.65)  # duvarı 2.4 mm: düşük düzeyde altıgene inerse iç boru yandan çıkar
+
+
 def rox34_lowers():
     return solo('rox34', HOSE34, [(-0.022, 0.0318), (0.0, 0.0338), (0.05, 0.0354), (0.14, 0.0374), (0.24, 0.0388), (0.37, 0.0394)], 0.0158, arch34, (168, 0.110, 0.312, 0.0092), pinch=(), collar=0.0012, mount=dict(leg=(0.010, 0.012, 0.0085), up=(0.054, 0.018, 0.0105), win=0.0095))
 
