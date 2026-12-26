@@ -34,7 +34,7 @@ export function createUI(opts) {
   const act = (name, ...a) => { const f = opts.actions?.[name]; return f ? f(...a) : undefined; };
 
   const ctx = {
-    get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, /** Birlikte sürüş (net/index.js); açılışta bir an yoktur. */ get net() { return opts.net || null; },
+    get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, /** Birlikte sürüş (net/index.js); açılışta bir an yoktur. */ get net() { return opts.net || null; }, /** Odadaki yarış, arkadaşının yanı (game/birlikte.js). */ get together() { return opts.together || null; },
     get native() { return api.native; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
     host, open, back, leave,
@@ -164,7 +164,7 @@ export function createUI(opts) {
   Object.defineProperty(api, 'screen', { get: top }); paint();
 
   return Object.assign(api, {
-    el: host, open, close, back: backKey,
+    el: host, open, close, back: backKey, ride: ctx.ride,
     /** Showroom sonradan kurulduysa odak ve boşluk bilgisini yeniden yollar. */
     showroomReady() { if (top() === 'garage') S.garage.sync(); },
     /** Oda kuruluyor: ne kadarı bitti (0..1). */

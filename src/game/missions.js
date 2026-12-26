@@ -91,10 +91,10 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   const ctx = { store, bus, markers, ghost, ground, lines, gentle: false, say, finish, fail, close };
   function close() { run = null; markers.gates(null); ghost.hide(); blipDirty = true; goalT = 0; }
   /** flying: hat tepesinden, yuvarlanırken başlar (fly); sürmekte olan görev o zaman sessizce kapanır, yukarı çıkmak zaten bilerek yapılır. */
-  function start(id, flying = false) {
-    const it = items.get(id); if (!it) return null; if (run) { if (run.free || flying) close(); else abort(); }
+  function start(id, flying = false, link = null) {
+    const it = items.get(id); if (!it) return null; if (run) { if (run.free || flying || link) close(); else abort(); }
     if (it.kind === 'delivery' && !it.points.length) return null;
-    ctx.gentle = lines.total() < GENTLE; run = RUNS[it.kind](ctx, it, flying); blipDirty = true; if (!run.free) bus.emit('mission', { state: 'start', id, name: it.name, kind: it.kind }); return run;
+    ctx.gentle = lines.total() < GENTLE; run = RUNS[it.kind](ctx, it, flying, link); blipDirty = true; if (!run.free) bus.emit('mission', { state: 'start', id, name: it.name, kind: it.kind }); return run;
   }
   function finish({ money = 0, xp = 0, parts, medal = null, ...rest }) {
     const it = run.item; D.done[it.key] = it.count + 1; if (it.kind === 'race') lines.rode(it.id); close(); for (const [label, m] of parts) pay(m, 0, label); pay(0, xp, ''); const P = player?.pos; if (P) markers.burst(P.x, P.y + 1.8, P.z);
@@ -264,9 +264,9 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
 
   /* ---- Gösterge ---- */
   const ICON = { race: 'race', zone: 'score', delivery: 'cafe', transfer: 'transfer', shop: 'shop' };
-  const O = { ic: '', dist: 0, title: '', time: null, progress: null, x: null, y: null, z: null, kind: '' }, UP = { id: '', name: '', drop: 0 };
+  const O = { ic: '', dist: 0, place: 0, of: 0, title: '', time: null, progress: null, x: null, y: null, z: null, kind: '' }, UP = { id: '', name: '', drop: 0 };
   function hud() {
-    if (run) { O.kind = run.item.kind; run.hud(O); } else if (goal) { O.time = O.progress = null; O.kind = 'goal'; O.title = goal.title; O.x = goal.x; O.y = goal.y; O.z = goal.z; } else return null;
+    O.place = 0; if (run) { O.kind = run.item.kind; run.hud(O); } else if (goal) { O.time = O.progress = null; O.kind = 'goal'; O.title = goal.title; O.x = goal.x; O.y = goal.y; O.z = goal.z; } else return null;
     O.ic = ICON[run ? run.item.kind : goal.kind]; O.dist = O.x == null || !player ? 0 : Math.round(Math.hypot(O.x - player.pos.x, O.z - player.pos.z)); return O;
   }
   /** Aşağıda iş kalmadıysa yukarı çıkma önerisi: sıradaki hat. Yalnız yavaşken; inen oyuncuyu bölmez. Saniyede iki kez seçilir. */
@@ -305,7 +305,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   return {
     list, update, beat: chain.beat, get chain() { return chain.n; }, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, markers,
     /** Hattı tepesinden başlatır. Sürücü önce rollPoint(id) noktasına yuvarlanırken konur. */
-    fly: id => (lines.get(id) ? start(id, true) : null), rollPoint: id => lines.roll(id), nextLine: () => lines.next(), lines: lines.all, rides: lines.rides,
+    fly: id => (lines.get(id) ? start(id, true) : null), rollPoint: id => lines.roll(id), /** Odadaki yarış: sürücü başlangıç yerine konduktan sonra. link: missions-modes.js raceRun. */ together: (id, link) => (lines.get(id) ? start(id, false, link) : null), nextLine: () => lines.next(), lines: lines.all, rides: lines.rides,
     /** Sayfa yenilenirse (ui/donus.js) süren görev ve kese; load yeni sayfada, sürücü yerine konduktan sonra çağrılır. */
     keep: () => ({ id: run?.item.id || '', s: run?.keep?.(), purse: purse.keep() }),
     load(q) { purse.load(q.purse); if (q.id && start(q.id) && q.s) run.load?.(q.s); traveled = false; last.set = false; },
