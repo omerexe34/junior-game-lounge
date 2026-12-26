@@ -62,7 +62,7 @@ export function createUI(opts) {
     btn(sel, label, fn, props = {}) {
       return h('button.' + sel, { type: 'button', ...props, onclick: e => { if (heard !== e.currentTarget) sfx(props['data-sfx'] || 'click'); heard = null; fn(e); } }, ...[].concat(label));
     },
-    /** Kâğıt ekran: solda geriye bakan ok tabela (ekranın adı), yanında extra, altında gövde. */
+    /** Beyaz sayfa: üst şeritte geri ve ekranın adı, yanında extra, altında gövde. */
     page(name, title, body, extra) {
       return h('section.screen.sayfa.' + name, { role: 'dialog', 'aria-label': title }, h('header.ust', null, ctx.btn('geri', h('span', null, title), () => back(), { 'aria-label': t('Back'), 'data-sfx': 'close' }), extra), body);
     },

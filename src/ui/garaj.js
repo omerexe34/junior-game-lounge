@@ -44,8 +44,8 @@ function shade(i, bike, frame) {
 }
 
 /**
- * Garaj ve dükkân tek yerdir: solda sehpadaki bisiklet ile sürücü (showroom.js), sağda delikli pano. Dört gözü vardır: bisikletler, boya kartları, bisikletin üstündeki parçaların asılı durduğu duvar, sürücünün giysileri.
- * Parçaya kancasından ya da bisikletin üstünden dokunulur; kamera oraya gider, o yuvanın parçaları panoya asılır. Seçilen hemen bisiklete takılıp görünür, satın alma ayrı düğmededir.
+ * Garaj ve dükkân tek yerdir: solda sehpadaki bisiklet ile sürücü (showroom.js), sağda beyaz raf. Dört gözü vardır: bisikletler, boya kartları, bisikletin üstündeki parçaların asılı durduğu duvar, sürücünün giysileri.
+ * Parçaya rafından ya da bisikletin üstünden dokunulur; kamera oraya gider, o yuvanın parçaları panoya asılır. Seçilen hemen bisiklete takılıp görünür, satın alma ayrı düğmededir.
  * Sokaktaki dükkândan girilince de burası açılır; yalnız tabeladaki ad ve ilk gösterilen parça değişir.
  */
 export function createGarage(ctx) {
@@ -90,7 +90,7 @@ export function createGarage(ctx) {
   }
   /** Duvardaki kanca: yuvada şimdi takılı olan. Boş kanca boş durur. */
   function peg({ id, name }) { const i = worn(L(), id), none = /_yok$/.test(i.id), c = ctx.btn('urun.kanca', [none ? h('span.thumb') : thumb(pictureOf(i, bike())), h('span.ad', null, t(name))], () => go(id), { 'aria-label': none ? t(name) : `${t(name)}: ${fullName(i)}` }); c._id = id; return c; }
-  /** Boya kartı: üstte renk, altta beyaz şeritte fiyatı; takılı olanın şeridi emayedir. */
+  /** Boya kartı: üstte renk, altta beyaz şeritte fiyatı; takılı olanın şeridi koyudur. */
   function card(i) {
     const [a, b, coat] = shade(i, bike(), shade(byId[tried.paint || L().paint], bike())[0]), own = store().owned(i.id), here = on(i.id);
     const c = ctx.btn('renk' + (locked(i) ? '.kilit' : ''), [h('i' + (coat && '.' + coat), { style: `background-color:${a}` }, b && h('i', { style: `background:${b}` })), h('b' + (here ? '.tik' : ''), null, here ? h('i', { svg: TICK }) : own ? '' : num(store().cost(i.id)))], () => select(i.id), { role: 'option', 'aria-selected': i.id === sel, 'aria-label': fullName(i) });

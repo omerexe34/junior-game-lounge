@@ -8,9 +8,9 @@ import { createPiece } from './parca.js';
 import { lineLength } from './pafta.js';
 import { wish } from './worldinfo.js';
 
-/** Asıl iş: başlıkta, molada ve sonuçta hep sağ alt köşede, başparmağın altında duran sarı ok tabela. */
-const main = (ctx, label, fn, sub) => ctx.btn('ok', [h('i', { 'aria-hidden': 'true' }), h('b', null, label), sub], fn, { 'data-focus': true });
-/** Öteki yollar: emaye levha. sub sonradan yazılır, boşsa yer tutmaz. */
+/** Asıl iş: başlıkta, molada ve sonuçta hep sağ alt köşede, başparmağın altında duran sarı basamak. */
+const main = (ctx, label, fn, sub) => ctx.btn('ok', [h('b', null, label), sub], fn, { 'data-focus': true });
+/** Öteki yollar: beyaz levha. sub sonradan yazılır, boşsa yer tutmaz. */
 const plate = (ctx, label, fn, sub) => ctx.btn('levha', [h('b', null, label), sub], fn);
 /** Sağ üst köşenin küçük işleri: simge, adı yalnız okuyucuya. */
 const corner = (ctx, name, label, fn) => ctx.btn('simge', icon(name), fn, { 'aria-label': label });

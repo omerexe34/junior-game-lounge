@@ -65,7 +65,6 @@ kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .9
   --adim: 1rem; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: .15rem .9rem; width: var(--yan); min-height: max(60px, 5.25rem); padding: calc(var(--adim) + .3rem) 1.25rem .6rem;
   text-align: left; color: var(--ink); background: var(--sari);
 }
-.ok i { display: none; }
 .ok b { font: 700 var(--d5)/.8 var(--iri); }
 .ok small { overflow: hidden; max-width: 100%; font: 700 var(--y2)/1.15 var(--yazi); text-overflow: ellipsis; white-space: nowrap; }
 .ok small:empty, .levha small:empty, .katli small:empty { display: none; }
@@ -211,10 +210,9 @@ input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0;
 
 /* ---------- Basılı hâl (ui.js "Basma") ---------- */
 /* Yazılı olan ters döner, resimli olan kalın çerçeve alır */
-.ui .btn.bas, .ui .seg.bas, .ui .dil.bas, .ui .gad.bas, .ui .rad.bas, .ui .yuz.bas, .ui .gbolge.bas, .ui .durak.bas, .ui .tend.bas, .ui .mini-btn.bas, .ui .simge.bas, .ui .levha.bas { color: var(--zemin); background: var(--metin); opacity: 1; }
+.ui .btn.bas, .ui .seg.bas, .ui .dil.bas, .ui .gad.bas, .ui .rad.bas, .ui .yuz.bas, .ui .gbolge.bas, .ui .durak.bas, .ui .tend.bas, .ui .mini-btn.bas, .ui .simge.bas, .ui .levha.bas, .ui .ok.bas, .ui .btn.yellow.bas, .ui .prompt.bas { color: var(--zemin); background: var(--metin); opacity: 1; }
 .ui .geri.bas { color: var(--ink); background: var(--ak); }
-.ui .ok.bas, .ui .btn.yellow.bas, .ui .prompt.bas, .ui .short.bas { color: var(--sari); background: var(--ink); }
-.ui .btn.bos.bas { color: var(--ink); background: var(--ak); }
+.ui .btn.bos.bas, .ui .short.bas { color: var(--ink); background: var(--ak); }
 .ui .gad.bas span, .ui .gbolge.bas span, .ui .levha.bas small, .ui .seg.bas small { color: inherit; }
 .ui .kesik.bas, .ui .gkare.bas, .ui .hkart.bas .foto, .ui .urun.bas, .ui .renk.bas { box-shadow: inset 0 0 0 4px var(--metin); }
 

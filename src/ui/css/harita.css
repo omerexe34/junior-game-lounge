@@ -68,7 +68,7 @@
 /* Ayarlar: solda adlar (görevlerdeki gibi), sağda satırlar */
 .diger .gliste { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; padding: 0; }
 .diger .gliste > div { grid-area: 1 / 1; min-height: 0; }
-.diger .scroll { padding: 2px .5rem .5rem 0; }
+.diger .gliste .scroll { padding: 0 .5rem .5rem 0; }
 .diger .scroll > .sat:first-child { border: 0; }
 .dil[aria-pressed=true] { color: var(--zemin); background: var(--metin); }
 .gbolge[aria-pressed=true] { color: var(--zemin); background: var(--metin); }

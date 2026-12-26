@@ -1,7 +1,7 @@
 import { num, t, tn, time } from '../i18n/index.js';
 import { h, text } from './dom.js';
 
-/** Telefonun galerisi: çekimler panoya bantlanmış baskılar gibi durur. Dokununca biri açılır: paylaş, telefona kaydet, sil. Dosyalar bu telefondan yalnız oyuncu paylaşınca çıkar (game/telefon-album.js). */
+/** Telefonun galerisi: çekimler bitişik ızgarada durur. Dokununca biri açılır: paylaş, telefona kaydet, sil. Dosyalar bu telefondan yalnız oyuncu paylaşınca çıkar (game/telefon-album.js). */
 const MB = b => num(Math.max(0.1, Math.round(b / 1e5) / 10), 1), TILT = [-1.1, 0.7, -0.4, 1.2, -0.8, 0.5, 1];
 
 export function createGallery(ctx) {

@@ -1,7 +1,7 @@
 import { coins, t } from '../i18n/index.js';
 import { h } from './dom.js';
 
-/** İki telefonda birden ilerlenmiş: tek soru, iki kâğıt. Her birinde para ve sürüş süresi; dokunulan kalır. Geri dönen oyuncuya bu açılışta bir daha sorulmaz, iki kayıt da durur. */
+/** İki telefonda birden ilerlenmiş: tek soru, iki kart. Her birinde para ve sürüş süresi; dokunulan kalır. Geri dönen oyuncuya bu açılışta bir daha sorulmaz, iki kayıt da durur. */
 export function createSavePick(ctx) {
   let later = false; const two = h('div.ikikayit'), el = h('section.screen.kayitsec', { role: 'dialog', 'aria-label': t('Which progress do you want to keep?') }, h('div.soru.basamak', null, h('h2', null, t('Which progress do you want to keep?')), h('p', null, t('You have ridden on two phones. The other one is replaced.')), two));
   const long = s => { const m = Math.round(s / 60); return m < 60 ? t('{n} min ridden', { n: m }) : t('{h} h {m} min ridden', { h: Math.floor(m / 60), m: m % 60 }); };

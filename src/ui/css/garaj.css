@@ -18,7 +18,7 @@
 .urun .thumb { flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: 100%; min-height: 0; }
 .ad { max-width: 100%; font: 700 var(--y1)/1.1 var(--yazi); }
 
-/* Boya kartları: üstte renk, altta beyaz şeritte fiyatı. Seçili modelin renkleri panonun dibindeki rafta durur */
+/* Boya kartları: üstte renk, altta beyaz şeritte fiyatı. Seçili modelin renkleri rafın dibinde durur */
 .renkler { flex: none; display: flex; flex-wrap: wrap; gap: .35rem; padding: .45rem .5rem calc(.55rem + var(--sb)); }
 .renkler:empty { display: none; }
 .renkler .renk { width: max(48px, 3rem); height: max(50px, 3.35rem); }
@@ -46,11 +46,11 @@
 .cubuklar > div { display: grid; gap: .1rem; line-height: 1.15; }
 .cubuklar b { position: relative; height: .375rem; overflow: hidden; background: var(--cizgi); }
 .cubuklar i { position: absolute; inset: 0; background: var(--metin); transform-origin: 0 0; transition: transform .22s ease-out; }
-.cubuklar .pay { background: var(--sari); }
+.cubuklar .pay { background: var(--hafif); }
 .cubuklar .az { background: var(--hata); }
 .olcu { max-width: 100%; white-space: nowrap; font-size: var(--y1); color: var(--hafif); }
 
-/* Yapılacak iş panonun dibindeki tahtada, sarısı en sağda */
+/* Yapılacak iş rafın dibinde, kenardan kenara; sarısı en sağda */
 .yap { flex: none; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 .25rem; padding-bottom: var(--sb); }
 .yap .btn { flex: 1 1 auto; min-height: max(56px, 4.25rem); }
 .renkler:not(:empty) + .yap { padding-top: 0; }
