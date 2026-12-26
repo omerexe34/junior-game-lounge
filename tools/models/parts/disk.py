@@ -22,7 +22,7 @@ MM = 1e-3
 HT = .95  # halkanın yarı kalınlığı
 BORE, BC = 17.5, 22.0  # göbek deliği, altı cıvatanın çemberi
 TILT, JIT = .5, .10
-SEG = (96, 60, 32, 20)  # dış çevrenin kenar sayısı
+SEG = (96, 60, 32, 16)  # dış çevrenin kenar sayısı. 3. düzeyde kenar duvarı da yoktur: 5 m'den 1.9 mm bir pikselin altındadır
 ARC = (3, 1, 1, 1)
 
 
@@ -47,7 +47,7 @@ def ring(p, poly, core, holes, Ro, w, L, marks):
     """Sürtünme halkası: fırçalı iki yüz ve kenar duvarları. w: halkanın eni; core: iç kenarı, içindeki kollar düz kalır. holes: gerçek delikler, marks: uzak desenin dörtgenleri."""
     k = ONLY[L]; bv = .28 if L == 0 else 0; cut = U(holes) if L < 2 else None; solid = poly.simplify((.03, .10, .3, .6)[L]); full = solid.difference(cut) if cut else solid
     lean = lambda P, r, i: np.where(i == 0, 0, TILT)
-    small = lambda C: np.ptp(C, axis=0).max() < 9 * MM; wall = (lambda C: np.ptp(C, axis=0).max() > 4.4 * MM) if L == 1 else None if L == 0 else lambda C: np.ptp(C, axis=0).max() > (.016 if L == 2 else 2 * Ro * MM - .01)
+    small = lambda C: np.ptp(C, axis=0).max() < 9 * MM; wall = (lambda C: np.ptp(C, axis=0).max() > 4.4 * MM) if L == 1 else None if L == 0 else lambda C: np.ptp(C, axis=0).max() > (.016 if L == 2 else 1)
     v, n, t = sheet(affinity.scale(full, MM, MM, origin=(0, 0)), -HT * MM, HT * MM, bv * MM, 0, walls=wall, sharp=small)
     p.add((v, n, t[~(np.abs(n[t][:, :, 0]) > .999).all(1)]), 'rotor', k)
     top = solid.buffer(-bv, join_style=2).difference(cut) if bv else full; 

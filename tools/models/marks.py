@@ -147,4 +147,4 @@ def main():
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/models/marks.js'); open(out, 'w', encoding='utf8').write(js); print(len(M), 'yazı', len(js.encode()) // 1024, 'KB')
 
 
-main()
+if __name__ == '__main__': main()

@@ -92,7 +92,7 @@ const vec = a => `vec3( ${a.map(v => v.toFixed(4)).join(', ')} )`;
 export const glslGrade = name => /* glsl */`
 vec3 ${name}( vec3 c ) { float l = dot( c, vec3( .3, .59, .11 ) ); return max( l + ( c - l ) * ${GRADE.sat.toFixed(4)}, 0. ) * mix( ${vec(GRADE.low)}, ${vec(GRADE.high)}, l ); }`;
 /**
- * Ton eğrisi, karşıtlık ve sRGB tek adımda: karekök uzayında dördüncü derece polinom (environment.js installToneMapping eğrisine uydurulmuştur,
+ * Ton eğrisi, karşıtlık ve sRGB tek adımda: karekök uzayında dördüncü derece polinom (ton.js installToneMapping eğrisine uydurulmuştur,
  * ortalama sapma 1 / 255). c: doğrusal renk.
  */
 const OUT = [0.7042, 1.6161, -1.909, 0.5324];

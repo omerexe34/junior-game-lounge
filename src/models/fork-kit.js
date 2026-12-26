@@ -1,0 +1,46 @@
+/**
+ * Çatallar: gövde adı (data/parts.js body) -> paketi, ölçüleri, yüzeyleri, baskısı. Kurucu, sürücü ölçüsü, dükkân ve boya yalnız bu tabloyu okur; yeni gövde = burada bir satır,
+ * tools/models/jf/catal.py DIM'de aynı ölçüler (tests/parca-takma.test.mjs karşılaştırır), marka modülünde (tools/models/parts/forks_<marka>.py) parçaları, yeni markada fork-art.js'te baskı düzeni.
+ *
+ * GÖVDENİN SÖZLEŞMESİ. Metre; x bisikletin solu, y direksiyon ekseni boyunca yukarı, z ileri (eksene dik). Paket: assets/models/forks_<marka>.bin, gövde başına en çok 90 KB.
+ *   <ad>.lowers  başlangıç: eksenin dingil hizası. Dingil (0, 0, rake) x boyunca, bacak eksenleri (±legX, y, legZ). Yolun tamamı kadar yukarı kayar; 0.14 ile 0.26 arası düz bacaktır, uzayıp kısalabilir (makeSpec leg).
+ *   <ad>.crown   başlangıç: kafa borusunun alt ucu. Yatak kapağı -7.5 mm'ye iner, tacın üst yüzü -7.8 mm'dedir. Boru yuvasının alt ucu `low`.
+ *   <ad>.top     yalnız çift taçta; başlangıç: kafa borusunun üst ucu. Yatak kapağı +7.8 mm, tacın alt yüzü +9 mm. Gidon boğazı `topY` düzlemine oturur; o düzlemde direksiyon ekseninin çevresi 21 mm yarıçapla,
+ *                önde z 0.055'e kadar |x| < 25 mm boş ve düz olmalı (stem_dm, tools/models/parts/cockpit.py).
+ *   İç boruları, direksiyon borusunu, hortumu ve göbeği JS çizer; taçta bunların deliği vardır (r + 0.12 mm). Tek taçta borunun üst ucu ve kapakları taçtadır.
+ * Malzemeler: lowers (baskının düştüğü dış yüz: önden -34°'den arkaya 172°'ye), leg (alt bacağın geri kalanı, aynı boya; ikisini catal.py ayırır), crown, stanchion, ano (siyah eloksal: kapak, somun, mil), knob ve knobB (iki düğme rengi),
+ *   cap (üst kapaklar, bacak altı ve dingil uçları; look.cap yazılmazsa ano olur), rubber, steel, plastic, dark. Başka ad açma: telefonda bir bisikletin bütün parçaları 44 renk yerini paylaşır (lite-model.js MATS), kullanılmayan yer kaplamaz (builder.js).
+ * meta[ad]: sealTop alt bacak ağzının y'si, caliper kaliperin dingilden açısı (+z'den +y'ye, rad), post kulak yüzünün dingile uzaklığı (0.0815: 203 mm disk), guide ön hortumun geçtiği nokta (alt bacak), low, legTop iç borunun üst ucu
+ *   (çift taçta üst tacın, tekte tacın çerçevesi), topY, leg baskının yattığı bacak yarıçapı, dim ölçülerin kendisi. Ön kaliper sol bacağın arkasında, diski x = hub - 16.5 mm'dedir; kulaklar ondan catal.py brake_mount ile kurulur.
+ * Boşluk, yolun tamamında: lastik (dingilden arch - 4 mm yarıçap, yarı genişlik 33 mm) köprüye 14 mm, tam sıkışmada taca 1.5 mm; ağız keçesi taca 1.5 mm. Dönen gidonda kelepçeler ve kapaklar kadronun alt borusuna değmez.
+ */
+const G = '#c08f35', RED = '#b3271f';
+/** Markanın donanımı: malzeme -> [renk, pürüz, metal, vernik]. Dükkân satırı (data/parts.js) knob, knobB, cap ile rengi değiştirir. */
+const ROX = { crown: ['#302f2e', 0.34, 0.8], knob: [G, 0.27, 1], knobB: [RED, 0.30, 0.92] };
+/** Paketteki ad -> bisikletin ortak malzemesi: palette yer 44'tür. leg, lowers ile aynı boyadır, baskısızlığı köşesinin atlastaki boş noktasından gelir (bike-build.js). */
+export const forkSwap = F => ({ leg: 'lowers', cap: F.look?.cap ? 'cap' : 'ano' });
+
+/**
+ * a2c: 29 tekerde en uzun yolda dingil hizasından kafa borusunun altına boy; travel: [en kısa, en uzun] yol. gap: dipte lastikle kafa borusunun altı arası (bunlardan çıkar). arch, seal: alt bacağın modellendiği tekerin yarıçapı (köprünün altından geçen, ağzın yüksekliğini belirleyen).
+ * kind: dh (çift taç), enduro, trail, dirt. print: [model, seri] (fork-art.js sözleri).
+ */
+const body = (kind, r, legX, legZ, rake, a2c, travel, print, more) => ({ kind, r, legX, legZ, rake, hub: 0.055, travel, a2c, arch: 0.374, seal: 0.374, gap: +(a2c - travel[1] - (more.arch || 0.374)).toFixed(4), print, ...more });
+/** Yeniden kurulmamış gövdeler: ortak forks.bin, baskısı livery.js forkArt. Hiçbir satır kullanmayınca silinir. */
+const old = (kind, r, legX, legZ, rake, hub, gap, arch, seal, more) => ({ pack: 'forks', kind, r, legX, legZ, rake, hub, gap, arch, seal, ...more });
+export const FORKS = {
+  rox40: body('dh', 0.020, 0.0750, 0.020, 0.052, 0.599, [180, 203].map(t => t / 1000), ['40', 'factory'], { pack: 'forks_rox', dual: true, look: ROX }),
+  dh38: old('dh', 0.019, 0.0775, 0.028, 0.050, 0.055, 0.024, 0.352, 0.352, { dual: true }),
+  en38: old('enduro', 0.019, 0.0705, 0.020, 0.046, 0.055, 0.030, 0.374, 0.352),
+  tr36: old('trail', 0.018, 0.0690, 0.019, 0.046, 0.055, 0.030, 0.374, 0.370),
+  dj34: old('dirt', 0.017, 0.0655, 0.018, 0.044, 0.050, 0.034, 0.338, 0.310),
+  xc32: old('trail', 0.016, 0.0635, 0.015, 0.044, 0.050, 0.034, 0.352, 0.352),
+};
+/** Kadronun çizildiği çatal ölçüsü (bike-spec.js S.fork): [dingil ofseti, dipte lastikle kafa borusunun altı arası]. Takılan gövde değişse de kafa borusu buradaki yerinde kalır. */
+export const MOUNT = { dh40: [0.052, 0.022], dh38: [0.050, 0.024], en38: [0.046, 0.030], tr36: [0.046, 0.030], dj34: [0.044, 0.034], xc32: [0.044, 0.034] };
+/** Bisikletin fabrikadan gelen gövdesi; yazmayan, ölçüsünün adını taşıyan eski gövdeyle gelir. */
+const WEARS = { firtina: 'rox40', ida: 'rox40' };
+export const forkBody = (bike, mount, fork) => fork?.body || WEARS[bike] || mount;
+/** Bacakta yazan sözler: 'model seri yol' (fork-art.js); eski gövdede null. fork.line seriyi değiştirir (elite, rhythm ...). */
+export const forkPrint = (F, fork, travel) => (F.print ? [F.print[0], fork?.line || F.print[1], Math.round(travel * 1000)].join(' ') : null);
+/** Çatalın kendi malzemeleri: { ad: { color, rough, metal, coat } }. */
+export function forkLook(F, fork) { const r = {}; for (const k in F.look) { const [c, rough, metal, coat = 0] = F.look[k]; r[k] = { color: fork?.[k] || c, rough, metal, coat }; } return r; }

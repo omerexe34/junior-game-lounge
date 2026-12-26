@@ -5,8 +5,8 @@
 import { decodeTriangles } from './meshopt.js';
 import { inflate } from './inflate.js';
 const STRIDE = 12, SOFT = 24, WINDOW = 32; // konum u16x3, malzeme u8, gölge u8, normal (sekizyüzlü) i16x2; derili parçada ayrıca uv u16x2, kemik u8x4, ağırlık u8x3, dalga u8
-const IDX = 0, PLO = 1, PHI = 2, NLO = 3, NHI = 4, AO = 5, MAT = 6, ULO = 7, UHI = 8, SKIN = 9, ALO = 10, AHI = 11, ANO = 12;
-const PER = [0, 3, 3, 2, 2, 1, 1, 2, 2, 8, 3, 3, 2]; // kanal başına köşe baytı (7-9 yalnız derili, 10-12 her ikinci biçim için)
+const IDX = 0, PLO = 1, PHI = 2, NLO = 3, NHI = 4, AO = 5, MAT = 6, ULO = 7, UHI = 8, SKIN = 9, ALO = 10, AHI = 11, ANO = 12, TWIN = 13;
+const PER = [0, 3, 3, 2, 2, 1, 1, 2, 2, 8, 3, 3, 2, 2]; // kanal başına köşe baytı (7-9 yalnız derili, 10-12 her ikinci biçim için, 13 ikiz köşeler)
 
 /** Her köşenin tahmin komşuları: a, b (üçgendeki önceki köşeler) ve q (aynı kenarı paylaşan önceki üçgenin karşı köşesi); yoksa -1. */
 function links(idx, nv) {
@@ -28,7 +28,7 @@ export class Pack {
         if (!l) return null; const r = { nv: l[0], ni: l[1], i: I[L] || 0, il: l[2], v: V[L] || 0, w: S[L] || 0, a: A[L] || 0 }; I[L] = r.i + r.il; V[L] = r.v + r.nv; S[L] = r.w + (p.x ? r.nv : 0); A[L] = r.a + (p.alt ? r.nv * p.alt.length : 0); return r;
       }) };
     }
-    this.lv = J.lv.map((c, L) => c.map((z, k) => { const r = [at, z, k === IDX ? I[L] : PER[k] * (k < ULO ? V[L] : k < ALO ? S[L] : A[L])]; at += z; return r; }));
+    this.lv = J.lv.map((c, L) => c.map((z, k) => { const r = [at, z, k === IDX ? I[L] : PER[k] * (k < ULO || k === TWIN ? V[L] : k < ALO ? S[L] : A[L])]; at += z; return r; }));
   }
   has(name) { return name in this.parts; }
   channels(L) { return this.open[L] || (this.open[L] = this.lv[L].map(([at, z, size]) => (z ? inflate(this.bytes.subarray(at, at + z), size) : new Uint8Array(0)))); }
@@ -37,10 +37,11 @@ export class Pack {
   get(name, level) {
     const p = this.parts[name]; if (!p) throw new Error('modelde parça yok: ' + name); const l = this.level(name, level); if (!l) return null; const key = name + ':' + level; let r = this.cache.get(key); if (r) return r;
     const L = Math.min(level, p.levels.length - 1), C = this.channels(L), nv = l.nv, st = p.soft ? SOFT : STRIDE, raw = new Uint8Array(nv * st), u16 = new Uint16Array(raw.buffer), i16 = new Int16Array(raw.buffer), w = st >> 1;
-    const idx = decodeTriangles(new Uint32Array(l.ni), l.ni, C[IDX].subarray(l.i, l.i + l.il)), K = links(idx, nv), plo = C[PLO], phi = C[PHI], p0 = l.v * 3, nlo = C[NLO], nhi = C[NHI], n0 = l.v * 2, aq = this.aq[L], nq = 32767 / ((1 << (this.nb[L] - 1)) - 1), soft = p.soft, ulo = C[ULO], uhi = C[UHI], k0 = l.w * 2, sk = C[SKIN], s0 = l.w * 8;
+    const idx = decodeTriangles(new Uint32Array(l.ni), l.ni, C[IDX].subarray(l.i, l.i + l.il)), K = links(idx, nv), plo = C[PLO], phi = C[PHI], p0 = l.v * 3, nlo = C[NLO], nhi = C[NHI], n0 = l.v * 2, aq = this.aq[L], nq = 32767 / ((1 << (this.nb[L] - 1)) - 1), soft = p.soft, ulo = C[ULO], uhi = C[UHI], k0 = l.w * 2, sk = C[SKIN], s0 = l.w * 8, tw = C[TWIN]?.length ? C[TWIN] : null, t0 = l.v * 2;
     const near = (j, v, a, b, q) => (q >= 0 ? u16[a * w + j] + u16[b * w + j] - u16[q * w + j] : b >= 0 ? (u16[a * w + j] + u16[b * w + j]) >> 1 : a >= 0 ? u16[a * w + j] : 0);
     for (let v = 0; v < nv; v++) {
       const a = K[v * 3], b = K[v * 3 + 1], q = K[v * 3 + 2], h = v * w; for (let c = 0; c < 3; c++) { const e = p0 + c * nv + v, z = plo[e] | phi[e] << 8; u16[h + c] = near(c, v, a, b, q) + (z & 1 ? -(z + 1) / 2 : z / 2); }
+      const u = tw ? tw[t0 + v] | tw[t0 + nv + v] << 8 : 0; if (u) for (let c = 0; c < 3; c++) u16[h + c] = u16[h - u * w + c];
       for (let c = 0; c < 2; c++) { const e = n0 + c * nv + v, z = nlo[e] | nhi[e] << 8, m = b >= 0 ? (i16[a * w + 4 + c] + i16[b * w + 4 + c]) >> 1 : a >= 0 ? i16[a * w + 4 + c] : 0; i16[h + 4 + c] = m + (z & 1 ? -(z + 1) / 2 : z / 2); }
       const g = v * st, f = a * st; raw[g + 6] = C[MAT][l.v + v] + (a >= 0 ? raw[f + 6] : 0); raw[g + 7] = C[AO][l.v + v] + (a >= 0 ? raw[f + 7] : 0);
       if (soft) { for (let c = 0; c < 2; c++) { const e = k0 + c * nv + v, z = ulo[e] | uhi[e] << 8; u16[h + 6 + c] = near(6 + c, v, a, b, q) + (z & 1 ? -(z + 1) / 2 : z / 2); } for (let c = 0; c < 8; c++) raw[g + 16 + c] = sk[s0 + c * nv + v] + (a >= 0 ? raw[f + 16 + c] : 0); }
