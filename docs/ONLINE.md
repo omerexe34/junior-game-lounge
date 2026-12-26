@@ -21,14 +21,15 @@ Oyun internetsiz ve hesapsız eskisi gibi çalışır. Sunucu yalnız birlikte s
 |---|---|
 | `core.js` | evden bağımsız yarı: parçaları birleştirir; aşağıdaki kuralların hepsi |
 | `main.js`, `app.js`, `node.js` | Node'daki ev: açılış, kapanış, ayarlar; HTTP ve WebSocket'i düz değerlere çevirir |
-| `bulut/src/isci.js`, `depo.js` (`server/bulut`) | Cloudflare'deki ev (aşağıda "Bulut") |
+| `bulut/src/isci.js`, `depo.js`, `gun.js` (`server/bulut`) | Cloudflare'deki ev (aşağıda "Bulut") |
 | `play.js` | WebSocket bağlantısı: tanıtma, hız sınırı, yavaş ve ölü hat |
 | `rooms.js`, `race.js` | odalar, vuruş, yer tutma; odadaki yarış |
 | `http.js`, `pages.js` | JSON API; durum, gizlilik ve hesap silme sayfaları |
 | `accounts.js`, `names.js` | misafir, hesap, oturum, şikâyet; ad kuralları ve süzgeç |
 | `saves.js`, `scores.js` | bulut kaydı; dereceler ve basamaklar |
 | `schema.js`, `db.js`, `limits.js`, `refusal.js` | veritabanının adımları, Node'daki dosyası, kovalar ve adres, geri çevirme |
-| `helper.js`, `yonet.js` | ayrı iş parçası (disk, takılma bekçisi); sahibin komutları |
+| `helper.js`, `yonet.js`, `sahip.js` | ayrı iş parçası (disk, takılma bekçisi); sahibin komutları (`sahip.js` iki evde ortak) |
+| `tasi.js`, `kilit.js` | bütün verinin bir evden ötekine taşınması; yedeğin parolası |
 
 Yerelde açmak: `npm run sunucu` (kapı 8080, veritabanı `junior.db`). Sınamalar: `tests/online-*.test.mjs`; `SUNUCU=bulut` ile aynı sınamalar bulut sunucusuna karşı koşar. Yük ölçümü: `server/yuk.mjs`. Kurulum dosyası: `node server/derle.mjs`.
 
@@ -107,14 +108,14 @@ JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve 
 | `POST /api/password` | `{ old, password }`; öbür telefonlar çıkar |
 | `POST /api/logout`, `POST /api/delete` | silmede `{ password }` (misafirde gerekmez) |
 | `GET /api/save` | → `{ rev, at, money, time, save }` ya da 404 `none` |
-| `PUT /api/save` | `{ base, save }` → `{ rev, at, money, time }`. `base`: telefonun son gördüğü `rev` (hiç yoksa 0). Tutmuyorsa 409 `conflict` ve `save`: sunucudakinin `rev`, `money`, `time` değerleri. Oyuncu telefondakini seçerse o `rev` ile yeniden yollanır. En çok 400 KB, art arda 8, sonra 15 saniyede bir. |
+| `PUT /api/save` | Yalnız hesap (misafire 409 `guest`). `{ base, save }` → `{ rev, at, money, time }`. `base`: telefonun son gördüğü `rev` (hiç yoksa 0). Tutmuyorsa 409 `conflict` ve `save`: sunucudakinin `rev`, `money`, `time` değerleri. Oyuncu telefondakini seçerse o `rev` ile yeniden yollanır. En çok 400 KB, art arda 8, sonra 15 saniyede bir. |
 | `POST /api/ride` | `{ course }` → `{ ride }`: tek başına inişin başı |
 | `POST /api/ride/end` | `{ ride, ms, fine }` → `{ ms, record, rank }`. Her başlangıcın tek sonucu olur; telefon çekmiyorsa 15 dakika içinde yollanabilir. |
 | `POST /api/board` | `{ course, of: 'room' }` → `{ top: [{ id, name, v }], of, me: { v, rank } }`. `of` verilmezse dünya (ilk 50); `v` ms |
 | `POST /api/steps` | `{ total, time }` → basamak listesi. Oyunun saydığı toplam basamak ve toplam sürüş süresi (sn). |
 | `POST /api/board/steps` | `{ of }` → aynı biçim; `v` basamak |
 | `POST /api/report` | `{ id, why: 'name' \| 'cheat' }` |
-| `GET /health` | → `{ ok, game: 'junior-freeride', protocol, version, up, riders, rooms }`. Oyun sunucuyu bununla tanır. |
+| `GET /health` | → `{ ok, game: 'junior-freeride', protocol, version, up, riders, rooms, used }`. Oyun sunucuyu bununla tanır. `used`: yalnız bulutta, günün hakkının yüzde kaçı harcandı. |
 | `GET /k/KOD` | Davet sayfası: Android'de oyunu o odada açar, oyun yoksa kodu gösterir. |
 | `GET /privacy`, `GET /delete`, `GET /` | Mağazaların istediği gizlilik ve hesap silme sayfaları; `/` sunucunun çalıştığını ve adresini yazar, düğmesi oyunu açar (`juniorfreeride://k/?s=SUNUCU`). |
 
@@ -150,6 +151,15 @@ Bilinen adres sürüş ortasında susarsa oyun dosyaya kendisi bakar; sahibi ba�
 ### Davet
 - `net.invitation()` → `{ code, link, text }` (odada değilse `null`): `text` paylaşılacak hazır söz, `link` `https://SUNUCU/k/KOD`. Düğme: `ctx.native.share(text)` → `'shared'` telefonun paylaş sayfası açıldı, `'copied'` panoya kondu (tarayıcı), `''` olmadı.
 - Bağlantıya basan telefonda oyun açılır (`juniorfreeride://k/KOD?s=SUNUCU`), `main.js` onu `net.invited(link)`'e verir. Sunucu bilinenle aynıysa ya da telefon hiç sunucu bilmiyorsa oyun odaya doğrudan girer. Başka bir sunucuysa sorulur: `net.invite` `{ code, name }` olur ve bus `'net' { what: 'invite' }` gelir; ekran `name`'i göstererek sorar, `net.accept()` ya da `net.refuse()` çağırır. Davetle gelince arayüz `online` ekranını `'davet'` ile açar (`main.js` `arrive`); odaya girilince sürüş başlar (`ctx.ride()`).
+
+### Arkadaşlarla yarış oyunda (`src/game/race-room.js`)
+Ekran yalnız öneriyi yapar, gerisi kendiliğinden yürür: `ctx.act('raceTogether', id)` (`id`: `missions.list` içindeki `kind: 'race'` hatlardan biri; ekranlar aynı işi `ctx.missions` listesiyle resimli gösterebilir). Açık odada soru ekranı `net.send({ t: 'race-in' | 'race-pass' | 'race-go' })` yollar.
+
+- `count` gelince hangi ekranda olursa olsun menü kapanır, katılanlar başlangıçta yan yana dizilir (yer, `race.riders` sırasıdır: her telefonda aynı), son üç saniye ışıklar yanar. Saat sunucunundur: telefon beklese, oyun ağırlaşsa da süre herkes için aynı akar.
+- Yarışta sıra (`2/6`), kapıda en yakındakine fark, bitince sonuç kartında liste: yoldakiler `Still riding`, bırakanlar `Out`; ötekiler geldikçe liste yenilenir (`bus` `'table'`). Karttaki `Again` aynı hattı odaya yeniden önerir. Kapıyı, cezayı ve bitişi bu dosya yollar, ekran yollamaz.
+- Gösterge, tek kişilik yarışın rakipleriyle (`rivals.js`) aynıdır; "yarıştaki sürücüler"in biçimi `race-room.js`'in başındadır. Kayıtlı rakipler odada yarışmaz: her telefon onları kendi oyuncusuna göre sürer, sıra iki telefonda ayrı çıkardı.
+- Madalya ve para yine oyuncunun kendi süresinden gelir.
+- Sınama: `tests/yaris-oda.test.mjs` (iki, üç oyun ile sunucunun yarışı), gerçek sayfa ve sunucu: `dev/arkadas-yaris.mjs`.
 
 ### Ekranlar
 Başlıkta ve molada **Online** hep vardır (`ctx.open('online')`). Ekranlar ağa kendileri dokunmaz: `net`, `net.account`, `net.scores`, `net.cloud` ve `together` (`game/birlikte.js`) üstünden konuşur, bus `'net'` olayında yeniden çizilir.
@@ -248,14 +258,17 @@ Bütün sunucu Cloudflare'de tek bir Durable Object'tir: tek oda listesi, tek SQ
 | | |
 |---|---|
 | Bir kez | `npm ci --prefix server/bulut` |
-| Yüklemek | `node server/bulut/yolla.mjs`: önce burada açıp sınar, hesabı ve workers.dev adını bulur (yoksa alır), yükler, yanıtını bekler, `online.json`'a adresi yazar. `--sina`, `--durum`, `--geri` |
+| Yüklemek | `node server/bulut/yolla.mjs`: hesabı bulur, sunucuyu önce burada açıp sınar, yükler, yanıtını bekler, adresi ekrana yazar (dosyaya yazmaz: adres sahibinin hesap adını taşır). `--sina`, `--durum`, `--geri`, `--yedek`, `--yukle`, `--yonet`. Her aksilik tek Türkçe cümledir, `AYRINTI=1` Cloudflare'in kendi sözünü de yazar. Sınaması sahte Cloudflare'e karşı: `tests/bulut-yolla.test.mjs` |
 | Bu bilgisayarda açmak | `node server/bulut/yerel.mjs 8787`: Cloudflare'in kendi motoru (`workerd`) |
 | Sınamak | `SUNUCU=bulut node --import ./tools/node-assets.mjs --test tests/online-*.test.mjs` |
 
 - **Bellek ve depo.** Bağlı kimse yokken nesne uyur, ilk istekte saniyenin altında açılır. Hesap, kayıt, derece ve süren iniş depodadır; odalar bellektedir. Cloudflare nesneyi taşırsa ya da yeni sürüm yüklenirse bağlantılar kopar, telefonlar odayı aynı kodla kendileri kurar; o sıradaki yarış biter.
 - **Yavaş hat.** Cloudflare'in soketinde yoklama ve bekleyen bayt sayısı yoktur. Telefon tıkanan hattı kendisi anlar ve durum yollamayı keser; altı saniye durum yollamayana durum gitmez.
 - **Parola özeti** burada 16 MB ve 40 ms'dir (`COST`): kiralık sunucudaki 64 MB nesnenin 128 MB'lık belleğine sığmaz.
-- **Yedek.** Cloudflare deponun son 30 gününü kendisi tutar (Point in Time Recovery); geri yükleyen komut daha yazılmadı. `--geri` yalnız kodu geri alır: `schema.js`'e adım ekleyen bir sürümün gerisine dönülmez, eski sunucu yeni depoyu açmaz.
+- **Yedek.** `yolla.mjs --yedek` bütün veriyi (hesap, oturum, kayıt, derece, şikâyet) tek parolalı dosyaya indirir; içi kiralık sunucunun yedeğiyle aynıdır (sıkıştırılmış SQLite, `kilit.js`, `tasi.js`). `--yukle DOSYA` onu ya da kiralık sunucunun `.db.gz` yedeğini geri koyar: önce sunucudaki hâl saklanır, parçalar varınca hepsi tek hamlede değişir, oturumlar da taşındığı için kimse yeniden giriş yapmaz. Kiralık sunucuya taşımak: `junior geri-yukle dosya.db.gz.kilit`. Ayrıca Cloudflare deponun son 30 gününü kendisi tutar. `--geri` yalnız kodu geri alır; veritabanına adım ekleyen bir sürümün gerisine dönmez. Dönülmüş sürüme Cloudflare yeni gizli değişken koydurmaz: o hâldeyken anahtarı olmayan bir bilgisayardan yedek alınamaz, önce yeni sürüm yüklenir (yolla.mjs bunu söyler). Yükleyen bilgisayarın ağ geçidi sunucunun adresine izin vermelidir (`--durum`, `--yedek`, `--yukle`, `--yonet`).
+- **Sahibin kapısı.** `POST /yonet` (`isci.js` `owner`): yedek, geri yükleme ve `--yonet sikayetler | ad-sil | yasakla | affet | hesap-sil`. Anahtar yükleyen bilgisayarda (`~/.junior-freeride`), özeti Cloudflare'de gizli değişkendir (`YONET`); kaybolursa `yolla.mjs` yenisini kendisi koyar.
+- **Günü koruyan kurallar** (`gun.js`, `isci.js` `HOME`; kiralık sunucuda yoktur). Gün yarılanınca, tek başına %30'unu harcamış adres kapanır (istek, ileti, okunan ve yazılan satır birlikte); gün boşken pay sorulmaz, çünkü aynı evde sekiz arkadaş dört saatte %36 harcayabilir. %60'tan sonra yeni misafir ve bugün açılmış hesap alınmaz, %75'ten sonra içerideki yeniler de çıkar: kalan, dünden beri oynayanlarındır. %97'de herkes nedenini duyarak kapanır. Bir adresten 24 bağlantı, açık odada (kodla da) 8 sürücü, 20 misafir (sonra beş dakikada bir), 10 hesap (sonra on dakikada bir). Bağlantı başına saniyede 14 ileti (birikimi 300): çoğu `flood`. Bilinmeyen yollar ve ön sorular nesneyi uyandırmaz. Kapının geri çevirdikleri de Cloudflare'in saydığı istektir: kapı sayısını nesneye `x-kapi` ile bildirir, `/health` `used` ikisinden çok olanı söyler. Kapının hakkı bitince içeride sürenler atılmaz, onların iletileri nesnenin hakkından gider. Gövdesini yirmi saniyede bitirmeyen istek kapanır.
+- **Korunamayan:** `workers.dev` adresine hiç durmadan boş istek yağdıran biri 100 bin isteği kapıda bitirebilir; Cloudflare bedava katta bunu önleyen bir ayar vermez. O gün yeni bağlantı açılmaz (içeridekiler sürer), para istenmez, veri gitmez, 00:00 UTC'de yeniden açılır. Sürerse kiralık sunucuya geçilir (`--yedek`, `junior geri-yukle`).
 - **Günün hakkı bitince** (istek, süre ya da deponun satırları) kapı `day` der, oyun saatini söyler ve yalnız sürmeye devam eder. Haklar 00:00 UTC'de tazelenir (Türkiye'de 03:00).
 
 Bedava planın günlük hakları (26 Aralık'ta araştırıldı): 100 bin istek, 13 bin GB-sn. Gelen WebSocket iletileri 20'si bir istek sayılır, gidenler sayılmaz. GB-sn sürücü sayısına değil açık kalınan saate bağlıdır: saati 461, gün boyu açık kalırsa 11 bin.
@@ -273,7 +286,7 @@ Bir telefon saniyede yakında 6,2, uzakta 3,2, dururken 0,7, odada yalnızken 0,
 Bedava ev günde yaklaşık 125 sürücü saatine yeter: her gün dört saat oynayan 30 kişi. İşlemci sınır değildir (160 sürücü bir çekirdeğin onda birinden azını kullanır). Bunu aşınca ya da 1'e 1 sayıldığı görülürse kiralık sunucuya geçilir; önce `isci.js` `PACK` 3 yapılabilir (ileti üçte bire iner, gecikme bir 76 ms daha artar).
 
 ## Sınırlar ve denetim
-Durum: haritanın çok dışı atılır, saati 2,5 saniyeden çok şaşan durum o ana çekilir. İleti: saniyede 4 yazılı (birikimi 24), beş saniyede 600'den çok ileti bağlantıyı kapatır. İki saniyede bir yoklanır; yanıtı 2,5 saniye geciken telefona durum yollanmaz, 12 saniye susan kopmuş sayılır. 15 dakika kımıldamayan çıkarılır.
+Durum: haritanın çok dışı atılır, saati 2,5 saniyeden çok şaşan durum o ana çekilir. İleti: saniyede 4 yazılı (birikimi 24), beş saniyede 600'den çok ileti bağlantıyı kapatır (bulutta daha dar), oda kodu üç saniyede bir denenir (birikimi 40, adres başına). İki saniyede bir yoklanır; yanıtı 2,5 saniye geciken telefona durum yollanmaz, 12 saniye susan kopmuş sayılır. 15 dakika kımıldamayan çıkarılır.
 
 Derece: süre başlangıçtan beri geçenden uzun olamaz, altın süresinin 0,45'inden ve hattın uzunluğu / 22 m/s'den kısa olamaz. Basamak: saniyede en çok 25. Bunlar açık hileyi keser, ustaca yazılmış sahte bir oyunu kesmez: fiziği telefon hesaplıyor.
 
