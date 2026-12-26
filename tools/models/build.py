@@ -18,6 +18,7 @@ def _key(mod, fn, name):
     for k, f in inspect.getmembers(mod, inspect.isfunction):
         if f.__module__ == mod.__name__ and k.startswith('_') is False and f is not fn and f in getattr(mod, 'PARTS', {}).values(): body = body.replace(inspect.getsource(f), '')
     spec = open(OUT + '/spec.json').read() if os.path.exists(OUT + '/spec.json') else ''
+    for d in getattr(mod, 'LIBS', ()): body += open(f'{HERE}/{d}', encoding='utf8').read()  # modülün kendi yardımcı dosyaları
     if 'kadro' in src: body += open(f'{HERE}/jf/kadro.py', encoding='utf8').read()  # yalnız onu kullananlar eskisin
     if hasattr(mod, 'ID'): import json; spec = json.dumps(json.loads(spec).get(mod.ID))
     elif not getattr(mod, 'SPEC', False): spec = ''
