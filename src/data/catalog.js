@@ -42,7 +42,7 @@ const KIT = {
 const B = (id, name, price, desc, stats, geo, colors) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id] }); // seviye kilidi yok: kilit fiyattır (docs/devir/gorev-ekonomi.md)
 export const ITEMS = [
   B('marti', 'Kubik Scope', 0, 'Short stairs and kerbs',
-    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#1490f0', accent: '#ffffff', fork: '#17181a' }),
+    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#0f66c8', accent: '#eef2f6', text: '#0a2e5e', fork: '#141518' }),
   B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
     { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#009a60', accent: '#f3e3bb', fork: '#ecdcb4' }),
   B('kaya', 'Rockraider Street', 15000, 'Kerbs, stairs, whole city',
@@ -60,7 +60,7 @@ export const ITEMS = [
   B('kartal', 'Ravine Newton', 65000, 'Big drops, roof to roof',
     { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#cf0812', accent: '#141517', fork: '#d8b04a', text: '#ffffff' }),
   B('taklaci', 'DR Dirt Crush', 110000, 'Flips and tailwhips',
-    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#00b0b4', accent: '#ffffff', fork: '#17181a' }),
+    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#00a5aa', accent: '#ffffff', text: '#054b50', fork: '#17181a' }),
   B('firtina', 'DR Monday', 90000, 'Steep, rocky, race ready',
     { speed: 88, accel: 68, jump: 70, air: 64, susp: 94, agility: 60 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }),
   B('kackar', 'Santa Luz Drifter', 150000, 'Light, goes anywhere',

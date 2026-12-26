@@ -32,7 +32,7 @@ export const STYLE = {
   kackar: { finish: 'flake', tube: 'altin', lowers: '#4d0a3a', ink: '#ff7a66', pop: '#c8ccd0' },
   devran: { finish: 'candy', tube: 'altin', lowers: '#131417', lacquer: { rough: 0.15, metal: 0.9, coat: 0.25 }, spoke: '#54575b', chain: '#bdb3a3', ink: '#2f3236', trim: '#c08a3c', pop: '#1b1c1f', crank: '#66717d', ring: '#626d79', cassette: '#dcd6c8' },
   taklaci: { tube: 'siyah', lowers: '#f2f4f4', pop: '#c8ccd0', crank: '#ccd1d5' },
-  marti: { tube: 'siyah', lowers: 'paint', pop: '#26282c' },
+  marti: { finish: 'satin', tubeOwn: 'siyah', lowers: '#141518', ink: '#8f959c', pop: '#26282c' },
   yoruk: { finish: 'ipek', tube: 'altin', lowers: '#ecdcb4', ink: '#0a5237', pop: '#1b1c1f' },
   keci: { finish: 'krom', tube: 'siyah', lowers: '#f2560a', ink: '#121214', pop: '#f2560a', grip: '#f2560a' },
   cakal: { tube: 'siyah', lowers: '#17181b', ink: '#ffce0a', pop: '#1b1c1f' },

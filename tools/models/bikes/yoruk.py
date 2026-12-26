@@ -17,16 +17,16 @@ STR, SU, SK = .0181, .3680, .3420  # sele borusunun yarıçapı, ağzı, üst bo
 
 # ---------------------------------------------------------------- ön üçgen
 T0, T1 = H(L - .0035, -.016), st(SK)[1:]; TU = M.unit(T0 - T1); TN = V(TU[1], -TU[0]) * (1 if TU[1] > 0 else -1)  # üst borunun sırt çizgisi, yukarı bakan dik
-tt = lambda s, d=0.0: T1 + TU * s - TN * d; TL = np.linalg.norm(T0 - T1); TD = lambda s: .0355 + (.0520 - .0355) * s / TL  # s: sele borusundan öne, d: sırttan aşağı
+tt = lambda s, d=0.0: T1 + TU * s - TN * d; TL = np.linalg.norm(T0 - T1); TD = lambda s: .0340 + (.0430 - .0340) * s / TL  # s: sele borusundan öne, d: sırttan aşağı
 D1 = H(.0035, -.0585); _u = M.unit(D1 - B2); D2 = B2 - V(_u[1], -_u[0]) * .0262; DU = M.unit(D1 - D2); DN = V(DU[1], -DU[0]); dt = lambda s, d=0.0: D2 + DU * s + DN * d; DL = np.linalg.norm(D1 - D2)  # alt borunun karnı; d: karından içeri
-DD = lambda s: .0700 + .0100 * s / DL
+DD = lambda s: .0700 + .0080 * s / DL; _yum = lambda t: (lambda k: k * k * (3 - 2 * k))(np.clip(t, 0, 1)); BE = lambda s: .0190 * _yum((s + .015) / .175) * _yum((DL + .010 - s) / .150)  # karnın bükümü: göbekten dik kalkar, ortada 57 mm kalır, kafada yeniden derinleşir
 SN = V(-DIR[2], DIR[1]); se = lambda s, d=0.0: B2 + DIR[1:] * s + SN * d  # sele borusu, d: öne
 
 
 def side():
     """Ön üçgenin yan silueti: üst borunun sırtı ve alt borunun karnı düz iki çizgi, arada tek pencere."""
     out = poly((*H(L - .003), 0), (*T0, .002), (*tt(.020), .004), (*se(SK + .012, STR), .004), (*se(SK, 0), 0), (*se(SK - .06, -STR), .02), (*se(.110, -STR), .10), (*se(.040, -.0225), .03), (*se(-.012, -.0262), .024),
-               (*(B2 - DU * .012 - DN * .0262), .024), (*dt(.06), 0), (*D1, .040), (*H(.0050, -.024), .012), (*H(.001, -.018), 0), (*H(.001), 0))
+               (*(B2 - DU * .012 - DN * .0262), .024), *[(*dt(s, BE(s)), 0) for s in np.linspace(.05, DL - .02, 26)], (*D1, .040), (*H(.0050, -.024), .012), (*H(.001, -.018), 0), (*H(.001), 0))
     a, c = tt(.03, TD(.03)), tt(TL, TD(TL)); e, g = dt(.05, DD(.05)), dt(DL, DD(DL)); q, r = se(.08, STR), se(.30, STR)
     win = poly((*K.meet((a, c), (q, r)), .013), (*K.meet((a, c), (e, g)), .015), (*K.meet((e, g), (q, r)), .017))
     head = poly((*H(.0005, HR0), 0), (*H(L - .0005, HR1), 0), (*H(L - .0005, -HR1), 0), (*H(.0005, -HR0), 0)); mast = poly((*se(SU, -STR), 0), (*se(SU, STR), 0), (*se(.10, STR), 0), (*se(.10, -STR), 0))
@@ -40,17 +40,17 @@ TW = lambda s: np.interp(s, [0, .16, .42, .60], [.0190, .0196, .0238, .0270]); D
 SW = lambda s: np.interp(s, [0, .05, .10, .26], [.0365, .0325, .0250, .0120])
 KE = M.unit(H(L) - H(0)); _kafa = lambda y, z: .9 * _ust((z - H(0)[1]) * KE[0] - (y - H(0)[0]) * KE[1] - .0020)  # borular kafa borusunun ekseninde biter: önü yuvarlak kalır
 def _tt(y, z): d, s = _yan(y, z, T1, -TN, TU); return TW(s) - .85 * _ust(PT - d) - .09 * _ust(d - PT) - .85 * _ust(d - TD(s) + PB) - .8 * _ust(d - TD(s)) - 1.2 * _ust(.004 - s) - _kafa(y, z)
-def _dt(y, z): d, s = _yan(y, z, D2, DN, DU); return DW(s) - .80 * _ust(PD - d) - .05 * _ust(d - PD) - .80 * _ust(d - DD(s) + PD) - .8 * _ust(d - DD(s)) - _kafa(y, z)
+def _dt(y, z): d, s = _yan(y, z, D2, DN, DU); e = PD + BE(s); return DW(s) - .80 * _ust(e - d) - .05 * _ust(d - e) - .80 * _ust(d - DD(s) + PD) - .8 * _ust(d - DD(s)) - _kafa(y, z)
 def _st(y, z): d, s = _yan(y, z, B2, SN, DIR[1:]); return SW(s) - .75 * _ust(np.abs(d) - .0100)
 def _perde(y, z): return .0080 - _kafa(y, z) - 1.2 * _ust(-.0040 - _yan(y, z, B2, SN, DIR[1:])[0])  # boruların arasını dolduran perde; kafanın önünde ve sele borusunun ensesinde yer açar
 def _tum(y, z): return np.maximum.reduce([_tt(y, z), _dt(y, z), _st(y, z), _perde(y, z)])
 _ciz = lambda f, *q: shapely.LineString([f(*k) for k in q])
 _f = lambda t, a, c: field(*[(*tt(s, .02), t) for s in (0, .2, .4)], *[(*dt(s, .04), t) for s in (.1, .3, .5)], (*se(0), c), (*se(.2), a), (*H(.06), t)); _fd, _fc = _f(.0020, .0060, .0080), _f(.0009, .0024, .0040)
 PORT = {'rear': (dt(DL - .050, .050), 1), 'drop': (dt(DL - .064, .059), -1), 'gear': (dt(DL - .050, .043), -1)}  # hortumların gövdeye girdiği yerler: kafanın hemen arkası, yazının önü
-ZIRH = shapely.Polygon([dt(-.020, -.02), dt(-.004, .010), dt(.012, .0138), dt(.268, .0138), dt(.284, .004), dt(.288, -.02)]).buffer(-.003).buffer(.003)  # alt borunun karnındaki kauçuğun yeri
+ZIRH = shapely.Polygon([dt(-.020, -.02), dt(-.004, .010), *[dt(s, .0138 + BE(s)) for s in np.linspace(.012, .268, 14)], dt(.284, .004 + BE(.284)), dt(.288, BE(.288) - .02)]).buffer(-.003).buffer(.003)  # alt borunun karnındaki kauçuğun yeri
 _halka = [shapely.Point(*q).buffer(c, quad_segs=3).exterior for q, _ in PORT.values() for c in (.0135, .0170)] + [ZIRH.buffer(c).exterior for c in (.0005, .0050)]  # ağzın ve kauçuğun gölgesi komşu köşelere yayılmasın
 YAN = side(); BODY_D = fast.flat(YAN, .001, .03)
-BODY = (R(YAN, _perde, .0016).add(_tt, _ciz(tt, (.0, PT), (TL, PT)), *[_ciz(tt, *[(s, TD(s) - k) for s in (.0, TL)]) for k in (PB,)]).add(_dt, _ciz(dt, (.0, PD), (DL, PD)), _ciz(dt, *[(s, DD(s) - PD) for s in (.0, DL)])).add(_st).cut(_tum, *_halka[:-2], to=1).cut(_tum, *_halka[-2:], to=2)
+BODY = (R(YAN, _perde, .0016).add(_tt, _ciz(tt, (.0, PT), (TL, PT)), *[_ciz(tt, *[(s, TD(s) - k) for s in (.0, TL)]) for k in (PB,)]).add(_dt, _ciz(dt, *[(s, PD + BE(s)) for s in np.linspace(0, DL, 22)]), _ciz(dt, *[(s, DD(s) - PD) for s in (.0, DL)])).add(_st).cut(_tum, *_halka[:-2], to=1).cut(_tum, *_halka[-2:], to=2)
         .cut(lambda y, z: _tum(y, z) - _fc(y, z) * (1 + BODY_D(y, z) / _fd(y, z))).tube(H(0), H(L), HR0, .006, HR1).tube(se(.10), se(SU), STR, .005).boss(B2, .0245, HALF, to=3))
 GOVDE = BODY.sdf()
 
@@ -128,7 +128,7 @@ def donanim(f):
 def zirh(f):
     """Alt borunun karnını saran basamaklı kauçuk zırh."""
     T = .0026; zone, s = ZIRH, YAN
-    tak = [shapely.Polygon([dt(t + a, d) for a, d in ((-.0066, .004), (-.0042, -T - .0015), (.0042, -T - .0015), (.0066, .004))]) for t in np.arange(.030, .262, .0165)]
+    tak = [shapely.Polygon([dt(t + a, d + BE(t)) for a, d in ((-.0066, .004), (-.0042, -T - .0015), (.0042, -T - .0015), (.0066, .004))]) for t in np.arange(.030, .262, .0165)]
     R(shapely.unary_union([s.buffer(T).intersection(zone)] + [q.intersection(zone) for q in tak]), lambda y, z: BODY.half(y, z) + T, .0011).put(f, 'rubber', levels=(0, 1), q=1.4)
     R(s.buffer(T + .0006).intersection(zone), lambda y, z: BODY.half(y, z) + T, .0011).put(f, 'rubber', levels=(2, 3))
 

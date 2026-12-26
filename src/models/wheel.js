@@ -113,7 +113,7 @@ function* knobs(s, set, { R, kind, half, seed, level }) {
       const g = (e + 1) % 4, nx = (SQ[e][0] + SQ[g][0]) * 0.5, nt = (SQ[e][1] + SQ[g][1]) * 0.5; if (far && nx && nx !== side) continue; // telefonda kalıbın yan, omuz dişinin iç yüzü görünmez
       const m = unit([nx + up[0] * 0.2, nt * c + up[1] * 0.2, -nt * d + up[2] * 0.2]), low = far ? (side ? 0.08 : 0.28) : -0.08;
       if (bevel) { const b = unit([m[0] * 0.7 + up[0] * 0.7, m[1] * 0.7 + up[1] * 0.7, m[2] * 0.7 + up[2] * 0.7]); s.face(V(at(e, z0, hi + 0.02), b, 1), V(at(g, z0, hi + 0.02), b, 1), V(at(g, 1, hi - 0.12), b, 0.95), V(at(e, 1, hi - 0.12), b, 0.95)); s.face(V(at(e, 1, hi - 0.12), m, 0.85), V(at(g, 1, hi - 0.12), m, 0.85), V(at(g, 1.08, low), m, 0.28), V(at(e, 1.08, low), m, 0.28)); }
-      else s.face(V(at(e, z0, hi), m, 0.85), V(at(g, z0, hi), m, 0.85), V(at(g, 1.06, low), m, 0.28), V(at(e, 1.06, low), m, 0.28));
+      else { const dis = far && side && nx === side, A = dis ? 1 : 0.85, B = dis ? 0.45 : 0.28, U = dis ? map(e, z0) : [0, 0], W = dis ? map(g, z0) : [0, 0]; s.face(V(at(e, z0, hi), m, A, ...U), V(at(g, z0, hi), m, A, ...W), V(at(g, 1.06, low), m, B, ...W), V(at(e, 1.06, low), m, B, ...U)); } // omuz dişinin dış yüzü yandan bakınca yanaktan ayrılır
     }
     if (level === 0 && deep > 0.004) { // bıçak yarığı: omuzda boyuna, ötekilerde enine
       set('tread', 0.22); const T = SQ.map(([u, v]) => (side ? pt(q + (u * 0.09 - side * 0.12) * bw, a0 + v * bh * 0.70 * st, hi + 0.045) : pt(q + u * bw * 0.72, a0 + (v * bh * 0.07 + u * sk * 0.36) * st, hi + 0.045))); s.quad(...T.map(p => V(p, up, 1))); set('tread');

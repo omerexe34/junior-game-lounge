@@ -19,7 +19,8 @@ _s0, _s1 = (V(*o.d['st'][i]) for i in (0, 1)); SL = (_s1 - _s0)[1] / (_s1 - _s0)
 SDIR = M.unit(V(0, 1, SL)); sp = lambda y: b(y, MAST(y)); TOP = .402  # borunun ağzı
 T0, T1 = H(L - .002, -.018), V(.392, MAST(.392)); _t = M.unit(T0 - T1); TN = V(_t[1], -_t[0]); tt = lambda s, n=0.0: T1 + _t * s + TN * n  # üst borunun sırtı
 D1, D2 = H(.002, -.058), V(-.034, .012); DEEP = .078; _d = M.unit(D1 - D2); DN = V(_d[1], -_d[0]); dt = lambda s, n=0.0: D2 + _d * s + DN * n  # alt borunun alt kenarı: dipten s, yukarı n
-TL, DL = np.linalg.norm(T0 - T1), np.linalg.norm(D1 - D2); SA = M.unit(_5 - _6); SN = V(-SA[1], SA[0]); sa = lambda t, n=0.0: _6 + SA * t + SN * n  # amortisör: dipten yukarı, SN öne
+TL, DL = np.linalg.norm(T0 - T1), np.linalg.norm(D1 - D2); KINK = .132; belly = lambda s: np.interp(s, [0, KINK, DL - .105, DL], [0, .0200, .0190, 0]); bt = lambda s, n=0.0: dt(s, belly(s) + n)  # karın: göbekten dik kalkar, dirsekte kırılır, kafada takviye gibi yeniden derinleşir
+SA = M.unit(_5 - _6); SN = V(-SA[1], SA[0]); sa = lambda t, n=0.0: _6 + SA * t + SN * n  # amortisör: dipten yukarı, SN öne
 
 
 def tubes(*T):
@@ -34,8 +35,8 @@ def tubes(*T):
     return G
 
 
-TT = (tt(-.01, -.0175), tt(TL + .02, -.0265), (.0175, .0270), (.0195, .0270), .13, .30); DT = (dt(-.01, .040), dt(DL + .03, .040), (.039, .039), (.0325, .0330), .10, .30); ST = ((.090, MAST(.090)), (TOP, MAST(TOP)), (.0180, .0180), (.0172, .0182), .06, .06)
-TUBES = tubes(TT, DT, ST); TOWER = fil([hull((*_1, .0235), (.010, -.002, .0300)), hull((*_1, .0235), (.150, MAST(.150), .0170)), hull((*_1, .0200), (*_6, .0190))], .022)
+TT = (tt(-.01, -.0165), tt(TL + .02, -.0220), (.0165, .0220), (.0195, .0265), .16, .34); DT0 = (dt(-.02, .036), dt(KINK + .012, .0505), (.036, .0285), (.0325, .0330), .15, .34); DT = (dt(KINK - .012, .0475), dt(DL + .03, .0455), (.0290, .0350), (.0335, .0330), .15, .34); ST = ((.090, MAST(.090)), (TOP, MAST(TOP)), (.0180, .0180), (.0172, .0182), .06, .06)
+TUBES = tubes(TT, DT0, DT, ST); TOWER = fil([hull((*_1, .0235), (.010, -.002, .0300)), hull((*_1, .0235), (.150, MAST(.150), .0170)), hull((*_1, .0200), (*_6, .0190))], .022)
 _tw = fast.flat(TOWER, .001, .03); tower = lambda y, z: .0252 - .60 * np.maximum(_tw(y, z) + .003, 0)
 NODE = fil([hull((*_4, .0215), (.375, MAST(.375), .010)), hull((*_4, .0215), (.225, MAST(.225), .010))], .03); _nd = fast.flat(NODE, .001, .03); node = lambda y, z: .0186 - .75 * np.maximum(_nd(y, z) + .003, 0)
 FULL = lambda y, z: np.maximum.reduce([g(y, z) for g, _ in TUBES] + [tower(y, z), node(y, z)])
@@ -43,9 +44,9 @@ FULL = lambda y, z: np.maximum.reduce([g(y, z) for g, _ in TUBES] + [tower(y, z)
 
 def side():
     """Ana gövdenin yan silueti: üç düz boru, ortada kocaman üçgen pencere, dipte göbek ile ana mili tutan dövme kule; amortisörün gözü alt borunun sırtındaki yuvada."""
-    out = poly((*H(L - .002, .0), 0), (*T0, .003), (*tt(.012), .004), (TOP - .0005, MAST(TOP) + .0182, .001), (TOP - .0005, MAST(TOP) - .0182, .001), (.105, MAST(.105) - .0185, .010), (.020, -.0300, .028), (-.026, -.0230, .026), (*dt(0), .040), (*D1, .030), (*H(.0045, -.026), .010), (*H(.001, -.020), 0), (*H(.001, .0), 0))
+    out = poly((*H(L - .002, .0), 0), (*T0, .003), (*tt(.012), .004), (TOP - .0005, MAST(TOP) + .0182, .001), (TOP - .0005, MAST(TOP) - .0182, .001), (.105, MAST(.105) - .0185, .010), (.020, -.0300, .028), (-.026, -.0230, .026), (*dt(0), .040), (*bt(KINK), .030), (*bt(DL - .105), .060), (*D1, .030), (*H(.0045, -.026), .010), (*H(.001, -.020), 0), (*H(.001, .0), 0))
     head = poly((*H(.0005, HR0), 0), (*H(L - .0005, HR1), 0), (*H(L - .0005, -HR1), 0), (*H(.0005, -HR0), 0))
-    lo, up = [tt(s, -.035 - .019 * s / TL) for s in (0, TL)], [dt(s, DEEP) for s in (0, DL)]; front = K.meet(lo, up); rear = [(y, MAST(y) + .0180) for y in (.15, .36)]
+    lo, up = [tt(s, -.033 - .011 * s / TL) for s in (0, TL)], [dt(s, DEEP) for s in (0, DL)]; front = K.meet(lo, up); rear = [(y, MAST(y) + .0180) for y in (.15, .36)]
     win = poly((*front, .020), (*dt(.215, DEEP), .030), (*sa(.028, .0365), .010), (*sa(.021, .019), .008), (*sa(.024, -.017), .010), (.176, MAST(.176) + .0180, .020), (.250, MAST(.250) + .0180, .02), (*(K.meet(lo, rear) + V(0, .002)), .016))
     foot = fil([hull((*_6, .0155), (*(dt(.110, .052)), .010)), hull((*_6, .0155), (.082, .020, .012))], .02); eye = hull((*_6, .0180), (*sa(.04), .022))
     return K.fil([out.difference(win).difference(eye), NODE, foot.difference(eye), head], .006), foot
@@ -75,21 +76,21 @@ def carcass():
 
 
 BODY = carcass(); _bare = carcass()
-for q in ((H(-.004, -.0340), H(L + .004, -.0312)), (tt(.034, .002), tt(.022, -.040)), (dt(.128, -.004), dt(.146, DEEP + .004))): BODY.add(bead(*q), to=1)
+for q in ((H(-.004, -.0340), H(L + .004, -.0312)), (tt(.034, .002), tt(.022, -.038)), (bt(KINK - .004, -.004), dt(KINK + .010, DEEP + .004))): BODY.add(bead(*q), to=1)
 _pt = dt(DL - .030, .058); PORT = {'rear': (*_pt, 1), 'gear': (*_pt, -1)}  # hortumların kadroya girdiği yerler (y, z, yan)
 
 
 def lugs(axis, body, t0, pitch, n_, wide, base, rise, reach):
     """Kauçuk zırhın yanaktaki basamakları: kenara dik, yukarı doğru eriyen keskin sırtlar."""
     a, c = axis; u = M.unit(c - a); n = V(u[1], -u[0])
-    def g(y, z): t = (y - a[0]) * u[0] + (z - a[1]) * u[1]; d = (y - a[0]) * n[0] + (z - a[1]) * n[1]; e = np.abs((t - t0) - np.round(np.clip((t - t0) / pitch, 0, n_)) * pitch); return body(y, z) + base + rise - np.maximum(e - wide / 2, 0) * 1.1 - np.maximum(d - reach, 0) * .25
+    def g(y, z): t = (y - a[0]) * u[0] + (z - a[1]) * u[1]; d = (y - a[0]) * n[0] + (z - a[1]) * n[1] - belly(t); e = np.abs((t - t0) - np.round(np.clip((t - t0) / pitch, 0, n_)) * pitch); return body(y, z) + base + rise - np.maximum(e - wide / 2, 0) * 1.1 - np.maximum(d - reach, 0) * .25
     return g
 
 
-def armour(p, s0, s1, reach, T=.0030, pitch=.0165):
+def armour(p, s0, s1, reach, T=.0026, pitch=.0165):
     """Alt borunun karnını saran basamaklı kauçuk: dipten s0 ile s1 arası, yanakta reach yüksekliğe dek."""
-    zone = K.poly(*[(*(dt(*q) + B2), r) for *q, r in ((s0, -.02, 0), (s0, reach, .008), (s1 - .012, reach, .008), (s1, reach - .012, .006), (s1 + .010, -.02, 0))]); t0 = s0 + .012; n_ = int((s1 - s0 - .016) / pitch); base = lambda y, z: BODY.half(y, z) + T
-    steps = [shapely.Polygon([dt(t + a, d) + B2 for a, d in ((-.0066, .004), (-.0044, -T - .0018), (.0044, -T - .0018), (.0066, .004))]) for t in t0 + np.arange(n_ + 1) * pitch]
+    zone = K.poly(*[(*(bt(*q) + B2), r) for *q, r in ((s0, -.02, 0), (s0, reach, .008), (s1 - .012, reach, .008), (s1, reach - .012, .006), (s1 + .010, -.02, 0))]); t0 = s0 + .012; n_ = int((s1 - s0 - .016) / pitch); base = lambda y, z: BODY.half(y, z) + T
+    steps = [shapely.Polygon([bt(t + a, d) + B2 for a, d in ((-.0066, .004), (-.0044, -T - .0018), (.0044, -T - .0018), (.0066, .004))]) for t in t0 + np.arange(n_ + 1) * pitch]
     shape = shapely.unary_union([BODY_SHAPE.buffer(T).intersection(zone)] + [q.intersection(zone) for q in steps])
     R(shape, base, .0012).add(lugs((D2 + B2, D1 + B2), BODY.half, t0, pitch, n_, .0088, T, .0018, reach - .010)).put(p, 'rubber', levels=(0, 1), q=2.3)
     for L, d in ((2, .0008), (3, .0040)): R(BODY_SHAPE.buffer(T + d).intersection(zone), lambda y, z: base(y, z) + d, .0012).put(p, 'rubber', levels=(L,), q=1.3)  # en kaba düzeyde boya lastiğin içinden çıkmasın
@@ -128,7 +129,7 @@ def frame():
     f = M.Part('frame'); put(BODY, f, 'paint', q=2.1, q0=2.4)
     R(FOOT, .00330, .0010).chamfer(.0070, .0016, to=1).boss(p2(P6), .0100, .0036).at(lambda y, z: .0183).put(f, 'paint', both=True)  # göze oturan iki kulak
     collars(f, o, HR0, HR1); F.headset(f, o, HR0, HR1, 'ano'); cups(f, o, HALF); races(f, P4, .0219, .0226, .0145); idler(f); skid(f)
-    armour(f, .030, .160, .036);
+    armour(f, -.006, .178, .024)
     for e in (1, -1): f.add(M.bolt(X(P6, e * .0220), (e, 0, 0), .0086, h=.0026, kind='dome', seg=18), 'steel', 3)
     K.clamp(f, sp(TOP - .012), sp(TOP + .0015), .0181, .0032, side=-1)
     for y, z, e in PORT.values(): K.grommet(f, *BODY.surf(*(B2 + V(y, z)), e), V(0, *-_d))

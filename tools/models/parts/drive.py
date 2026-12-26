@@ -302,6 +302,14 @@ def saw(T, up=.0027, down=.0036, w=.0013):
     R = toothR(T); st = 360 / T; d = math.degrees(w / R); return shapely.Polygon([q for k in range(T) for q in (P2(R + up, st * k - d), P2(R + up, st * k + d), P2(R - down, st * (k + .5)))])
 
 
+def yildiz(n, r0, r1, dip, x, nx=-1):
+    """Uzak düzeyin dişli yüzü: çevresi n kaba dişli düz halka (r0 0 ise dolu yelpaze); yandan bakınca torna gibi değil dişli gibi durur."""
+    a = np.arange(2 * n) * math.pi / n; r = np.where(np.arange(2 * n) % 2 == 0, r1, r1 - dip); q = lambda r_, b: np.stack([np.full(len(b), x), r_ * np.sin(b), r_ * np.cos(b)], 1); j = np.arange(2 * n); k = (j + 1) % (2 * n)
+    if r0: v = np.vstack([q(r, a), q(np.full(n, r0), a[1::2])]); i = np.arange(n); m = 2 * n + i; l = np.roll(m, 1); t = np.vstack([np.stack([2 * i, 2 * i + 1, m], 1), np.stack([2 * i, m, l], 1), np.stack([(2 * i + 2) % (2 * n), m, 2 * i + 1], 1)])
+    else: v = np.vstack([q(r, a), [[x, 0, 0]]]); t = np.stack([j, k, np.full(2 * n, 2 * n)], 1)
+    return M._outward(v, np.tile([float(nx), 0, 0], (len(v), 1)), t)
+
+
 def turn(prof, seg, crease=28):
     """x ekseninde torna; prof: [(r, x)], yüzey ilerleme yönünün sağına bakar: x artarken dışa, r artarken -x'e."""
     return M.lathe(prof, (0, 0, 0), (1, 0, 0), seg, crease)
@@ -311,14 +319,14 @@ def cassette(name, cogs, gear_, gap, t=.0018, big='cassette', wins=None, spacer=
     """Ruble. i. dişli x = -(i - gear_) * gap'te (src/models/bike-spec.js cogX). wins: i -> boşaltmalar. Dişli levhası bir küçük dişlinin altına kadar iner,
     aradaki göbek duvarı kubbeyi kapatır. pins: (adet, yarıçap, açı): en büyük dişli açık taşıyıcıdır, komşusuna duvarla değil perçinlerle bağlanır.
     Uzakta büyük dişli zikzak, ötekiler düz halka."""
-    p = Kit(name); n = len(cogs); R = [toothR(T) for T in cogs]; X = [-(i - gear_) * gap for i in range(n)]; X[-1] += shift; wins = wins or {}
+    p = Kit(name); up_ = .0022; n = len(cogs); R = [toothR(T) for T in cogs]; X = [-(i - gear_) * gap for i in range(n)]; X[-1] += shift; wins = wins or {}
     for i, T in enumerate(cogs):
-        x0, x1 = X[i] - t / 2, X[i] + t / 2; mat = big if i == 0 else 'cassette'; low = {round(T / 4 * k + e) % T for k in range(4) for e in (0, 1)} if gates and 13 < T else (); inner = bore if i == 0 and wins.get(0) else R[i + 1] - .0074 if i + 1 < n else end
+        x0, x1 = X[i] - t / 2, X[i] + t / 2; mat = big if i < (2 if n > 8 else 1) else 'cassette'; low = {round(T / 4 * k + e) % T for k in range(4) for e in (0, 1)} if gates and 13 < T else (); inner = bore if i == 0 and wins.get(0) else R[i + 1] - .0074 if i + 1 < n else end
         back = i == 0 or (i == 1 and 0 in wins); g = gear(T, .0030, (tip,), 0, 3 if i < 2 or n < 8 else 2, low).difference(shapely.unary_union([disc(0, 0, inner, 5 if T > 24 else 4), *wins.get(i, [])])); p.fix(sheet(g, x0, x1, .0003 if i == 0 else 0, back=back), mat, 0)
         g = (saw(T) if i < 2 or n < 8 else zigzag(T)).difference(shapely.unary_union([disc(0, 0, inner, 2), *[w.simplify(.0013) for w in (wins.get(i, []) if i == 0 else [])]])); p.fix(sheet(g, x0, x1, back=back), mat, 1)
         if i == 0: p.fix(sheet(zigzag(T).difference(shapely.unary_union([w.simplify(.003) for w in wins.get(0, [])] or [disc(0, 0, inner, 2)])), x0, x1), mat, 2); p.put(turn([(R[0], x1), (bore, x1)], 11), mat, '3', k=.2)
         ring = lambda m, a=0.: turn([(max(inner - a, .010), x0), (R[i], x0), (R[i], x1)], m)
-        if i: p.put(ring(13 if i < 4 else 10), mat, '2', k=.2)
+        if i: p.fix(yildiz(16 if i < 3 else 13 if i < 6 else 9, max(inner, .010), R[i] + up_, .0056 if i < 6 else .0044, x0), mat, 2)
         if i % 2 == 0 or i == n - 1 or n < 8: p.put(ring(11 if i == 0 else 9, .010 if n > 8 else 0.), mat, '3', k=.2)
         if i == 0 and pins:
             for lv, m in ((0, 9), (1, 5)): p.fix(M.join(*[M.rod((X[1] + t / 2, *P2(pins[1], 360 / pins[0] * k + pins[2])), (x0, *P2(pins[1], 360 / pins[0] * k + pins[2])), .0028, seg=m, caps=False) for k in range(pins[0])]), 'steel', lv)
@@ -327,7 +335,7 @@ def cassette(name, cogs, gear_, gap, t=.0018, big='cassette', wins=None, spacer=
     tips = np.array(R) + tip; p.opt['shade'] = functools.partial(steps, np.array(X), tips, np.append(tips[1:], end + .002)); return p, X
 
 
-def steps(X, tips, foot, v, n, dark=.30):
+def steps(X, tips, foot, v, n, dark=.14):
     """Dişlinin yanı, önündeki küçük dişlinin tepesine (foot) doğru koyulaşır: basamaklar yandan bakınca birbirine karışmaz."""
     i = np.argmin(np.abs(v[:, :1] - X), 1); q = np.clip((np.hypot(v[:, 1], v[:, 2]) - foot[i]) / (tips[i] - foot[i]), 0, 1); return np.where(np.abs(n[:, 0]) > .5, dark + (1 - dark) * q * q * (3 - 2 * q), 1)
 
@@ -719,7 +727,8 @@ def pulley(p, c, T, holes=6):
     """Makara: ince dişli göbek, delikli gövde, iki yanda yatak kapağı."""
     R = toothR(T); C = X3(0, c); g = gear(T, .0027, (.0022,), 0, 3).difference(shapely.unary_union([disc(*P2(R * .56, 360 / holes * k + 15), R * .135, 2) for k in range(holes)])); p.fix(M.move(sheet(g, -.0012, .0012), C), 'plastic', 0); p.fix(M.move(sheet(saw(T, .0024, .0034, .0011), -.0012, .0012), C), 'plastic', 1)
     p.put(M.lathe([(0, -.0064), (.0042, -.0064), (.0042, -.0040), (.0066, -.0040), (.0066, -.0028), (R * .38, -.0022), (R * .38, .0022), (.0066, .0028), (.0066, .0040), (.0042, .0040), (.0042, .0064), (0, .0064)], C, UX, 15), 'alloy', '0', k=1.); p.put(M.lathe([(.0046, -.0064), (.0062, -.0030), (.0062, .0030), (.0046, .0064)], C, UX, 9), 'alloy', '1', k=.5)
-    for lv, seg in (('2', 9), ('3', 6)): p.put(M.lathe([(0, -.0030), (R + .0006, -.0014), (R + .0006, .0014), (0, .0030)], C, UX, seg), 'plastic', lv, k=.3)
+    for e in (1, -1):  # uzakta düz yüzlü ince dişli, ortasında metal başlık: torna edilmiş göbekli disk top gibi duruyordu
+        p.fix(M.move(yildiz(11, 0, R + .0026, .0048, e * .0016, e), C), 'plastic', 2); p.fix(M.move(yildiz(3, 0, R + .0010, .0030, e * .0016, e), C), 'plastic', 3); p.fix(M.move(yildiz(3, 0, .0068, .0008, e * .0040, e), C), 'alloy', 2)
 
 
 def mech_cage(name):
