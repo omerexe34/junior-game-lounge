@@ -19,8 +19,8 @@ export function createOtherPose({ ground, deck }) {
   function undoll() { if (doll) pair.rider.stopRagdoll(); doll = false; }
   const A = {
     vf, body, rp, /** Yürüyenin bisikletinin yeri bilinmiyorsa çizilmez. */ get bikeless() { return rp.mode === 'walk' && !bikeAt.on; }, get doll() { return doll; }, get rag() { return A.at; }, at: new Vector3(),
-    /** Işınlandı, yeni belirdi: hiçbir yay eskiyi hatırlamaz. */
-    reset() { fresh = true; bikeAt.on = false; },
+    /** Işınlandı, yeni belirdi: hiçbir yay eskiyi hatırlamaz. keep: bıraktığı bisikletin yeri kalsın. */
+    reset(keep = false) { fresh = true; if (!keep) bikeAt.on = false; },
     use(p) { if (p === pair) return; undoll(); pair = p; fresh = true; },
     release() { undoll(); pair = null; },
     /** Yeri: her karede. near: teker basamağa kadar oturur. */

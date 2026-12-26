@@ -222,7 +222,7 @@ async function boot() {
   bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
   const roomScreens = { shop: 1, garage: 1 }; 
 
-  let net = null, others = null; openNet({ store, bus, world, player: P, ground }).then(async n => { net = n; if (n) others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net: n, player: P, view }); }); // birlikte sürüş; sunucu adresi yoksa hiç yüklenmez
+  let net = null, others = null; openNet({ store, bus, world, player: P, ground }).then(async n => { net = n; if (n) others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net: n, bus, player: P, view }); }); // birlikte sürüş; sunucu adresi yoksa hiç yüklenmez
   let paint = null; // bu karede çizilecek yer (drawWorld | drawRoom); menü arkasında uyuyan dünya için boş
   /** Oyunu bir kare ilerletir. real: gerçek zaman (girdi, arayüz, ses). dt: dünyanın zamanı; çarpışma anında, derste ve finalde ağırlaşır (fizik, sürücü, izler, kamera, canlılar birlikte). */
   function update(real) {

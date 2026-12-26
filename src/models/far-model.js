@@ -77,7 +77,7 @@ function* build(loadout, bike, rider) {
 
 /** Masaüstünün (high) uzak malzemesi: aynı ağ, üç boyutlu dünyanın kendi ışıkları. */
 function deskFar(bone, root, show) {
-  const m = new MeshStandardMaterial({ side: 2, transparent: true }); m.onBeforeCompile = s => {
+  const m = new MeshStandardMaterial({ side: 2, transparent: true, forceSinglePass: true }); m.onBeforeCompile = s => {
     s.uniforms.uBone = bone; s.uniforms.uRoot = root; s.uniforms.uShow = show; const O = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }';
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aColor, aSurf, aSkin; uniform vec4 uBone[${FAR_BONES * 3}], uRoot[6]; varying vec4 vC; varying vec3 vS; ${O}`)
       .replace('#include <beginnormal_vertex>', 'int bi = int(aSkin.x) * 3, bj = int(aSkin.y) * 3; float bw = aSkin.z / 255.; vec4 bx = mix(uBone[bj], uBone[bi], bw), by = mix(uBone[bj + 1], uBone[bi + 1], bw), bz = mix(uBone[bj + 2], uBone[bi + 2], bw); vec3 on = octN(normal.xy), oq = vec3(dot(bx.xyz, on), dot(by.xyz, on), dot(bz.xyz, on)); int br = bi < 51 ? 0 : 3; vec3 objectNormal = vec3(dot(uRoot[br].xyz, oq), dot(uRoot[br + 1].xyz, oq), dot(uRoot[br + 2].xyz, oq));')
