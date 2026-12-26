@@ -79,7 +79,7 @@ def shell():
     core = S.union(core, S.cyl(X(P4, -.0218), X(P4, .0218), .0186, round_=.0014), k=.012)
     core = S.cut(core, TUN, k=.0036); core = S.union(core, S.cyl(X(P1, -OUT_), X(P1, OUT_), .0172, round_=.0012), k=.006)
     core = S.cut(core, S.cyl(X(P1, -WALL), X(P1, WALL), .0185, round_=.001), k=.001); ear = slab(EAR, -.0240, .0240, .0036); core = S.union(core, ear, k=.009); ear2 = S.cyl(X(P6, .0252), X(P6, .06), .0118, round_=.001); core = S.cut(core, ear2, ear2.mirror(), k=.0016)
-    slot = slab(K.hull((P6, .0155), (P6 + [0, .05, .0], .0155), (sk(.045), .0155)), -.0151, .0151, .0010); return S.cut(core, slot, S.cyl(sk(.0215), sk(.060), .0290, round_=.004), k=.0022)
+    slot = slab(K.hull((P6, .0155), (P6 + [0, .05, .0], .0155), (sk(.045), .0155)), -.0151, .0151, .0010); return S.cut(core, slot, S.cyl(sk(.0145), sk(.060), .0290, round_=.006), k=.0022)
 
 
 def zone(*ps, r=.004): """Yandan verilen (göbeğe göre) bölge, bütün genişlikte."""; return slab(K.poly(*[b(*p) for p in ps], r=r), -.2, .2)
