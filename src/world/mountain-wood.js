@@ -84,6 +84,10 @@ export function buildDeck(W, T, p, terr) {
         if (h > 2 && sg > 0) { const m = at(q, -1, -0.45, -0.18), gm = terr(m[0], m[2]); W.beam([pp[0], gg + 0.4, pp[2]], m, 0.06, 0.12, 'wood'); void gm; }
       }
     }
+    if (r && !hut) { // teker yolu: çatı keçesi gibi pürüzlü şerit; iki yanda boyları tutmayan kalas uçları
+      const g = Math.min(0.5, q.hw * 0.42), U = (c, u, dy) => [c.x + c.lx * u, c.y + dy, c.z + c.lz * u], n = Math.max(1, Math.round((r.s - q.s) / 0.42)); W.b.quad(U(q, g, 0.012), U(q, -g, 0.012), U(r, -g, 0.012), U(r, g, 0.012), 'asphalt', '#b9ada0', [g, q.s, -g, q.s, -g, r.s, g, r.s]);
+      for (let k = 0; k < n; k++) for (const sg of [-1, 1]) { const e = 0.05 + 0.13 * noise2(q.s * 3.1 + k * 1.7, sg * 5 + 2), a = (k + 0.27) / n, b = (k + 0.73) / n, P = (f, u, dy) => [lerp(q.x, r.x, f) + lerp(q.lx, r.lx, f) * u, lerp(q.y, r.y, f) + dy, lerp(q.z, r.z, f) + lerp(q.lz, r.lz, f) * u], h = sg * lerp(q.hw, r.hw, a), t = sg * (Math.abs(h) + e), c = tone(W.k++, '#f0e2cc'), A = P(a, h, 0.004), B = P(b, h, 0.004), C = P(b, t, 0.004), D = P(a, t, 0.004), D2 = P(a, t, -0.05), C2 = P(b, t, -0.05), A2 = P(a, h, -0.05); sg > 0 ? W.b.quad(A, B, C, D, 'plank', c) : W.b.quad(D, C, B, A, 'plank', c); sg > 0 ? W.b.quad(D2, D, C, C2, 'plank', c) : W.b.quad(C2, C, D, D2, 'plank', c); sg > 0 ? W.b.quad(A2, A, D, D2, 'plank', c) : W.b.quad(D2, D, A, A2, 'plank', c); }
+    }
     if (r && !hut) W.b.quad(at(q, 1, -0.24), at(q, -1, -0.24), at(r, -1, -0.24), at(r, 1, -0.24), 'wood', '#a58a68', null, true); // alt yüz
   }
 }
