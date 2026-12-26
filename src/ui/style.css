@@ -471,9 +471,9 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .dust .btn { background: var(--kagit); }
 .dboy { display: flex; flex: 1 1 0; align-items: center; gap: 8px; max-width: 15rem; padding: 0 12px; background: var(--kagit); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--gece); }
 .dboy i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--gece); }
-.dsoz { position: absolute; left: 50%; bottom: calc(14px + var(--sb)); transform: translate(-50%); padding: .35rem .9rem .45rem; font-weight: 700; background: var(--kagit); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--gece); white-space: nowrap; }
+.dsoz { position: absolute; left: 50%; top: calc(64px + var(--st)); transform: translate(-50%); padding: .35rem .9rem .45rem; font-weight: 700; background: var(--kagit); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--gece); white-space: nowrap; }
 .dboy i:last-child { width: 20px; height: 20px; }
-.onizle .btn { margin-top: .8rem; }
+.onizle .btn { width: 100%; margin-top: .8rem; padding: 0 .3rem .1rem; font-size: var(--y2); }
 .resimli .seg { display: grid; justify-items: center; align-content: center; gap: .1rem; padding: .35rem .4rem .4rem; line-height: 1.1; }
 .resimli .seg .ic { width: 1.7rem; height: 1.7rem; }
 /* Oyun kolu */

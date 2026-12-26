@@ -30,7 +30,7 @@ export default async function (h) {
   const hops = async () => (await T()).n.jump, scr = () => page.evaluate(() => __game.ui.screen), near = (a, b, e = 0.06) => Math.abs(a - b) < e, seen = sel => page.evaluate(sel => { const e = document.querySelector(sel); return !!e && +getComputedStyle(e.closest('.sees') || e).opacity > 0.9 && !e.hidden; }, sel);
   /** Durana kadar fren (tutmayı sürdürmek geri geri çıkarır), sonra bekler: gösterge ve kestirmeler açılır. */
   /** Frenle duran bisiklet yeni bir girdi bekler: parmak bir an ileri iter. */
-  const wake = async (v = 0) => { await down(7, X, Y); await move(7, X, Y - 30); await run(80); await up(7); if (v) await page.evaluate(v => { const g = __game, s = g.world.spawn; g.ph.place(s.x, s.y, s.z, s.yaw, v); }, v); };
+  const wake = async () => { await down(7, X, Y); await move(7, X, Y - 30); await run(80); await up(7); };
   const stand = async () => { await down(1, X, Y); await move(1, X, Y + 60); for (let i = 0; i < 60 && Math.abs((await T()).v) > 0.2; i++) await run(50); await up(1); await run(1700); };
 
   // --- Yön ve fren: tek başparmak ---
@@ -43,7 +43,7 @@ export default async function (h) {
   await move(1, X + 40, Y + 44); t = await T(); ok(t.brake && t.steer > 0.4, 'frende yön verilir'); await move(1, X + 40, Y + 30); ok((await T()).brake, '30 px\'te hâlâ fren'); await move(1, X + 40, Y + 18); ok(!(await T()).brake, '18 px\'e çıkınca bırakır'); await up(1);
 
   // --- Zıpla: öbür yarının her yeri, basar basmaz ---
-  const J = await at('jump'); for (const [x, y, name] of [[...J, 'diskin üstü'], [RX, RY, 'yarının ortası'], [W - 2, H - 2, 'ekran köşesi']]) { await spawn(); await wake(5); await run(120); for (let i = 0; i < 12 && await page.evaluate(() => __game.hud.still); i++) await run(60); /* dururken boşluğa dokunuş kalkınca zıplatır */ const n0 = await hops(); await down(2, x, y); await run(50); ok(await hops() === n0 + 1, 'basınca zıplar: ' + name); await up(2); await run(1100); ok(await hops() === n0 + 1 && idle(await T()), 'bir dokunuş bir zıplama'); }
+  const J = await at('jump'); for (const [x, y, name] of [[...J, 'diskin üstü'], [RX, RY, 'yarının ortası'], [W - 2, H - 2, 'ekran köşesi']]) { await spawn(); await wake(); await run(700); /* dururken boşluğa dokunuş kalkınca zıplatır */ const n0 = await hops(); await down(2, x, y); await run(50); ok(await hops() === n0 + 1, 'basınca zıplar: ' + name); await up(2); await run(1100); ok(await hops() === n0 + 1 && idle(await T()), 'bir dokunuş bir zıplama'); }
   await spawn(); await run(600); let n0 = await hops(); await down(2, RX, 24); await run(80); ok(await hops() === n0, 'üst şerit zıplatmaz'); await up(2);
   await down(1, X, Y); await move(1, X + 62, Y); n0 = await hops(); await down(2, ...J); await run(60); t = await T(); ok(t.n.jump === n0 + 1 && t.steer === 1, 'yön verirken zıplar'); await run(240); t = await T(); ok(t.trick && t.real, 'parmak basılı kalınca havada kendiliğinden hareket', `${t.trick} -> ${t.real}`); await up(2); await run(200); t = await T(); ok(!t.trick && t.steer === 1, 'bırakınca hareket biter, yön sürer'); await up(1); await spawn(); await run(900); n0 = await hops(); await down(2, ...J); await run(1600); t = await T(); ok(t.n.jump === n0 + 1, 'basılı parmak inişte yeniden zıplatmaz', `${t.n.jump - n0} zıplama, ${t.mode}`); await up(2); await run(500); ok(idle(await T()), 'hepsi kalkınca her şey sıfır');
 

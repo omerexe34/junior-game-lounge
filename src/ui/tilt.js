@@ -19,7 +19,7 @@ export function createTilt(win = globalThis) {
   const hear = e => { if (e.beta == null || e.gamma == null) return; tilt.seen = true; raw = wheelAngle(e.beta, e.gamma, angle()); while (waiting.length) waiting.pop()(); if (!on) win.removeEventListener('deviceorientation', hear); };
   const listen = () => win.addEventListener?.('deviceorientation', hear);
   const tilt = {
-    seen: false, /** iPhone izin ister: orada seçenek dokununca denenir. */ asks: typeof win.DeviceOrientationEvent?.requestPermission === 'function',
+    seen: false, /** iPhone izin ister: orada seçenek dokununca denenir. Yeni Chrome'da işlev var ama sormaz. */ asks: typeof win.DeviceOrientationEvent?.requestPermission === 'function' && !/Chrome|Android/.test(win.navigator?.userAgent || ''),
     /** Algılayıcı varsa fn çağrılır: hemen ya da ilk veri gelince. */
     probe(fn) { if (tilt.seen) return fn(); waiting.push(fn); listen(); },
     /** Dokunuşun içinden çağrılır (izin penceresi). */
