@@ -63,12 +63,16 @@ function terraceNode(x, z) {
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) { const l = cellLevel(x + dx, z + dz); y = Math.min(y, l === NATURAL ? naturalY(x, z) : l); }
   return y;
 }
-/** Kenar bağlantı yolları: [x,z,y] düğümleri, tam bu yükseklikte geçer. Bulvar yamacı dolanıp bike parka, eski mahallenin sokağı zeytinliğe çıkar. */
-const SPURS = [
-  { half: 5, pts: [[96, 33.6, LEVEL[5]], [110, 32, LEVEL[5]], [118, 24, 38.32], [123, 8, 38.28], [126, -16, 38.2], [128, -34, 38.1], [131, -42, 38.03], [135, -45, 38]] },
-  { half: 5, pts: [[-108, 82, LEVEL[3]], [-122, 78, LEVEL[3]], [-132, 66, 24.8], [-141, 48, 24.9], [-150, 30, 25]] },
-  { half: 6, pts: [[0, -122, 75.725], [0, -135, GATE_Y]] },
-];
+const line = (x0, z0, x1, z1) => t => [lerp(x0, x1, t), lerp(z0, z1, t)];
+const bez = (a, b, c) => t => [0, 1].map(i => (1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i]);
+/** Yolların ekseni [x, z]; kotları roadY verir. */
+const curve = segs => { const out = []; for (const [f, n] of segs) for (let i = out.length ? 1 : 0; i <= n; i++) out.push(f(i / n)); return out; };
+const BOULEVARD = curve([[line(-104, 33.6, 96, 33.6), 50], [bez([96, 33.6], [115, 33.6], [119, 14]), 9], [line(119, 14, 121, -22), 9], [bez([121, -22], [122, -45], [130, -45]), 8], [line(130, -45, 135, -45), 2]]);
+const OLIVE = curve([[line(-106, 82, -114, 82), 2], [bez([-114, 82], [-126, 81], [-132, 64]), 8], [line(-132, 64, -138, 42), 6], [bez([-138, 42], [-141, 30], [-148, 30]), 6], [line(-148, 30, -150, 30), 1]]);
+/** Şehrin dışına çıkan yol parçası: arazi yolun altında tam onun kotuna gelir. Kot ilk flat metrede y0'dır, sonra eşit değişir. */
+const spur = (half, pts, from, y0, y1, flat = 0) => { const P = pts.slice(from); let l = 0; const at = P.map((p, i) => (l += i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0)); return { half, pts: P.map(([x, z], i) => [x, z, lerp(y0, y1, Math.max(0, at[i] - flat) / (l - flat))]) }; };
+/** Bulvar yamacı dolanıp bike parka, eski mahallenin sokağı zeytinliğe, tepedeki yol dağa çıkar. */
+const SPURS = [spur(5, BOULEVARD, 50, LEVEL[5], 38, 18), spur(5, OLIVE, 0, LEVEL[3], 25), { half: 6, pts: [[0, -122, 75.725], [0, -135, GATE_Y]] }];
 /** Çok parçalı çizgiye en yakın nokta: {d, y}. */
 function nearLine(pts, x, z) {
   let best = 1e9, y = 0;
@@ -123,23 +127,16 @@ export function cliffs(min = 0.7) {
 }
 
 // ---------------------------------------------------------------------------------------------- yollar
-const line = (x0, z0, x1, z1) => t => [lerp(x0, x1, t), lerp(z0, z1, t)];
-const bez = (a, b, c) => t => [0, 1].map(i => (1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i]);
-const PI = Math.PI;
-const trace = segs => { const out = []; for (const [f, n] of segs) for (let i = out.length ? 1 : 0; i <= n; i++) out.push(f(i / n)); return out.map(([x, z]) => ({ x, z, y: roadY(x, z) })); };
+const PI = Math.PI, trace = pts => pts.map(([x, z]) => ({ x, z, y: roadY(x, z) }));
 /** Yol kotu: düzlükte kademe, bağlantılarda SPURS. */
 export function roadY(x, z) {
   let b = { d: 1e9 }; for (const s of SPURS) { const n = nearLine(s.pts, x, z); if (n.d < b.d) b = n; } if (b.d < 6) return b.y;
   const l = cellLevel(clamp(x, X0 + 1, X1 - 1), z); return l === NATURAL ? naturalY(x, z) : l;
 }
 /** Bulvar: şehrin tek araba yolu. Bütün hatlar onu keser; doğuda yamacı dolanıp bike parka gider. */
-export const ROAD = trace([[line(-100, 33.6, 96, 33.6), 50], [bez([96, 33.6], [116, 33.6], [122, 12]), 9], [line(122, 12, 126, -16), 6], [bez([126, -16], [128, -45], [135, -45]), 8]]);
-/** Rıhtım yolu: elektrikli arabalar kasaları taşır. */
-export const QUAY_ROAD = trace([[line(-44, 166, 98, 166), 36]]);
-export const OLIVE_ROAD = trace([[line(-106, 82, -114, 82), 2], [bez([-114, 82], [-128, 80], [-136, 60]), 8], [line(-136, 60, -150, 30), 8]]);
-export const TOP_ROAD = trace([[line(0, -122, 0, -135), 4]]);
-export const ROADS = [{ pts: ROAD, w: 6.4, mat: 'asphalt' }, { pts: QUAY_ROAD, w: 5.6, mat: 'asphalt' }, { pts: OLIVE_ROAD, w: 5, mat: 'cobble' }, { pts: TOP_ROAD, w: 6, mat: 'cobble' }];
-export const CIRCLES = [{ x: -106, z: 32, r: 6.4 }]; // bulvarın batı ucunda dönüş cebi
+export const ROAD = trace(BOULEVARD), OLIVE_ROAD = trace(OLIVE), TOP_ROAD = trace(curve([[line(0, -122, 0, -135), 4]]));
+export const ROADS = [{ pts: ROAD, w: 6.4, mat: 'asphalt' }, { pts: OLIVE_ROAD, w: 5, mat: 'cobble' }, { pts: TOP_ROAD, w: 6, mat: 'cobble' }];
+export const CIRCLES = [{ x: -110, z: 31, r: 6.4 }, { x: 104, z: 31, r: 6.4 }]; // bulvarın iki ucunda dönüş cebi
 const SEGS = Float64Array.from(ROADS.flatMap(({ pts, w }) => pts.slice(1).flatMap((b, i) => { const a = pts[i], dx = b.x - a.x, dz = b.z - a.z; return [a.x, a.z, dx, dz, 1 / (dx * dx + dz * dz), w / 2]; })));
 const segDist = (i, x, z) => { const px = x - SEGS[i], pz = z - SEGS[i + 1], dx = SEGS[i + 2], dz = SEGS[i + 3]; let t = (px * dx + pz * dz) * SEGS[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const qx = px - dx * t, qz = pz - dz * t; return Math.sqrt(qx * qx + qz * qz) - SEGS[i + 5]; };
 /** 8 m'lik hücrenin herhangi bir noktasına en yakın olabilecek yol parçaları: merkeze en yakın olandan en çok bir köşegen (11,4 m) uzaktakiler. İlk soruda bulunur. */
@@ -177,7 +174,7 @@ export const STAIRS = [
   { id: 'skygate', name: 'Skygate Steps', x: 0, z: -102, w: 14, y: L[TOP] + H(10), yb: L[TOP], go: [10], run: 0.34 },
   // C, Cascade: tepeden limana dümdüz geniş merdiven
   ...[10, 9, 8, 7, 6, 5, 4, 3, 2].map(k => st('c' + k, 'The Cascade', k, 0, 14, [N(k)])),
-  st('c1', 'The Grand Stairs', 1, 0, 32, [16, { land: 2.6 }, 16, { land: 2.6 }, 16]),
+  st('c1', 'The Grand Stairs', 1, 0, 32, [12, { land: 2.6 }, 12, { land: 2.6 }, 24]),
   // W1, Zipper: ikiz merdivenler
   ...[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].flatMap(zipper),
   // E1, Overpass: sahanlıktan sokağın üstünden sonraki merdivene
@@ -191,7 +188,7 @@ export const STAIRS = [
   st('r9', 'Rooftops', 9, -72, 9, [44]), st('r8', 'Rooftops', 8, -72, 9, [22, { land: 7.2 }], { yb: L[8] - H(22), base: L[7], roof: true, open: [[1, 'F'], [1, 'R']] }), { id: 'r8y', name: 'Rooftops', x: -76.5, z: -25.2, yaw: -HALF, w: 3.2, y: L[8] - H(22), yb: L[7], go: [26], run: 0.3 },
   st('r7', 'Rooftops', 7, -72, 9, [36]), st('r6', 'Rooftops', 6, -72, 8, [48]), st('r5', 'Rooftops', 5, -72, 9, [44]), st('r3', 'Rooftops', 3, -72, 9, [48]), st('r1', 'Rooftops', 1, -72, 9, [24, { land: 2.6 }, 24]),
   // W3, Cat Alley: dar, kıvrık sokak merdivenleri
-  st('y7', 'Cat Alley', 7, -104, 3.2, [12, { turn: 28 }, 12, { turn: -50 }, 12], { run: 0.3 }), st('y6', 'Cat Alley', 6, -106, 3.2, [16, { turn: 26 }, 16, { turn: -26 }, 16], { run: 0.3 }), st('y5', 'Cat Alley', 5, -100, 3.2, [16, { turn: -30 }, 14, { turn: 46 }, 14], { run: 0.3 }),
+  st('y7', 'Cat Alley', 7, -104, 3.2, [12, { turn: 28 }, 12, { turn: -50 }, 12], { run: 0.3 }), st('y6', 'Cat Alley', 6, -98, 3.2, [16, { turn: 26 }, 16, { turn: -26 }, 16], { run: 0.3 }), st('y5', 'Cat Alley', 5, -99, 3.2, [16, { turn: -30 }, 14, { turn: 46 }, 14], { run: 0.3 }),
   st('y4', 'Cat Alley', 4, -106, 3.2, [14, { turn: 30 }, 13, { turn: -45 }, 13], { run: 0.3 }), st('y3', 'Cat Alley', 3, -102, 3.2, [16, { turn: -28 }, 16, { turn: 28 }, 16], { run: 0.3 }), st('y2', 'Cat Alley', 2, -106, 3.2, [14, { turn: 26 }, 12, { turn: -44 }, 14], { run: 0.3 }), st('y1', 'Cat Alley', 1, -102, 3.2, [24, { land: 2 }, 24], { run: 0.3 }),
   // E3, Garden Steps: yatık merdivenler, bol sahanlık
   ...[7, 6, 5, 4, 3, 2, 1].map(k => st('g' + k, 'Garden Steps', k, 95, 5, k === 6 ? [24, { land: 2.4 }, 24] : [Math.round(N(k) / 3), { land: 2.4 }, Math.round(N(k) / 3), { land: 2.4 }, N(k) - 2 * Math.round(N(k) / 3)], { run: k === 6 ? 0.34 : 0.36 })),

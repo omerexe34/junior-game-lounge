@@ -86,13 +86,15 @@ export function planHouses() {
   const DEP = 6.6, gaps = (x0, x1, zBack) => { const out = []; let a = null, was = null; for (let x = x0; x <= x1 + 1e-6; x += 0.25) {
     const zb = zBack(x); let ok = !overlaps(list, x, zb + DEP / 2, 0.3, DEP); for (let q = 0; ok && q <= DEP; q += 1.1) if (blocked(x, zb + q, 0.4)) ok = false;
     if (a !== null && (!ok || zb !== was)) { out.push([a, x - 0.25, was]); a = null; } if (ok && a === null) a = x; was = zb; } if (a !== null) out.push([a, x1, was]); return out; };
+  const stairAt = (x, z) => { const q = rects.find(q => STAIR_IDS.has(q.tag) && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1); return q && STAIRS.find(s => s.id === q.tag); };
   /** Boşluğu baştan sona evle doldurur: sokağın kuzey yüzü merdivenler dışında kesintisizdir. Arada bir ev yerine bahçe ya da avlu bırakılır (slots). */
   function fill(k, x0, x1, zBack, { y, floors, deep, shops = 0, skip = 0.12 }) {
     for (const [a, b, z0] of gaps(x0, x1, zBack)) {
       const n = Math.max(1, Math.round((b - a) / R.range(7.6, 9.2))), cut = [a]; for (let i = 1; i < n; i++) cut.push(a + (b - a) * (i + R.range(-0.14, 0.14)) / n); cut.push(b);
       for (let i = 0; i < n; i++) {
         const w = cut[i + 1] - cut[i] - 0.12, x = (cut[i] + cut[i + 1]) / 2, empty = R.chance(skip), fl = R.pick(floors), kind = R(), wall = R.chance(0.24) ? 'stoneWall' : 'plaster', sell = R.chance(shops); let d = R.pick(deep) + R.range(-0.5, 0.5);
-        if (w < 5.2 || empty) { if (w > 2.6) slots.push({ x, w, z0, k, wide: w >= 5.2 }); continue; }
+        if (w < 2.6) { const s = [stairAt(a - 0.6, z0 + 1), stairAt(b + 0.6, z0 + 1)]; if (s[0] && s[1]) slots.push({ x, w: w + 1.6, z0, k, end: Math.min(...s.map(q => q.bottom.z)) - 0.6 }); continue; } // iki merdivenin arası: korkuluktan korkuluğa
+        if (w < 5.2 || empty) { slots.push({ x, w, z0, k, wide: w >= 5.2 }); continue; }
         while (d > 6.4 && !houseFits(x, z0 + d / 2, w, d, 1)) d -= 0.6; if (d <= 6.4) { slots.push({ x, w, z0, k, wide: true }); continue; }
         const roof = kind < 0.36 ? 'flat' : kind < 0.86 ? 'gable' : 'hip', h = { x, z: z0 + d / 2, w, d, yaw: 0, k, y: y ? y(x, z0 + d / 2, d) : LEVEL[k], floors: fl, seed: seed++, roof, ridge: d > w ? 'z' : 'x', wall }; // mahya uzun kenar boyunca: dam alçak kalır, üst sokaktan deniz görünür
         if (roof === 'flat') h.parapet = 0.25; if (sell) h.shop = { sign: SHOPS[shop++ % SHOPS.length] }; list.push(h);
@@ -114,8 +116,9 @@ let gardens = null;
 export function planGardens() {
   if (gardens) return gardens; planHouses(); const R = rng(907), out = [], KIND = ['narenciye', 'zeytin', 'cicek', 'bostan', 'servi', 'cicek', 'incir'];
   for (const s of slots) {
-    let d = R.range(4.4, 7), w = s.w - (s.wide ? 0.8 : 0.5); const x = Math.round(s.x * 4) / 4, clear = q => { for (let a = -w / 2; a <= w / 2 + 1e-6; a += w / Math.ceil(w)) for (let b = 0; b <= q; b += q / Math.ceil(q)) if (blocked(x + a, s.z0 + 0.3 + b, 0.35)) return false; return true; };
-    while (d > 2.4 && !clear(d)) d -= 0.6; if (d <= 2.4 || w < 2.2) continue;
+    let d = s.wide ? R.range(4.4, 7) : 13, w = s.w - (s.wide ? 0.8 : 0.5); // iki merdiven arasındaki dar aralık boydan boya tarhtır: içine düşülmez, basamakların arasından ağaç yükselir
+    const x = Math.round(s.x * 4) / 4, clear = q => { for (let a = -w / 2; a <= w / 2 + 1e-6; a += w / Math.ceil(w)) for (let b = 0; b <= q; b += q / Math.ceil(q)) if (blocked(x + a, s.z0 + 0.3 + b, 0.35)) return false; return true; };
+    if (s.end) d = s.end - s.z0 - 0.3; else while (d > 2.4 && !clear(d)) d -= 0.6; if (d <= 2.4 || w < 2.2) continue;
     const yard = s.wide && w >= 7 && d >= 5 && s.k > 0 && s.k < TOP && R.chance(0.4); out.push({ x, z: s.z0 + 0.3 + d / 2, w, d, kind: yard ? 'avlu' : R.pick(KIND), gate: yard ? 1 : 0, seed: out.length * 7 + 3 });
   }
   return gardens = out;

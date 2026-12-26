@@ -1,5 +1,5 @@
 import { rng } from '../core/math.js';
-import { LEVEL, LINES, PATCHES, ROAD, STAIRS, edgeZ, roadDist } from './town-plan.js';
+import { LEVEL, LINES, PATCHES, ROAD, STAIRS, levelAt, roadDist } from './town-plan.js';
 import { FINALE } from './town-data.js';
 import { planGardens } from './town-houses.js';
 /**
@@ -10,8 +10,6 @@ import { planGardens } from './town-houses.js';
  * çarpışmasızdır; sokağın üstünden geçen ip en az ALTI kadar yüksektedir, takip kamerasının görüşünü kesmez.
  */
 const PI = Math.PI, GERI = 2, ALTI = 4.4, TAS = '#efe4cf', TUGLA = '#c98a5a', CICEK = ['#c72a78', '#d8408c', '#c72a78', '#e0662c', '#c72a78', '#e86aa6'];
-/** Terasın sıra numarası; kot LEVEL'den okunur. */
-export const levelAt = (x, z) => { for (let k = 7; k > 0; k--) if (z < edgeZ(k, x)) return k; return 0; };
 /** Zeminin düz kotu: teras içindeki sekiler (garaj önü) kendi kotundadır. */
 const floorAt = (x, z) => PATCHES.find(p => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1)?.y ?? LEVEL[levelAt(x, z)];
 
@@ -35,14 +33,13 @@ function onOther(j, x, z, r) {
  * step: bölme aralığı (m); rings: bölmelerin girmediği daireler [x, z, r].
  */
 const SQUARES = [
-  { x0: 15.2, z0: -97.3, x1: 42.8, z1: -91.2, step: 0, rings: [] },
-  { x0: -19.2, z0: 2, x1: 33.2, z1: 28.6, step: 6.55, rings: [[-11, 15.5, 7.9], [14, 23, 4.6]] },
-  { x0: 1.2, z0: 73.4, x1: 37.2, z1: 98.4, step: 6, rings: [[27.5, 86.5, 4.1], [20, 91, 4.7]] },
-  { x0: -17.4, z0: 119, x1: -1.6, z1: 127.4, step: 0, rings: [] },
+  { x0: -11.4, z0: -110.8, x1: 29.4, z1: -102.7, step: 6.8, rings: [[21, -106.8, 3.2]] },
+  { x0: -21.4, z0: 101.4, x1: 28.4, z1: 113.3, step: 5.9, rings: [[13.5, 107.5, 4.1], [-13.4, 107.3, 4.7]] },
+  { x0: -21.4, z0: 18.4, x1: -8.6, z1: 29.6, step: 0, rings: [] },
 ];
 
 /** Meydan işaretlerinin yeri ve yarıçapı; üstüne başka boya (seksek) gelmez. */
-const WHEEL = [26, -93.6, 2.85], SUN = [14, 23, 4.3], DIAL = [20, 91, 4.4], ROSE = [0, 169.6, 3.2];
+const WHEEL = [21, -106.8, 2.85], SUN = [0, -18.9, 4], DIAL = [-13.4, 107.3, 4.4], ROSE = [0, 169.6, 3.2];
 export const onMosaic = (x, z, r = 0) => [WHEEL, SUN, DIAL, ROSE].some(([a, b, q]) => Math.hypot(x - a, z - b) < q + r);
 
 /** Evler ve duvarlar örüldükten sonra, eşyalardan önce çağrılır: şeritler merdivene, tarha, yola ve çimene gelince kesilir. */
@@ -85,10 +82,10 @@ export function pave({ batch, ground }) {
   }
   // Garaj önü: bisiklet tekerleği
   { const [x, z, r] = WHEEL; ring(x, z, r - 0.35, r, TUGLA); ring(x, z, r - 0.57, r - 0.45, TAS); ring(x, z, 0, 0.34, TUGLA, 16); rays(x, z, 16, 0.34, r - 0.57, 0.045, 0.045, TAS); }
-  // Çınaraltı: ağacın çevresinde iki halka, hattın geçtiği yerde güneş
-  ring(-11, 15.5, 3.6, 4, TUGLA, 48); ring(-11, 15.5, 7.4, 7.7, TAS, 60); { const [x, z, r] = SUN; ring(x, z, r - 0.4, r, TUGLA, 44); ring(x, z, 1.75, 1.95, TAS); rays(x, z, 12, 2.1, r - 0.6, 0.24, 0, TAS); rays(x, z, 12, 2.1, r - 1.1, 0.14, 0, TUGLA, PI / 12); }
-  // Saatli Meydan: kulenin eteği ve saat kadranı
-  ring(27.5, 86.5, 3.4, 3.9, TUGLA); { const [x, z, r] = DIAL; ring(x, z, r - 0.4, r, TUGLA, 44); ring(x, z, 1.75, 1.95, TAS); rays(x, z, 12, 2.7, r - 0.7, 0.11, 0.11, TAS); rays(x, z, 4, 2.3, r - 0.7, 0.2, 0.2, TUGLA); }
+  // Lantern Hill: iki merdiven arasındaki sahanlıkta güneş
+  { const [x, z, r] = SUN; ring(x, z, r - 0.4, r, TUGLA, 44); ring(x, z, 1.75, 1.95, TAS); rays(x, z, 12, 2.1, r - 0.6, 0.24, 0, TAS); rays(x, z, 12, 2.1, r - 1.1, 0.14, 0, TUGLA, PI / 12); }
+  // Clock Square: kulenin eteği ve saat kadranı
+  ring(13.5, 107.5, 3.4, 3.9, TUGLA); { const [x, z, r] = DIAL; ring(x, z, r - 0.4, r, TUGLA, 44); ring(x, z, 1.75, 1.95, TAS); rays(x, z, 12, 2.7, r - 0.7, 0.11, 0.11, TAS); rays(x, z, 4, 2.3, r - 0.7, 0.2, 0.2, TUGLA); }
   // Kordon: iki açık şeridin arasında dalga, hattın sonunda rüzgâr gülü
   const zig = 3.2; band(-60, 165.9, 112, 165.9, 0.35, TAS); band(-60, 174.7, 112, 174.7, 0.35, TAS);
   for (let x = -57.6; x < 108; x += zig * 2) { if (Math.abs(x) < 9) continue; const lane = (a, b) => onOther(-1, a, b, 0.7); band(x, 171.2, x + zig, 173.4, 0.36, TUGLA, lane); band(x + zig, 173.4, x + zig * 2, 171.2, 0.36, TUGLA, lane); }
@@ -97,12 +94,13 @@ export function pave({ batch, ground }) {
 
 // ---------------------------------------------------------------------------------------------- çiçek, ağaç, ip
 /** Yol boyunun ağacı, terasa göre: rıhtımda zaten palmiye var. */
-const AVENUE = [null, 'olive', 'oleander', 'lemon', 'oleander', 'olive', 'cypress', 'cypress'], AGAC = { olive: 0.86, oleander: 1.05, lemon: 1.15, cypress: 0.78 };
+const AVENUE = [null, 'olive', 'oleander', 'lemon', 'oleander', 'olive', 'cypress', 'cypress', 'olive', 'olive', 'olive'], AGAC = { olive: 0.86, oleander: 1.05, lemon: 1.15, cypress: 0.78 };
 
-/** Hat boyunun sırası, terasa göre (Kordon 0 ... Yukarı Mahalle 7). */
+/** Hat boyunun sırası, terasa göre (rıhtım 0 ... Skygate 10). */
 const VERGE = [
   ['ag', 'tekne', 'kasa', 'masa'], ['lemon', 'kasa', 'oleander', 'tekne', 'masa'], ['oleander', 'masa', 'lemon', 'saksi'], ['lemon', 'masa', 'oleander', 'tekne', 'olive', 'saksi'],
   ['olive', 'saksi', 'oleander', 'masa'], ['olive', 'oleander', 'kasa', 'olive', 'tekne'], ['lemon', 'oleander', 'bank', 'olive', 'saksi'], ['olive', 'oleander', 'tekne', 'olive', 'bank'],
+  ['lemon', 'masa', 'oleander', 'saksi', 'bank'], ['olive', 'tekne', 'oleander', 'masa', 'saksi'], ['oleander', 'olive', 'saksi', 'bank', 'tekne'],
 ];
 
 /** Bütün eşya yerleştikten sonra: put, near, take decorate()'in yer defteridir (town-decor.js). */
@@ -114,13 +112,12 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
   let spare = false; const nothing = () => {}, place = (r, x, z, fn) => !near(x, z, r) && street(x, z, r) && put(r, x, z, spare && kit.lite ? nothing : fn, { lane: GERI });
 
   FINALE.run.forEach(([c, d], i, R) => { if (!i) return; const [a, b] = R[i - 1], n = Math.ceil(Math.hypot(c - a, d - b)); for (let k = 0; k <= n; k++) take(a + (c - a) * k / n, b + (d - b) * k / n, 2.2); }); // denize uçulan son düzlük boş kalır
-  take(40.4, 8, 7); kit.mosque({ x: 41.1, y: LEVEL[4], z: 9.6, yaw: PI }); // Çınaraltı'nın doğu yanında; minaresi meydan köşesinde
   crowns(); jars(); avenue(); across(); climbers(); verge(); quay();
 
   /** Merdiven başında korkuluğun sokağa bakan yüzünü ve üstünü saran begonvil: yaklaşan sürücünün iki yanında renkli iki kanat. */
   function crowns() {
     STAIRS.forEach((s, n) => {
-      if (s.yaw) return; const color = CICEK[n % CICEK.length];
+      if (s.yaw || s.w < 5) return; const color = CICEK[n % CICEK.length];
       for (const e of [1, -1]) {
         const at = k => s.x + e * (s.w / 2 + 1.25 + k * 0.6), wall = x => { const h = y(x, s.z - 0.16, s.y + 1.3) - s.y; return h > 0.4 && h < 1.2 ? h : 0; }; let m = 0; while (m < (kit.lite ? 4 : 6) && wall(at(m)) && !near(at(m), s.z - 0.5, 0.25)) m++;
         if (m > 2) kit.bougainvillea({ x: (at(0) + at(m - 1)) / 2, y: s.y, z: s.z - 0.36, yaw: PI, w: (m - 1) * 0.6 + 0.8, h: wall(at(0)) + 0.3, color, seed: n * 2 + (e > 0) });
@@ -131,7 +128,7 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
   function jars() {
     const top = (x, z, h, n) => { if (Math.abs(y(x, z, h + 0.5) - h) < 0.06) kit.put(n % 3 ? 'saksi' : 'teneke', { x, y: h - 0.01, z, yaw: n, s: n % 3 ? 0.78 : 1 }, n % 2 ? '#d8352f' : '#e2557f'); };
     STAIRS.forEach((s, n) => {
-      const b = s.bottom, w = s.w / 2 + 0.15, c = Math.cos(s.yaw || 0), q = Math.sin(s.yaw || 0), C = Math.cos(b.yaw), Q = Math.sin(b.yaw), l = s._parts[s._parts.length - 1].w / 2 + 0.15;
+      if (s.w < 5 || s.twin) return; const b = s.bottom, w = s.w / 2 + 0.15, c = Math.cos(s.yaw || 0), q = Math.sin(s.yaw || 0), C = Math.cos(b.yaw), Q = Math.sin(b.yaw), l = s._parts[s._parts.length - 1].w / 2 + 0.15;
       for (const e of [1, -1]) { top(s.x + c * e * w + q * 0.21, s.z - q * e * w + c * 0.21, s.y + 0.95, n); top(b.x + C * e * l + Q * 0.2, b.z - Q * e * l + C * 0.2, b.y + 0.95, n); }
     });
   }
