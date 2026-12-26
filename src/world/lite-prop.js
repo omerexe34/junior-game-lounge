@@ -42,6 +42,7 @@ export function leanProp(s, o) {
   ${o.metal ? `A *= 1. - .75 * ( ${o.metal} ); S *= 1. - .75 * ( ${o.metal} );` : ''} ${o.glow ? `G += ${o.glow};` : ''}
   ${o.map ? `float mean = ${o.tint ? `mix( 1., ${mid}, ${part} )` : mid}, k = mist.a * ${o.tint ? `mix( 1., ${scale}, ${part} )` : scale}; base *= mean; G *= mean; vMist = mist.rgb; ${o.tint ? `vPart = ${part};` : ''}` : 'float k = mist.a;'}
   vec3 lo = pkOut( base * A + G ) * k, hi = pkOut( base * ( A + S ) + G ) * k;
+  ${o.through ? 'lo = mix( lo, vec3( dot( lo, vec3( .3, .59, .11 ) ) ), .65 ); hi = mix( hi, vec3( dot( hi, vec3( .3, .59, .11 ) ) ), .65 );' : ''} // beyaz boya güneşin rengine boyanmaz, somon rengi okunmaz
   ${o.far ? `lo = mix( lo, hi, uPk[ ${AT.light} ].w > 0. ? textureLod( uSunT[ 1 ], vPkF, 0. ) : 1. );` : `vHi = hi - lo; if ( uPk[ ${AT.light} ].w <= 0. ) { lo = hi; vHi = vec3( 0. ); }`} vLo = lo${o.map ? '' : ' + mist.rgb'};
   ${o.clear ? `vClear = ${o.clear};` : ''}
   ${cut ? `{ float px = - mvPosition.z * uPk[ ${AT.lift} ].z * ${typeof o.grain === 'string' ? o.grain : (o.grain || 100).toFixed(1)}, gain = 1. + .28 * max( 0., log2( max( px, .01 ) ) ), slope = ${o.soft ? 'clamp( 2.5 / max( px, .01 ), 2.5, 7. )' : '8.'}; // px: bir piksele düşen doku noktası. Uzakta yaprak incelip kaybolmasın, yakında kenarı bulanmasın
