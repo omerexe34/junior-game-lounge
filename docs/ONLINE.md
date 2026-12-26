@@ -77,6 +77,8 @@ Telefonun hattı yavaşsa sunucu durumu biriktirmez, atlar. Oyun da `socket.buff
 3. `run`: herkes kendi telefonunda iner. Birinci bitince ötekilere 45 saniye ya da birincinin süresinin yarısı kalır (uzun olan).
 4. `done`: `riders` sonuç sırasındadır. Yeni yarış önerilebilir.
 
+Yarışın ortasında kopan sürmeye devam eder; dönünce `room.race` ile yarışın son hâlini alır. Bitirmiş ama `end` iletisi yolda kalmışsa (kendi satırında `end` yoksa) oyun onu yeniden yollar.
+
 ## HTTP
 JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve uygun durum kodu; `slow` yanında `wait` (sn) gelir. Belirteç yalnız bir kez verilir, telefonda saklanır.
 

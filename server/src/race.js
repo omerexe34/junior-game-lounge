@@ -14,7 +14,7 @@ export function createRace({ room, course, by, now, record, times = TIMES }) {
   /** Bitirenler süresine, kalanlar geldiği yere göre. */
   const order = () => [...riders].sort((a, b) => !!b.end - !!a.end || (a.end ? a.ms - b.ms : !!a.out - !!b.out || b.g - a.g || a.ms - b.ms));
   const state = () => ({ id: course.id, phase, by: riders[0]?.s ?? -1, gates: course.n, ...(phase === 'open' ? { until } : { at }), riders: (phase === 'open' || phase === 'count' ? riders : order()).map(({ user, ...q }) => q) });
-  function add(r) { riders.push({ s: r.seat, id: r.pub, name: r.name, user: r.user, g: 0, ms: 0, fine: 0, end: false, out: '' }); asked.add(r.user); }
+  function add(r) { riders.push({ s: r.seat, id: r.id, name: r.name, user: r.user, g: 0, ms: 0, fine: 0, end: false, out: '' }); asked.add(r.user); }
   function begin(t) { phase = 'count'; at = Math.round(t + times.lead); tell(); }
   const close = why => { phase = 'over'; tell(why); };
   /** Herkes yanıtladıysa süre beklenmez. */
