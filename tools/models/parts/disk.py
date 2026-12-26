@@ -23,7 +23,7 @@ MM = 1e-3
 HT = .95  # halkanın yarı kalınlığı
 BORE, BC = 17.5, 22.0  # göbek deliği, altı cıvatanın çemberi
 TILT, JIT = .5, .10
-SEG = (120, 60, 32, 20)  # dış çevrenin kenar sayısı
+SEG = (96, 60, 32, 20)  # dış çevrenin kenar sayısı
 ARC = (3, 1, 1, 1)
 
 
@@ -51,8 +51,8 @@ def ring(p, poly, core, holes, Ro, w, L, marks):
     small = lambda C: np.ptp(C, axis=0).max() < 9 * MM; wall = (lambda C: np.ptp(C, axis=0).max() > 4.4 * MM) if L == 1 else None if L == 0 else lambda C: np.ptp(C, axis=0).max() > (.016 if L == 2 else 2 * Ro * MM - .01)
     v, n, t = sheet(affinity.scale(full, MM, MM, origin=(0, 0)), -HT * MM, HT * MM, bv * MM, 0, walls=wall, sharp=small)
     p.add((v, n, t[~(np.abs(n[t][:, :, 0]) > .999).all(1)]), 'rotor', k)
-    top = solid.buffer(-bv, join_style=2).difference(cut) if bv else full; bands = [core, circle(Ro - w / 2, 90)] if L == 0 else [core]
-    p.add(face(top, HT, 1, lean, bands), 'rotor', k); p.add(face(solid if L == 1 else full, -HT, -1, lean, [core]), 'rotor', k)
+    top = solid.buffer(-bv, join_style=2).difference(cut) if bv else full; 
+    p.add(face(top, HT, 1, lean, [core]), 'rotor', k); p.add(face(solid if L == 1 else full, -HT, -1, lean, [core]), 'rotor', k)
     # Uzak desen: 1. düzeyde yalnız jant tellerinin arkasında kalan iç yüzde, 3. düzeyde yalnız dış yüzde
     g = U(marks).buffer(0)
     for sd in ((), (-1,), (1, -1), (1,))[L]: p.add(face(g, sd * (HT + (.12 if L == 1 else .22)), sd, lambda P, r, i: r * 0), 'dark', k)
@@ -115,7 +115,7 @@ def factory(p, Ro, L):
     band = circle(Ro, SEG[L]).difference(core); web = U([circle(30.5, (48, 24, 14, 10)[L])], arms, [band])
     if L < 2: web = fillet(web, 2.6, (4, 1)[L]).difference(circle(BORE, (32, 16)[L]))
     cut = lambda r0, a0, r1, a1, wd: stroke([P2(Ro, r0, a0 * k), P2(Ro, r1, a1 * k)], wd, None, m)
-    m = 1 if L else 4; a, b, dot = cut(-13.1, -5.4, -6.9, -1.2, 3.1), cut(-8.8, 1.0, -2.8, 5.0, 3.1), [disc(P2(Ro, r, q * k), 1.55, (7, 5)[min(L, 1)]) for r, q in ((-3.6, -4.2), (-12.0, 4.2))]
+    m = 1 if L else 3; a, b, dot = cut(-13.1, -5.4, -6.9, -1.2, 3.1), cut(-8.8, 1.0, -2.8, 5.0, 3.1), [disc(P2(Ro, r, q * k), 1.55, (7, 5)[min(L, 1)]) for r, q in ((-3.6, -4.2), (-12.0, 4.2))]
     ring(p, web, core, around([a, b, *dot], n), Ro, w, L, around(cut(-12.6, -5, -3.2, 5, 5.0), 12) if L == 3 else around([cut(-13, -5, -6.4, -1, 3.9), cut(-9.2, 1, -2.8, 5, 3.9)], n))
     bolts(p, HT, L)
 

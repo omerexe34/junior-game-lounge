@@ -79,13 +79,13 @@ export const PARTS = [
 
   // Fren diski. model: deseni (tools/models/parts/disk.py), color: göbeğinin eloksalı. Çapı bisikletin sınıfından gelir (models/disc-kit.js)
   disc('di_orj', 'Factory discs', null, 0, { desc: 'Came with the bike', model: 'factory' }),
-  disc('di_freezer', 'Shimada IceTek Freezer RT9', 'Graphite', 2600, { desc: 'Cooling fins, never fades', model: 'freezer', color: '#8d949b', add: { brake: 4 } }, 5),
-  disc('di_storma', 'Magma Storma HC', 'Steel', 1400, { desc: 'Sharp edges, strong bite', model: 'storma', add: { brake: 3 } }, 3),
-  disc('di_wave', 'Galfor Wave', 'Black', 900, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#1d1e21', add: { brake: 2 } }, 2), disc('di_wave_kirmizi', 'Galfor Wave', 'Red', 900, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#c4161c', add: { brake: 2 } }, 2),
-  disc('di_wave_mavi', 'Galfor Wave', 'Blue', 900, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#1450c8', add: { brake: 2 } }, 2), disc('di_wave_yesil', 'Galfor Wave', 'Green', 900, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#2f9e35', add: { brake: 2 } }, 2),
-  disc('di_faith', 'Faith Floating', 'Black', 1900, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#1d1e21', add: { brake: 3 } }, 4), disc('di_faith_gumus', 'Faith Floating', 'Silver', 1900, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#c5cacf', add: { brake: 3 } }, 4),
-  disc('di_faith_mavi', 'Faith Floating', 'Blue', 1900, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#1757c9', add: { brake: 3 } }, 4), disc('di_faith_kirmizi', 'Faith Floating', 'Red', 1900, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#c9202a', add: { brake: 3 } }, 4),
-  disc('di_faith_kor', 'Faith Floating', 'Orange', 1900, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#ea6212', add: { brake: 3 } }, 4), disc('di_faith_mor', 'Faith Floating', 'Purple', 1900, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#6f35b8', add: { brake: 3 } }, 4),
+  disc('di_freezer', 'Shimada IceTek Freezer RT9', null, 1900, { desc: 'Cooling fins, never fades', model: 'freezer', color: '#8d949b', add: { brake: 4 } }, 5),
+  disc('di_storma', 'Magma Storma HC', null, 1100, { desc: 'Sharp edges, strong bite', model: 'storma', add: { brake: 3 } }, 3),
+  disc('di_wave', 'Galfor Wave', 'Black', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#1d1e21', add: { brake: 2 } }, 2), disc('di_wave_kirmizi', 'Galfor Wave', 'Red', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#c4161c', add: { brake: 2 } }, 2),
+  disc('di_wave_mavi', 'Galfor Wave', 'Blue', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#1450c8', add: { brake: 2 } }, 2), disc('di_wave_yesil', 'Galfor Wave', 'Green', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#2f9e35', add: { brake: 2 } }, 2),
+  disc('di_faith', 'Faith Floating', 'Black', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#1d1e21', add: { brake: 3 } }, 4), disc('di_faith_gumus', 'Faith Floating', 'Silver', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#c5cacf', add: { brake: 3 } }, 4),
+  disc('di_faith_mavi', 'Faith Floating', 'Blue', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#1757c9', add: { brake: 3 } }, 4), disc('di_faith_kirmizi', 'Faith Floating', 'Red', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#c9202a', add: { brake: 3 } }, 4),
+  disc('di_faith_kor', 'Faith Floating', 'Orange', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#ea6212', add: { brake: 3 } }, 4), disc('di_faith_mor', 'Faith Floating', 'Purple', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#6f35b8', add: { brake: 3 } }, 4),
 
   // Lastik. grip tutunma, roll yuvarlanma, tread ve knob dişin türü ve boyu (models/wheel.js), wall yanağın rengi, ink yanaktaki yazı
   tyre('ti_orj', 'Factory tyres', null, 0, { desc: 'Came with the bike' }),

@@ -57,6 +57,7 @@ const SHOT = {
   shock: i => partShot(i, [1, 0.1, 0.2], s => s === 'shock', { roll: (o, { shock: m = {} }) => { const e = m.body === 'P5' ? 1 : -1, y = e * (o.P6[0] - o.P5[0]), z = e * (o.P6[1] - o.P5[1]); return Math.atan2(y, -z) - 0.5 + (y * (m.pig || 1) < 0 ? Math.PI : 0); } }), // gövdedeki yazı düz okunur (bike-build.js)
   // Kol, gidondan ön kaliperin üstüne iner
   brakes: i => partShot(i, [0.8, 0.42, 0.42], (s, m, [x, , z]) => s === 'brakes' && x > 0 && z > 0, { bring: (s, m, [x], q) => (x > 0.15 ? [q.axleF.x - q.gripL.x + 0.1, q.axleF.y - q.gripL.y + 0.03, q.axleF.z - q.gripL.z - 0.01] : null) }),
+  rotor: i => partShot(i, [0.94, 0.16, 0.42], (s, m, [, , z]) => s === 'rotor' && z > 0),
   // Lastikten bir dilim: dişi de yanağı da görünür (dükkân duvarındaki kesit gibi)
   tires: i => partShot(i, [0.62, 0.42, 0.66], (s, m, [, y, z], q) => s === 'wheels' && z > 0 && /^(tread|wall)$/.test(m) && Math.abs(Math.atan2(z - q.axleF.z, y - q.axleF.y) - 0.5) < 0.62),
   rims: i => partShot(i, [1, 0.06, 0.4], (s, m, [, , z]) => /^(wheels|rims)$/.test(s) && z > 0 && !/^(tread|wall)$/.test(m)),
