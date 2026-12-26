@@ -53,18 +53,20 @@ export class Sunucu extends DurableObject {
   }
   async fetch(req) {
     const { core } = this, { pathname, search } = new URL(req.url), address = network(req.headers.get('cf-connecting-ip') || (TRY && req.headers.get('x-forwarded-for')) || ''); if (TRY && pathname === '/deneme') return backdoor(this, await req.json());
+    const shut = this.day.arrive(address, +req.headers.get('x-kapi') || 1); // kapı yazar, dışarıdan gelenin üstüne
     if (pathname === '/yonet') try { return Response.json(await this.owner(JSON.parse(await bodyOf(req, 4e6)))); } catch (e) { return Response.json({ error: e.message, ...e.more }, { status: e.status || 400 }); }
-    if (pathname === '/ride') {
-      const shut = this.day.shut(address); if (shut) return turned(req, 'day', shut);
+    if (shut) return turned(req, 'day', shut); if (pathname === '/ride') {
       if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 }); if (!core.play.admit(address)) return new Response(null, { status: 429 });
       const [client, server] = Object.values(new WebSocketPair()); server.binaryType = 'arraybuffer'; server.accept(); lineOver(server, core.play, this.day, address); this.pulse(); await this.day.request(address, () => {}); return new Response(null, { status: 101, webSocket: client });
     }
-    const shut = this.day.shut(address); if (shut) return turned(req, 'day', shut); const { status, head, text } = await this.day.request(address, () => core.api.handle({ method: req.method, url: pathname + search, address, head: k => req.headers.get(k) || '', body: limit => bodyOf(req, limit) })); return status === 204 ? new Response(null, { status, headers: head }) : new Response(req.method === 'HEAD' ? null : text, { status, headers: head });
+    const { status, head, text } = await this.day.request(address, () => core.api.handle({ method: req.method, url: pathname + search, address, head: k => req.headers.get(k) || '', body: limit => bodyOf(req, limit) })); return status === 204 ? new Response(null, { status, headers: head }) : new Response(req.method === 'HEAD' ? null : text, { status, headers: head });
   }
 }
 async function bodyOf(req, limit) {
-  if (+req.headers.get('content-length') > limit) throw new Refusal('big', 413); if (!req.body) return ''; const parts = []; let n = 0;
-  const late = AbortSignal.timeout(20000); for await (const d of req.body) { n += d.length; if (n > limit) throw new Refusal('big', 413); if (late.aborted) throw new Refusal('bad'); parts.push(d); } return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  if (+req.headers.get('content-length') > limit) throw new Refusal('big', 413); if (!req.body) return ''; const parts = [], reader = req.body.getReader(); let n = 0, clock = 0;
+  const late = new Promise((_, no) => { clock = setTimeout(() => no(new Refusal('bad')), 20000); }); // hiç bayt yollamayan da beklenmez
+  try { for (;;) { const { done, value } = await Promise.race([reader.read(), late]); if (done) break; n += value.length; if (n > limit) throw new Refusal('big', 413); parts.push(value); } } catch (e) { reader.cancel().catch(() => {}); throw e instanceof Refusal ? e : new Refusal('bad'); } finally { clearTimeout(clock); } // yarıda kopan telefon sunucunun hatası değildir
+  return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
 }
 
 /** Nesneye ulaşılamadı. Günün bedava hakkı bittiyse "day", yoksa birkaç saniye sonra yeniden denenir: nesne taşınıyor ya da yenileniyordur. */
@@ -80,12 +82,13 @@ function turned(req, why, more) {
 async function owns(req, env) { const key = req.headers.get('x-anahtar') || ''; return !!env.YONET && key.length > 40 && new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))).toHex() === env.YONET; }
 
 const KNOWN = /^\/(?:$|ride$|health$|privacy$|delete$|yonet$|k\/|api\/)/, knocks = createLimiter(5, 150); // kapıda adres başına saniyede istek; geçemeyen nesnenin hakkından düşmez
+let knocked = 0; // bu kapının nesneye daha bildirmediği istekler
 export default {
   /** Kapı: her istek tek nesneye gider. eeur: Doğu Avrupa, Türkiye'ye en yakın yer. */
   async fetch(req, env) {
-    const { pathname } = new URL(req.url); if (!KNOWN.test(pathname) && !(TRY && pathname === '/deneme')) return new Response('{"error":"none"}', { status: 404, headers: { 'content-type': 'application/json' } }); if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS }); // açık arayan robotlar ve tarayıcının ön sorusu nesneyi uyandırmaz
+    knocked++; const { pathname } = new URL(req.url); if (!KNOWN.test(pathname) && !(TRY && pathname === '/deneme')) return new Response('{"error":"none"}', { status: 404, headers: { 'content-type': 'application/json' } }); if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS }); // açık arayan robotlar ve tarayıcının ön sorusu nesneyi uyandırmaz
     const owner = pathname === '/yonet'; if (owner && !(req.method === 'POST' && await owns(req, env))) return Response.json({ error: 'key' }, { status: 403 });
     if (!owner && (!TRY || env.DENEME.includes('"door"') && pathname !== '/deneme')) { const wait = knocks.take(network(req.headers.get('cf-connecting-ip') || '')); if (knocks.size > 4000) knocks.sweep(); if (wait) return new Response(JSON.stringify({ error: 'slow', wait }), { status: 429, headers: { ...CORS, 'content-type': 'application/json' } }); }
-    try { if (TRY && env.DENEME.includes('"full":true') && !req.url.endsWith('/deneme')) throw new Error('Exceeded allowed duration in Durable Objects free tier.'); return await env.SUNUCU.get(env.SUNUCU.idFromName('sunucu'), { locationHint: 'eeur' }).fetch(req); } catch (e) { return refusal(req, e); }
+    try { if (TRY && env.DENEME.includes('"full":true') && !req.url.endsWith('/deneme')) throw new Error('Exceeded allowed duration in Durable Objects free tier.'); const on = new Request(req); on.headers.set('x-kapi', knocked); knocked = 0; return await env.SUNUCU.get(env.SUNUCU.idFromName('sunucu'), { locationHint: 'eeur' }).fetch(on); } catch (e) { return refusal(req, e); }
   },
 };

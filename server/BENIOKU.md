@@ -28,7 +28,7 @@ Hak her gece **03:00**'te (Türkiye saati) baştan başlar.
 ### Günün hakkı biterse?
 Oyun "Çevrimiçi bugünlük doldu" der ve ne zaman açılacağını yazar. Kimse oyundan atılmaz, herkes yalnız sürmeye devam eder. **Para istenmez, hiçbir hesap ve kayıt silinmez.** 03:00'te kendiliğinden açılır.
 
-Kötü niyetli biri hakkı bitirmeye çalışırsa sunucu onu durdurur ve kalanı eski oyunculara ayırır. Yine de boş istek yağdırıp o günü kapatabilir. Yapabileceği en kötü şey budur. Her gün olursa ikinci yola geçilir, herkesin hesabı taşınır.
+Kötü niyetli biri hakkı bitirmeye çalışırsa sunucu onu durdurur ve kalanı eski oyunculara ayırır. Yine de boş istek yağdırıp o gün kapıyı kapatabilir: içeridekiler sürer, yeni giren olmaz. Yapabileceği en kötü şey budur. Her gün olursa ikinci yola geçilir, herkesin hesabı taşınır.
 
 ### Claude'a söyleyebileceklerin
 | Sen | Claude'un çalıştırdığı |
@@ -39,7 +39,7 @@ Kötü niyetli biri hakkı bitirmeye çalışırsa sunucu onu durdurur ve kalan�
 | "Yedek al, bana gönder" | `node server/bulut/yolla.mjs --yedek` |
 | "Yedeğe dön" | `node server/bulut/yolla.mjs --yukle dosya.db.gz.kilit` |
 | "Şikâyet edilen adlar kim?" | `node server/bulut/yolla.mjs --yonet sikayetler` |
-| "Şu oyuncuyu üç gün uzaklaştır" | `node server/bulut/yolla.mjs --yonet yasakla AD 3` (geri almak: `affet AD`) |
+| "Şu oyuncuyu üç gün uzaklaştır" | `node server/bulut/yolla.mjs --yonet yasakla AD 3` (geri almak: `affet AD`; kilitlenen adı da açar) |
 
 Her yeni oturumda bir kez: `npm ci --prefix server/bulut`.
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'; import { spawn, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { createServer } from 'node:http'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import test from 'node:test'; import { fileURLToPath } from 'node:url'; import { gunzipSync, gzipSync } from 'node:zlib';
-import { openDb } from '../server/src/db.js'; import { lock, unlock } from '../server/src/kilit.js'; import { counts, NAMES, page, pages, pour } from '../server/src/tasi.js'; import { createCore } from '../server/src/core.js';
+import { openDb } from '../server/src/db.js'; import { lock, unlock } from '../server/src/kilit.js'; import { counts, NAMES, page, pages, pour } from '../server/src/tasi.js'; import { createCore } from '../server/src/core.js'; import { createOwner } from '../server/src/sahip.js';
 import { fake } from './bulut-sahte.mjs'; import { PASS } from './online-yardim.mjs';
 
 /** Yedek: arkadaşların hesabı, kaydı ve derecesi kaybolmaz; bulut ile kiralık sunucu arasında gidip gelir. */
@@ -15,6 +15,9 @@ test('yedek: her tablo taşınır, sayfa sayfa okunan yarım kalan satırı atla
   const a = openDb(), b = openDb(); const real = a.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%'").map(r => r.name); assert.deepEqual([...NAMES].sort(), real.sort(), 'şemadaki her tablo tasi.js TABLES içinde olmalı');
   await fill(a, 1700); await fill(b, 3); assert.ok(page(a, 'user').next, 'sayfa bölünür'); assert.deepEqual(pour(b, pages(a)), counts(a)); assert.deepEqual(rowsOf(b), rowsOf(a));
   const half = [...pages(a)]; half[0] = { table: 'user', rows: half[0].rows.slice(5) }; const n = pour(b, half); assert.ok(n.user === counts(a).user - 5 && n.best === counts(a).best - 5, 'sahibi olmayan satır girmez'); const before = rowsOf(b); assert.throws(() => pour(b, [{ table: 'user', rows: [{ 'x) VALUES (1); --': 1 }] }])); assert.deepEqual(rowsOf(b), before, 'bozuk yedek hiçbir şeyi değiştirmez');
+});
+test('affet: yasağı da, şikâyetle ya da ad-sil ile kilitlenen adı da açar', async () => {
+  const core = createCore({ db: openDb(), logN: 4, up: () => 0, version: 'x' }), { accounts: A } = core, jobs = createOwner(core), token = await fill(core.db, 3), plain = jobs['ad-sil']('yilmaz').split(' ').at(-1); assert.throws(() => A.rename(A.who(token), 'Yılmaz'), /name_locked/); jobs.yasakla(plain); assert.throws(() => A.who(token), /banned/); jobs.affet(plain); assert.equal(A.rename(A.who(token), 'Yılmaz').name, 'Yılmaz');
 });
 test('kilit: parola tutmazsa ya da dosya bozuksa açılmaz; kiralık sunucunun komutu da açar', () => {
   const data = Buffer.from('merhaba dünya'), box = lock(data, 'elma-armut'); assert.deepEqual(unlock(box, ' elma-armut\n'), data); assert.throws(() => unlock(box, 'elma'), /parola yanlış/); const bad = Buffer.from(box); bad[60] ^= 1; assert.throws(() => unlock(bad, 'elma-armut'), /bozuk/); assert.ok(!box.includes('merhaba'));

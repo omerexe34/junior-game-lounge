@@ -2,7 +2,7 @@
  * Sunucunun bütün verisini bir evden ötekine taşır (bulut ile kiralık sunucu arasında, yedekten geriye). Dosyası kiralık sunucunun yedeğiyle aynıdır: sıkıştırılmış SQLite.
  * Şemaya tablo eklenince buraya da eklenir (tests/online-yedek.test.mjs unutulanı söyler). Sırası önemlidir: önce sahibi, sonra ona bağlı olanlar.
  */
-const TABLES = { user: { key: ['id'] }, token: { key: ['hash'], of: ['user'] }, save: { key: ['user'], of: ['user'], many: 3 }, best: { key: ['race', 'user'], of: ['user'] }, report: { key: ['who', 'by', 'name', 'why'], of: ['who', 'by'] }, ride: { key: ['key'], of: ['user'] } }; // many: bir sayfadaki satır; kayıt 400 KB olabilir
+const TABLES = { user: { key: ['id'] }, token: { key: ['hash'], of: ['user'] }, save: { key: ['user'], of: ['user'], many: 2 }, best: { key: ['race', 'user'], of: ['user'] }, report: { key: ['who', 'by', 'name', 'why'], of: ['who', 'by'] }, ride: { key: ['key'], of: ['user'] } }; // many: bir sayfadaki satır; kayıt 400 KB'tır, tırnakları kaçırılınca 800; bulutun deposu bir satıra 2 MB alır
 export const NAMES = Object.keys(TABLES), MANY = 1500;
 
 /** Tablonun after'dan sonraki sayfası. Atlayarak değil anahtarından sürer: okunan satır da günün hakkından düşer. -> { rows, next: sürdürülecek yer ya da null } */
