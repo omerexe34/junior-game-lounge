@@ -17,12 +17,13 @@ material('shaft', ('#e3ad55', .26, .75, 0)); material('dialB', ('#1f62c9', .3, .
 
 
 # ---------------------------------------------------------------- göz ve burç
-def eye(w=HALF, r=EYE, y=0): return cyl((-w, y, 0), (w, y, 0), r, c=.9)
+def eye(w=HALF, r=EYE - .6, y=0): return cyl((-w, y, 0), (w, y, 0), r, c=.9)
 def eye_hole(): return cyl((-40, 0, 0), (40, 0, 0), 8.0)
 
 
 def bushing(p, w=HALF, washer='rubber'):
     """Gözün içindeki yatak ve iki yanındaki kademeli burç: çelik bilezik, flanşlı keçe, kulağa dayanan parlak ara halkası. Cıvata kadronundur."""
+    p.add(lathe([(8.0, w + .1), (10.7, w + .1), (EYE + .15, w - .7), (EYE + .15, .7 - w), (10.7, -w - .1), (8.0, -w - .1)], O, X, 36, 26), 'shock', L0)  # gözün torna yüzü: kenarı köşesiz, pahı ışık alır
     for e in (1, -1):
         v = (e, 0, 0); p.add(lathe([(8.1, w - 1.0), (8.1, w), (7.0, w)], O, v, 18, 30), 'steel', L0); p.add(lathe([(9.9, w - .1), (9.9, w + 1.0), (9.5, w + 1.3), (8.0, w + 1.3)], O, v, 22, 30), washer, L0)
         p.add(lathe([(8.2, w + 1.0), (8.2, w + 2.1), (6.9, w + 3.2), (6.9, HW), (4.6, HW)], O, v, 20, 30), 'alloy', L0)
@@ -74,7 +75,7 @@ def knob(p, a, axis, r, h, mat, n=12, top=None, dip=.55, hexr=1.5):
 
 # ---------------------------------------------------------------- yay
 def coil(p, L, R, r, turns, phase=0.0, sect=1.0, near=(24, 10, 15, 7)):
-    """Yay: uç sarımlar kapalı ve taşlanmış (tel tablaya incelerek düz oturur). sect: telin eksen boyunca basıklığı; near: yakın iki düzeyin sarım ve tel bölmeleri. Her düzeyin kendi örneklemesi vardır; üç köşeli tel ince görünmesin diye kalındır."""
+    """Yay: uç sarımlar kapalı ve taşlanmış (ucun yarı kalınlığı kalır, tablanın yanından ince dil sarkmaz). sect: telin eksen boyunca basıklığı; near: yakın iki düzeyin sarım ve tel bölmeleri. Her düzeyin kendi örneklemesi vardır; üç köşeli tel ince görünmesin diye kalındır."""
     for keep, per, seg, cut in ((L0, *near[:2], 0), (L1, *near[2:], 0), (L2, 11, 4, 0), (L3, 8, 3, .4)):
         c, _ = coil_line(L, R, r, turns, phase, per, cut); v, n, t = M.sweep(c * MM, r * MM * (1.2 if seg == 3 else 1), seg); n = n.copy(); lo, hi = v[:, 1] < 0, v[:, 1] > L * MM
         n[lo], n[hi] = (0, -1, 0), (0, 1, 0); v[:, 1] = np.clip(v[:, 1], 0, L * MM); p.add((v, n, t), 'spring', keep)
@@ -82,12 +83,16 @@ def coil(p, L, R, r, turns, phase=0.0, sect=1.0, near=(24, 10, 15, 7)):
 
 def coil_line(L, R, r, turns, phase, per, cut=0.0):
     t = np.linspace(cut, turns - cut, int((turns - 2 * cut) * per) + 1); w = max(3, per // 2) | 1
-    y = np.interp(t, [0, .95, turns - .95, turns], [-r * .6, r * 1.9, L - r * 1.9, L + r * .6]); y = np.convolve(np.pad(y, w // 2, mode='reflect', reflect_type='odd'), np.ones(w) / w, 'valid')
+    y = np.interp(t, [0, .95, turns - .95, turns], [-r * .25, r * 1.95, L - r * 1.95, L + r * .25]); y = np.convolve(np.pad(y, w // 2, mode='reflect', reflect_type='odd'), np.ones(w) / w, 'valid')
     a = t * 2 * np.pi + phase; return np.stack([np.cos(a) * R, y, np.sin(a) * R], 1), t
 
 
+def side_turn(phase, n, left=False):
+    """Yayın iki yanına bakan sarım yeri (x yönü): yazı orada ortalanır."""; return n + ((.5 if left else 0) - phase / 2 / np.pi) % 1
+
+
 def coil_print(p, words, h, L, R, r, turns, phase, at, mat='label'):
-    """Yayın telindeki baskı (oran, ölçü): harfler telin dış yüzünü izler. at: yazının ortası (sarım)."""
+    """Yayın telindeki baskı (oran, ölçü): harfler telin dış yüzünü izler. at: yazının ortası (sarım). Yazı 30 mm'yi geçmesin, ucu telin arkasında kalır."""
     c, t = coil_line(L, R, r, turns, phase, 60); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]); s0 = np.interp(at, t, s); T = M.unit(np.gradient(c, s, axis=0))
     for keep, tol in ((L0, 0), (L1, h * .05)):
         V, F_ = dice(words.simplify(tol) if tol else words, 3.0 if tol else 1.6, 1.1 if tol else .7); u = s0 - V[:, 0]; q = lambda a: np.stack([np.interp(u, s, a[:, i]) for i in range(3)], 1); o, d = q(c), M.unit(q(T))

@@ -66,8 +66,8 @@ def dhz2_spring(): p = M.Part('dhz2.spring'); p.opt = {'scale': .5}; coil(p, **S
 
 def dhz2_print():
     """Yayın baskısı ayrı parçadır: turuncu yayda koyu, siyah yayda açık renk (shock-kit.js)."""
-    p = M.Part('dhz2.yazi'); p.opt = {'scale': .3}; g = beside(word('rox', 'ROX SL', 4.7, .06), word('dar', '450x3.00', 5.4, .08), gap=3.0)
-    for t in (2.405, 3.905): coil_print(p, g, 5.0, at=t, **SPR)
+    p = M.Part('dhz2.yazi'); p.opt = {'scale': .3}
+    for left in (0, 1): coil_print(p, word('rox', 'ROX SL', 4.7, .06), 4.7, at=side_turn(SPR['phase'], 2, left), **SPR); coil_print(p, word('dar', '450x3.00', 5.4, .08), 5.4, at=side_turn(SPR['phase'], 3, left), **SPR)
     return p
 
 

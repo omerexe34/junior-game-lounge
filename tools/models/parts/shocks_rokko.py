@@ -4,7 +4,7 @@ from parts.shocks_ortak import *
 SZ, VZ = 41.5, 45.0  # hazne eksenleri: Super Duplex, Vivant
 PIG = {'sdc': (44.5, SZ), 'sda': (44.5, SZ), 'vvc': (49.0, VZ), 'vva': (49.0, VZ)}; CAN = {'sda': 78.0, 'vva': 72.0}
 SEAT = {'sdc': (56.0, 33.0, 160.0), 'vvc': (57.0, 33.0, 158.0)}
-SPR = {'sdc': dict(L=160.0, R=22.3, r=4.9, turns=6.6, phase=.9), 'vvc': dict(L=158.0, R=22.4, r=5.4, turns=6.1, phase=.4)}
+SPR = {'sdc': dict(L=160.0, R=22.3, r=4.9, turns=7.2, phase=.9), 'vvc': dict(L=158.0, R=22.4, r=5.4, turns=6.8, phase=3.4)}
 
 
 def head(z, r, y0, y1, body, web, w, pocket):
@@ -19,6 +19,9 @@ def bridge(z, lo0, lo1, hi0, hi1, r=8):
 
 
 def cast(p, f, cut, mid=1): mill(p, minus(f, *cut, c=.5), 'shock', .5, far=f, err=(.5, .9, 1.3, 2.6), nw=1.0, mid=minus(f, *cut[:mid])); bushing(p)
+
+
+def shoulder(p, prof): """Havalı gövdenin omzu: dövme başın üstüne oturan ayrı torna yüzü, bombesi düzgün parlar."""; rounds(p, prof, [prof[0], prof[2], prof[-2], prof[-1]], 'shock', 0, (40, 22, 14, 8), crease=34)
 
 
 def tank(p, z, r, y0, y1, belt=None, cap='shock'):
@@ -53,7 +56,7 @@ def sdc_body():
 def sda_body():
     """Super Duplex havalı: düz silindir kutu, yuvarlak omuz, altı düzlüklü keçe başı."""
     p = M.Part('sda.body'); p.opt = {'scale': .5}
-    f, cut = head(SZ, 15.6, -6.0, 25.0, [(12.4, 5), (13.4, 11), (15.6, 16), (20.0, 21.4), (21.4, 24.4), (21.4, 35)], bridge(SZ, 3, 1.5, 28, 20), 8.8, outer(Polygon([(21.5, 7.5), (26, 5.8), (26, 17.0), (21.5, 19.6)]), 1.8)); cast(p, f, cut); sd_dials(p, -6.0); tank(p, SZ, 14.6, 24.5, 66); valve(p, 27.4, 16.0)
+    f, cut = head(SZ, 15.6, -6.0, 25.0, [(12.4, 5), (13.4, 11), (15.6, 16), (15.6, 24)], bridge(SZ, 3, 1.5, 28, 20), 8.8, outer(Polygon([(21.5, 7.5), (26, 5.8), (26, 17.0), (21.5, 19.6)]), 1.8)); cast(p, f, cut); shoulder(p, [(14.6, 15.0), (16.4, 16.2), (18.8, 18.6), (20.6, 21.4), (21.4, 24.6), (21.4, 34.6)]); sd_dials(p, -6.0); tank(p, SZ, 14.6, 24.5, 66); valve(p, 27.4, 16.0)
     rounds(p, [(20.8, 34.4), (20.8, 35.2), (22.6, 35.8), (23.8, 37.4), *rings(24.0, (38.4, 56, 80, 100, 110.4)), (23.2, 111.2), (23.2, 112.4), (24.0, 113.0), (24.0, 115.4)], [(21.4, 34.6), (24.0, 37.4), (24.1, 80), (24.1, 115.6)], 'shock', 0, (44, 24, 15, 8), lo1=[(20.8, 34.4), (22.6, 35.8), (24.0, 38.0), *rings(24.0, (40, 80, 110.6)), (23.2, 111.4), (24.0, 113), (24.0, 115.4)])
     rounds(p, [(23.4, 111.0), (23.7, 111.2), (23.7, 112.4), (23.4, 112.6)], [(24.3, 110.4), (24.3, 113.2)], 'shockC', 0, (44, 24, 15, 0), keep=3)
     nut = minus(prism(outer(Polygon([(25.8 * np.cos(a), 25.8 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 9)[:-1] + np.pi / 8]).intersection(disc(0, 0, 24.4)), 1.0), 115.2, 123.6, 'y', c=.7), cyl((0, 100, 0), (0, 140, 0), 18.4)); mill(p, nut, 'ano', .5, keep=2, err=(.1, .5, .85, 2.4)); [p.add(lathe([(23.8, 115.2), (23.8, 123), (22.8, 123.8), (17.8, 123.8)], O, Y, n, 40), 'ano', k) for n, k in ((26, L1), (15, L2), (8, L3))]
@@ -75,10 +78,10 @@ def vvc_body():
 
 def vva_body():
     """Vivant havalı: başta en geniş, sona doğru basamakla incelen çok büyük hava kutusu."""
-    p = M.Part('vva.body'); p.opt = {'scale': .5}; f, cut = vv_head([(12.6, 5), (14.2, 11), (17.4, 15.6), (23.6, 21.6), (24.6, 24.4), (24.6, 33)], 30); cast(p, f, cut); vv_dials(p, -8.0); tank(p, VZ, 16.8, 26.5, 72.6, (31.0, 34.2)); valve(p, 26.0, 18.6)
+    p = M.Part('vva.body'); p.opt = {'scale': .5}; f, cut = vv_head([(12.6, 5), (14.2, 11), (17.4, 15.6), (17.4, 24)], 30); cast(p, f, cut); shoulder(p, [(16.2, 14.4), (18.2, 15.6), (21.2, 18.4), (23.6, 21.8), (24.6, 25.0), (24.6, 32.6)]); vv_dials(p, -8.0); tank(p, VZ, 16.8, 26.5, 72.6, (31.0, 34.2)); valve(p, 26.0, 18.6)
     hi = [(24.0, 32.4), (24.0, 33.2), (25.2, 33.6), (26.8, 35.8), *rings(27.0, (36.8, 56, 78, 98.4)), (26.4, 100.4), (24.6, 103.0), (24.0, 104.6), (24.0, 113.4), (23.4, 114.0), (23.4, 115.0), (24.0, 115.6), (24.0, 121.4), (22.6, 123.4), (18.6, 124.0)]
     rounds(p, hi, [(24.6, 32.6), (27.0, 36.0), (27.1, 70), (27.1, 99.6), (24.1, 104), (24.1, 121.6), (22.4, 124), (18.4, 124)], 'shock', 0, (46, 25, 15, 8), lo1=[(24.0, 32.4), (25.2, 33.6), (27.0, 36.4), *rings(27.0, (40, 70, 98.6)), (24.0, 104), (24.0, 121.4), (22.6, 123.4), (18.4, 124)])
-    rounds(p, [(24.0, 106.2), (24.35, 106.4), (24.35, 108.0), (24.0, 108.2)], [(24.6, 105.6), (24.6, 108.6)], 'shockC', 0, (44, 24, 14, 0), keep=3); p.add(lathe([(21.6, 123.6), (21.2, 125.4), (19.6, 126.0), (18.9, 124)], O, Y, 36), 'rubber', L0); return p
+    rounds(p, [(24.0, 105.4), (24.35, 105.6), (24.35, 112.2), (24.0, 112.4)], [(24.6, 105.2), (24.6, 112.6)], 'shockC', 0, (44, 24, 14, 0), keep=3); p.add(lathe([(21.6, 123.6), (21.2, 125.4), (19.6, 126.0), (18.9, 124)], O, Y, 36), 'rubber', L0); return p
 
 
 # ---------------------------------------------------------------- mil yanı
@@ -98,19 +101,19 @@ def vva_shaft(): p = air_shaft('vva', 18.2, 22.8, 128, 13.6, True, wheels=2, tee
 
 
 # ---------------------------------------------------------------- yay ve baskılar
-def spring(name): p = M.Part(name + '.spring'); p.opt = {'scale': .5}; coil(p, **SPR[name], near=(20, 9, 13, 6)); return p
+def spring(name): p = M.Part(name + '.spring'); p.opt = {'scale': .5}; coil(p, **SPR[name], near=(19, 9, 12, 6)); return p
 
 
-def wire(name, rate, ats):
-    p = M.Part(name + '.yazi'); p.opt = {'scale': .3}; g = beside(mark('rokko', 4.6), word('dar', rate, 5.4, .08), gap=3.4)
-    for t in ats: coil_print(p, g, 5.0, at=t, **SPR[name])
+def wire(name, rate):
+    p = M.Part(name + '.yazi'); p.opt = {'scale': .3}; ph = SPR[name]['phase']  # marka bir sarımda, oran bir sonrakinde: ikisi de yandan tam okunur
+    for left in (0, 1): coil_print(p, mark('rokko', 5.0), 5.0, at=side_turn(ph, 2, left), **SPR[name]); coil_print(p, word('dar', rate, 5.4, .08), 5.4, at=side_turn(ph, 3, left), **SPR[name])
     return p
 
 
 def rows(p, R, y, z, lines, far=0):
     """Eksen boyunca okunan satırlar, iki yanda: (çizim, açı, malzeme); far. satır telefonda da kalır."""
     for s in (1, -1):
-        for i, (g, a, mat) in enumerate(lines): wrap(p, g, R, y, s * a, mat, z, i == far)
+        for i, (g, a, mat, *up) in enumerate(lines): wrap(p, g, R, y, s * a, mat, z, i == far or bool(up) and mat != 'label', lift=up[0] if up else .12)
 
 
 def pig_print(name, lines): p = M.Part(name + '.yazih'); p.opt = {'scale': .08}; rows(p, 14.6 if name[0] == 's' else 16.8, *PIG[name], lines); return p
@@ -119,14 +122,19 @@ def pig_print(name, lines): p = M.Part(name + '.yazih'); p.opt = {'scale': .08};
 def can_print(name, R, lines): p = M.Part(name + '.yazik'); p.opt = {'scale': .06}; rows(p, R, CAN[name], 0, lines); return p
 
 
+def plate(h, w, a):
+    """Vivant'ın işareti: eğik kırmızı levhada beyaz ULTIMATE; levha telefonda da kalır."""
+    g = fit(word('rox', 'ULTIMATE', h * .62, .08), w - h * 1.1); return [(shapely.affinity.skew(rect(-w / 2, -h / 2, w / 2, h / 2), 18, origin=(0, 0)), a, 'shockC', .1), (g, a, 'label', .24)]
+
+
 W_ = lambda s, h, t=.05: word('ince', s, h, t)
-def sd_pig(name): return pig_print(name, [(fit(mark('rokko', 7.2), 34), 68, 'label'), (fit(W_('SUPER DUPLEX', 3.9), 34), 94, 'label'), (W_('ULTIMATE', 3.1, .14), 113, 'shockC')])
-def vv_pig(name): return pig_print(name, [(fit(word('rox', 'VIVANT', 8.6, .04), 35), 68, 'label'), (mark('rokko', 3.8), 95, 'label'), (W_('ULTIMATE', 3.1, .14), 110, 'shockC')])
-def sda_can(): return can_print('sda', 24.0, [(fit(mark('rokko', 14), 62), 66, 'label'), (fit(W_('SUPER DUPLEX', 6.4), 62), 97, 'label'), (W_('ULTIMATE', 4.4, .16), 114, 'shockC')])
-def vva_can(): return can_print('vva', 27.0, [(fit(word('rox', 'VIVANT', 17, .03), 60), 72, 'label'), (mark('rokko', 6.0), 108, 'label'), (W_('ULTIMATE', 4.2, .16), 122, 'shockC')])
+def sd_pig(name): return pig_print(name, [(fit(mark('rokko', 7.2), 34), 68, 'label'), (fit(W_('SUPER DUPLEX', 3.9), 34), 94, 'label'), (fit(W_('ULTIMATE', 3.9, .14), 34), 114, 'shockC')])
+def vv_pig(name): return pig_print(name, [(fit(word('rox', 'VIVANT', 8.6, .04), 35), 68, 'label'), (mark('rokko', 3.8), 95, 'label'), *plate(5.4, 34, 115)])
+def sda_can(): return can_print('sda', 24.0, [(fit(mark('rokko', 14), 62), 66, 'label'), (fit(W_('SUPER DUPLEX', 6.4), 62), 97, 'label'), (fit(W_('ULTIMATE', 6.0, .16), 62), 116, 'shockC')])
+def vva_can(): return can_print('vva', 27.0, [(fit(word('rox', 'VIVANT', 17, .03), 60), 72, 'label'), (mark('rokko', 6.0), 102, 'label'), *plate(8.4, 50, 122)])
 
 
 KIND = {'sdc': 'coil', 'sda': 'air', 'vvc': 'coil', 'vva': 'air'}
-PARTS = {'sdc.body': sdc_body, 'sdc.shaft': sdc_shaft, 'sdc.spring': lambda: spring('sdc'), 'sdc.yazi': lambda: wire('sdc', '450x65', (2.4, 3.9)), 'sdc.yazih': lambda: sd_pig('sdc'), 'sda.body': sda_body, 'sda.shaft': sda_shaft, 'sda.yazih': lambda: sd_pig('sda'), 'sda.yazik': sda_can,
-         'vvc.body': vvc_body, 'vvc.shaft': vvc_shaft, 'vvc.spring': lambda: spring('vvc'), 'vvc.yazi': lambda: wire('vvc', '500x75', (2.4, 3.9)), 'vvc.yazih': lambda: vv_pig('vvc'), 'vva.body': vva_body, 'vva.shaft': vva_shaft, 'vva.yazih': lambda: pig_print('vva', [(mark('rokko', 7.6), 70, 'label'), (W_('ULTIMATE', 3.6, .14), 97, 'shockC')]), 'vva.yazik': vva_can}
+PARTS = {'sdc.body': sdc_body, 'sdc.shaft': sdc_shaft, 'sdc.spring': lambda: spring('sdc'), 'sdc.yazi': lambda: wire('sdc', '450x65'), 'sdc.yazih': lambda: sd_pig('sdc'), 'sda.body': sda_body, 'sda.shaft': sda_shaft, 'sda.yazih': lambda: sd_pig('sda'), 'sda.yazik': sda_can,
+         'vvc.body': vvc_body, 'vvc.shaft': vvc_shaft, 'vvc.spring': lambda: spring('vvc'), 'vvc.yazi': lambda: wire('vvc', '500x75'), 'vvc.yazih': lambda: vv_pig('vvc'), 'vva.body': vva_body, 'vva.shaft': vva_shaft, 'vva.yazih': lambda: pig_print('vva', [(mark('rokko', 7.6), 70, 'label'), *plate(5.8, 34, 103)]), 'vva.yazik': vva_can}
 SCENE, OCCLUDERS, META = shop(KIND, SEAT, PIG, CAN)

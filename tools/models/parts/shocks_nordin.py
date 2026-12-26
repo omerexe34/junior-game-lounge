@@ -4,7 +4,7 @@ from parts.shocks_ortak import *
 NZ = 42.5  # hazne ekseni
 PIG, CAN = {'ttz': (46.0, NZ), 'ttza': (46.0, NZ)}, {'ttza': 79.0}
 SEAT = {'ttz': (55.0, 33.0, 162.5)}
-SPR = dict(L=162.5, R=22.7, r=4.4, turns=7.8, phase=.3)
+SPR = dict(L=162.5, R=22.7, r=4.4, turns=7.8, phase=3.4)
 RP = 15.2
 
 
@@ -59,8 +59,8 @@ def ttz_spring(): p = M.Part('ttz.spring'); p.opt = {'scale': .5}; coil(p, **SPR
 
 
 def ttz_wire():
-    p = M.Part('ttz.yazi'); p.opt = {'scale': .3}; g = beside(mark('nordin', 4.2), word('dar', '457x68', 4.9, .08), gap=3.2)
-    for t in (2.9, 4.9): coil_print(p, g, 4.6, at=t, **SPR)
+    p = M.Part('ttz.yazi'); p.opt = {'scale': .3}; ph = SPR['phase']
+    for left in (0, 1): coil_print(p, mark('nordin', 4.6), 4.6, at=side_turn(ph, 3, left), **SPR); coil_print(p, word('dar', '457x68', 5.0, .08), 5.0, at=side_turn(ph, 4, left), **SPR)
     return p
 
 
