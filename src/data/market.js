@@ -6,8 +6,8 @@ import { ITEMS } from './catalog.js';
  * Kurallar (docs/devir/gorev-ekonomi.md): indirimden önce fiyat artmaz, sayaç gerçek bitişi gösterir, kaçırılan gün hiçbir şeyi sıfırlamaz, her bisiklet sürerek de alınır.
  */
 export const PACKS = [
-  { id: 'coins_60k', coins: 60000, usd: 0.99, tl: 29.99 }, { id: 'coins_150k', coins: 150000, usd: 1.99, tl: 59.99 },
-  { id: 'coins_400k', coins: 400000, usd: 4.99, tl: 129.99 }, { id: 'coins_1m', coins: 1000000, usd: 9.99, tl: 249.99 },
+  { id: 'coins_40k', coins: 40000, usd: 0.99, tl: 29.99 }, { id: 'coins_100k', coins: 100000, usd: 1.99, tl: 59.99 },
+  { id: 'coins_300k', coins: 300000, usd: 4.99, tl: 129.99 }, { id: 'coins_750k', coins: 750000, usd: 9.99, tl: 249.99 },
 ];
 /** Bir kez alınır, bir saat sürmüş oyuncuya görünür. */
 export const STARTER = { id: 'starter', coins: 40000, items: ['sahin', 'he_ff'], usd: 0.99, tl: 19.99, after: 3600 };

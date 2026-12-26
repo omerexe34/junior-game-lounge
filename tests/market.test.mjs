@@ -29,7 +29,7 @@ test('günlük görevler: o günün sürüşünü sayar, bir kez öder, ertesi g
   for (const q of [0, 1, 2, 3, 4, 5].flatMap(tasksOf)) assert.ok(q.stat in s.data.stats, q.stat);
 });
 test('satın alma: aynı fiş bir kez, ilk paket iki kat, başlangıç paketi bir kez ve bir saat süren görür', () => {
-  const { s } = mk(at(2027, 1, 5)), m = s.data.money; assert.equal(s.grant('coins_60k', ''), 0); assert.equal(s.grant('yok', 'a'), 0); assert.equal(s.grant('coins_60k', 'a'), 120000); assert.equal(s.grant('coins_60k', 'a'), 0); assert.equal(s.grant('coins_150k', 'b'), 150000); assert.equal(s.data.money, m + 270000);
+  const { s } = mk(at(2027, 1, 5)), m = s.data.money; assert.equal(s.grant('coins_40k', ''), 0); assert.equal(s.grant('yok', 'a'), 0); assert.equal(s.grant('coins_40k', 'a'), 80000); assert.equal(s.grant('coins_40k', 'a'), 0); assert.equal(s.grant('coins_100k', 'b'), 100000); assert.equal(s.data.money, m + 180000);
   assert.ok(!s.starter()); s.data.stats.time = 4000; assert.ok(s.starter()); assert.equal(s.grant('starter', 'c'), 40000); assert.ok(STARTER.items.every(s.owned) && !s.starter()); assert.equal(s.data.loadout.bike, 'sahin');
 });
 test('bozuk dükkân kaydı onarılır', () => { for (const market of [null, 5, [], { step: 'x', paid: 'ab', seen: [1], got: NaN }, { step: 99 }]) { const d = repairSave({ v: 3, market }); assert.ok(d.market.step >= 0 && d.market.step < 7 && Array.isArray(d.market.paid) && !d.market.seen.length && d.market.got === 0); } });

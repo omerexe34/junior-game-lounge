@@ -4,7 +4,7 @@ import { refuse } from './refusal.js';
 
 const STARTER = 'starter';
 /** Satılan ürünler. Oyunun listesinden (src/data/market.js) alınmaz: o dosya sözlüğü ve kataloğu da sunucuya taşırdı. Ayrılırlarsa tests/online-satis.test.mjs düşer. */
-export const KNOWN = ['coins_60k', 'coins_150k', 'coins_400k', 'coins_1m', STARTER];
+export const KNOWN = ['coins_40k', 'coins_100k', 'coins_300k', 'coins_750k', STARTER];
 const APPLE_MAX = 16384; // Apple'ın imzaladığı yazı sertifikalarını da taşır, birkaç KB'tır
 const PACKAGE = 'com.juniorfreeride.game', SCOPE = 'https://www.googleapis.com/auth/androidpublisher', text = new TextEncoder();
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), json64 = o => b64(text.encode(JSON.stringify(o)));

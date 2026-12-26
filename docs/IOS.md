@@ -13,10 +13,10 @@ Mac'in olması gerekmez, hepsi tarayıcıda yapılır.
 
    | Product ID | Ne veriyor | Fiyat |
    |---|---|---|
-   | `coins_60k` | 60.000 Coin | 0,99 $ / 29,99 TL |
-   | `coins_150k` | 150.000 Coin | 1,99 $ / 59,99 TL |
-   | `coins_400k` | 400.000 Coin | 4,99 $ / 129,99 TL |
-   | `coins_1m` | 1.000.000 Coin | 9,99 $ / 249,99 TL |
+   | `coins_40k` | 40.000 Coin | 0,99 $ / 29,99 TL |
+   | `coins_100k` | 100.000 Coin | 1,99 $ / 59,99 TL |
+   | `coins_300k` | 300.000 Coin | 4,99 $ / 129,99 TL |
+   | `coins_750k` | 750.000 Coin | 9,99 $ / 249,99 TL |
    | `starter` | Başlangıç paketi | 0,99 $ / 19,99 TL |
 
 5. **Anahtar:** App Store Connect > Users and Access > Integrations > App Store Connect API. Rolü **Admin** olan bir anahtar aç. Dosyası yalnız bir kez iner, iyi sakla, kimseye yollama.

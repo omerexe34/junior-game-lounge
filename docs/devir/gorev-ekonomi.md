@@ -42,7 +42,7 @@ Hepsi (Skott Rambler ile Zerone G4 hariç) 1.985.500 Coin: yaklaşık 81-154 saa
 
 Parçaların seviye kilidi de kalktı (parası olan alır); yalnız ustalık boyası ve Stepdown forması seviyeyle açılır. Her şey: orta sürücüye 148 saat.
 
-**Coin paketleri** (oyuncunun sözü: "Paketler çok pahalı olmasın, kişi 'ucuz zaten, alayım' desin"): 60.000 = 0,99 $ / 29,99 TL; 150.000 = 1,99 $ / 59,99 TL; 400.000 = 4,99 $ / 129,99 TL; 1.000.000 = 9,99 $ / 249,99 TL (oyuncu önce 100, sonra 200 dedi, sonra "sen öner" dedi: 130). En küçük fiyatların mağazada kabul edildiği Play Console'da doğrulanır.
+**Coin paketleri** (oyuncunun sözü: "Paketler çok pahalı olmasın, kişi 'ucuz zaten, alayım' desin"): 40.000 = 0,99 $ / 29,99 TL; 100.000 = 1,99 $ / 59,99 TL; 300.000 = 4,99 $ / 129,99 TL; 750.000 = 9,99 $ / 249,99 TL. 26 Aralık akşamı oyuncu Coin fiyatlarını "çok ucuz" buldu: etiketler aynı kaldı, paketlerdeki Coin azaldı (eskisi 60.000, 150.000, 400.000, 1.000.000) (oyuncu önce 100, sonra 200 dedi, sonra "sen öner" dedi: 130). En küçük fiyatların mağazada kabul edildiği Play Console'da doğrulanır.
 
 **Kampanyalar:** başlangıç paketi (bir kez; Trax Recess, tam yüz kask, 40.000 Coin; 0,99 $ / 19,99 TL; ilk saatten sonra görünür), ilk alımda iki kat Coin, hafta sonu bir bisiklet %30 indirimli, ayda bir hafta sonu büyük indirim (%40'a kadar). İndirim Coin fiyatındadır: sürerek kazanan da yararlanır.
 **Kaçmasın diye:** günlük hediye (7 gün, 1.000'den 5.000'e; gün kaçınca sıfırlanmaz, bekler), günde üç küçük görev (toplam 6.000), biriktirilen bisikletin göstergesi hep açık.
