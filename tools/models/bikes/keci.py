@@ -4,7 +4,7 @@ import numpy as np
 import shapely
 from jf import sdf as S, mesh as M, frame as F
 from jf.frame import X
-from jf.hidro import HALF, boru, bukum, cikis, dik, giris, gobek_kapak, hat, hortum, kafa, kati, kilavuz, koruma, kulak_yuzu, kur, rozet, silu, yarik, yumusat
+from jf.hidro import HALF, boru, bukum, cikis, dik, giris, gobek_kapak, hat, hortum, kafa, kati, kilavuz, kulak_yuzu, kur, rozet, silu, yarik, yumusat
 
 ID = 'keci'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR
 dr = lambda y, z, x=0.0: ax + np.array([x, y, z])  # dingile göre nokta
@@ -124,7 +124,9 @@ def donanim(f):
     """Yatak kapakları, orta göbek, kelepçe, takviyeler, arka fren hortumu ve arma."""
     F.headset(f, o, R0, R1, 'ano'); gobek_kapak(f, o, HALF, .0208); F.seat_clamp(f, st(SU - .0135), st(SU + .0005), .0165); f.add(M.ring(st(SU - .002), st(SU + .0028), .0166, .0137, 40, .0006), 'ano')
     lev, hol = bogaz(); f.add(M.plate(lev.difference(shapely.unary_union(hol)), -.0030, .0030, .0007, res=.0018), 'paint')
-    f.add(koruma(DT, .030, .215, 28, 152, off=.0026), 'paint')
+    _, T, *_ = DT.at(.1); n = np.array([0, T[2], -T[1]]); n = n * np.sign(-n[1]); q = lambda s, d: (DT.C[0] + T * s + n * d)[1:]  # alt borunun karnını saran takviye: yandan verev kesik
+    sar = S.cut(S.inter(DT.grow(.0026), S.slab(shapely.Polygon([q(.010, .0010), q(.076, .0010), q(.132, .0170), q(.138, .03), q(.0, .03)]).buffer(-.002).buffer(.002), -.03, .03)), DT.grow(-.0006), k=.0004)
+    f.add(kati(sar, .0011), 'paint')
     hortum(f, FREN, .0025); rozet(f, o, .0212, KECI, .058)
     for T, t, a in ((TT, .20, 14), (TT, .50, 30), (TT, .80, 30)): kilavuz(f, T, t, a, .0025, mat='ano', civata=False)
 

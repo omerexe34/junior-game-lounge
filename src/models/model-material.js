@@ -12,7 +12,7 @@ import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 export const FLEX = { wrap: 200, slide: 201, chain: 202, rear: 203 };
 const OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }';
 /** Ayna gibi krom (metal 1, pürüz .14 altı): boruyu krom gösteren, ufkun hemen altındaki koyu çizgidir; gökyüzü haritaları o çizgiyi taşıyamayacak kadar yumuşaktır. y: yansıyan ışının yukarı payı. */
-export const GLSL_KROM = 'float krom(float y) { return 1. - .84 * (1. - smoothstep(-.04, .04, y)) * (.16 + .84 * smoothstep(-.42, -.10, y)); }';
+export const GLSL_KROM = 'float krom(float y) { return (1. - .84 * (1. - smoothstep(-.04, .04, y)) * (.16 + .84 * smoothstep(-.42, -.10, y))) * (1. + .55 * smoothstep(.3, .85, -y)); }';
 const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
 /** Kabloları, çatalı ve zinciri köşede büken parça; telefonun malzemesi de (lite-model.js) bunu kullanır. */
 export const GLSL_FLEX = `${BONE_OF}

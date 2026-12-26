@@ -37,4 +37,9 @@
 - Arka üçgen iki tek parça `Relief` kol (`SOL`, `SAG`): üst maşa, dropout ve alt maşa bir arada, orta düzlem dingilden uzaklığa bağlı (`XSS`, `XCS`). Kırımlar telefon düzeyinde de keskin kalır.
 - Gölge lekesi: hortum ağzı ve zırh gibi üstte duran parçanın çevresine `_halka` / `_agiz` çizgisi konur; yoksa altta kalan köşenin gölgesi bütün yanağa yayılır. Bir ağın köşesi başka parçanın içinde kalıyorsa uzak düzeyde yüz kararır.
 - Boya: `paint.js` içinde fabrika yüzeyi `ipek` (ipek mat altında ince metal). Maşa krem, iç boru altın.
-- Kalan: `cakal`, `keci`.
+- Kalan: `cakal`.
+
+## Ferrum Billy Goat (keci) bitti
+- `bikes/keci.py`: düz ince yuvarlak borular (alt 40, üst 34, sele 31.8 mm), üst maşalar üst borunun eğimini sürdürür (`_SSP`, yalnız lastiğin tepesinde kırılır), boğazda dört delikli tek levha, alt borunun karnında verev kesik sarma takviye (`sar`). Sele ve üst boru alçaldı (`seat` .375).
+- Krom: `STYLE.keci.finish = 'krom'`; iki gölgelendirici de `GLSL_KROM` (model-material.js) ile yansıyan ufkun altına koyu çizgi koyar. Metal 1 ve pürüz .14 altındaki her malzeme alır (krom iç borulu çatal da). `STYLE` artık `grip` rengini okur.
+- Kafa bilezikleri `lathe` ile: SDF'nin pürüzü kromda tırtık gibi görünür.
