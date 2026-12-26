@@ -4,10 +4,11 @@ yatışır ve üst maşada arka dingile kadar hiç kırılmadan sürer. Alt boru
 import copy
 import numpy as np
 import shapely
+from shapely import affinity
 from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 from jf import fast, hidroform as K, sdf as S, mesh as M, frame as F
-from jf.hidro import X, HALF, gobek_kapak, kati, kaynak, kulak_yuzu, kur, rozet, yumusat
+from jf.hidro import X, HALF, gobek_kapak, kabartma, kati, kaynak, kulak_yuzu, kur, yumusat
 from jf.hidroform import V, field, poly
 from jf.kabartma import Relief as R
 
@@ -146,6 +147,7 @@ def uclar(f):
 
 
 # sivri kulaklı çakal başı
+ARMA = .0580; KALKAN = shapely.Polygon([(-.0108, .0150), (0, .0128), (.0108, .0150), (.0118, .0020), (.0070, -.0100), (0, -.0158), (-.0070, -.0100), (-.0118, .0020)]).buffer(-.0010).buffer(.0010)
 CAKAL = shapely.unary_union([shapely.Polygon([(e * 1.4, 2.6), (e * 5.0, 10.6), (e * 7.3, 2.6), (e * 6.3, -.8), (e * 3.3, -4.6), (e * 1.5, -9.6), (0, -10.6), (0, 1.6)]) for e in (1, -1)]).buffer(.05).difference(shapely.unary_union(
     [shapely.Polygon([(e * 1.5, -1.6), (e * 4.7, .6), (e * 4.0, -1.6)]) for e in (1, -1)] + [shapely.Polygon([(e * 3.1, 3.6), (e * 4.9, 7.8), (e * 5.7, 3.4)]) for e in (1, -1)]))
 
@@ -154,7 +156,8 @@ def donanim(f):
     """Orta göbek kapakları, hortum çıkışı, arma."""
     gobek_kapak(f, o, HALF, .0218)
     for q, e in CIKIS.values(): K.grommet(f, *_yuz(q, e), V(0, *-UA), L=.0095, r=.0038)
-    rozet(f, o, .0258, CAKAL, .058, mat='ano')
+    kat = lambda g, z0, z1, mat, on_: f.add(kati(kabartma(o, g, HR1 - .0002, z0, z1, ARMA, .0002), .00042), mat, on_)  # kafa arması: siyah kalkan, içinde boya renginde çakal başı
+    kat(KALKAN, -.0010, .0018, 'ano', 1); kat(affinity.scale(CAKAL, .00100, .00100, origin=(0, 0)).buffer(.0002), .0012, .0026, 'paint', 2)
 
 
 SECTIONS = {'arka': arka, 'fren': fren, 'uclar': uclar, 'donanim': donanim}; BORULAR = [GOVDE]
