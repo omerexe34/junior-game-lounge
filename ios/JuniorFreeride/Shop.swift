@@ -5,7 +5,7 @@ import StoreKit
 /// Ürünler App Store Connect'te src/data/market.js'teki adlarla açılır, hepsi tüketilen (consumable) türdendir.
 ///
 /// Bir alışveriş ancak oyun Coin'i verip kaydettikten sonra kapanır (done). O ana kadar uygulama kapansa, telefon bitse de Apple onu kapanmamış sayar ve sonraki açılışta yeniden verir.
-/// Makbuz Apple'ın imzaladığı yazıdır (JWS). Apple aynı alışverişi her sorulduğunda yeniden imzalar, yazısı değişir; oyun ve sunucu ise makbuzu yazısından tanır. İlk yazı bu yüzden hep saklanır (alışveriş başına 6 KB): kapandı denen alışveriş yeniden gelse bile Coin iki kez verilmez.
+/// Makbuz Apple'ın imzaladığı yazıdır (JWS). Apple aynı alışverişi her sorulduğunda yeniden imzalar, yazısı değişir; oyun ve sunucu bu yüzden alışverişi içindeki numaradan (transactionId) tanır. İlk yazı yine de saklanır (alışveriş başına 6 KB): kabuk done(token) gelince alışverişi yazısından bulur.
 @MainActor final class Shop {
     /// Hesap başına bir kez satılan başlangıç paketi.
     private static let once = "starter"

@@ -20,7 +20,7 @@ Sonra klasörün içi, APK'daki adrese olduğu gibi yüklenir: önce `p/`, en so
 
 1. `node tools/guncelle/anahtar.mjs`: `~/.junior-freeride/` içine iki dosya yazar. `guncelleme-gizli.pem` yayını imzalar; depoya, sohbete, sunucuya konmaz, yedeği saklanır. Kaybolursa telefonlardaki uygulamalar bir daha uzaktan güncellenemez, yeni APK ister. Başka yerdeyse `--anahtar dosya` ya da `GUNCELLE_GIZLI` (dosya yolu ya da PEM'in kendisi).
 2. APK'yı adresle derle: `GUNCELLE=https://yayin.adresi/klasor/ ONLINE=wss://sunucu npm run android -- --yanina`. Açık anahtar `guncelleme-acik.pem` dosyasından (ya da `GUNCELLE_ANAHTAR`) pakete girer. `GUNCELLE` verilmezse güncelleme kapalıdır, uygulama ağa hiç çıkmaz. Android Studio ile derlenen pakette de kapalıdır.
-3. Kanal kendiliğinden seçilir: `--aab` ile derlenen paket `magaza`, ötekiler `deneme` kanalına bakar (`GUNCELLE_KANAL` ile değişir). Kanal imzanın içindedir: denemenin içeriği mağaza uygulamasına giremez.
+3. Kanal kendiliğinden seçilir: `--magaza` ile derlenen paket `magaza`, ötekiler `deneme` kanalına bakar (`GUNCELLE_KANAL` ile değişir). Kanal imzanın içindedir: denemenin içeriği mağaza uygulamasına giremez.
 
 Sunucu: https, durağan dosya. Kaldığı yerden sürdürmek için `Range` desteği iyi olur, yoksa baştan iner. `p/` sonsuza dek önbelleğe alınabilir (adı içeriğidir), `surum.txt` alınmamalı; `_headers` dosyası bunu Cloudflare Pages'e söyler.
 

@@ -9,7 +9,7 @@
 | `gizlilik.html`, `hesap-silme.html` | Sunucunun `/privacy` ve `/delete` sayfalarının kopyası. `node tools/android/gizlilik.mjs` yeniden yazar |
 | `icon-512.png` | Simge, 512x512. `node tools/android/icons.mjs` |
 | `kapak.jpg` | Öne çıkan görsel, 1024x500 |
-| `ekran-1.jpg` ... `ekran-6.jpg` | Telefon ekranları, 1920x1080 |
+| `ekran-1.jpg` ... `ekran-8.jpg` | Telefon ekranları, 1920x1080 |
 
 Son ikisini `tools/android/store-shots.mjs` oyunun kendisinden çeker, komutlar dosyanın başındadır. Modeller ya da ekranlar değişince yeniden çekilir.
 

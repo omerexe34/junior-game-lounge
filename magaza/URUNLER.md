@@ -4,7 +4,7 @@ Play Console'da **tek seferlik ürün** olarak açılır. Ürün kimliği sonrad
 
 | Ürün kimliği | Ad (İngilizce) | Açıklama (İngilizce) | Ad (Türkçe) | Açıklama (Türkçe) | ABD | Türkiye |
 |---|---|---|---|---|---|---|
-| `starter` | Starter pack | The Trax Recess, a full face helmet and 40,000 Coins. Once per account | Başlangıç paketi | Trax Recess, full face kask ve 40.000 Coin. Hesap başına bir kez | 0,99 $ | 19,99 TL |
+| `starter` | Starter pack | An enduro bike, a full face helmet and 40,000 Coins. Once per account | Başlangıç paketi | Enduro bisiklet, full face kask ve 40.000 Coin. Hesap başına bir kez | 0,99 $ | 19,99 TL |
 | `coins_60k` | 60,000 Coins | 60,000 Coins for bikes, parts and gear | 60.000 Coin | Bisiklet, parça ve giysi için 60.000 Coin | 0,99 $ | 29,99 TL |
 | `coins_150k` | 150,000 Coins | 150,000 Coins for bikes, parts and gear | 150.000 Coin | Bisiklet, parça ve giysi için 150.000 Coin | 1,99 $ | 59,99 TL |
 | `coins_400k` | 400,000 Coins | 400,000 Coins for bikes, parts and gear | 400.000 Coin | Bisiklet, parça ve giysi için 400.000 Coin | 4,99 $ | 129,99 TL |
