@@ -8,7 +8,7 @@ import { sea } from './assist-look.js';
  * Yardım tamken zıplayan suya ve duvara uçmaz: önünde yol bitiyorsa oradan önce inip durabileceği hıza havada düşer.
  */
 export const SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2; const G = 12;
-const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86; // SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı)
+const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1; // SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
 // Denenecek düzeltmeler, küçükten büyüğe: [ileri, yana] (-1..1)
 const TRY = []; for (const a of [0, -0.5, 0.5, -1, 1]) for (const b of [0, -0.5, 0.5, -1, 1]) TRY.push([a, b]);
 TRY.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]));
@@ -95,6 +95,9 @@ export function createFlight({ ground, player: P, lines, fit }) {
   function ride(p, dt) {
     const x = p.x - P.pos.x, z = p.z - P.pos.z, D = Math.hypot(x, z), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.05; P.aim.left = Math.max(left, 0); P.aim.nx = p.F.nx; P.aim.ny = p.F.cos; P.aim.nz = p.F.nz; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (D < 0.35 || x * vx + z * vz < 0) return;
     const u = clamp(D / Math.max(left, 0.05), v0 * (1 - ALONG * much), v0 * (1 + ALONG * much)), T = D / u, g = 2 * (P.vel.y * T + P.pos.y - p.y) / (T * T); steer(x / D * u - P.vel.x, z / D * u - P.vel.z, dt);
+    if (F.line && g < G * LIGHT && maxLift > lift && P.airTime < 0.45 && u * (T - (P.vel.y + Math.sqrt(Math.max(0, P.vel.y ** 2 + 2 * G * LIGHT * (P.pos.y - p.y)))) / G / LIGHT) > p.b - LIP) {
+      const need = (p.y - P.pos.y) / T + 0.5 * G * LIGHT * T - P.vel.y; if (need < maxLift - lift && v0 > 7) { const up = Math.max(0, need) * (1 - Math.exp(-11 * dt)); lift += up; P.vel.y += up; } // hızlı gelinen transferde kısa basış seçilen kolun başına bile yetmiyor: sahanlığa burnu aşağıda çakılmasın diye ilk anlarda biraz kaldırılır
+    }
     P.aim.left = T; if (T > 0.07) P.aim.g = damp(P.aim.g, clamp(g / G, LIGHT, PUSH + 0.1), 25, dt);
   }
 

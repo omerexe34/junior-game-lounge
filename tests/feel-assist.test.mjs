@@ -209,7 +209,7 @@ test('kolay: dudağa erken basılan Zıpla da transferi kaçırmaz; dudağa yak�
   } assert.ok(bad.length <= 1, `${n} denemede ${bad.join(', ')}`);
 });
 test('oklar köşeyi alçak duvarın üstünden kesmez: çarşıdan rampaya giren acemi avluda dönüp durmaz', () => {
-  const at = n => world.deliveries.find(d => d.name === n); for (const [a, b, k] of [['The Bike Shop', 'Upper Town', 8], ['Lighthouse', 'Lantern Hill', 4]]) { const t = lab.errand('kolay', at(a), at(b), k); assert.ok(t < 110, `${a} → ${b}: ${t.toFixed(0)} sn`); }
+  const at = n => world.deliveries.find(d => d.name === n); for (const [a, b, mean] of [['The Bike Shop', 'Upper Town', 45], ['Lighthouse', 'Lantern Hill', 85]]) { const T = [1, 2, 3, 4, 5, 6, 7, 8].map(k => lab.errand('kolay', at(a), at(b), k, { limit: 160 })), say = `${a} → ${b}: ${T.map(t => t.toFixed(0)).join(' ')} sn`; assert.ok(T.filter(t => t > 110).length <= 1, say); assert.ok(T.reduce((x, y) => x + y) / 8 < mean, say); } // sekiz acemiden en çok biri dolanır
 });
 test('kolay: rıhtımın, mendireğin ve iskelenin ucunda ağır giden, bir yana asılan oyuncu denize düşmez', () => { // yelpaze ön tekeri ve kayalık sahanlığı görür, kenarda dönen geri çekilir
   const wet = []; let n = 0; for (const [ad, x, z] of [['mendirek', -59.4, 196.4], ['mendirek yanı', -58.6, 190], ['iskele', 44.4, 196.4], ['rıhtım', 20, 174], ['transfer iskelesi', 5, 174.4]]) for (const yaw of [-1.57, -0.6, 0, 0.6, 1.57]) for (const v of [0.5, 2]) for (const steer of [-1, 0, 1]) {
