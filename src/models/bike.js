@@ -9,6 +9,7 @@ import { finish } from '../core/slice.js';
 import { BONE, makeSpec, makeLinkState, solveLink } from './bike-spec.js';
 import { assembleSteps } from './bike-build.js';
 import { kitOf, stockName } from './bike-kit.js';
+import { CHAIN } from './flex.js';
 import { Lights, WORLD, carry } from './lite-light.js';
 import { bikePatterns, isLite, liteBike, liteBikeDepth } from './lite-model.js';
 import { Palette, modelDepth, modelMaterial, putBone } from './model-material.js';
@@ -44,7 +45,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   const group = new THREE.Group(); group.name = 'bisiklet'; const V = () => new THREE.Vector3();
   const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), lamp: V(), tail: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
-  const level = lod ? 3 : (LEVEL[quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(32) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
+  const level = lod ? 3 : (LEVEL[quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
   const lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && quality.level === 'low') shade = 0; // düşük ayarda oyuncunun gölge haritası yoktur (world/sun.js)
   let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
 
