@@ -20,7 +20,7 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
  * Ağa bağlı değildir: net yerine { room: true, seats: 16, riders: Map(yer -> { s, id, name, wear, look, call, hidden, track: { n: 1, shown: 0..1, view } }) } verilebilir (view'in alanları net/remotes.js'te;
  * wear net/wear.js wearOf ile). source(s) sürerken kaynağı değiştirir; kaynakta biri girip çıkınca ya da adı değişince bus.emit('net') denir. Aynı anda tek createOthers olur (view.others onundur).
  */
-const NEAR = 15, TINY = 32, HOLD = 19, POSES = 4, DOLLS = 2, MODELS = { low: 12, mid: 24, high: 24 }, FINE = { low: 3, mid: 4, high: 10 }, FADE = 5, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
+const NEAR = 15, TINY = 32, HOLD = 19, POSES = 4, DOLLS = 2, MODELS = { low: 12, mid: 20, high: 24 }, FINE = { low: 3, mid: 3, high: 10 }, FADE = 5, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
 const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken, dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır; oyuncu bu kadar durunca başlanır
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
