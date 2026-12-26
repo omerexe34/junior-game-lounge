@@ -47,8 +47,8 @@ FADE = lambda y, z: y - .35 * z  # boyanın karbona indiği yön (göbeğe göre
 
 # ---------------------------------------------------------------- ana gövde
 def tools():
-    """Gövdeden oyulan hacimler: yayın yattığı oyuk, amortisörün iki ucu, kol ve salıncak cepleri."""
-    bed = S.cyl(P5 - SHOCK * .01, P6 - SHOCK * .040, .0345, round_=.008); head = S.union(S.cyl(P6 - SHOCK * .012, P6 - SHOCK * .09, .0238, round_=.003), slab(K.hull((P6, .0165), (P6 - SHOCK * .05, .0165)), -.0149, .0149, .0010))
+    """Gövdeden oyulan hacimler: yayın ve haznenin yattığı oyuk, amortisörün iki ucu, kol ve salıncak cepleri."""
+    pig = P6 + np.array([0, -SHOCK[2], SHOCK[1]]) * .045; bed = S.union(S.cyl(P5 - SHOCK * .01, P6 - SHOCK * .040, .0345, round_=.008), S.cyl(pig + SHOCK * .020, pig - SHOCK * .082, .0215, round_=.004)); head = S.union(S.cyl(P6 - SHOCK * .012, P6 - SHOCK * .09, .0238, round_=.003), S.cyl(pig + SHOCK * .020, pig - SHOCK * .082, .0196, round_=.004), slab(K.hull((P6, .0165), (P6 - SHOCK * .05, .0165)), -.0149, .0149, .0010))
     tail = slab(K.join(*[K.hull((p, .0165), (p + SHOCK * .05, .024)) for p in steps('P5')]), -.0172, .0172, .002)
     pocket = K.fill(K.join(link_sweep(.0030), rock_sweep(.0030)), .012); return bed, head, tail, S.union(slab(pocket, .0192, .0620, .0012), slab(pocket, -.0620, -.0192, .0012))
 
