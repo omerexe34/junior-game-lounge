@@ -5,13 +5,13 @@ export const TILE = { broad: 0, narrow: 1, fine: 2, bloom: 3 };
 /**
  * Bir taç kümesi: koyu çekirdek + dallı yaprak kartları ('leaf' malzemesi). Çekirdek yaprakların arasından görünen iç gölgedir, kendisi seçilmez.
  * n ayrıntı ölçüsü (0 = uzak sürüm), size kart yarı boyu / küme yarıçapı, core 0: yalnız yapraklar. tile/bloomTile: yaprağın ve çiçeğin karosu.
- * crown: [x, y, z, r] bütün tacın ortası ve yarıçapı; ışık ve koyuluk kümeye değil taca göre döner, yoksa her küme ayrı bir top gibi okunur.
+ * lit: ışığı geçiren ince taç için parlaklık. crown: [x, y, z, r] bütün tacın ortası ve yarıçapı; ışık ve koyuluk kümeye değil taca göre döner, yoksa her küme ayrı bir top gibi okunur.
  */
-export function clump(S, r, cx, cy, cz, rx, ry, rz, { col, n = 60, size = 0.78, seed = 1, core = 0.6, sway = 0.02, bloom = null, bloomP = 0, bloomTint = 0, tile = TILE.broad, bloomTile = TILE.bloom, crown = null }) {
+export function clump(S, r, cx, cy, cz, rx, ry, rz, { col, n = 60, size = 0.78, seed = 1, core = 0.6, sway = 0.02, bloom = null, bloomP = 0, bloomTint = 0, tile = TILE.broad, bloomTile = TILE.bloom, crown = null, lit = 1 }) {
   const cards = n ? Math.round(10 + n / 5) : 8, big = n ? 1 : 1.3, m = (rx + ry + rz) / 3, R = [rx, ry, rz], C = crown && [cx - crown[0], cy - crown[1], cz - crown[2], crown[3]]; S.at(cx, cy, cz).use('fx'); if (core) S.brush(col, { gloss: 0.05, sway: sway * 0.4 }).blob(rx * core, ry * core, rz * core, { detail: 0, wob: 0.16, seed, kb: 0.12, kt: 0.3 });
   S.use('leaf'); for (let i = 0; i < cards; i++) {
     const u = 1 - 2 * (i + 0.5) / cards, t = i * 2.39996 + r() * 0.7, q = Math.sqrt(1 - u * u), dx = q * Math.cos(t), dy = u, dz = q * Math.sin(t), f = r.range(0.42, 0.78), fl = bloom && r() < bloomP, k = fl ? bloomTile : tile, up = k === TILE.fine;
-    S.brush(fl ? bloom : col, { sway, tint: fl ? bloomTint : 0 }); card(S, dx * rx * f, dy * ry * f, dz * rz * f, dx + r.range(-0.75, 0.75), up ? r.range(-0.2, 0.2) : dy * 0.7 + r.range(-0.5, 0.6), dz + r.range(-0.75, 0.75), m * size * big * r.range(0.8, 1.2), up ? r.range(-0.3, 0.3) : r() * 6.283, R, r.range(1.15, 1.65) * (fl ? 1.25 : 1), k, C);
+    S.brush(fl ? bloom : col, { sway, tint: fl ? bloomTint : 0 }); card(S, dx * rx * f, dy * ry * f, dz * rz * f, dx + r.range(-0.75, 0.75), up ? r.range(-0.2, 0.2) : dy * 0.7 + r.range(-0.5, 0.6), dz + r.range(-0.75, 0.75), m * size * big * r.range(0.8, 1.2), up ? r.range(-0.3, 0.3) : r() * 6.283, R, r.range(1.15, 1.65) * (fl ? 1.25 : 1) * lit, k, C);
   } S.use('fx').at();
 }
 /** Tek çiçek başı: saksı ve çiçek kutusunda yaprağın üstünde duran salkım. Rengi örnekten gelir. */
@@ -115,9 +115,51 @@ const shrub = (col, bloom, p, h, tile, bloomTile) => (S, far, v) => { const r = 
 /** Begonvil kümesi: yaklaşık 1.2 m çaplı; duvara ya da pergolaya asılır. Çiçek rengi örnek rengidir. Uzak hâli de dört topludur: alttaki atılırsa küme eğik bir çubuk olur, çit on beş metre öteden kollara ayrılır. */
 export function bougain(S, far) { const r = rng(7); [[0, 0, 0, 0.5], [0.38, -0.12, 0.08, 0.36], [-0.36, 0.1, 0.05, 0.38], [0.05, -0.42, 0.12, 0.3]].forEach(([x, y, z, q], i) => { clump(S, r, x, y, z, q, q * 0.8, q * 0.7, { col: '#7a9856', n: far ? 0 : 60, size: 0.92, seed: i, bloom: '#ffffff', bloomP: 0.62, bloomTint: 1, sway: 0.02 }); }); }
 
+/**
+ * Sonbahar parkının ince ağaçları (Maçka). Gövde alçakta üç dört ana dala ayrılır, dallar göğe dik çıkar; taç seyrektir, arasından gök görünür (koyu çekirdek yok).
+ * Yaprağın rengi örnekten gelir: aynı biçim altın, yeşilimsi sarı ya da kızıl kahve olur. dolu: tacın doluluğu; azı, yaprağının çoğunu dökmüş ağaçtır.
+ */
+const guz = (H, spread, dolu) => (S, far, v) => {
+  const r = rng(311 + v * 13 + Math.round(H * 3)), y0 = H * (v ? 0.2 : 0.27), lx = v ? 0.25 : -0.18, m = far === 2 ? 3 : v ? 5 : 4, P = [], az = dolu < 0.5 && v; S.brush('#85786a', { gloss: 0.05 }).tube([[0, -0.35, 0], [lx * 0.3, 0.35, 0.04], [lx, y0 * 1.05, 0]], [0.29, 0.17, 0.13], far ? 4 : 7, false);
+  for (let i = 0; i < m; i++) {
+    const mid = i === m - 1, a = i / (m - 1) * 6.283 + r() * 0.6, out = mid ? 0.5 : spread * r.range(0.6, 1), up = (H - y0 - 0.9) * (mid ? 1 : r.range(0.66, 0.92)), c = Math.cos(a), s = Math.sin(a), q = t => [lx + c * out * t ** 1.35 + Math.sin(t * 7 + i) * 0.09, y0 + up * t, s * out * t ** 1.35 + Math.cos(t * 6 + i) * 0.09]; S.brush(i % 2 ? '#7d7063' : '#70655a').tube(far ? [q(0), q(0.95)] : [q(0), q(0.35), q(0.7), q(1)], far ? [0.1, 0.02] : [0.11, 0.075, 0.042, 0.008], far ? 3 : 4, false);
+    if (far) for (const t of far === 2 ? [0.72] : [0.42, 0.68, 0.94]) P.push(q(t));
+    else { P.push(q(0.98)); for (let k = 0; k < 9; k++) { const p = q(0.3 + k * 0.076), b = a + (k % 2 ? 1 : -1) * r.range(0.5, 1.7), l = r.range(0.9, 1.8) * (1.15 - k * 0.05), e = [p[0] + Math.cos(b) * l * 0.75, p[1] + l * 0.95, p[2] + Math.sin(b) * l * 0.75]; S.tube([p, e], [0.022, 0.004], 3, false); P.push(e); if (k % 2) P.push([(p[0] + e[0]) / 2, (p[1] + e[1]) / 2, (p[2] + e[2]) / 2]); } }
+  }
+  const D = (az ? 0.12 : dolu) * (dolu < 0.5 ? 1.7 : 1), w = dolu < 0.5 ? 0.68 : 1; spray(S, r, P, [0, y0 + (H - y0) * 0.55, 0, H * 0.5], far === 2 ? { n: 10 * D, size: 0.68 * w, yay: 1.7, lit: 1.6 } : far ? { n: 16 * D, size: 0.32 * w, yay: 1.05, lit: 1.6 } : { n: 12 * D, size: 0.2 * w, yay: 0.55, lit: 1.55 });
+};
+/** Seyrek yaprak: her dal ucuna n küçük kart serpilir (kesir, olasılıktır). Kart küçük kaldığı için aradan dal ve gök görünür; taç yekpare bir top olmaz. C: tacın ortası ve yarıçapı. */
+function spray(S, r, P, C, { n, size, yay, col = ['#ffffff'], tint = 1, lit = 1.25 }) {
+  S.use('leaf'); P.forEach(([x, y, z], i) => { for (let k = Math.floor(n + r()); k > 0; k--) { const a = r() * 6.283, d = yay * Math.sqrt(r()), dx = Math.cos(a) * d, dy = r.range(-0.55, 0.6) * yay, dz = Math.sin(a) * d; S.at(x, y, z).brush(col[(i + k) % col.length], { sway: 0.03, tint }); card(S, dx, dy, dz, dx + r.range(-0.8, 0.8), dy + r.range(-0.4, 0.9), dz + r.range(-0.8, 0.8), size * r.range(0.75, 1.3), r() * 6.283, [yay, yay, yay], r.range(1.05, 1.7) * lit, k % 3 ? TILE.narrow : TILE.broad, [x - C[0], y - C[1], z - C[2], C[3]]); } }); S.use('fx').at();
+}
+/** Meydanın ulu ağacı: kalın kütükten altı yedi gövde dimdik çıkar, yapraklar yukarıda. Tektir, ilk basamağın solunda durur. */
+function ulu(S, far, v) {
+  const r = rng(401 + v), n = far === 2 ? 4 : 7, P = []; S.brush('#8b7f70', { gloss: 0.05 }).tube([[0, -0.4, 0], [0, 0.2, 0], [0.04, 0.9, 0], [0, 2, 0.02]], [1.1, 0.78, 0.66, 0.42], far ? 6 : 12, false);
+  for (let i = 0; i < n; i++) { const a = i * 0.898 + r() * 0.3, c = Math.cos(a), s = Math.sin(a), o = i ? r.range(1.5, 3.1) : 0.4, h = r.range(8.2, 11), q = t => [c * (0.42 + o * t ** 1.7) + Math.sin(t * 5 + i) * 0.14, 1.5 + h * t, s * (0.42 + o * t ** 1.7) + Math.cos(t * 5 + i * 2) * 0.14]; S.brush(i % 2 ? '#7f7364' : '#94887a').tube(far ? [q(0), q(0.5), q(1)] : [q(0), q(0.18), q(0.42), q(0.7), q(1)], far ? [0.25, 0.15, 0.04] : [0.28, 0.22, 0.16, 0.09, 0.02], far ? 4 : 7, false); if (far) for (const t of [0.6, 0.8, 1]) P.push(q(t)); else for (let k = 0; k < 11; k++) { const p = q(0.4 + k * 0.057), b = a + r.range(-1.8, 1.8), l = r.range(1.2, 2.6), e = [p[0] + Math.cos(b) * l, p[1] + l * r.range(0.15, 0.7), p[2] + Math.sin(b) * l]; S.tube([p, e], [0.045, 0.006], 3, false); P.push(e, [(p[0] + e[0]) / 2, (p[1] + e[1]) / 2 + 0.1, (p[2] + e[2]) / 2]); } }
+  spray(S, r, P, [0, 8, 0, 5.6], { ...(far ? { n: 11, size: 0.5, yay: 1.35 } : { n: 9, size: 0.23, yay: 0.75 }), col: ['#a9b04e', '#8f9f4a', '#bfb552', '#7d9145'], tint: 0 });
+}
+/** Budana budana kubbe olmuş ağaç: dipten yelpaze gibi açılan ince gövdeler, üstünde yuvarlak, içinden dalları seçilen taç. */
+function kubbe(S, far, v) {
+  const r = rng(431 + v), n = far ? 4 : 8, P = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r() * 0.3, o = r.range(1.3, 2.4), q = t => [Math.cos(a) * (0.12 + o * t ** 1.3), 6 * t, Math.sin(a) * (0.12 + o * t ** 1.3)]; S.brush('#7a6d5e', { gloss: 0.05 }).tube([[q(0)[0], -0.3, q(0)[2]], q(0.35), q(0.7), q(1)], [0.16, 0.11, 0.07, 0.03], far ? 3 : 5, false); if (!far) for (let k = 0; k < 4; k++) { const p = q(0.6 + k * 0.12), b = a + r.range(-1.1, 1.1), l = r.range(1.2, 2); S.tube([p, [p[0] + Math.cos(b) * l * 0.8, p[1] + l * 0.8, p[2] + Math.sin(b) * l * 0.8]], [0.03, 0.006], 3, false); } }
+  const N = far === 2 ? 14 : far ? 34 : 110; for (let i = 0; i < N; i++) { const u = 1 - 1.35 * (i + 0.5) / N, t = i * 2.39996, w = Math.sqrt(1 - u * u), k = i % 4 ? 1 : 0.62; P.push([Math.cos(t) * w * 3.5 * k, 5.4 + u * 3.3 * k, Math.sin(t) * w * 3.5 * k]); }
+  spray(S, r, P, [0, 5.6, 0, 3.9], { ...(far === 2 ? { n: 3.5, size: 0.75, yay: 0.9 } : far ? { n: 3.5, size: 0.5, yay: 0.7 } : { n: 5, size: 0.27, yay: 0.55 }), col: ['#8c9a50', '#7c8d47', '#9ba457'], tint: 0, lit: 1.1 });
+}
+/** Yuvarlak budanmış mazı: kısa gövde üstünde alev gibi uçlu, canlı yeşil damla. */
+function mazi(S, far, v) {
+  const r = rng(451 + v), H = v ? 5.6 : 4.9; S.brush('#5f5042', { gloss: 0.05 }).tube([[0, -0.3, 0], [0, 1.2, 0]], [0.14, 0.1], 5, false);
+  for (const [t, q] of [[0.1, 1.2], [0.33, 1.42], [0.57, 1.12], [0.79, 0.66]]) clump(S, r, r.range(-0.08, 0.08), 0.75 + H * t, r.range(-0.08, 0.08), q, H * 0.2, q, { col: t > 0.5 ? '#7da048' : '#6c913f', n: far ? 0 : 100, size: 0.62, core: 0.78, seed: v + Math.round(t * 9), sway: 0.02, tile: TILE.fine, crown: [0, 0.75 + H * 0.4, 0, H * 0.55] });
+}
+/** Manolya: dipten tepeye sık, koyu, parlak yapraklı büyük yeşil. */
+function manolya(S, far, v) {
+  const r = rng(471 + v); S.brush('#57493c', { gloss: 0.05 }).tube([[0, -0.3, 0], [0.05, 2, 0], [0, 4.6, 0]], [0.2, 0.14, 0.06], 5, false);
+  const C = [[0, 5.4, 0, 1.05], [0.1, 4.2, 0, 1.5], [0, 2.4, 0, 1.6]]; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + v; C.push([Math.cos(a) * 1.35, 1.7 + (i % 2) * 1.2, Math.sin(a) * 1.35, 1.3]); } C.forEach(([x, y, z, q], i) => clump(S, r, x, y, z, q, q * 0.95, q, { col: ['#567a45', '#4b6d3d', '#628748'][i % 3], n: far ? 0 : 95, size: 0.7, core: 0.6, seed: i, crown: [0, 3, 0, 3.1] }));
+}
+/** Budanmış çit: iki metrelik sık, köşeli yeşil öbek. */
+const hedge = (S, far, v) => { const r = rng(231 + v); for (let i = 0; i < 3; i++) clump(S, r, (i - 1) * 0.62, 0.5, 0, 0.52, 0.56, 0.6, { col: ['#5f7f45', '#698a4a', '#587640'][(i + v) % 3], n: far ? 0 : 60, size: 0.62, seed: i + v, core: 0.96 }); };
 /** kind -> { build(S, far, varyasyon), r gövde yarıçapı, h gövde boyu } */
 export const TREES = {
   olive: { build: olive, r: 0.24, h: 1.5 }, pine: { build: pine, r: 0.26, h: 4 }, cypress: { build: cypress, r: 0.45, h: 6 }, plane: { build: plane, r: 0.46, h: 3 }, fig: { build: fig, r: 0.22, h: 1.4 },
+  guz: { build: guz(11, 3.1, 1), r: 0.2, h: 3 }, dokuk: { build: guz(12, 2.6, 0.3), r: 0.2, h: 3 }, ulu: { build: ulu, r: 0.85, h: 5 }, kubbe: { build: kubbe, r: 0.3, h: 3 }, mazi: { build: mazi, r: 0.2, h: 1.6 }, manolya: { build: manolya, r: 0.3, h: 2 }, cit: { build: hedge, r: 0, h: 0 }, taflan: { build: shrub('#5b7f4b', null, 0, 1.25), r: 0, h: 0 }, katir: { build: shrub('#8a9a4a', '#f0c02c', 0.75, 1.5, TILE.fine, TILE.fine), r: 0, h: 0 },
   lemon: { build: lemon, r: 0.12, h: 1.4 }, palm: { build: palm, r: 0.25, h: 4.4 }, bush: { build: shrub('#8fab68', null, 0, 1), r: 0, h: 0 }, oleander: { build: shrub('#7a955c', '#ff7f94', 0.3, 1.7, TILE.narrow), r: 0, h: 0 }, lavender: { build: shrub('#94a688', '#a294d4', 0.6, 0.75, TILE.fine, TILE.fine), r: 0, h: 0 },
 };
 /** Türkçe adlar da kabul edilir. */

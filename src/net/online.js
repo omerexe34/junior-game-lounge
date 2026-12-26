@@ -103,9 +103,9 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
   bus.on('equip', () => { if (room) { clearTimeout(wearing); wearing = setTimeout(dress, 800); } }); // dükkânda art arda denenen parçalar tek iletide gider
 
   /* ---- Yarış ---- */
-  const mine = () => race?.riders.find(q => q.s === room?.seat) || null, since0 = fine => Math.max(0, Math.round(clock.now() - race.at)) + fine;
+  const mine = () => race?.riders.find(q => q.s === room?.seat) || null, since0 = fine => (race?.at ? Math.max(0, Math.round(clock.now() - race.at)) + fine : 0);
   function take(r, reason) {
-    const was = race; race = r; if (was || r) tell('race', { race: r, was, why: reason }); if (!ended) return; const q = mine();
+    const was = race; race = r; if (r?.phase === 'count' && was?.at !== r.at) line.sync(); if (was || r) tell('race', { race: r, was, why: reason }); if (!ended) return; const q = mine();
     if (!r || r.at !== ended.at || !q || q.end || q.out) ended = null; else if (r.phase === 'run') line.send({ t: 'end', ms: ended.ms, fine: ended.fine }); // bitiş yolda kalmıştı
   }
 
@@ -129,7 +129,7 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
   return {
     /** Sunucuyu bulan (server.js). */ server: finder, get address() { return finder.address; },
     /** Odaya çağıran hazır söz: { code, link, text } ya da odada değilse null. */
-    invitation() { if (!room) return null; const link = inviteLink(finder.address, room.code); return { code: room.code, link, text: t('Ride with me in Junior Freeride. Room {code}', { code: room.code }) + '\n' + link }; },
+    invitation() { if (!room) return null; const link = inviteLink(finder.address, room.code); return { code: room.code, link, text: t('Ride with me in Stepdown. Room {code}', { code: room.code }) + '\n' + link }; },
     /** Davet bağlantısıyla gelindi. Sunucu aynıysa ya da bilinen sunucu yoksa doğrudan odaya; başkaysa invite { code, name } olur, oyuncu accept ya da refuse der. Dönen: bağlantı bizim mi. */
     invited(link) { const i = readInvite(link); if (!i) return false; if (!finder.address || i.server === finder.address) come(i); else if (i.code) { invite = { ...i, name: nameOf(i.server) }; tell('invite'); } return true; },
     get invite() { return invite && { code: invite.code, name: invite.name }; }, accept: () => (invite ? come(invite) : Promise.resolve(false)), refuse() { invite = null; tell('invite'); },
@@ -137,9 +137,9 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     enter, leave() { line.send({ t: 'leave' }); out(); }, call: k => line.send({ t: 'call', k }),
     /** Odadaki yarış: m race { course: codec.js courseOf } | race-in | race-pass | race-go | race-out. */
     send: m => line.send(m), mine,
-    /** Yarışta geçilen kapı ve bitiş; süreyi sunucunun saatinden kendisi okur. fine: kaçan kapıların cezası (ms). Dönen: süre ya da 0. */
-    gate(i, fine = 0) { if (race?.phase !== 'run') return 0; const ms = since0(fine); line.send({ t: 'gate', i, ms, fine }); return ms; },
-    finish(fine = 0) { if (race?.phase !== 'run' || ended) return 0; const ms = since0(fine); ended = { at: race.at, ms, fine }; line.send({ t: 'end', ms, fine }); return ms; },
+    /** Yarışta geçilen kapı ve bitiş. fine: kaçan kapıların cezası (ms); ms: çizginin geçildiği an (kareler arasında), verilmezse şu an sunucunun saatinden okunur. Dönen: süre ya da 0. */
+    gate(i, fine = 0, ms = since0(fine)) { if (race?.phase !== 'run') return 0; line.send({ t: 'gate', i, ms, fine }); return ms; },
+    finish(fine = 0, ms = since0(fine)) { if (race?.phase !== 'run' || ended) return 0; ended = { at: race.at, ms, fine }; line.send({ t: 'end', ms, fine }); return ms; },
     /** Sunucu ayakta mı, kaç kişi sürüyor. Kimlik istemez. */
     look: () => finder.find(true),
     hide(id, on) { account.hide(id, on); for (const r of riders.values()) if (r.id === id) r.hidden = on; tell('riders'); },

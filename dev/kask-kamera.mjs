@@ -1,0 +1,21 @@
+/**
+ * Kask kamerasının görünüşü: sekiz an (düz yol, merdiven, viraj, uçuş, tek teker, barspin, iniş, dağ) ya da TEK=1 ile tek tekerin kalkışı, SERIT=1 ile merdivende art arda on iki kare. KASK, ELDIVEN, GOZLUK, FORMA, BISIKLET: katalog kimliği.
+ *   KASKLAR=kask/gözlük[/eldiven],...: aynı yerden her takımla bir resim.
+ *   CENE=1: çenedeki kameranın görünüşü (kayıt ayarı 'kask').
+ *   D=klasör [AD=önek] node tools/play.mjs dev/kask-kamera.mjs --size 844x390 --touch --q mid --url sayfa.html
+ */
+export default async h => {
+  const { page } = h, E = process.env, D = E.D, ad = E.AD || 'an'; await h.start(); let n = 0, tur = '';
+  await page.evaluate(wear => { const g = __game; g.missions?.skipTutorial?.(); g.missions.active && g.missions.abort(); g.cam.mode = 3; const s = document.createElement('style'); s.textContent = '#ui, .perde { visibility: hidden !important }'; document.head.append(s); if (Object.keys(wear).length) g.avatar.dress({ ...g.store.data.loadout, ...wear }); }, Object.fromEntries([['helmet', E.KASK], ['gloves', E.ELDIVEN], ['goggles', E.GOZLUK], ['jersey', E.FORMA], ['bike', E.BISIKLET]].filter(q => q[1])));
+  await h.eval(() => __game.sim(4, { auto: false }, () => !__game.shots.busy)); // açılış çekimi bitsin
+  if (E.CENE) await h.eval(() => { const g = __game; g.avatar.dress({ ...g.store.data.loadout, helmet: 'he_dh', camera: 'ca_hero13' }); Object.defineProperty(g.kask, 'chin', { get: () => true }); g.cam.mode = 0; });
+  const at = async (x, z, yaw, v, runs) => { await h.eval(([x, z, yaw, v, runs]) => { const g = __game; if (g.P.mode === 'crash') g.bus.emit('respawn', {}); g.ph.place(x, g.ground.height(x, z, 400), z, yaw, v); g.cam.snap(g.P); for (const [s, o] of runs) g.sim(s, { auto: true, ...o }); }, [x, z, yaw, v, runs]); await shot(); };
+  const shot = async () => { const s = await h.eval(() => { const g = __game, r = g.renderer.info; r.autoReset = false; r.reset(); g.input.enabled = false; g.frame(1 / 60); r.autoReset = true; return [g.cam.inside ? 'göz' : 'DIŞ', g.P.mode, r.render.calls, r.render.triangles, +g.P.speed.toFixed(1), ['gripL', 'gripR', 'axleF'].map(k => { const v = g.bike.points[k].clone().applyMatrix4(g.vf.matrixWorld).applyMatrix4(g.camera.matrixWorldInverse); return k + ' ' + [Math.atan2(v.y, -v.z) * 57.3, Math.atan2(v.x, -v.z) * 57.3].map(Math.round) + '° ' + v.length().toFixed(2); }).join(' '), 'eğim', Math.round(g.P.pitch * 57.3), 'mercek', Math.round(g.camera.fov), +g.P.airTime.toFixed(2), +g.P.manual.toFixed(2), g.P.trick?.id].join(' '); }); await page.waitForTimeout(250); await page.screenshot({ path: `${D}/${ad}-${String(n++).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 84 }); h.log(ad, n - 1, tur, s); };
+  if (E.KASKLAR) { for (const q of E.KASKLAR.split(',')) { await h.eval(([helmet, goggles, gloves]) => __game.avatar.dress({ ...__game.store.data.loadout, helmet, goggles, ...(gloves && { gloves }) }), q.split('/')); await at(3.6, -92, 0, 6, [[0.9, {}]]); } return; }
+  if (E.TEK) { for (const s of [0.4, 0.8, 1.4, 2.4]) await at(0, -108, 0, 5, [[s, { manual: true }]]); return; }
+  if (E.SERIT) { await at(3.6, -92, 0, 6, [[0.2, {}]]); for (let i = 0; i < 11; i++) { await h.eval(() => __game.sim(0.07, { auto: true })); await shot(); } return; }
+  const jump = async (id, t0, o) => { await h.eval(([id, t0, o]) => { const g = __game, G = g.ground, t = g.world.transfers.find(t => t.id === id) || g.world.transfers.find(t => !t.id.startsWith('dag')), s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw); let y = t.from.y + 0.3, d = 0; if (g.P.mode === 'crash') g.bus.emit('respawn', {}); for (let q = 0.25; q <= 9; q += 0.25) { const n = G.height(t.from.x - s * q, t.from.z - c * q, y + 0.4); if (Math.abs(n - y) > 0.6) break; y = n; d = q; } g.ph.place(t.from.x - s * d, y, t.from.z - c * d, t.from.yaw, 6); g.cam.snap(g.P); g.sim(4, { auto: true }, P => P.airborne && P.airTime > 0.12); g.sim(t0, { auto: true, ...o }); }, [id, t0, o]); await shot(); };
+  await at(0, -108, 0, 3, [[0.7, { pedal: true }]]); await at(3.6, -92, 0, 6, [[0.9, {}]]); await at(3.6, -39, 0, 7, [[0.35, { auto: false, steer: 0.8 }]]);
+  await jump(E.YER, 0.25, {}); await at(0, -108, 0, 5, [[0.9, { manual: true }]]); await jump(E.YER, 0.2, { trick: 'barspin' }); await jump(E.YER, 0.2, { trick: 'nohander' });
+  await at(3.6, -108, 0, 0, [[0.6, { auto: false }]]);
+};

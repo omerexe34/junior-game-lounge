@@ -7,6 +7,7 @@ import { PROPS } from './kit-props.js';
 import { PATCH, bandOf } from './weave.js';
 import * as bikes from './park-bikes.js';
 import * as cars from './park-cars.js';
+import * as folk from './park-people.js';
 /**
  * Kitin eşya listesinden (kit.js) iki sürünün verisi: biçimler yontulur, uzak hâlleri türetilir, pervazlar hücrelere bölünür, hepsi veri
  * dokusuna kodlanır. Telefonda ayrı bir işçide yapılır (crew.js): açılışta ana iş parçacığını meşgul eden en uzun tek parça buydu.
@@ -15,7 +16,7 @@ const UP = new Vector3(0, 1, 0), pack = L => { const known = new Map(), names = 
 /** İş: props [{ type, matrix, color }], trims yontma tamponları, nearTrims uzakta yerini boyanmış hâli tutanlar. Düz dizilere dökülür ki işçiye kopyalanmadan geçsin. low, lodK, px: kalite ayarının karşılıkları. */
 export function kitJob({ props, trims, nearTrims = [], low, lodK, px }) {
   const m = new Float64Array(props.length * 16); props.forEach((p, i) => m.set(p.matrix.elements, i * 16));
-  return { low, lodK, px, m, type: pack(props.map(p => p.type)), color: pack(props.map(p => p.color)), bikes: bikes.archive(), cars: cars.archive(),
+  return { low, lodK, px, m, type: pack(props.map(p => p.type)), color: pack(props.map(p => p.color)), bikes: bikes.archive(), cars: cars.archive(), folk: folk.archive(),
     trims: [...trims, ...nearTrims].map(({ p, n, c, f, i, whole }, k) => ({ p: new Float64Array(p), n: new Float64Array(n), c: new Float64Array(c), f: new Float64Array(f), i: new Uint32Array(i), whole, near: k >= trims.length })) };
 }
 /** İşin kopyalanmadan geçecek tamponları (arşivler hariç: onlar burada da gerekir). */
@@ -43,7 +44,7 @@ function gatherTrims(solid, { trims, low, px }) {
 }
 /** Dönen: { solid, leaves: sürü verisi (FIELDS), ids: eşyanın gövde sürüsündeki numarası (-1 yok) }. */
 export function gatherKit(job) {
-  const { low, lodK, px } = job; bikes.feed(job.bikes); cars.feed(job.cars);
+  const { low, lodK, px } = job; bikes.feed(job.bikes); cars.feed(job.cars); folk.feed(job.folk);
   const props = Array.from(job.type.at, (t, k) => ({ type: job.type.names[t], color: job.color.names[job.color.at[k]], matrix: new Matrix4().fromArray(job.m, k * 16) })), ids = new Int32Array(props.length).fill(-1);
   const sculpted = new Map(); // tür -> { near, far } Sculpt
   function shape(type) { let g = sculpted.get(type); if (!g) { const d = PROPS[type], near = new Sculpt(); d.build(near, false); let far = null; let last = null; if (d.far) { far = new Sculpt(); d.build(far, true); } if (d.far2) { last = new Sculpt(); d.build(last, 2); } sculpted.set(type, g = { near, far, last, d }); } return g; }

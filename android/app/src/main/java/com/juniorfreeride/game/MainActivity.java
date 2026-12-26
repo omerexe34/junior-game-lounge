@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.ViewGroup;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -50,6 +51,8 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     private static final int MIC = 1;
     /** Android'in izin sorusunu bekleyen sayfa isteği. */
     private PermissionRequest micWanted;
+    /** İzin sorusunun açıldığı an; sorulmadan gelen "hayır" (iki kez reddedilmiş izin) bundan anlaşılır. */
+    private long micAskedAt;
 
     private boolean backPending;
     private final Runnable backTimeout = new Runnable() {
@@ -150,7 +153,9 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         boolean asked = micWanted != null;
         if (asked) micWanted.deny();
         micWanted = request;
-        if (!asked) requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, MIC);
+        if (asked) return;
+        micAskedAt = SystemClock.elapsedRealtime();
+        requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, MIC);
     }
 
     @Override public void onMicCancelled(PermissionRequest request) { if (request == micWanted) micWanted = null; }
@@ -158,10 +163,33 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code != MIC || micWanted == null) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            // Yanıt onResume'dan önce gelir. Android arkadaki sayfaya mikrofonu açtırmaz: izin sayfa öne gelince verilir (onResume).
+            if (resumed) grantMic();
+            return;
+        }
         PermissionRequest request = micWanted;
         micWanted = null;
-        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
-        else request.deny();
+        request.deny();
+        // Soru hiç görünmeden "hayır" geldiyse izin yalnız telefonun ayarlarından açılır: oyuncu oraya götürülür
+        if (results.length > 0 && SystemClock.elapsedRealtime() - micAskedAt < 400) {
+            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }
+            catch (ActivityNotFoundException e) { /* ayar sayfası yok: oyun nedenini yazıyla söyler */ }
+        }
+    }
+
+    /** Uygulama önde ve izin var: bekleyen isteği yanıtlar, bekleyen yoksa sayfaya haber verir (izin ayarlardan açılmış olabilir). */
+    private void grantMic() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
+        final PermissionRequest request = micWanted;
+        micWanted = null;
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (web == null) return;
+                if (request != null) request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                else js("micAllowed()");
+            }
+        }, 300); // sayfa önce görünür olsun
     }
 
     @Override public void onMic(final boolean on) {
@@ -180,6 +208,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         window.hideBars();
         sound.start();
         js("resume()");
+        grantMic();
     }
 
     @Override protected void onPause() {
@@ -307,6 +336,12 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     @Override public void onUpdateWebView() {
         main.post(new Runnable() {
             @Override public void run() { updateWebView(); }
+        });
+    }
+
+    @Override public void onShare(final Intent chooser) {
+        main.post(new Runnable() {
+            @Override public void run() { if (!isFinishing()) startActivity(chooser); }
         });
     }
 

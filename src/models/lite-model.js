@@ -10,10 +10,10 @@ import { Color, DataArrayTexture, DataTexture, DoubleSide, GLSL3, LinearFilter, 
 import { GLSL_OCT, GLSL_OUT } from '../world/lite-glsl.js';
 import { SCALE as BIKE_SCALE } from './builder.js';
 import { F, F_ROWS, noShade, V, V_ROWS } from './lite-light.js';
-import { ELOX, GLSL_BRUSH, GLSL_ELOX, GLSL_FLEX, GLSL_KROM, GLSL_TURNED } from './model-material.js';
+import { GLSL_BRUSH, GLSL_CILA, GLSL_FLEX, GLSL_KROM, GLSL_TURNED } from './model-material.js';
 import { DUR, SCALE } from './rider-build.js';
 import { FLAP, LENS } from './rider-material.js';
-import { BONE_COUNT } from './rider-rig.js';
+import { SKIN_COUNT } from './rider-rig.js';
 import { SLICES, SPOKE, treadMap } from './wheel.js';
 
 const DESK = /[?&]gpu=0/.test(globalThis.location?.search || ''); // ?gpu=0: kıyas için masaüstü yolu (world/materials.js ile aynı)
@@ -34,7 +34,7 @@ void place(vec3 P, vec3 N, float k, float lod, float r) {
   p.xyz += N * uL[${V.lift}].x; vS = vec3(dot(uL[${V.near}], p), dot(uL[${V.near + 1}], p), dot(uL[${V.near + 2}], p)); vR = vec3(dot(uL[${V.self}], p), dot(uL[${V.self + 1}], p), dot(uL[${V.self + 2}], p));
 }`;
 /**
- * Malzemenin pikselde değişmeyen sayıları köşede bir kez hesaplanır. vM: metalin (taban renginde) yansıması, öteki yüzeylerin dik ve eğik bakışta yansıması, krom mu (GLSL_KROM; 1 + çizginin yayılması).
+ * Malzemenin pikselde değişmeyen sayıları köşede bir kez hesaplanır. vM: metalin (taban renginde) yansıması, öteki yüzeylerin dik ve eğik bakışta yansıması, krom mu (GLSL_KROM; 1 + çizginin yayılması), cilalı boru mu (GLSL_CILA; -1).
  * vG: güneşin iki parıltısının sıklığı ve gücü: malzemenin kendi pürüzü ve üstteki verniğinki (vernik yoksa yine kendisininki). Gece parıldayan sokak lambasıdır: yakın ve
  * iridir, her yüzeyde geniş, sıcak bir leke bırakır; gücü bakış açısıyla büyümesin diye yansıma payına burada bölünür.
  */
@@ -42,9 +42,8 @@ const SURFACE = `
 out mediump vec4 vM, vG;
 float surface(float rough, float metal, float coat, float k) {
   float a = max(rough * rough, .02), q = 1. / (a * a); vec4 g = vec4(min(.36 * q, 450.), min(.28 * q, 60.) * (1. - .25 * rough), 420., 38.); if (coat < .05) g.zw = g.xy;
-  bool dye = metal > .955 && metal < .985; float d = dye ? 1. : 1. - metal * (.92 - .5 * smoothstep(.2, .3, rough)); vA *= d; vO.x *= d; // fırçalanmış çelik (disk, kaset, krank) her yandan gelen ışığı dağıtır, parlatılmış krom yalnız yansıtır
-  vM = vec4(metal, .04 * max(coat, 1. - metal), (1. - rough) * .85 * (1. - .4 * metal) + .9 * coat, 0.) * k; vM.w = step(.985, metal) * step(rough, .14) * (1. + min(14. * wide * wide, .5));
-  if (dye) { float n = mix(${ELOX.fine}, ${ELOX.soft}, smoothstep(.16, .36, rough)), m = n / (1. + n * min(wide * wide, .3) * .5); vM.x = sqrt(m / n) * k * mix(1., .62, smoothstep(.16, .36, rough)); vM.w = - m; } // eloksal (GLSL_ELOX): x şeridin gücü, w eksi şeridin inceliği
+  float d = 1. - metal * (.92 - .5 * smoothstep(.2, .3, rough)); vA *= d; vO.x *= d; // fırçalanmış çelik (disk, kaset, krank) her yandan gelen ışığı dağıtır, parlatılmış krom yalnız yansıtır
+  vM = vec4(metal, .04 * max(coat, 1. - metal), (1. - rough) * .85 * (1. - .4 * metal) + .9 * coat, 0.) * k; vM.w = step(.95, metal) * step(rough, .14) * (1. + min(14. * wide * wide, .5)) - step(.5, metal) * step(metal, .95) * step(.15, rough) * step(rough, .23);
   if (uF[${F.gloss}].w > .5) { float n = .18 * mix(140., 5., sqrt(rough)), A = mix(1.1, .03, rough) * k, e = 1. - max(dot(vN, vV), 0.); e *= e * e; g = vec4(n, 1.6 * A, n, A / (vM.y + e * e * vM.z + .001)); }
   vec2 f = 1. / (1. + g.xz * min(wide * wide, .16)); vG = vec4(g.xz * f, g.yw * sqrt(f)).xzyw; return 0.;
 }
@@ -57,17 +56,17 @@ const LIT = `
 in vec4 vM, vG;
 ${GLSL_OCT}
 ${GLSL_KROM}
-${GLSL_ELOX}
+${GLSL_CILA}
 vec3 lit(vec3 base, vec3 N, float bump) {
   float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = max(dot(N, uF[${F.sun}].xyz) + bump, 0.) * s * vO.x;
   vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb, S = uF[${F.shine}].rgb * max(s, uF[${F.gloss}].w); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
-  if (vM.w < -.5) { vec3 w = vA + uF[${F.light}].rgb * nl; return elox(base, N, vV, w, env, vM.x, - vM.w) + base * S * (g.x * vM.x * .5) + uF[${F.rim}].rgb * base * (vO.z * q3); }
-  base *= mix(1., krom(R.y, vM.w - 1.), min(vM.w, 1.)); return base * (vA + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z) + uF[${F.rim}].rgb * (vO.z * q3);
+  base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV)))); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
+  return C + base * (vA + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z) + uF[${F.rim}].rgb * (vO.z * q3);
 }`;
 
 // ---------------------------------------------------------------- sürücü: iki malzeme aynı kemikleri okur
 const RIDER = `
-in vec4 position, aMix, skinIndex, skinWeight; in vec2 normal, uv; uniform vec4 uBone[${BONE_COUNT * 3}], uWind; vec4 bx, by, bz;
+in vec4 position, aMix, skinIndex, skinWeight; in vec2 normal, uv; uniform vec4 uBone[${SKIN_COUNT * 3}], uWind; vec4 bx, by, bz;
 void skin() { ivec4 i = ivec4(skinIndex) * 3; bx = uBone[i.x] * skinWeight.x + uBone[i.y] * skinWeight.y; by = uBone[i.x + 1] * skinWeight.x + uBone[i.y + 1] * skinWeight.y; bz = uBone[i.x + 2] * skinWeight.x + uBone[i.y + 2] * skinWeight.y;
   if (skinWeight.z > 0.) { bx += uBone[i.z] * skinWeight.z + uBone[i.w] * skinWeight.w; by += uBone[i.z + 1] * skinWeight.z + uBone[i.w + 1] * skinWeight.w; bz += uBone[i.z + 2] * skinWeight.z + uBone[i.w + 2] * skinWeight.w; } }
 vec3 bend(vec3 v) { return vec3(dot(bx.xyz, v), dot(by.xyz, v), dot(bz.xyz, v)); }
@@ -108,7 +107,7 @@ void main() {
 }`;
 
 // ---------------------------------------------------------------- bisiklet
-export const MATS = 44; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
+export const MATS = 46; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
 const BONES = 17;
 const BIKE_V = `${HEAD}${PLACE}${SURFACE}
 in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}
@@ -193,7 +192,7 @@ export function bikePatterns(knob) {
 
 // ---------------------------------------------------------------- malzemeler
 /** Sürücünün ortak uniformları: kemikler dünya uzayında, 3x4 satırlar (lite-light.js carry). */
-export const riderBones = () => is(new Float32Array(BONE_COUNT * 12));
+export const riderBones = () => is(new Float32Array(SKIN_COUNT * 12));
 export const liteCloth = (lights, { map, normal, bone, wind }) => raw('kumas', { ...lights.uniforms, uBone: bone, uWind: wind, uMap: is(map), uNor: is(normal) });
 /** Tek kat plakanın içi de dolu görünür. Saydam cam için karışım rider.js'te açılır. */
 export const liteGear = (lights, { art, skin, bone, wind }) => raw('takim', { ...lights.uniforms, uBone: bone, uWind: wind, uArt: is(art), uSkin: is(skin), uPat: is(gearPatterns()) }, { side: DoubleSide, blendSrc: OneFactor });

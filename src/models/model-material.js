@@ -14,16 +14,8 @@ export const FLEX = { wrap: 200, slide: 201, chain: 202, rear: 203 };
 const OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }';
 /** Ayna gibi krom (metal 1, pürüz .14 altı): boruyu krom gösteren, ufkun hemen altındaki koyu çizgidir; gökyüzü haritaları o çizgiyi taşıyamayacak kadar yumuşaktır. Çizgi ince, üstü ve altı aydınlıktır: geniş olursa yana bakan düz yüzey boyasız alüminyum gibi grileşir. y: yansıyan ışının yukarı payı, w: bir pikseldeki değişimine göre yayılma, 0-.5 (uzaktaki ince boruda çizgi pikselden dardır, yayılmazsa kıpırdar). */
 export const GLSL_KROM = 'float krom(float y, float w) { float a = smoothstep(-.05 - w, -.015 + w, y); return (1. - .88 / (1. + 2.5 * w) * (1. - a) * (1. - smoothstep(.07, .30 + w, -y))) * (1. + .55 * smoothstep(.2, .7, -y) + .4 * a * (1. - smoothstep(.05, .5, y))); }';
-/**
- * Eloksallı, parlatılmış boru ve boncuk (paint.js polish; paletteki metal payı .97): altın kaplama, siyah iç boru, renkli göbek ve düğme. Rengi boyadan değil metalin içinden gelir: kenarda koyulup
- * kendi rengine doyar, boy boyunca dar ve beyaza yakın bir ışık şeridi taşır. Şerit göğün haritasından okunmaz: yumuşak harita onu taşıyamaz, boru boz bir çubuğa dönerdi. Yüzeye düşen ışıkla
- * çarpıldığından gölgede söner, gece yanmaz. w: gelen ışık, e: yansıma, a: şeridin gücü, n: inceliği (uzakta genişler, kırpışmaz).
- */
-export const ELOX = { metal: 0.97, fine: '46.', soft: '11.' };
-export const GLSL_ELOX = `vec3 elox(vec3 c, vec3 N, vec3 v, vec3 w, vec3 e, float a, float n) {
-  float nv = max(dot(N, v), 0.), k = nv * nv * (3. - 2. * nv), s = exp2((dot(N, normalize(v + vec3(v.z, .5, - v.x) * .28)) - 1.) * n), f = 1. - nv; f *= f * f;
-  return c * mix(c * .3, vec3(1.08), k) * (w * .8 + e * .55) + mix(c, vec3(1.), .4) * ((w * .95 + e * .75) * (s * a)) + e * (f * .12);
-}`;
+/** Cilalı boru (sert kaplamalı iç boru, sim üstünde saydam boya: metal .5-.95, pürüz .15-.23): stüdyodaki uzun ışığın silindire boydan boya vuran çizgisi. x: normalin bakışa göre sağa yatması. -> solda geniş, sağ kenarda ince çizgi; z: aradaki koyuluk. */
+export const GLSL_CILA = 'vec2 cila(float x) { float a = (x + .46) / .12, b = (x - .80) / .09; return vec2(exp2(-a * a * a * a * 1.4) + .5 * exp2(-b * b * 2.), smoothstep(-.30, .15, x) * (1. - smoothstep(.45, .85, x))); } vec3 cilaRengi(vec3 c) { return mix(vec3(1.), c / max(max(c.r, max(c.g, c.b)), .02), .55); }';
 const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
 /** Kabloları, çatalı ve zinciri köşede büken parça; telefonun malzemesi de (lite-model.js) bunu kullanır. */
 export const GLSL_FLEX = `${BONE_OF}
@@ -81,7 +73,7 @@ export function modelMaterial({ bones, palette, livery = null, tread = null, coa
       .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);
-${GLSL_KROM} ${GLSL_ELOX} ${GLSL_TURNED}`)
+${GLSL_KROM} ${GLSL_CILA} ${GLSL_TURNED} float mCila = 0.;`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x;
 if (p1.z > .5) {
@@ -100,8 +92,9 @@ if (p1.z > .5) {
   if (p1.z > 1.5 && p1.z < 2.5) { vec2 w = (abs(vLiv.z) > .5 ? vRest.zy : vRest.zx) * 520.; vec2 g = floor(w); float t = mod(g.x + g.y, 4.) < 2. ? 1. : 0.; float f = clamp(1.2 - fwidth(w.x) * 1.4, 0., 1.); base *= mix(1., .62 + .76 * t, f); mRough += (t - .5) * .12 * f; }
 }
 diffuseColor.rgb = base;`.replace('%SLICES%', SLICES))
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'bool mDye = mMetal > .955 && mMetal < .985; float metalnessFactor = mDye ? .5 : mMetal;')
-      .replace('#include <normal_fragment_maps>', `if (mMetal > .985 && mRough < .14) { vec3 v = normalize(vViewPosition); float y = dot(reflect(-v, normal), viewMatrix[1].xyz); float w = fwidth(y); diffuseColor.rgb *= krom(y, min(w * w * 1.6, .5)); }
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;')
+      .replace('#include <normal_fragment_maps>', `if (mMetal > .95 && mRough < .14) { vec3 v = normalize(vViewPosition); float y = dot(reflect(-v, normal), viewMatrix[1].xyz); float w = fwidth(y); diffuseColor.rgb *= krom(y, min(w * w * 1.6, .5)); }
+if (mMetal > .5 && mMetal < .95 && mRough > .15 && mRough < .23) { vec3 v = normalize(vViewPosition); vec2 k = cila(dot(normal, normalize(cross(viewMatrix[1].xyz, v)))); mCila = k.x; diffuseColor.rgb *= 1. - .45 * k.y; }
 #ifdef TREAD
 if (mTilt.x != 0. || mTilt.y != 0.) { // lastik dişi: eğim, yüzeyin ekran türevlerinden bulunan çevre ve en yönlerine uygulanır
   vec3 e0 = dFdx(-vViewPosition), e1 = dFdy(-vViewPosition), a = cross(e1, normal), b = cross(normal, e0); vec2 u0 = dFdx(vLiv.xy), u1 = dFdy(vLiv.xy); vec3 T = a * u0.x + b * u1.x, B = a * u0.y + b * u1.y; float s = sign(dot(e0, a));
@@ -110,17 +103,13 @@ if (mTilt.x != 0. || mTilt.y != 0.) { // lastik dişi: eğim, yüzeyin ekran tü
 #endif`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= mCoat;\n#endif')
       .replace('#include <aomap_fragment>', `${COAT_LIGHT}${LAMP_LIGHT}
-if (mDye) { // düşen ışık, hazır dağılmış paydan geri bulunur; yansıma three'nin kendi okumasıdır
-  vec3 c = diffuseColor.rgb, w = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(c * .5, .01), e = reflectedLight.indirectSpecular / max(mix(vec3(.04), c, .5), .02), v = geometryViewDir; float n = mix(${ELOX.fine}, ${ELOX.soft}, smoothstep(.16, .36, mRough));
-  // elox dünya yukarısıyla çalışır: burada ışıklar görüş uzayındadır, geri çevrilir
-  mat3 V = mat3(viewMatrix); reflectedLight.indirectDiffuse = elox(c, normalize(geometryNormal * V), normalize(v * V), min(w, 6.), min(e, 6.), mix(1., .62, smoothstep(.16, .36, mRough)), n); reflectedLight.directDiffuse = reflectedLight.indirectSpecular = vec3(0.);
-}
 float mAo = vAo * vAo * .35 + vAo * .65; reflectedLight.indirectDiffuse *= mAo; reflectedLight.directDiffuse *= .72 + .28 * mAo; reflectedLight.directSpecular *= .5 + .5 * mAo;
 #ifdef USE_ENVMAP
 float nv = saturate(dot(geometryNormal, geometryViewDir)); float so = computeSpecularOcclusion(nv, mAo, material.roughness); reflectedLight.indirectSpecular *= so;
 #ifdef USE_CLEARCOAT
 clearcoatSpecularIndirect *= so;
 #endif
+if (mCila > 0.) reflectedLight.indirectSpecular += radiance * 1.2 * cilaRengi(base) * (mCila * mAo);
 #endif`);
   };
   m.customProgramCacheKey = () => `model-${bones}-${livery ? 1 : 0}-${tread ? 1 : 0}-${coat ? 1 : 0}-${flex ? 1 : 0}`; m.uniforms2 = U; m.userData.bone = U.uBone.value; return m;

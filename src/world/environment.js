@@ -37,7 +37,7 @@ vec3 skyBase( vec3 d ) {
 }`;
 const SKY_VERT = /* glsl */`varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * vec4( mat3( modelViewMatrix ) * position, 1. ); gl_Position.z = gl_Position.w * .9999999; }`;
 const SKY_FRAG = /* glsl */`
-varying vec3 vD; uniform vec3 uCloudLit, uCloudDark, uMoonDir, uGround, uEnvTint; uniform float uCloudT, uEnv;
+varying vec3 vD; uniform vec3 uCloudLit, uCloudDark, uMoonDir, uGround, uEnvTint; uniform float uCloudT, uEnv, uBulut;
 ${GLSL_SKY}
 float dens( vec2 p ) { return texture2D( uMacro, p * .115 + uCloudT * .0011 ).r * .62 + texture2D( uMacro, p * .27 + uCloudT * vec2( .0021, .0006 ) ).g * .27 + texture2D( uMacro, p * .8 + uCloudT * .003 ).a * .11; }
 float hash( vec3 p ) { p = fract( p * .3183 + .1 ); p *= 17.; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
@@ -50,7 +50,7 @@ void main() {
     c = mix( c, vec3( .93, .93, .86 ) * ( .72 + .4 * texture2D( uMacro, mt.xy * 9. + .3 ).r ), disc * uNight );
   }
   if ( d.y > .015 ) {
-    vec2 p = d.xz / ( d.y + .2 ); float cover = texture2D( uMacro, p * .1 + .37 + uCloudT * .0006 ).b, n = dens( p ), th = mix( .635, .445, smoothstep( .3, .7, cover ) );
+    vec2 p = d.xz / ( d.y + .2 ); float cover = texture2D( uMacro, p * .1 + .37 + uCloudT * .0006 ).b, n = dens( p ), th = mix( .635, .445, smoothstep( .3, .7, cover ) ) - .26 * uBulut;
     float a = smoothstep( th, th + .17, n ), lit = clamp( .62 + ( n - dens( p + uSunFlat * .24 ) ) * 3.2, 0., 1. ), thick = smoothstep( th + .05, th + .3, n );
     vec3 cc = mix( uCloudLit, uCloudDark, ( 1. - lit ) * .7 + thick * .35 ); cc = mix( cc, uGlow, .3 * glowAt( d ) ) + uSunCol * .22 * pow( max( mu, 0. ), 14. ) * ( 1. - thick ) * up;
     float ci = smoothstep( .5, .86, texture2D( uMacro, vec2( p.x * .09 + p.y * .05, p.y * .42 - p.x * .16 ) + .4 ).g ) * .22 * smoothstep( .35, .65, texture2D( uMacro, p * .07 + .8 ).b ); c = mix( c, uCloudLit, ci * smoothstep( .05, .4, d.y ) );
@@ -211,7 +211,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   installToneMapping(renderer); renderer.shadowMap.enabled = quality.shadows !== false; renderer.shadowMap.type = THREE.PCFShadowMap;
   const S = SHARED, U = {
     uZenith: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uMoonDir: { value: new THREE.Vector3(0.42, 0.62, 0.66).normalize() }, uCloudLit: { value: new THREE.Color() }, uCloudDark: { value: new THREE.Color() },
-    uGround: { value: new THREE.Color() }, uEnvTint: { value: new THREE.Vector3(1, 1, 1) }, uCloudT: { value: 0 }, uFog: { value: 0.0004 }, uSea: { value: 1 }, uEnv: { value: 0 }, uHorizon: S.uHorizon, uGlow: S.uGlow, uGlowK: S.uGlowK, uSunFlat: S.uSunFlat, uNight: S.uNight, uMacro: S.uMacro, uWater: S.uWater, uHeight: S.uHeight, uHeightBox: S.uHeightBox, uTime: S.uTime,
+    uGround: { value: new THREE.Color() }, uEnvTint: { value: new THREE.Vector3(1, 1, 1) }, uCloudT: { value: 0 }, uBulut: { value: 0 }, uFog: { value: 0.0004 }, uSea: { value: 1 }, uEnv: { value: 0 }, uHorizon: S.uHorizon, uGlow: S.uGlow, uGlowK: S.uGlowK, uSunFlat: S.uSunFlat, uNight: S.uNight, uMacro: S.uMacro, uWater: S.uWater, uHeight: S.uHeight, uHeightBox: S.uHeightBox, uTime: S.uTime,
   };
   const root = new THREE.Group(); root.name = 'cevre'; scene.add(root);
   const add = (g, mat, order) => { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; root.add(m); return m; };
@@ -290,6 +290,8 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
       const g = Math.hypot(gx, gz) || 1, far = 12.5 * (0.5 + Math.sin(Math.asin(clamp(1 - 2 * r / 0.92, -1, 1)) / 3)), l = Math.hypot(far, h) || 1; // lampMap'in düşüş eğrisinin tersi: lambaya yatay uzaklık
       return out.set(gx / g * far / l, h / l, gz / g * far / l, 0.5 * lampPool(r, h, night)); // yarısı: oyuncunun malzemesi (models/lamp-light.js) lamba rengini iki kat güçlü tutar
     },
+    /** Göğün bulutu: 0 olağan, 1 iri beyaz bulutlar. */
+    setClouds(k) { U.uBulut.value = k; },
     update(dt, view) {
       S.uTime.value = (S.uTime.value + dt) % 7200; U.uCloudT.value += dt; lit?.update();
       if (flow) { hour = (hour + dt / SECONDS_PER_HOUR * (night > 0.95 ? 4 : 1)) % 24; if (Math.abs(hour - applied) > 0.004) applyHour(); }

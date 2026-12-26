@@ -35,7 +35,7 @@ test('gökyüzü haritası ışık paketinden pişer; ufak kıpırtıda dokunulm
 });
 test('program metinleri: türev, discard ve çeşit yok; köşe uniformları telefon sınırının altında', () => {
   assert.deepEqual(Object.keys(SOURCES), ['kumas', 'takim', 'bisiklet', 'oda', 'uzak', 'surucu-golge', 'bisiklet-golge']); for (const [name, [v, f]] of Object.entries(SOURCES)) {
-    assert.doesNotMatch(f, /discard|dFd[xy]|fwidth/, name); assert.doesNotMatch(v + f, /#(define|if)|undefined|NaN|\[object/, name); let n = 0; for (const [, type, list] of v.matchAll(/uniform (?:highp |mediump )?(\w+) ([^;]+);/g)) for (const u of list.split(',')) n += (+(u.match(/\[(\d+)\]/)?.[1] || 1)) * (type === 'mat4' ? 4 : 1); assert.ok(n <= 224, `${name} ${n} vec4`);
+    assert.doesNotMatch(f, /discard|dFd[xy]|fwidth/, name); assert.doesNotMatch(v + f, /#(define|if)|undefined|NaN|\[object/, name); let n = 0; for (const [, type, list] of v.matchAll(/uniform (?:highp |mediump )?(\w+) ([^;]+);/g)) for (const u of list.split(',')) n += (+(u.match(/\[(\d+)\]/)?.[1] || 1)) * (type === 'mat4' ? 4 : 1); assert.ok(n <= 240, `${name} ${n} vec4`); // WebGL2 her telefonda en az 256 verir
   }
 });
 test('low ve mid hafif yolu, high three malzemesini kullanır; malzeme ömür boyu birdir', () => {

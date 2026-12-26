@@ -167,3 +167,11 @@ test('oyunun tuvali yalnız stage.js boylanır, çizimin hemen önünde: sonrada
   const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); assert.equal(src.match(/renderer\.(setSize|setPixelRatio|setDrawingBufferSize|setViewport)\(/g), null, 'main.js çizim boyuna dokunuyor'); assert.match(src, /const size = \(\) => \{ if \(!sized\) \{ sized = true; stage\.fit\(innerWidth, innerHeight, pacer\.top\); stage\.scale\(pacer\.mp\); \} \};/);
   assert.match(src, /function draw\(\) \{ if \(!paint\) return false; size\(\); stage\.draw\(paint\);/); assert.equal(src.match(/stage\.draw\(/g).length, 1, 'ekrana tek yerden çizilir');
 });
+
+test('film çekilirken: telefon hız düşürebilir ama bunu öğrenmez, film bitince önceki kararına döner', () => {
+  const kur = () => { const p = createPacer({ now: () => 0, detail: () => {} }); p.boot({ F: 2, B: 6, cpu: { oyun: 3, cizim: 3, sayfa: 1 } }); return p; }; let t = 1000;
+  const sur = (p, sn, ms) => { for (let i = 0; i < sn * 60; i++) { t += 1000 / 60; if (p.tick(t) & DRAW) { p.spent('oyun', ms); p.spent('cizim', ms); } } };
+  const a = kur(); sur(a, 25, 3); const once = [a.step, a.detail, a.memo.cpu.oyun]; a.film(true); const agir = a.tally.time; sur(a, 40, 12); assert.ok(a.step > once[0], 'ağır film hızı indirir'); assert.equal(a.tally.time, agir); assert.equal(a.memo.E, 0, 'bir dahaki açılışa kalmaz'); assert.equal(a.memo.cpu.oyun, once[2]);
+  a.film(false); assert.deepEqual([a.step, a.detail], once.slice(0, 2)); sur(a, 20, 3); assert.equal(a.step, once[0]); assert.ok(a.tally.time > agir);
+  const b = kur(); sur(b, 25, 3); sur(b, 40, 12); assert.ok(b.memo.E > 0, 'filmsiz yavaşlık öğrenilir');
+});

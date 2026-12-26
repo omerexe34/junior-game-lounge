@@ -1,7 +1,7 @@
 import { rng } from '../core/math.js';
 import { LEVEL, STAIRS, layoutStair, roadDist } from './town-plan.js';
 import { FINALE } from './town-data.js';
-import { AYAKTA, OTURAN } from './kit-race.js';
+import { LEANS, LOOKS, POSES, SEATED, STANDING } from './crowd-looks.js';
 /**
  * Kasabanın yarışı, SCALARA DOWNHILL: Skygate'te başlangıç takı, limanda bitiş, arada hattın iki yanında şerit, pano, balya, bayrak ve seyirci.
  * Yarış günü süsü sokağın kendi eşyasından önce konur ve yerini ayırtır (take); parkurun içine, transferin uçuş ve iniş yerine hiçbir şey girmez, her kavşakta karşıya geçilecek boşluk kalır.
@@ -24,19 +24,27 @@ const DUZEN = {
   o9: ['s3', 'b', 'k3', 'm:DR'], o7: ['b', 's4 y:ROX', '', 'k3'], o5: ['s4', 'm:MAXIMA', 'k3', ''], o3: ['y:KNOTT', 's4', 'm:KUBIK', 'k2'], o1: ['', 'y:DR', '', 's3'],
   e9: ['s3 b', '', '', 'm:TRAX'], e8: ['', 's3', 'y:ROX', ''], e6: ['b', 's4', '', ''], e4: ['s3 y:RAVINE', '', '', 'b'], e2: ['', 's4 m:KNOTT', '', ''],
 };
-const GOMLEK = ['#d8352f', '#1747a6', '#f6efe0', '#ffb21c', '#12898a', '#2f3b4c', '#e86aa6', '#6b7a2c', '#ff7a1a', '#7fb4d8', '#8a2637', '#f4f1e8', '#5b3f8c', '#23262b'], PI = Math.PI;
+const PI = Math.PI;
 
-/** Yarışın eşyasını koyar. Dönen: bezler (game/race-cloth.js çizer) ve seyirci {x, y, z, yaw, c, i: kit.showFan sayısı} (life-fans.js canlandırır). H: { near, take, free } sokak eşyasının yer defteri (town-decor.js). */
+/** Yarışın eşyasını koyar. Dönen: bezler (game/race-cloth.js çizer) ve seyirci {x, y, z, yaw, s: boy, tip: POSES sırası, i: kit.showFan sayısı} (life-fans.js canlandırır). H: { near, take, free } sokak eşyasının yer defteri (town-decor.js). */
 export function race({ ground, kit, quality }, { near, take, free }, houses = []) {
-  const R = rng(2109), bezler = [], seyirci = [], hit = {}, few = quality?.level === 'low' ? 0.6 : 1; let tur = 0, renk = 0;
+  const R = rng(2109), bezler = [], seyirci = [], hit = {}, few = quality?.level === 'low' ? 0.6 : 1;
   const put = (t, o) => bezler.push({ t, ...o }), y0 = (x, z, Y) => ground.height(x, z, Y + 1.4);
   /** Ayakta durulur mu: zemini Y kotunda, katı cismin ve yolun dışında. */
   const dur = (x, z, Y, r = 0.3) => Math.abs(y0(x, z, Y) - Y) < 0.14 && roadDist(x, z) > 0.7 && (ground.collide(x, z, r, Y + 0.25, Y + 1.5, hit), !hit.hit);
   /** Dükkânın önü mü: vitrin ile müşterinin duracağı yer kapanmaz. */
   const vitrin = (x, z, Y, r) => houses.some(h => { if (!h.shop || Math.abs(h.y - Y) > 1.5) return false; const s = Math.sin(h.yaw), yan = Math.abs(s) > 0.5, dx = x - h.x, dz = z - h.z, on = dx * s + dz * Math.cos(h.yaw) - (yan ? h.w : h.d) / 2; return on > -0.3 && on < 2.7 + r && Math.abs(yan ? dz : dx) < (yan ? h.d : h.w) * 0.4 + r; });
-  const kisi = (x, z, Y, look, o = {}) => { const tip = o.tip ?? AYAKTA[(tur = (tur * 5 + 3 + R.int(0, 2)) % 97) % AYAKTA.length], c = GOMLEK[renk = (renk + R.int(1, 5)) % GOMLEK.length], yaw = Math.atan2(look[0] - x, look[1] - z) + R.range(-0.22, 0.22), s = R.range(0.94, 1.06), y = o.y ?? y0(x, z, Y); seyirci.push({ x, y, z, yaw, c, s, i: kit.fan({ x, y, z, yaw, s, tip, color: c }) }); };
-  /** x0..x1, z0..z1 içinde n kişi: önce (px) kenarına yakın sıra dolar. Kimse kimsenin içinde durmaz. */
-  const kume = (n, x0, x1, z0, z1, Y, look, px = null, o = {}) => { const P = []; n = Math.round(n * few); for (let i = 0; i < n * 14 && P.length < n; i++) { const q = R() ** (px === null ? 1 : 1.9), x = px === null ? R.range(x0, x1) : px === x0 ? x0 + (x1 - x0) * q : x1 - (x1 - x0) * q, z = R.range(z0, z1); if (P.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.62) || near(x, z, 0.2) || !dur(x, z, Y) || (!o.hat && !free(x, z, 0.3, { lane: 0.5 }))) continue; P.push([x, z]); kisi(x, z, Y, look, o); } for (const p of P) take(p[0], p[1], 0.35); return P.length; };
+  /** Yakınında aynı görünümden (LOOKS) kimse olmayan biri seçilir: ikizler yan yana durmaz, canlı kadro (life-fans.js) her görünümden bir kişiyle bütün öbeği canlandırır. on: şeridin dibinde, yaslanabilir. */
+  const sec = (x, z, list, on) => { let best = list[0], top = -1; for (const q of list) { if (LEANS(POSES[q][1]) && !on) continue; const l = LOOKS[POSES[q][0]]; let d = 34; for (const p of seyirci) { const u = LOOKS[POSES[p.tip][0]]; if (u.body === l.body) d = Math.min(d, Math.hypot(p.x - x, p.z - z) * (u === l ? 1 : 2.2)); } d += R.range(0, 7) + (LEANS(POSES[q][1]) ? 9 : 0); if (d > top) { top = d; best = q; } } return best; };
+  const kisi = (x, z, Y, look, o = {}) => { const tip = sec(x, z, o.list || STANDING, o.on), yaw = Math.atan2(look[0] - x, look[1] - z) + R.range(-0.3, 0.3), s = R.range(0.95, 1.05), y = o.y ?? y0(x, z, Y); seyirci.push({ x, y, z, yaw, s, tip, i: kit.fan({ x, y, z, yaw, s, tip }) }); };
+  /** x0..x1, z0..z1 içinde n kişi, ikişer üçer yan yana: önce (px) kenarına yakın sıra dolar. Kimse kimsenin içinde durmaz. */
+  const kume = (n, x0, x1, z0, z1, Y, look, px = null, o = {}) => {
+    const P = []; n = Math.round(n * few);
+    for (let i = 0; i < n * 18 && P.length < n; i++) {
+      const q = R() ** (px === null ? 1 : 1.9), dost = P.length && R.chance(0.6) ? R.pick(P) : null, a = R.range(0, PI * 2), d = R.range(0.6, 0.78), x = dost ? dost[0] + Math.sin(a) * d : px === null ? R.range(x0, x1) : px === x0 ? x0 + (x1 - x0) * q : x1 - (x1 - x0) * q, z = dost ? dost[1] + Math.cos(a) * d : R.range(z0, z1);
+      if (x < x0 || x > x1 || z < z0 || z > z1 || P.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.58) || near(x, z, 0.2) || !dur(x, z, Y) || (!o.hat && !free(x, z, 0.3, { lane: 0.5 }))) continue; P.push([x, z]); kisi(x, z, Y, look, { ...o, on: px !== null && Math.abs(x - px) < 0.35 });
+    } for (const p of P) take(p[0], p[1], 0.35); return P.length;
+  };
   /** Direkler ve aralarında yarış şeridi. */
   const serit = (P, Y, c, h = 0.98) => { for (let i = 0; i < P.length; i++) { const [x, z] = P[i], y = y0(x, z, Y); put('direk', { at: [x, y, z], h: h + 0.12, color: i % 2 ? '#e8402c' : '#f3ebda', far: 70 }); take(x, z, 0.15); if (!i) continue; const [px, pz] = P[i - 1], L = Math.hypot(x - px, z - pz), u = R.int(0, 2) / 4; put('bez', { c, a: [px, y0(px, pz, Y) + h, pz], b: [x, y + h, z], h: 0.17, sag: 0.09 + L * 0.02, wind: 0.05, bend: 1, ns: 4, nt: 1, u: [u, u + L / 8], far: 90 }); } };
   /** Panolu çelik bariyer; ön yüzü yaw'a bakar. */
@@ -86,7 +94,7 @@ export function race({ ground, kit, quality }, { near, take, free }, houses = []
     [['KNOTT', 'SHIMADA'], ['MAGMA', 'RAVINE']].forEach((M, i) => { const e = i ? 1 : -1; M.forEach((ad, j) => bariyer(e * 6.1, z - 1.3 - j * 2.36, Y, -e * PI / 2, ad)); kume(5, Math.min(e * 6.6, e * 9), Math.max(e * 6.6, e * 9), z - 5, z + 0.4, Y, [0, 160], e * 6.6, { hat: true }); });
     const t = kit.grandstand({ x: T.x, y: Y, z: T.z, yaw: PI, l: 9.2, colors: BOYA[0] }), [bz, bh, bl] = t.back; take(T.x, T.z + 1.2, 2.4); take(T.x - 3, T.z + 1.2, 2.2); take(T.x + 3, T.z + 1.2, 2.2);
     put('bez', { c: 'tak', a: [T.x - bl / 2, Y + bh, T.z - bz + 0.02], b: [T.x + bl / 2, Y + bh, T.z - bz + 0.02], h: bl / 8, ns: 3, nt: 1, wind: 0.02 }); // arkası denize bakar: iskeleden ve kayıktan okunur
-    for (const [a, b, c] of t.seats) { if (R.chance(1 - 0.72 * few)) continue; const x = T.x - a, zz = T.z - c, tip = R.chance(0.62) ? R.pick(OTURAN) : R.pick(AYAKTA); kisi(x, zz + (OTURAN.includes(tip) ? 0.12 : 0), Y, look, { tip, y: Y + b }); }
+    for (const [a, b, c] of t.seats) { if (R.chance(1 - 0.72 * few)) continue; const x = T.x - a, zz = T.z - c, otur = R.chance(0.66); kisi(x, zz + (otur ? 0.12 : 0), Y, look, { list: otur ? SEATED : STANDING, y: Y + b }); }
     const K = { x: -13.2, z: 166.8 }; kit.podium({ x: K.x, y: Y, z: K.z, yaw: PI, colors: BOYA[0] }); take(K.x, K.z, 2); for (const e of [-1, 0, 1]) put('direk', { at: [K.x + e * 2.6, Y, K.z + 1], h: 2.75, r: 0.04, bend: 0 }); put('bez', { c: 'tak', a: [K.x + 2.6, Y + 2.7, K.z + 1], b: [K.x - 2.6, Y + 2.7, K.z + 1], h: 0.65, ns: 3, wind: 0.02 });
     ['ROX', 'DR', 'KNOTT', 'SANTA LUZ', 'MAGMA', 'TRAX'].forEach((ad, i) => { const x = K.x + 2.6 - (i % 3 + 0.5) * 5.2 / 3, y = Y + 2.05 - (i > 2 ? 0.66 : 0); put('bez', { c: 'pano:' + ad, a: [x + 0.85, y, K.z + 1], b: [x - 0.85, y, K.z + 1], h: 0.64, wind: 0.02, ns: 1, nt: 1 }); });
     kume(7, K.x - 3.4, K.x + 3.6, K.z - 4.4, K.z - 2.2, Y, [K.x, K.z], null, { hat: true }); [['#ffb21c', -20.4, 165.4], ['#1747a6', -20.6, 169.6]].forEach(([c, x, tz]) => { kit.tent({ x, y: Y, z: tz, yaw: PI / 2 + 0.06, color: c }); take(x, tz, 2.2); });

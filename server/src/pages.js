@@ -14,7 +14,7 @@ const HOME = {
 /** Sunucunun ön kapısı. Düğme oyunu bu sunucunun adresiyle açar (src/net/invite.js, kodsuz davet). */
 export function home({ riders, used }, { host, agent, tongue, missing }) {
   const lang = /^tr\b/i.test(tongue) ? 'tr' : 'en', L = HOME[lang], link = opener(`k/?s=${encodeURIComponent(host)}`, PHONE.android(agent), `https://${host}/?yok`);
-  return page('Junior Freeride', `<h1>Junior Freeride</h1><p><b>${L.up}</b> ${!riders ? L.nobody : riders === 1 ? L.one : L.many(riders)}</p>${used === null || used === undefined ? '' : `<p>${L.used(used)}</p>`}${missing ? `<p><b>${L.missing}</b></p>` : ''}${PHONE.any(agent) && host ? `<a class="ac" href="${esc(link)}">${L.open}</a>` : ''}
+  return page('Stepdown', `<h1>Stepdown</h1><p><b>${L.up}</b> ${!riders ? L.nobody : riders === 1 ? L.one : L.many(riders)}</p>${used === null || used === undefined ? '' : `<p>${L.used(used)}</p>`}${missing ? `<p><b>${L.missing}</b></p>` : ''}${PHONE.any(agent) && host ? `<a class="ac" href="${esc(link)}">${L.open}</a>` : ''}
 ${host ? `<p>${L.self}</p><p class="adres">${esc(host)}</p>` : ''}<p><a href="/privacy">${L.privacy}</a> · <a href="/delete">${L.erase}</a></p>`, '', lang);
 }
 
@@ -24,16 +24,16 @@ ${host ? `<p>${L.self}</p><p class="adres">${esc(host)}</p>` : ''}<p><a href="/p
  */
 export function invite(code, host, agent, missing) {
   const android = PHONE.android(agent), phone = PHONE.any(agent), inside = /; wv\)|FBAN|FBAV|Instagram|Line\//i.test(agent), link = opener(`k/${code}?s=${encodeURIComponent(host)}`, android, `https://${host}/k/${code}?yok`);
-  return page(`Room ${code}, Junior Freeride`, `<h1>Junior Freeride</h1><p><b>Ride with me. Room:</b> <span lang="tr"><b>/ Birlikte sürelim. Oda:</b></span></p><p class="kod">${code}</p>
+  return page(`Room ${code}, Stepdown`, `<h1>Stepdown</h1><p><b>Ride with me. Room:</b> <span lang="tr"><b>/ Birlikte sürelim. Oda:</b></span></p><p class="kod">${code}</p>
 ${missing ? '<p><b>The game did not open.</b> If it is not on this phone yet, install it and open this link again. <span lang="tr"><b>Oyun açılmadı.</b> Bu telefonda yoksa kur, sonra bu bağlantıya yeniden bas.</span></p>' : ''}${phone ? `<a class="ac" href="${esc(link)}">Open the game <span lang="tr">/ Oyunu aç</span></a>` : '<p>Open this link on the phone that has the game. <span lang="tr">Bu bağlantıyı oyunun kurulu olduğu telefonda aç.</span></p>'}
 <p>If it does not open: start the game, choose Online and type the room code. Server address: <b>${esc(host)}</b></p><p lang="tr">Açılmazsa: oyunu başlat, Çevrimiçi'ne gir, oda kodunu yaz. Sunucu adresi: <b>${esc(host)}</b></p>`,
   '<meta name="robots" content="noindex">' + (android && !inside && !missing ? `<meta http-equiv="refresh" content="0;url=${esc(link)}">` : ''));
 }
 
 /** copies: veritabanının yedekleri kaç gün durur. Kiralık sunucuda kur.sh, bulutta Cloudflare tutar. */
-export const privacy = (mail, copies) => page('Privacy, Junior Freeride', `<h1>Privacy</h1>
+export const privacy = (mail, copies) => page('Privacy, Stepdown', `<h1>Privacy</h1>
 <p><a href="#tr">Türkçe</a></p>
-<p>You can play Junior Freeride without the internet and without an account. Then nothing leaves your phone. This page is about riding online.</p>
+<p>You can play Stepdown without the internet and without an account. Then nothing leaves your phone. This page is about riding online.</p>
 <h2>What the server keeps</h2>
 <ul><li>Your rider name.</li><li>If you set a password: a scrambled form of it and of your recovery code. Nobody can read them, we cannot either.</li><li>Your saved game (coins, bikes, records), so that you can continue on another phone.</li><li>Your best race times and how many steps you have ridden. They appear with your name on the leaderboards.</li><li>The day you last played online.</li><li>Reports: who reported which rider name and why.</li></ul>
 <h2>What it does not keep</h2>
@@ -42,19 +42,23 @@ export const privacy = (mail, copies) => page('Privacy, Junior Freeride', `<h1>P
 <p>Riders in your room see your name, your bike and clothes, where you ride in the game and the ready-made calls you send, such as "Nice!". There is no written chat. You can hide or report a rider from the rider list.</p>
 <h2>Talking</h2>
 <p>In a room that is entered with a code or an invitation, friends can talk to each other. The game asks you first, and the microphone button switches it off at any time. While you speak, your voice goes through the server live to the friends in that room, encrypted on the way. It is never recorded, stored or listened to. In rooms that are open to everybody there is no talking. You can mute every rider.</p>
+<h2>The phone in the game</h2>
+<p>Photos and videos you take with the phone in the game are pictures of the game. It never uses your real camera or microphone, and the voices of your friends are not in the video. They stay on your phone and never reach this server. They leave it only when you press Share, and then they go where you choose.</p>
 <h2>How long</h2>
 <p>A guest who has not come back for six months and an account that has not been used for two years are deleted. Safety copies of the database are kept for ${copies} days.</p>
 <h2>Deleting everything</h2>
-<p>In the game: Online, Account, Delete account. Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within ${copies} days.</p>
+<p>In the game: Online, Account, Delete account (a guest: Delete my online data). Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within ${copies} days.</p>
 ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}
 <hr><div lang="tr" id="tr"><h1>Gizlilik</h1>
-<p>Junior Freeride internetsiz ve hesapsız oynanabilir. O zaman telefonundan hiçbir şey çıkmaz. Bu sayfa çevrimiçi sürüşü anlatır.</p>
+<p>Stepdown internetsiz ve hesapsız oynanabilir. O zaman telefonundan hiçbir şey çıkmaz. Bu sayfa çevrimiçi sürüşü anlatır.</p>
 <h2>Sunucuda duranlar</h2>
 <ul><li>Sürücü adın.</li><li>Parola koyduysan parolanın ve kurtarma kodunun karıştırılmış hâli. Onları kimse okuyamaz, biz de okuyamayız.</li><li>Oyun kaydın (para, bisikletler, dereceler): başka telefonda kaldığın yerden sürebilesin diye.</li><li>En iyi yarış sürelerin ve indiğin basamak sayısı. Listelerde adınla görünür.</li><li>Çevrimiçi en son oynadığın gün.</li><li>Şikâyetler: kim, hangi adı, neden şikâyet etti.</li></ul>
 <h2>Durmayanlar</h2>
 <ul><li>E-posta, telefon, gerçek ad, yaş ve konum yok. Bunları hiç sormayız.</li><li>Reklam, reklam kimliği, izleme ve ölçüm yok. Hiçbir bilgi satılmaz, kimseye verilmez.</li><li>Ağ adresin (IP) bağlantı ve kötüye kullanımı durdurmak için gerekir. Gerektiği sürece sunucunun belleğinde durur, hiçbir dosyaya yazılmaz.</li></ul>
 <h2>Öbür sürücüler ne görür</h2>
 <p>Odandaki sürücüler adını, bisikletini ve giysini, oyunda nerede sürdüğünü ve yolladığın hazır sözleri ("Güzel!" gibi) görür. Yazışma yoktur. Bir sürücüyü listeden gizleyebilir ya da şikâyet edebilirsin.</p>
+<h2>Oyundaki telefon</h2>
+<p>Oyundaki telefonla çektiğin fotoğraf ve videolar oyunun kendi görüntüsüdür. Gerçek kameranı ve mikrofonunu hiç kullanmaz, arkadaşlarının sesi videoya girmez. Çekimler telefonunda durur, bu sunucuya hiç gelmez. Yalnız sen Paylaş dersen, senin seçtiğin yere gider.</p>
 <h2>Konuşma</h2>
 <p>Kodla ya da davetle girilen odada arkadaşlar birbiriyle konuşabilir. Oyun önce sorar, mikrofon düğmesi istediğin an kapatır. Konuşurken sesin sunucudan geçip yalnız o odadaki arkadaşlarına canlı ulaşır, yolda şifrelidir. Hiçbir zaman kaydedilmez, saklanmaz, dinlenmez. Herkese açık odalarda konuşma yoktur. Her sürücünün sesini kısabilirsin.</p>
 <h2>Ne kadar süre</h2>
@@ -64,8 +68,8 @@ ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p
 ${mail ? `<h2>Sorular</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}</div>`);
 
 const FORM = `<form method="post" action="/delete"><label>Rider name <span lang="tr">/ Sürücü adı</span><input name="name" maxlength="40" autocomplete="username" autocapitalize="off" required></label><label>Password <span lang="tr">/ Parola</span><input name="password" type="password" maxlength="200" autocomplete="current-password" required></label><button>Delete account <span lang="tr">/ Hesabı sil</span></button></form>`;
-export const deletePage = () => page('Delete account, Junior Freeride', `<h1>Delete account</h1><p>Your name, saved game, best times and reports are erased at once. This cannot be undone.</p><p lang="tr">Adın, oyun kaydın, en iyi sürelerin ve şikâyetlerin hemen silinir. Geri alınamaz.</p>${FORM}<p>A guest without a password is deleted in the game: Online, Account, Delete account. <span lang="tr">Parolasız misafir oyundan silinir: Çevrimiçi, Hesap, Hesabı sil.</span></p>`);
+export const deletePage = () => page('Delete account, Stepdown', `<h1>Delete account</h1><p>Your name, saved game, best times and reports are erased at once. This cannot be undone.</p><p lang="tr">Adın, oyun kaydın, en iyi sürelerin ve şikâyetlerin hemen silinir. Geri alınamaz.</p>${FORM}<p>A guest without a password is deleted in the game: Online, Account, Delete my online data. <span lang="tr">Parolasız misafir oyundan silinir: Çevrimiçi, Hesap, Çevrimiçi verilerimi sil.</span></p>`);
 const WHY = { wrong: ['The name or the password is wrong.', 'Ad ya da parola yanlış.'], slow: ['Too many tries. Wait a few minutes.', 'Çok fazla deneme oldu. Birkaç dakika bekle.'], busy: ['The server is busy. Try again.', 'Sunucu meşgul. Yeniden dene.'] };
 export function deleted(why) {
-  if (!why) return page('Account deleted, Junior Freeride', '<h1>Account deleted</h1><p>Everything that belonged to it is erased.</p><p lang="tr">Hesap ve ona ait her şey silindi.</p>'); const [en, tr] = WHY[why] || WHY.wrong; return page('Delete account, Junior Freeride', `<h1>Delete account</h1><p><b>${en}</b></p><p lang="tr"><b>${tr}</b></p>${FORM}`);
+  if (!why) return page('Account deleted, Stepdown', '<h1>Account deleted</h1><p>Everything that belonged to it is erased.</p><p lang="tr">Hesap ve ona ait her şey silindi.</p>'); const [en, tr] = WHY[why] || WHY.wrong; return page('Delete account, Stepdown', `<h1>Delete account</h1><p><b>${en}</b></p><p lang="tr"><b>${tr}</b></p>${FORM}`);
 }

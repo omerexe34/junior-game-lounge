@@ -103,7 +103,7 @@ function keystore() {
 
 // --- Derle ---
 
-const tools = sdkTools() || ubuntuTools(); console.log(`Junior Freeride ${VERSION} (${CODE}), araçlar: ${tools.from}`);
+const tools = sdkTools() || ubuntuTools(); console.log(`Stepdown ${VERSION} (${CODE}), araçlar: ${tools.from}`);
 rmSync(WORK, { recursive: true, force: true });
 for (const dir of ['assets/www', 'gen', 'classes', 'dex']) mkdirSync(work(dir), { recursive: true });
 mkdirSync(dirname(OUT), { recursive: true });
@@ -118,7 +118,7 @@ for (const [name, body] of Object.entries(www)) { mkdirSync(dirname(work('assets
 step(`oyun: ${Object.keys(www).length} dosya, ${kb(Object.values(www).reduce((n, b) => n + b.length, 0))}`);
 
 // Gradle paket adını kendisi ekler; burada elle eklenir
-const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${ID}" `);
+const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${ID}" `).replaceAll('${applicationId}', ID);
 writeFileSync(work('AndroidManifest.xml'), manifest);
 run(tools.aapt2, ['compile', '--dir', join(MAIN, 'res'), '-o', work('res.zip')]);
 const link = ['-I', tools.res, '--manifest', work('AndroidManifest.xml'),
@@ -150,7 +150,7 @@ if (!/v2 scheme[^\n]*: true/.test(signed) || !/v3 scheme[^\n]*: true/.test(signe
 for (const [name, body] of Object.entries(www)) if (!unzip(OUT, 'assets/www/' + name).equals(body)) throw new Error('Paketteki dosya derlenenle aynı değil: ' + name);
 
 const badging = run(tools.aapt2, ['dump', 'badging', OUT]);
-const expected = [`name='${ID}'`, `versionCode='${CODE}'`, `targetSdkVersion:'${TARGET}'`, `application-label:'Junior Freeride'`,
+const expected = [`name='${ID}'`, `versionCode='${CODE}'`, `targetSdkVersion:'${TARGET}'`, `application-label:'Stepdown'`,
   `launchable-activity: name='${ID}.MainActivity'`];
 for (const text of expected) if (!badging.includes(text)) throw new Error('Pakette eksik: ' + text);
 const permissions = [...badging.matchAll(/uses-permission: name='([^']+)'/g)].map(m => m[1]).join();

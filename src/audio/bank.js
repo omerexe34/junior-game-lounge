@@ -88,14 +88,19 @@ export function makeBank(D, rng) {
   /** ad: [varyant sayısı, üretici, eş güç]. Eş güç verilirse varyantlar 450 Hz üstündeki RMS'e göre kısılır: ritim kuran vuruşların vurgusu varyanttan değil çalandan gelir. */
   const HITS = {
     // --- bisiklet
+    // Buradaki seslerin çoğunun gerçek kaydı vardır (ornek.js) ve oyunda o çalar; aşağıdaki tarifler paketsiz kalan telefonun yedeğidir, varyant sayısı paketinkiyle aynıdır.
     // Basamak: her vuruş lastiğin "thup"u + taşın tıkırtısıdır. tac ön tekerin sert, tok yumuşak basışı; toc arka tekerin ağır karşılığı; ta aradaki basamaklar; sert kadronun takırtısı ya da uzun süspansiyonun tok pofu
-    tac: [6, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.1, 700 + q * 31, 0.0105, { click: 0.95, cf: 2800 + i * 190, bass: 0.2, bf: 92 }), tyre(r, 0.1, 208 + q * 12, 0.018), 0.95, 0.0012); }, 0.132],
+    tac: [8, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.1, 700 + q * 31, 0.0105, { click: 0.95, cf: 2800 + i * 190, bass: 0.2, bf: 92 }), tyre(r, 0.1, 208 + q * 12, 0.018), 0.95, 0.0012); }, 0.132],
     tok: [6, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.09, 590 + q * 27, 0.009, { click: 0.22, cf: 2100 + i * 120, bass: 0 }), tyre(r, 0.09, 226 + q * 14, 0.016), 1.5, 0.001); }, 0.115],
-    toc: [6, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.12, 500 + q * 19, 0.0135, { click: 0.36, cf: 2200 + i * 110, bass: 0.2, bf: 78 }), tyre(r, 0.12, 164 + q * 9, 0.024, { bass: 0.6 }), 1.25, 0.001); }, 0.125],
-    ta: [6, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.05, 820 + q * 46, 0.0055, { click: 0.45, cf: 3000 + i * 160, bass: 0 }), tyre(r, 0.05, 262 + q * 17, 0.0095, { bass: 0 }), 0.9, 0.0006); }, 0.13],
-    takir: [5, (r, i) => { const d = buf(0.07); for (let k = 0, t = 0; k < 3 + i % 2; k++) { metal(r, d, 2150 + r() * 1300, 0.9 - k * 0.2, 0.0045 + r() * 0.003, t); t += 0.008 + r() * 0.009; } return add(d, puff(r, 0.02, 1500, 1.2, 0.004), 0.5); }, 0.112],
+    toc: [8, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.12, 500 + q * 19, 0.0135, { click: 0.36, cf: 2200 + i * 110, bass: 0.2, bf: 78 }), tyre(r, 0.12, 164 + q * 9, 0.024, { bass: 0.6 }), 1.25, 0.001); }, 0.125],
+    ta: [8, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.05, 820 + q * 46, 0.0055, { click: 0.45, cf: 3000 + i * 160, bass: 0 }), tyre(r, 0.05, 262 + q * 17, 0.0095, { bass: 0 }), 0.9, 0.0006); }, 0.13],
+    takir: [6, (r, i) => { const d = buf(0.07); for (let k = 0, t = 0; k < 3 + i % 2; k++) { metal(r, d, 2150 + r() * 1300, 0.9 - k * 0.2, 0.0045 + r() * 0.003, t); t += 0.008 + r() * 0.009; } return add(d, puff(r, 0.02, 1500, 1.2, 0.004), 0.5); }, 0.112],
+    // Öteki basamaklar, ön ve arka teker: tuğla kuru ve kumlu, ahşap kof, saç ızgara kısık çınlar
+    tugon: [6, (r, i) => add(knock(r, 0.12, 860 + i * 33, 0.008, { click: 0.9, cf: 2500 + i * 120, bass: 0.15 }), tyre(r, 0.12, 216 + i * 9, 0.013), 0.8, 0.001), 0.13], tugar: [6, (r, i) => add(knock(r, 0.14, 610 + i * 24, 0.011, { click: 0.5, cf: 2100, bass: 0.2 }), tyre(r, 0.14, 172 + i * 8, 0.02), 1.1, 0.001), 0.125],
+    ahson: [6, (r, i) => add(woodHit(r)(i), tyre(r, 0.13, 210 + i * 9, 0.016), 0.6), 0.125], ahsar: [6, (r, i) => { const d = tyre(r, 0.2, 158 + i * 7, 0.024); modes(d, [[205 + i * 8, 0.7, 0.04], [440 + i * 15, 0.8, 0.028], [655 + i * 20, 0.5, 0.018]], 1, 0, 0.0015); return d; }, 0.115],
+    izgon: [6, (r, i) => add(metalHit(r)(i), knock(r, 0.12, 640 + i * 25, 0.01, { click: 0.6 }), 0.9), 0.11], izgar: [6, (r, i) => { const d = tyre(r, 0.24, 170 + i * 8, 0.022); return add(d, metalHit(r)(i), 0.45); }, 0.11],
     pof: [3, (r, i) => { const d = buf(0.12); add(d, puff(r, 0.12, 560 + i * 35, 1.1, 0.02, 0.0025, 'bp', 430), 2.2); add(d, puff(r, 0.1, 1100, 0.8, 0.011, 0.003), 0.7); add(d, puff(r, 0.12, 300 + i * 18, 1, 0.023, 0.0025), 2); return add(d, low(0.12, 120, 62, 0.028, 0.003), 0.38); }],
-    chain: [5, (r, i) => { const d = buf(0.22), n = 5 + i; for (let k = 0; k < n; k++) metal(r, d, 1900 + r() * 1500, 0.2 + r() * 0.6, 0.012 + r() * 0.012, r() * 0.11); add(d, puff(r, 0.04, 900, 1.4, 0.006), 0.5); return d; }],
+    chain: [6, (r, i) => { const d = buf(0.22), n = 5 + i; for (let k = 0; k < n; k++) metal(r, d, 1900 + r() * 1500, 0.2 + r() * 0.6, 0.012 + r() * 0.012, r() * 0.11); add(d, puff(r, 0.04, 900, 1.4, 0.006), 0.5); return d; }],
     // Kalkış: ezilen lastik yayılıp yerden kopar (kof bir "pop", ötmez), çatal açılırken tıslar
     hop: [4, (r, i) => { const d = tyre(r, 0.26, 236 + i * 21, 0.02, { bass: 0.35 }); add(d, puff(r, 0.05, 980 + i * 110, 1.1, 0.0075, 0.0005), 1.3); add(d, puff(r, 0.012, 2900, 0.7, 0.0016, 0.0002), 0.7); return add(d, sweep(r, 0.24, 0.055, 1000, 2700, 1700, 0.8), 0.34, 0.012); }],
     // İniş: 10 ms çıtlama + 600-900 Hz tok gövde + kulaklık için pes
@@ -171,6 +176,7 @@ export function makeBank(D, rng) {
     'wood.a': r => grains(r, 2.4, 4, 0.16, 0.12, woodHit(r), pinkBed(r, 420), 0.25), 'wood.b': r => grains(r, 1.6, 11, 0.16, 0.12, woodHit(r), pinkBed(r, 600), 0.3),
     'tile.a': r => grains(r, 2, 4, 0.14, 0.4, tileHit(r), pinkBed(r, 900), 0.3), 'tile.b': r => grains(r, 1.6, 11, 0.14, 0.45, tileHit(r), pinkBed(r, 1400), 0.35),
     'metal.a': r => grains(r, 2, 4, 0.22, 0.4, metalHit(r), pinkBed(r, 1600), 0.3), 'metal.b': r => grains(r, 1.6, 11, 0.22, 0.4, metalHit(r), pinkBed(r, 2000), 0.35),
+    brick: r => grains(r, 2, 8, 0.11, 0.3, stoneHit(r), pinkBed(r, 1300), 0.4, 0.6),
     dirt: r => { const d = crackle(r, 2.2, 430, 560, 1900, 0.0026), b = loop(filter(pink(S(2.5), r), 'bp', 640, 0.6), 0.3); return level(add(norm(b, 0.55), norm(d, 0.9), 1), 0.17); }, // gevşek toprak: tok, sık hışırtı
     trail: r => { const d = crackle(r, 2.2, 26, 1300, 3400, 0.0035), t = crackle(r, 2.2, 15, 480, 760, 0.008), b = loop(filter(pink(S(2.5), r), 'bp', 760, 0.5), 0.3); return level(add(add(norm(b, 0.5), norm(d, 0.9), 0.8), norm(t, 0.9), 0.9), 0.17); }, // basılmış patika: düz akar, arada taş sıçrar
     gravel: r => { const d = crackle(r, 2.2, 620, 1300, 5600, 0.0026), b = loop(filter(pink(S(2.5), r), 'bp', 1500, 0.4), 0.3); return level(add(norm(b, 0.3), norm(d, 0.9), 1), 0.17); },
@@ -183,6 +189,9 @@ export function makeBank(D, rng) {
     kumas: r => { const n = S(2.9), d = add(filter(pink(n, r), 'bp', 620, 0.6), filter(white(n, r), 'bp', 1900, 0.7), 0.16), m = filter(filter(white(n, r), 'lp', 17, 0.9), 'hp', 6, 0.7); norm(m, 1); for (let i = 0; i < n; i++) d[i] *= 0.16 + 1.5 * Math.abs(m[i]) ** 1.4; return level(loop(d, 0.4), 0.17); }, // havada çırpınan bol giysi: düzensiz, pes
     hiss: r => level(loop(white(S(2.3), r), 0.3), 0.2),
     scrape: r => { const n = S(2.4), d = filter(white(n, r), 'bp', 1300, 0.7), m = filter(white(n, r), 'lp', 38, 0.8); norm(m, 1); for (let i = 0; i < n; i++) d[i] *= Math.max(0, m[i] * 1.6); const o = loop(d, 0.3); for (let k = 0; k < 9; k++) { const c = metal(r, buf(0.2), 800 + r() * 900, 0.5, 0.025); add(o, c, 0.25, r() * 2, true); } return level(o, 0.16); },
+    // Kayan lastik: taşta tutup bırakan ciyaklama, toprakta kazıma; ıslak yolda ince serpinti
+    ciyak: r => { const n = S(1.8), d = filter(white(n, r), 'bp', 1150, 7), m = filter(white(n, r), 'lp', 40, 0.8); norm(m, 1); for (let i = 0; i < n; i++) d[i] *= Math.max(0.1, 0.5 + m[i]); return level(loop(d, 0.3), 0.17); },
+    kazi: r => level(add(loop(filter(white(S(2.5), r), 'bp', 820, 0.7), 0.3), crackle(r, 2.2, 300, 900, 3200, 0.003), 0.6), 0.17), islak: r => level(add(loop(filter(white(S(2.3), r), 'bp', 3000, 0.5), 0.3), crackle(r, 2, 400, 2200, 5200, 0.0016), 0.4), 0.17),
     // --- ortam
     cicada: r => { const n = S(3.3), d = add(filter(white(n, r), 'bp', 4700, 5), filter(white(n, r), 'bp', 6600, 6), 0.6), e = white(64, r); for (let i = 0; i < n; i++) { const t = i / SR, k = 0.5 + 0.5 * Math.sin(t * TAU * 88), s = 0.72 + 0.28 * Math.sin(t * TAU / 1.5 + e[1]); d[i] *= (0.25 + 0.75 * k * k) * s; } return level(loop(d, 0.3), 0.1); },
     cricket: r => { const d = buf(3.2); for (const [f, g, off, per] of [[4150, 1, 0, 0.8], [4480, 0.55, 0.31, 0.64], [3870, 0.4, 0.13, 1.0667]]) for (let t = off; t < off + 3.2 - 0.01; t += per) for (let k = 0; k < 4; k++) add(d, shape(glide(S(0.024), [f, f * 0.985]), [[0, 0], [0.007, 1], [0.024, 0]]), g * (0.6 + k * 0.13) * (0.9 + r() * 0.2), (t + k * 0.037) % 3.2, true); return level(d, 0.07); },

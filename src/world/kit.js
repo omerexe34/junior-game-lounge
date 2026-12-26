@@ -16,6 +16,7 @@ import { PARK, PARK_COLORS, saddlePose } from './park-bikes.js';
 import { axles } from './park-cars.js';
 import * as L from './kit-landmarks.js';
 import * as Y from './kit-race.js';
+import { held } from './crowd-looks.js';
 export { kickerProfile, kickerCurve } from './kit-landmarks.js';
 /**
  * Bina ve şehir eşyası kiti. Her parça hem çizer hem çarpışma ekler (API: docs/MIMARI.md).
@@ -91,7 +92,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     // ---- Küçük eşyalar
     /** kind: 'direk' (varsayılan) | 'duvar'. Işık noktası kit.lamps listesine eklenir. */
     lamp(o) { const wall = o.kind === 'duvar' || o.kind === 'wall', yaw = o.yaw || 0; prop(wall ? 'duvarLambasi' : 'lamba', o); if (!wall) loc(o).pole(0, 0, 0.13, -0.2, 3.5, 0, 'metal'); const r = wall ? 0.3 : 0.66; lamps.push({ x: o.x + Math.sin(yaw) * r, y: (o.y || 0) + (wall ? -0.1 : 3.1), z: o.z + Math.cos(yaw) * r }); return o; },
-    bench(o) { prop('bank', o); const K = loc(o); K.solid(0, 0.03, 1.72, 0.42, -0.1, 0.455, 'wood'); K.solid(0, -0.235, 1.72, 0.1, 0.45, 0.88, 'wood'); return o; },
+    bench(o) { prop(o.kind === 'park' ? 'parkBank' : 'bank', o); const K = loc(o); K.solid(0, 0.03, 1.72, 0.42, -0.1, 0.455, 'wood'); K.solid(0, -0.235, 1.72, 0.1, 0.45, 0.88, 'wood'); return o; },
     /** w: boy (m, varsayılan 1.28) */
     planter(o) { const w = o.w || 1.28; addProp('tekneSaksi', compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw || 0, 0, 0, w / 1.28, 1, 1), o.color || pick(o, SHOP_FLOWERS)); loc(o).solid(0, 0, w, 0.52, -0.2, 0.5, 'stone'); return o; },
     /** kind: 'saksi' toprak saksı | 'teneke' zeytinyağı tenekesi */
@@ -125,8 +126,10 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     },
 
     // ---- Yarış (kit-race.js); düzeni town-race.js'te
-    /** Duran seyirci, çarpışmasız. tip: AYAKTA ya da OTURAN'dan biri. Dönen sayı showFan içindir: yakındakinin yerini canlı kişi alır (life-fans.js). */
-    fan(o) { crowd.push(prop('seyirci' + o.tip, o, o.color)); return crowd.length - 1; },
+    /** Duran seyirci, çarpışmasız. tip: crowd-looks.js POSES sırası. Dönen sayı showFan içindir: yakındakinin yerini canlı kişi alır (life-fans.js). */
+    fan(o) { const e = held(o); if (e) { addProp(e.ad, frame(e, e.s), o.esya); if (e.ad === 'puset') loc(e).solid(0, 0.9, 0.5, 0.9, -1.4, -0.4, 'metal', 0, 0, true); } crowd.push(prop('seyirci' + o.tip, o, o.color)); return crowd.length - 1; },
+    /** Yerdeki açık çalgı kutusu, 0,92 x 0,3 m. */
+    musicCase(o) { prop('calgiKutusu', o); return o; },
     showFan(i, on) { if (flushed && crowd[i] >= 0) solid.show(crowd[i], on); },
     photographer(o) { prop('fotografci', o); loc(o).solid(0, 0, 0.5, 0.6, 0, 1.1, 'wood', 0, 0, true); return o; },
     /** Çelik bariyer, 2.3 m; +z ön yüzü. Panosu bezdir (town-race.js). */
@@ -139,13 +142,14 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     lanterns(o) { dizi('kagitFener', o); }, umbrellas(o) { dizi('asiliSemsiye', o); }, garland(o) { dizi('sarmasikDal', { gap: 0.8, colors: ['#ffffff'], ...o }); },
     /** Boyalı ince direk: ip bağlanacak duvar yoksa. */
     mast(o) { const S = new Sculpt(); S.at().use('paint').brush(o.color || '#1747a6').cyl(0.065, 0.045, 0, o.h, 7); S.brush('#f6efe0').cyl(0.1, 0.085, 0, 0.5, 7); S.use('fx').brush('#c99a35', { gloss: 0.9 }).at(0, o.h + 0.05, 0).blob(0.08, 0.08, 0.08, { detail: 0 }); emit(S, frame(o)); loc(o).pole(0, 0, 0.09, -0.2, o.h, 0, 'metal', true); return o; },
-    startGate: carve(Y.startGate), grandstand: carve(Y.grandstand), podium: carve(Y.podium),
+    /** Bir kerelik yontma nesne: build(S, K, o). */
+    sculpt: (o, build) => carve(build)(o), startGate: carve(Y.startGate), grandstand: carve(Y.grandstand), podium: carve(Y.podium),
 
     // ---- Bitkiler
     /** tree({kind,...}) ya da tree('zeytin', {...}); s ölçek. Çeşitler: kit-plants.js TREES + 'bougainvillea' */
     tree(a, b) {
       const o = typeof a === 'string' ? { kind: a, ...b } : a, k = TREE_ALIAS[o.kind] || o.kind || 'olive'; if (k === 'bougainvillea') return kit.bougainvillea(o); const t = TREES[k]; if (!t) throw new Error('Bilinmeyen ağaç: ' + k);
-      const r = rng(seedOf(o) * 17 + 3), s = (o.s || o.scale || 1) * r.range(0.9, 1.12), v = r.int(0, 1), W = compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw ?? r() * 6.283, 0, 0, s, s * r.range(0.94, 1.08), s); addProp(`tree_${k}${v}`, W);
+      const r = rng(seedOf(o) * 17 + 3), s = (o.s || o.scale || 1) * r.range(0.9, 1.12), v = r.int(0, 1), W = compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw ?? r() * 6.283, 0, 0, s, s * r.range(0.94, 1.08), s); addProp(`tree_${k}${v}`, W, o.color);
       const trunk = { plane: [planeTrunk, 'cinar'], palm: [palmTrunk, 'bark'] }[k]; if (trunk) { const S = new Sculpt(); trunk[0](S.use(trunk[1] + (phonePath() ? '@cokyakin' : '')), v, s); emit(S, W); } if (t.r) ground.addCylinder({ x: o.x, z: o.z, r: t.r * s, y0: (o.y || 0) - 0.5, y1: (o.y || 0) + t.h * s, mat: 'wood', noTop: true }); return o;
     },
     /** Duvara tırmanan begonvil; ön yüzü +z, w x h alanı doldurur. */
