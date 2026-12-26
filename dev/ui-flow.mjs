@@ -28,10 +28,10 @@ export default async function (h) {
 
   await h.load(); await h.eval(() => __game.manual(true)); await run(300);
   // --- Başlık ---
-  await at('title', 'oyun başlıkta açılır'); ok(await back() === false && await scr() === 'title', 'başlıkta geri tuşu kabuğa kalır'); await tap('.kose .btn:last-child'); ok(await h.eval(() => __kabuk.exit) === 1, '"Çık" uygulamayı kapatır');
-  await tap('.ok', 'Garaj'); await at('garage', 'başlıktan garaj'); await back(); await at('title', 'geri: başlık'); await tap('.ok', 'Ayarlar'); await at('settings', 'başlıktan ayarlar'); await tap('.btn', 'Diğer'); await tap('.gad', 'Kayıt');
+  await at('title', 'oyun başlıkta açılır'); ok(await back() === false && await scr() === 'title', 'başlıkta geri tuşu kabuğa kalır'); await tap('.kose .simge:last-child'); ok(await h.eval(() => __kabuk.exit) === 1, '"Çık" uygulamayı kapatır');
+  await tap('.levha', 'Garaj'); await at('garage', 'başlıktan garaj'); await back(); await at('title', 'geri: başlık'); await tap('.kose .simge:nth-last-child(2)'); await at('settings', 'başlıktan ayarlar'); await tap('.btn', 'Diğer'); await tap('.gad', 'Kayıt');
   ok(await has('.diger', '9.9.9'), 'sürüm kabuktan okunur'); await back(); await at('settings', 'geri: ayarlar'); await back(); await at('title', 'geri: başlık');
-  ok((await find('.ok', 'Oyna').innerText()).includes('Tepeden Limana'), 'Oyna\'nın altında ilk hattın adı'); await tap('.ok', 'Oyna'); await at(null, 'Oyna'); ok((await state()).run === 'tepedenLimana', 'Oyna ilk hattı başlatır'); ok(await h.eval(() => __kabuk.playing.at(-1)) === true, 'kabuk sürüşü öğrenir');
+  ok((await find('.ok', 'Sür').innerText()).includes('Tepeden Limana'), 'Oyna\'nın altında ilk hattın adı'); await tap('.ok', 'Sür'); await at(null, 'Oyna'); ok((await state()).run === 'tepedenLimana', 'Oyna ilk hattı başlatır'); ok(await h.eval(() => __kabuk.playing.at(-1)) === true, 'kabuk sürüşü öğrenir');
   await h.eval(() => { for (const k of ['steer', 'hop', 'trick', 'teker']) __game.store.data.done['ders:' + k] = 1; }); // derslerin ağır çekimi süreleri uzatır
   const under = await h.eval(() => ['.pad.jump', '.pad.brake', '.stick', '.mini', '.plate', '.mini-btn', '.short', '.objective'].flatMap(q => [...document.querySelectorAll('.layer ' + q)].map(e => {
     const c = e.getBoundingClientRect(); return c.width && (c.left < 44 || c.right > innerWidth - 34 || c.bottom > innerHeight - 12) ? `${q} ${[c.left, c.right, c.bottom].map(Math.round)}` : '';
@@ -45,10 +45,10 @@ export default async function (h) {
 
   // --- Geri tuşu her ekranda bir adım ---
   ok(await back() && await scr() === 'pause', 'sürerken geri: mola'); await back(); await at(null, 'molada geri: sürüş'); await back();
-  for (const [sel, row, name] of [['.ok', 'Yukarı çık', 'quick'], ['.ok', 'Garaj', 'garage'], ['.kesik', 'Harita', 'map'], ['.btn', 'Görevler', 'missions'], ['.btn', 'Ayarlar', 'settings']]) {
+  for (const [sel, row, name] of [['.levha', 'Yukarı çık', 'quick'], ['.levha', 'Garaj', 'garage'], ['.kesik', 'Harita', 'map'], ['.levha', 'Görevler', 'missions'], ['.mola .kose .simge:last-child', '', 'settings']]) {
     await tap(sel, row); const s = await scr(); await back(); ok(s === name && await scr() === 'pause', `mola > ${row} > geri`, s);
   }
-  await tap('.btn', 'Ayarlar'); await tap('.btn', 'Diğer'); await tap('.gad', 'Kayıt'); await tap('.sat .btn', 'Sil'); ok(await has('.sat', 'Emin misin?'), 'kaydı silmeden önce sorar'); await back();
+  await tap('.mola .kose .simge:last-child'); await tap('.btn', 'Diğer'); await tap('.gad', 'Kayıt'); await tap('.sat .btn', 'Sil'); ok(await has('.sat', 'Emin misin?'), 'kaydı silmeden önce sorar'); await back();
   ok(await scr() === 'more' && !(await has('.sat', 'Emin misin?')), 'geri: önce onay kapanır'); await back(); await at('settings', 'sonra ayarlar'); await back(); await at('pause', 'sonra mola'); await back();
 
   // --- Mola ve "Yukarı çık" ---
@@ -69,7 +69,7 @@ export default async function (h) {
   if (Math.abs(stop.dx) < 120 && Math.abs(stop.dz) < 60) { await point(stop.dx, stop.dz); ok(await has('.mkart', stop.name) && await find('.mkart .btn.yellow').count() === 1, 'haritada durağa dokununca kart ve tek sarı düğme', stop.name); await tap('.mkart .btn', 'Git', 900); s = await state(); ok(near(s, stop) < 8 && !(await scr()), 'haritadan durağa gidildi', near(s, stop).toFixed(1) + ' m'); }
 
   // --- Görevler: transfer kalkışın gerisinden başlar; işaret yerinde kalır ---
-  await pause(); await tap('.btn', 'Görevler'); for (const t of ['Hatlar', 'Meydanlar', 'Simit teslimatı', 'Altın simit', 'Hedefler', 'Transferler']) { await tap('.gad', t); ok(await find('.gorev .btn.yellow').count() <= 1, `görevler, ${t}: en çok bir sarı düğme`); }
+  await pause(); await tap('.levha', 'Görevler'); for (const t of ['Hatlar', 'Meydanlar', 'Simit teslimatı', 'Altın simit', 'Hedefler', 'Transferler']) { await tap('.gad', t); ok(await find('.gorev .btn.yellow').count() <= 1, `görevler, ${t}: en çok bir sarı düğme`); }
   const tr = await find('.gyan h3').innerText(); await tap('.gorev .btn.yellow', 'Git', 1000); s = await state(); const to = await h.eval(id => { const t = __game.world.transfers.find(q => id.endsWith(q.id)); return t && { ...t.from, name: t.name }; }, s.run || ''), gap = to ? near(s, to) : 1e9;
   ok(gap > 2 && gap < 24 && s.mode === 'ride' && to.name === tr, 'transfer: kalkışın gerisinde', to && `${to.name}, ${gap.toFixed(1)} m geride`); ok(s.mark && near(s.mark, home.mark) < 0.1, 'işaret eski yerinde'); await h.eval(() => __game.actions.abortMission());
   await run(200); await pause(); await tap('.sadece .btn', 'İşarete dön', 900); s = await state(); ok(near(s, home.mark) < 8 && !(await scr()), 'moladan işarete dönüldü'); await pause(); await tap('.kesik'); await point(home.mark.x - s.x, home.mark.z - s.z); await tap('.mkart .btn', 'Kaldır'); ok(!(await state()).mark, 'işaret kaldırıldı'); await back();
@@ -122,12 +122,12 @@ export default async function (h) {
   s = await state(); ok(s.bike === pick && s.money < 90000, 'satın alındı ve takıldı', `90000 -> ${s.money}`); ok(await has('.urun[aria-selected=true] .takili', 'Bindiğin') && !(await find('.kunye .btn').count()), 'ipte "Bindiğin" yazar, künyede düğme kalmaz'); await back(); await at('pause', 'garajdan geri: mola');
 
   // --- Başlıktaki garajdan deneme: oyun da başlar ---
-  await tap('.sadece .btn', 'Ana ekran', 300); await at('title', 'ana ekran'); ok((await find('.ok', 'Oyna').innerText()).includes('Kaldığın yerden'), 'Oyna: kaldığın yerden'); await tap('.ok', 'Garaj', 300); await tap('.rad', 'Bisiklet');
+  await tap('.mola .kose .simge', null, 300); await at('title', 'ana ekran'); ok((await find('.ok', 'Sür').innerText()).includes('Kaldığın yerden'), 'Oyna: kaldığın yerden'); await tap('.ok', 'Garaj', 300); await tap('.rad', 'Bisiklet');
   await h.eval(() => { const c = [...document.querySelectorAll('.urun')].find(q => q.querySelector('.fiyat')); c.scrollIntoView({ block: 'center' }); c.dataset.dene2 = 1; }); await tap('[data-dene2]'); await tap('.kunye .btn', 'Dene', 500); s = await state();
   ok(!!s.trial && !(await scr()) && !(await h.eval(() => __game.demo)), 'başlıktan deneme oyunu başlatır', s.trial); await h.eval(() => __game.actions.endTry());
 
   // --- Kalite: seç ve yeniden başlat ---
-  await pause(); await tap('.btn', 'Ayarlar'); ok(!(await has('.btn', 'Yeniden başlat')), 'kalite aynıyken yeniden başlatma yok'); await tap('.seg', 'Orta'); ok(await has('.btn.yellow', 'Yeniden başlat'), 'kalite değişince yeniden başlatma önerilir');
+  await pause(); await tap('.mola .kose .simge:last-child'); ok(!(await has('.btn', 'Yeniden başlat')), 'kalite aynıyken yeniden başlatma yok'); await tap('.seg', 'Orta'); ok(await has('.btn.yellow', 'Yeniden başlat'), 'kalite değişince yeniden başlatma önerilir');
   await h.eval(() => { window.__eski = 1; }); await press(find('.btn', 'Yeniden başlat')); await page.waitForFunction('!window.__eski && window.__game', null, { timeout: 90000 }); ok(await h.eval(() => __game.store.data.settings.quality === 'mid' && __game.store.data.money > 0), 'yeniden açıldı, ayar ve para duruyor');
   h.log(bad ? `${bad} SORUN` : 'hepsi tamam'); if (bad) throw new Error(bad + ' akış denemesi tutmadı');
 }

@@ -20,7 +20,7 @@ const crowd = ctx => (ctx.net?.room ? tn('{n} rider here|{n} riders here', ctx.n
 export function createTitle(ctx) {
   const hint = h('p.keyhint'), exit = corner(ctx, 'kapat', t('Quit'), () => ctx.native?.exit?.()), where = h('small'), room = h('small'), user = corner(ctx, 'kisi', t('Account'), () => ctx.open('account'));
   const el = h('section.screen.title', { 'aria-label': t('Title screen') }, h('div.marka', { role: 'img', 'aria-label': 'Junior Freeride', svg: LOGO }), h('div.kose', null, user, corner(ctx, 'dunya', t('Language'), () => ctx.open('lang')), corner(ctx, 'ayar', t('Settings'), () => ctx.open('settings')), exit), hint,
-    h('div.yollar', null, plate(ctx, t('Garage'), () => ctx.open('garage')), plate(ctx, t('Ride together'), () => ctx.open('online'), room), plate(ctx, t('Challenges'), () => ctx.open('missions'))), main(ctx, t('Ride'), () => ctx.ride(), where));
+    h('div.yollar', null, plate(ctx, t('Garage'), () => ctx.open('garage')), plate(ctx, t('Online'), () => ctx.open('online'), room), plate(ctx, t('Challenges'), () => ctx.open('missions'))), main(ctx, t('Ride'), () => ctx.ride(), where));
   function open() {
     exit.hidden = !ctx.native?.present; user.hidden = !ctx.net?.account; // tarayıcı sekmesini oyun kapatamaz
     text(where, ctx.act('where') || ''); text(room, crowd(ctx)); hint.hidden = ctx.touch && innerHeight <= innerWidth; // dokunmatikte öğretilecek şey sürerken gösterilir (game/lessons.js)
@@ -35,7 +35,7 @@ const NEAR = 1.45; // px/m: moladaki harita parçasının ölçeği
 export function createPause(ctx) {
   const task = h('small'), line = h('small'), purse = h('small'), level = h('small'), few = h('div.sadece'), piece = createPiece(), go = createRaceButton(ctx), race = go.btn, tasks = plate(ctx, t('Challenges'), () => ctx.open('missions'), level), map = ctx.btn('kesik', [piece.el, h('span.plaka', null, t('Map'))], () => ctx.open('map'));
   const el = h('section.screen.mola', { role: 'dialog', 'aria-label': t('Paused') }, map, few, h('div.kose', null, corner(ctx, 'ev', t('Main menu'), () => ctx.act('title')), corner(ctx, 'ayar', t('Settings'), () => ctx.open('settings'))),
-    h('div.yollar', null, plate(ctx, t('To the top'), () => ctx.act('liftList'), line), plate(ctx, t('Garage'), () => ctx.act('garage'), purse), race, tasks, plate(ctx, t('Ride together'), () => ctx.open('online'))), main(ctx, t('Ride on'), () => ctx.leave(), task));
+    h('div.yollar', null, plate(ctx, t('To the top'), () => ctx.act('liftList'), line), plate(ctx, t('Garage'), () => ctx.act('garage'), purse), race, tasks, plate(ctx, t('Online'), () => ctx.open('online'))), main(ctx, t('Ride on'), () => ctx.leave(), task));
   /** Cepteki para ve sıradaki bisiklet. */
   const pocket = (money, p) => [coins(money), wish(p)].filter(Boolean).join(', ');
   function draw() {
