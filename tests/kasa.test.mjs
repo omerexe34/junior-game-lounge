@@ -1,7 +1,7 @@
 /** Kasa: mağazada ödenen Coin ne kaybolur ne iki kez verilir. Kabuk sahtedir (Shop.java'nın sözleşmesi), sunucu gerçek değildir (gerçeği tests/online-satis.test.mjs). */
 import test from 'node:test'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 import { createBus } from '../src/core/events.js'; import { STARTER } from '../src/data/market.js'; import { START_MONEY, createStore } from '../src/game/store.js'; import { PRODUCTS, createTill, receiptOf } from '../src/game/till.js';
-const mem = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; }, tick = () => new Promise(r => setTimeout(r, 2)), P60 = START_MONEY + 120000; // ilk paket iki kattır
+const mem = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; }, tick = () => new Promise(r => setTimeout(r, 2)), P60 = START_MONEY + 80000; // ilk paket iki kattır
 let nth = 0; const E = f => async () => { try { await f(); } finally { delete globalThis.JFNative; delete globalThis.JFHost; delete globalThis.document; } };
 
 /** Google Play'in yerine: ödenen alım tüketilene dek durur, uygulama ölse de. */
@@ -10,7 +10,7 @@ function play() {
   const list = () => [...it.owned.values()]; it.news = () => globalThis.JFHost?.shop(); it.pay = (id, paid = true) => { const token = 'makbuz-' + id + '-' + ++it.n; it.owned.set(token, { id, token, paid, done: false }); return token; };
   it.shell = () => ({
     shop: () => true, shopOpen: ids => { it.asked = ids; setTimeout(it.news); }, save() {}, load: () => '', saved: () => '0',
-    shopRead() { const e = ended; ended = null; return JSON.stringify({ prices: { coins_60k: '₺29,99' }, owned: list(), ...(e && { ended: e }) }); },
+    shopRead() { const e = ended; ended = null; return JSON.stringify({ prices: { coins_40k: '₺29,99' }, owned: list(), ...(e && { ended: e }) }); },
     shopBuy(id, who) { it.buys.push([id, who]); let how = it.next, token = ''; if (how === 'ok' && list().some(p => p.id === id)) how = 'owned'; if (how === 'ok' || how === 'wait') token = it.pay(id, how === 'ok'); ended = { id, how, token }; setTimeout(it.news); },
     shopDone(token, keep) { it.finished.push([token, keep]); if (it.deaf) return; if (keep) it.owned.get(token).done = true; else it.owned.delete(token); },
   }); return it;
@@ -24,37 +24,37 @@ async function launch(shop, storage, net = null, o = {}) {
 const server = (reply = () => ({ ok: true })) => { const s = { address: 'wss://x', asked: [], list: [], account: { me: { id: 'BEN', token: 't', guest: false, out: false }, guest: async () => ({ ok: true }), expire() {}, async purchase(id, token) { s.asked.push(token); const r = await reply(id, token); if (r.ok && !s.list.some(q => q.token === token)) s.list.push({ id, token, receipt: await receiptOf(token) }); return r; }, purchases: async () => ({ ok: true, list: s.list }) } }; return s; };
 
 test('satın alma: Coin gelir, mağazaya bir kez söylenir, sonraki açılışta yeniden gelmez; fiyat mağazanınkidir', E(async () => {
-  const g = play(), disk = mem(), net = server(), a = await launch(g, disk, net); a.till.start(); await tick(); assert.equal(g.asked, PRODUCTS.join()); assert.deepEqual(a.till.prices, { coins_60k: '₺29,99' });
-  assert.deepEqual(await a.till.buy('coins_60k'), { coins: 120000 }); assert.equal(a.store.data.money, P60); assert.deepEqual(g.buys, [['coins_60k', 'BEN']]); assert.equal(g.owned.size, 0); assert.deepEqual(g.finished.map(f => f[1]), [false]); assert.equal(net.asked.length, 1); assert.deepEqual(a.got, [], 'düğmenin yanıtı ayrıca bildirilmez');
-  const b = await launch(g, disk, net); b.till.start(); await tick(); await tick(); assert.equal(b.store.data.money, P60); assert.deepEqual(b.got, []); assert.deepEqual(await b.till.buy('coins_60k'), { coins: 60000 }, 'ikinci alım tek kattır');
+  const g = play(), disk = mem(), net = server(), a = await launch(g, disk, net); a.till.start(); await tick(); assert.equal(g.asked, PRODUCTS.join()); assert.deepEqual(a.till.prices, { coins_40k: '₺29,99' });
+  assert.deepEqual(await a.till.buy('coins_40k'), { coins: 80000 }); assert.equal(a.store.data.money, P60); assert.deepEqual(g.buys, [['coins_40k', 'BEN']]); assert.equal(g.owned.size, 0); assert.deepEqual(g.finished.map(f => f[1]), [false]); assert.equal(net.asked.length, 1); assert.deepEqual(a.got, [], 'düğmenin yanıtı ayrıca bildirilmez');
+  const b = await launch(g, disk, net); b.till.start(); await tick(); await tick(); assert.equal(b.store.data.money, P60); assert.deepEqual(b.got, []); assert.deepEqual(await b.till.buy('coins_40k'), { coins: 40000 }, 'ikinci alım tek kattır');
 }));
 test('ödeme ile Coin arasında uygulama ölürse sonraki açılışta gelir', E(async () => {
-  const g = play(), disk = mem(); g.pay('coins_150k'); const a = await launch(g, disk); a.till.start(); await tick(); await tick(); assert.equal(a.store.data.money, START_MONEY + 300000); assert.deepEqual(a.got, [300000]); assert.equal(g.owned.size, 0);
+  const g = play(), disk = mem(); g.pay('coins_100k'); const a = await launch(g, disk); a.till.start(); await tick(); await tick(); assert.equal(a.store.data.money, START_MONEY + 200000); assert.deepEqual(a.got, [200000]); assert.equal(g.owned.size, 0);
 }));
 test('Coin verildikten sonra, mağazaya söylenmeden ölürse iki kez verilmez, yalnız söylenir', E(async () => {
-  const g = play(), disk = mem(); g.deaf = true; const a = await launch(g, disk); await a.till.buy('coins_60k'); assert.equal(g.owned.size, 1); g.deaf = false; const b = await launch(g, disk); b.till.start(); await tick(); await tick(); assert.equal(b.store.data.money, P60); assert.equal(g.owned.size, 0); assert.deepEqual(b.got, []);
+  const g = play(), disk = mem(); g.deaf = true; const a = await launch(g, disk); await a.till.buy('coins_40k'); assert.equal(g.owned.size, 1); g.deaf = false; const b = await launch(g, disk); b.till.start(); await tick(); await tick(); assert.equal(b.store.data.money, P60); assert.equal(g.owned.size, 0); assert.deepEqual(b.got, []);
 }));
 test('telefon kaydı yazamadıysa mağazaya söylenmez: satın alma durur', E(async () => {
-  const g = play(), full = { getItem: () => null, setItem() { throw new Error('dolu'); }, removeItem() {} }, a = await launch(g, full); assert.deepEqual(await a.till.buy('coins_60k'), { coins: 120000 }); assert.equal(g.finished.length, 0); assert.equal(g.owned.size, 1);
+  const g = play(), full = { getItem: () => null, setItem() { throw new Error('dolu'); }, removeItem() {} }, a = await launch(g, full); assert.deepEqual(await a.till.buy('coins_40k'), { coins: 80000 }); assert.equal(g.finished.length, 0); assert.equal(g.owned.size, 1);
 }));
 test('aynı alım pencereden, listeden ve öne gelişten birlikte gelir: bir kez verilir', E(async () => {
-  let go; const slow = new Promise(r => { go = r; }), g = play(), net = server(async () => { await slow; return { ok: true }; }), a = await launch(g, mem(), net), w = a.till.buy('coins_60k'); await tick(); a.till.resume(); g.news(); a.till.pull(); await tick(); go(); assert.deepEqual(await w, { coins: 120000 }); await tick(); await tick(); assert.equal(a.store.data.money, P60); assert.deepEqual(a.got, []); assert.equal(net.asked.length, 1);
+  let go; const slow = new Promise(r => { go = r; }), g = play(), net = server(async () => { await slow; return { ok: true }; }), a = await launch(g, mem(), net), w = a.till.buy('coins_40k'); await tick(); a.till.resume(); g.news(); a.till.pull(); await tick(); go(); assert.deepEqual(await w, { coins: 80000 }); await tick(); await tick(); assert.equal(a.store.data.money, P60); assert.deepEqual(a.got, []); assert.equal(net.asked.length, 1);
 }));
 test('vazgeçmek sessizdir, açılamayan mağaza hata verir, sonraki deneme çalışır', E(async () => {
-  const g = play(), a = await launch(g, mem()); g.next = 'cancel'; assert.deepEqual(await a.till.buy('coins_60k'), {}); g.next = 'fail'; await assert.rejects(a.till.buy('coins_60k')); g.next = 'ok'; assert.equal((await a.till.buy('coins_60k')).coins, 120000); const two = a.till.buy('coins_1m'); await assert.rejects(a.till.buy('coins_1m'), /busy/); await two;
+  const g = play(), a = await launch(g, mem()); g.next = 'cancel'; assert.deepEqual(await a.till.buy('coins_40k'), {}); g.next = 'fail'; await assert.rejects(a.till.buy('coins_40k')); g.next = 'ok'; assert.equal((await a.till.buy('coins_40k')).coins, 80000); const two = a.till.buy('coins_750k'); await assert.rejects(a.till.buy('coins_750k'), /busy/); await two;
 }));
 test('sonra ödenecek alım: ödenince gelir, önce hiçbir şey verilmez ve bitirilmez', E(async () => {
-  const g = play(), a = await launch(g, mem()); g.next = 'wait'; assert.deepEqual(await a.till.buy('coins_60k'), { wait: true }); await tick(); assert.equal(a.store.data.money, START_MONEY); assert.equal(g.finished.length, 0); for (const p of g.owned.values()) p.paid = true; a.till.resume(); await tick(); await tick(); assert.equal(a.store.data.money, P60); assert.deepEqual(a.got, [120000]);
+  const g = play(), a = await launch(g, mem()); g.next = 'wait'; assert.deepEqual(await a.till.buy('coins_40k'), { wait: true }); await tick(); assert.equal(a.store.data.money, START_MONEY); assert.equal(g.finished.length, 0); for (const p of g.owned.values()) p.paid = true; a.till.resume(); await tick(); await tick(); assert.equal(a.store.data.money, P60); assert.deepEqual(a.got, [80000]);
 }));
 test('sunucu geçersiz ya da kullanılmış derse Coin verilmez, mağazaya da söylenmez', E(async () => {
-  for (const error of ['used', 'unpaid']) { const g = play(), a = await launch(g, mem(), server(() => ({ ok: false, error }))); assert.deepEqual(await a.till.buy('coins_60k'), { no: true }); assert.equal(a.store.data.money, START_MONEY); assert.equal(g.finished.length, 0); }
+  for (const error of ['used', 'unpaid']) { const g = play(), a = await launch(g, mem(), server(() => ({ ok: false, error }))); assert.deepEqual(await a.till.buy('coins_40k'), { no: true }); assert.equal(a.store.data.money, START_MONEY); assert.equal(g.finished.length, 0); }
 }));
 test('sunucu susarsa ödeyen beklemez; makbuz kaydı silinse de durur, sunucu dönünce hesaba yazılır', E(async () => {
-  let up = false; const g = play(), disk = mem(), net = server(() => (up ? { ok: true } : { ok: false, error: 'net' })), a = await launch(g, disk, net); assert.equal((await a.till.buy('coins_60k')).coins, 120000); assert.equal(g.owned.size, 0); a.store.reset(); await tick(); assert.equal(a.store.data.net.owed.length, 1); assert.equal(a.store.data.money, START_MONEY);
+  let up = false; const g = play(), disk = mem(), net = server(() => (up ? { ok: true } : { ok: false, error: 'net' })), a = await launch(g, disk, net); assert.equal((await a.till.buy('coins_40k')).coins, 80000); assert.equal(g.owned.size, 0); a.store.reset(); await tick(); assert.equal(a.store.data.net.owed.length, 1); assert.equal(a.store.data.money, START_MONEY);
   up = true; const b = await launch(g, disk, net); b.till.start(); await tick(); await tick(); assert.equal(b.store.data.net.owed, undefined); assert.equal(net.list.length, 1); assert.equal(b.store.data.money, P60, 'parası ödenmiş Coin silinen kayda geri gelir'); await b.till.pull(); assert.equal(b.store.data.money, P60);
 }));
 test('yeni telefon: hesaptaki alımlar gelir; bulut kaydında zaten varsa iki kez gelmez', E(async () => {
-  const net = server(), a = await launch(play(), mem(), net); await a.till.buy('coins_60k'); const b = await launch(play(), mem(), net); b.bus.emit('net', { what: 'sign' }); await tick(); assert.equal(b.store.data.money, P60); b.store.adopt(a.store.data); await tick(); await tick(); assert.equal(b.store.data.money, P60);
+  const net = server(), a = await launch(play(), mem(), net); await a.till.buy('coins_40k'); const b = await launch(play(), mem(), net); b.bus.emit('net', { what: 'sign' }); await tick(); assert.equal(b.store.data.money, P60); b.store.adopt(a.store.data); await tick(); await tick(); assert.equal(b.store.data.money, P60);
 }));
 test('başlangıç paketi: hesapta kalır (ikinci kez satılmaz), yeni telefonda sunucusuz da geri gelir', E(async () => {
   const g = play(), a = await launch(g, mem()); assert.equal((await a.till.buy('starter')).coins, STARTER.coins); assert.deepEqual(g.finished.map(f => f[1]), [true]); assert.ok(STARTER.items.every(a.store.owned)); assert.equal(a.store.starter(), false); assert.deepEqual(await a.till.buy('starter'), {}); assert.equal(a.store.data.money, START_MONEY + STARTER.coins);

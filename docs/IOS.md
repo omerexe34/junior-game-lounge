@@ -13,10 +13,10 @@ Mac'in olması gerekmez, hepsi tarayıcıda yapılır.
 
    | Product ID | Ne veriyor | Fiyat |
    |---|---|---|
-   | `coins_60k` | 60.000 Coin | 0,99 $ / 29,99 TL |
-   | `coins_150k` | 150.000 Coin | 1,99 $ / 59,99 TL |
-   | `coins_400k` | 400.000 Coin | 4,99 $ / 129,99 TL |
-   | `coins_1m` | 1.000.000 Coin | 9,99 $ / 249,99 TL |
+   | `coins_40k` | 40.000 Coin | 0,99 $ / 29,99 TL |
+   | `coins_100k` | 100.000 Coin | 1,99 $ / 59,99 TL |
+   | `coins_300k` | 300.000 Coin | 4,99 $ / 129,99 TL |
+   | `coins_750k` | 750.000 Coin | 9,99 $ / 249,99 TL |
    | `starter` | Başlangıç paketi | 0,99 $ / 19,99 TL |
 
 5. **Anahtar:** App Store Connect > Users and Access > Integrations > App Store Connect API. Rolü **Admin** olan bir anahtar aç. Dosyası yalnız bir kez iner, iyi sakla, kimseye yollama.
@@ -66,6 +66,6 @@ Android'den ayrılanlar: `exit`, `fps`, `updateWebView` yoktur (iOS'ta uygulama 
 - Satın alma: başarılı, vazgeçilen, ebeveyn onayı bekleyen, ödeme biter bitmez uygulama kapatılan.
 - İmzasız arşivin `-exportArchive` ile imzalanması. Apple bunu açıkça belgelemez; olmazsa arşiv adımı da imzalı alınır.
 
-### Satışın sunucu yanı eksik
+### Satışın sunucu yanı
+Kabuk makbuz olarak Apple'ın imzaladığı yazıyı (JWS, birkaç KB) verir; sunucu imza zincirini, uygulamayı, ürünü ve iadeyi denetler, alışverişi `transactionId` ile tekilleştirir (`server/src/apple.js`, docs/ONLINE.md "Satış"). **Satıştan önce iki iş kalır:** Apple Root CA G3'ün parmak izini `APPLE_ROOT` değerine koymak (boşken oyun Coin'i verir ama alım hesaba yazılmaz, makbuz telefonda bekler ve sonra yazılır) ve o sunucuyu yüklemek. İkisi bitmeden iPhone sürümünü yayınlama.
 
-Kabuk makbuz olarak Apple'ın imzaladığı yazıyı (JWS, birkaç KB) verir. Sunucu ise yalnız Google'a sorar ve 2000 harften uzun makbuzu geri çevirir. O zaman oyun Coin'i yine verir ama alım hesaba yazılmaz, yeni telefona gelmez. Gerekli olan: Apple'ın imza zincirini doğrulamak, `bundleId` ile `productId`'ye bakmak ve alışverişi `transactionId` ile tekilleştirmek (Apple aynı alışverişi her seferinde yeniden imzalar, yazısı değişir).

@@ -161,7 +161,7 @@ ${GLSL_LAND}
 ${GLSL_LAND_UV}
 void main() {
   gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); ${FAR_Z} gl_Position.z -= gl_Position.w * 5e-5; vM = landUv( position ); vM.z = aLand.x;
-  vec3 light = landLight( normal ) * aLand.z, haze = landHaze( position - cameraPosition ); vOpen = toScreen( mix( landOpen( aLand.y ) * light, haze, aLand.w ) ); vPine = toScreen( mix( PINE * light, haze, aLand.w ) );
+  vec3 light = landLight( normal ) * aLand.z, haze = landHaze( position - cameraPosition ); vOpen = toScreen( mix( landOpen( aLand.y ) * light, haze, aLand.w * .68 ) ); vPine = toScreen( mix( PINE * light, haze, aLand.w * .68 ) );
 }`;
 const LAND_F = `precision mediump float; in vec3 vOpen, vPine; in highp vec3 vM; uniform sampler2D uMacro; out vec4 o; void main() { o = vec4( mix( vOpen, vPine, smoothstep( - .26, .26, vM.z - texture( uMacro, vM.xy ).g ) ), 1. ); }`;
 

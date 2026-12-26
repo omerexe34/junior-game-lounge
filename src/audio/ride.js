@@ -79,7 +79,7 @@ export function createRide(M, bike, { hub: hubOf = null, hubVol = () => 1 } = {}
       pssT -= dt; const cf = P.compF || 0, cr = P.compR || 0, rate = (Math.max(0, cf - compF) + Math.max(0, cr - compR)) / Math.max(dt, 1e-3); compF = cf; compR = cr; if (ride && rate > 7 && pssT < 0 && !P.onStairs) { pssT = 0.16; M.hit('ride', 'psss', clamp(rate * 0.009, 0.05, 0.2), 0.9 + Math.random() * 0.25); }
       // Çatal sonuna dek açıldı: yağın ardından küçük, tok bir dayanma
       outT -= dt; if (ride && stiff < 0.95 && outT < 0 && deep > 0.4 && cf < 0.12 && !P.onStairs) { deep = 0; outT = 0.5; M.hit('ride', 'psss', 0.1, 1.45); M.hit('ride', 'soft', 0.09, 1.5, 0.05); } deep = Math.max(cf, deep * Math.exp(-4 * dt));
-      const T = P.wheelie, tk = touch && T?.on ? sat((T.a - 0.25) / 0.3) : 0, dg = tk && tk * (0.012 + 0.05 * T.edge); denT.set(dg, 0.06); if (dg) go(den.frequency, 196 * 2 ** (clamp(T.e / 0.42, -1, 1) * 0.75), 0.05);
+      const T = P.stoppie?.on ? P.stoppie : P.wheelie, tk = touch && T?.on ? sat((T.a - 0.25) / 0.3) : 0, dg = tk && tk * (0.012 + 0.05 * T.edge); denT.set(dg, 0.06); if (dg) go(den.frequency, 196 * 2 ** (clamp(T.e / 0.42, -1, 1) * 0.75), 0.05);
       // Kaza: bisiklet yerde sürünür
       const low = crash && P.pos && Math.abs(P.vel?.y || 0) < 3 && v > 0.4; slide.set(low ? 0.75 * sat(v / 7) : 0, clamp(0.7 + v * 0.05, 0.7, 1.25), HARD.test(P.mat) ? 4200 : 1600, 0.04);
       if (crash && low && (scuff -= dt * (2 + v)) < 0) { scuff = 1 + Math.random() * 2.5; M.hit('ride', 'clang', 0.08 + 0.2 * sat(v / 9) * Math.random(), 0.8 + Math.random() * 0.6, 0, 0, 0.15); }

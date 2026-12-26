@@ -7,7 +7,7 @@ const TRAIL = { stem: 'stem_trail', grip: 'grip_lock', saddle: 'saddle_trail', t
 const DIRT = { stem: 'stem_dj', grip: 'grip_dj', saddle: 'saddle_dj', tilt: 0.24, crank: 'crank_dj', pedal: 'pedal_comp', hubR: 'hubR_135' };
 export const KIT = {
   firtina: DH, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.17 }, kasirga: { ...DH, tilt: 0.25, short: 0.92, crank: 'crank_dolu', ring: 'ring_dolu', guide: 'guide_dolu' },
-  sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: TRAIL, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
+  sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: { ...TRAIL, spacer: 0.010, silver: { ano: 'cassette' } }, boran: { ...TRAIL, spacer: 0.010, crank: 'crank_dolu' }, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   yaman: { ...DH, tilt: 0.28, crank: 'crank_dolu' },
   taklaci: { ...DIRT, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, tilt: 0.19, short: 0.84, ring: 'ring_25', cass: 'cog_11' },
   marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
@@ -25,7 +25,7 @@ const STOCK = {
 };
 /** Bisikletin kendi parçasının modeli: aynı modeli taşıyan bisikletlerin parçası dükkânda aynı adla ve aynı resimle durur. */
 function stockLook(item, slot) { const o = makeSpec(item), k = kitOf(item); return { fork: o.forkId, shock: o.shockId, bar: k.stem, grips: k.grip, saddle: k.saddle, pedals: k.pedal, rotor: 'factory' }[slot]; }
-const OWN = { kaya: { fork: 'Rokko 35 Silver' }, ari: { fork: 'Rokko ZEK Plus' } }; // aynı gövdenin başka serisi
+const OWN = { kaya: { fork: 'Rokko 35 Silver' }, ari: { fork: 'Rokko ZEK Plus' }, poyraz: { fork: 'Rokko ZEK Plus' }, boran: { fork: 'Rokko ZEK Plus' } }; // aynı gövdenin başka serisi
 export const stockName = (item, slot) => OWN[item.id]?.[slot] || STOCK[stockLook(item, slot)];
 /** Parçanın dükkân resmi (ui/thumbs.js). Fabrika parçasınınki bisikletin taşıdığı parçadır: freni ve lastiği dükkânda da vardır, ötekiler modeliyle anılır ('ma_orj.rox40'). */
 export function pictureOf(item, bike) { if (item.id !== FACTORY[item.slot]) return item.id; const { id, slot } = stock(bike, item.slot), look = stockLook(bike, slot); return look ? `${id}.${look}` : id; }

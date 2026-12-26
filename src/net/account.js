@@ -40,8 +40,8 @@ export function createAccount({ store, bus, server, fetch, silent = () => {} }) 
     /** Bu telefonda oturumu kapatır; hesap ve kaydı sunucuda, oyun telefonda kalır. */
     async logout() { const r = await post('/api/logout'); forget(); tell(); return r; },
     async remove(password) { const r = await post('/api/delete', password ? { password } : {}); if (r.ok) { forget(); tell(); } return r; },
-    /** Mağazada ödenen: sunucu Google'a sorup hesaba yazar. purchases: hesaptaki bütün alımlar, { list: [{ id, receipt }] }. */
-    purchase: (id, token) => post('/api/purchase', { id, token }), purchases: () => api('GET', '/api/purchases'),
+    /** Mağazada ödenen: sunucu doğrulayıp hesaba yazar. store: 'apple' makbuz App Store'unsa. purchases: hesaptaki bütün alımlar, { list: [{ id, receipt }] }. */
+    purchase: (id, token, store) => post('/api/purchase', { id, token, ...(store && { store }) }), purchases: () => api('GET', '/api/purchases'),
     report: (id, why) => post('/api/report', { id, why }),
     /** Kodlu bir odada birlikte sürülenler. */
     get friends() { const L = data.net?.friends; return Array.isArray(L) ? L.filter(id => typeof id === 'string').slice(0, 32) : []; },
