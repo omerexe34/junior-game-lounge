@@ -1,0 +1,16 @@
+-Xlint:-options
+-source
+8
+-target
+8
+-bootclasspath
+/root/.junior-freeride/lib/android-all-16-robolectric-13921718-2.jar
+-d
+/tmp/claude-0/s/152669943713/scratchpad/yap/ses/cls
+/tmp/claude-0/s/152669943713/scratchpad/yap/ses/gen/com/juniorfreeride/game/R.java
+android/app/src/main/java/com/juniorfreeride/game/Bridge.java
+android/app/src/main/java/com/juniorfreeride/game/GameSound.java
+android/app/src/main/java/com/juniorfreeride/game/GameWeb.java
+android/app/src/main/java/com/juniorfreeride/game/GameWindow.java
+android/app/src/main/java/com/juniorfreeride/game/MainActivity.java
+android/app/src/main/java/com/juniorfreeride/game/Notice.java
