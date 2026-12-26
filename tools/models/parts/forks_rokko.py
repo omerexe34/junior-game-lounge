@@ -276,7 +276,7 @@ def lyrix_lowers():
         wide=0.0030,
         rim=(0.85, 0.0085),
     )
-    groove = panel(P, fr, 0.0, (-0.2, 0.250, 0.2, 0.5), 0.0022, r=0.0004, soft=0.0, slant=0.050, only=((0.0118, 0.0146)))
+    groove = panel(P, fr, 0.0, (-0.2, 0.250, 0.2, 0.5), 0.0016, r=0.0006, soft=0.0, slant=0.050, only=(0.0112, 0.0158))
     hole = hollow(P, bk, fr, 0.340, [(0, 0.3, 0, 0.5), (0.021, 0.376, 0.029, 0.430), (0.036, 0.362, 0.066, 0.402)], wall=0.0038, skin=0.0056)
     mount, holes = brake_mount(d, leg=(0.006, 0.008, 0.0100), up=(0.052, 0.012, 0.0120))
     legs = S.union(column_, foot, k=0.012).mirror()
