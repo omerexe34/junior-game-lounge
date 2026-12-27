@@ -6,7 +6,7 @@ import { ShaderLib } from 'three';
  * Neyin nasıl modellendiğini bilmez, sahneyi gezer: yeni bir model, canlı ya da efekt ek iş istemez. Çizimden hemen önce hesaplanan (onBeforeRender) sayılar yazılmaz, onlar yeniden çizerken yine hesaplanır.
  * Dünya (roots) yazılmaz: durağandır, izin saatiyle ve kamerasıyla yeniden güncellenir. İz yalnız bu oturumda, bu sahneyle oynar.
  */
-export const HEAD = { t: 0, x: 1, y: 2, z: 3, q: 4, fov: 8, zoom: 9, px: 10, py: 11, pz: 12, vx: 13, vy: 14, vz: 15, yaw: 16, time: 17, hour: 18, cut: 19 }, HEADS = 20;
+export const HEAD = { t: 0, x: 1, y: 2, z: 3, q: 4, fov: 8, zoom: 9, px: 10, py: 11, pz: 12, vx: 13, vy: 14, vz: 15, yaw: 16, time: 17, hour: 18, cut: 19, air: 20 }, HEADS = 30; // air: hava ve far, 10 sayı (world/environment.js air)
 const PART = 1 << 19, BLOCK = 16, FAR = 2.6, MAX = 420e6; // PART: kelime (2 MB); BLOCK: bir matris; FAR: m, bir karede bundan çok yer değiştiren ışınlanmıştır; MAX: bayt, iz bundan büyürse bırakılır
 const BUILT = new Set(Object.values(ShaderLib).flatMap(s => Object.keys(s.uniforms))), DERIVED = new Set(['uL', 'uF', 'uSunT']), OWN = /^(bisiklet|surucu-)/;
 const words = a => (a.byteOffset % 4 || a.byteLength % 4 ? null : new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4));
@@ -61,9 +61,9 @@ export function createTrack({ scene, renderer, world, self = [], max = MAX, now 
     get on() { return on; }, get frames() { return frames; }, get bytes() { return bytes + p * 4; }, get cost() { return cost; }, get dead() { return dead; }, get channels() { return chans.length; },
     start() { free(); chans = []; tops = []; map = new Map(); skip = null; owned(); W = new Uint32Array(PART); F = new Float32Array(W.buffer); p = begin = bytes = frames = 0; parts = []; dead = ''; tag++; on = true; cost = 0; },
     /** Çizilen her kareden hemen sonra. t: filmin başından beri (ms). fov: 16:9 çerçevenin dikey açısı (derece). */
-    frame(t, camera, fov, zoom, P, time, hour) {
+    frame(t, camera, fov, zoom, P, time, env) {
       if (!on || dead) return; const t0 = now(); stamp++; begin = p; room(HEADS + 1); p++; const c = camera.position, q = camera.quaternion, h = p, cut = frames && Math.hypot(c.x - lx, c.y - ly, c.z - lz) > FAR ? 1 : 0; lx = c.x; ly = c.y; lz = c.z;
-      F[h] = t; F[h + 1] = c.x; F[h + 2] = c.y; F[h + 3] = c.z; F[h + 4] = q.x; F[h + 5] = q.y; F[h + 6] = q.z; F[h + 7] = q.w; F[h + 8] = fov; F[h + 9] = zoom; F[h + 10] = P.pos.x; F[h + 11] = P.pos.y; F[h + 12] = P.pos.z; F[h + 13] = P.vel.x; F[h + 14] = P.vel.y; F[h + 15] = P.vel.z; F[h + 16] = P.yaw; F[h + 17] = time; F[h + 18] = hour; F[h + 19] = cut; p += HEADS;
+      F[h] = t; F[h + 1] = c.x; F[h + 2] = c.y; F[h + 3] = c.z; F[h + 4] = q.x; F[h + 5] = q.y; F[h + 6] = q.z; F[h + 7] = q.w; F[h + 8] = fov; F[h + 9] = zoom; F[h + 10] = P.pos.x; F[h + 11] = P.pos.y; F[h + 12] = P.pos.z; F[h + 13] = P.vel.x; F[h + 14] = P.vel.y; F[h + 15] = P.vel.z; F[h + 16] = P.yaw; F[h + 17] = time; F[h + 18] = env.hour; F[h + 19] = cut; env.air?.(F, h + HEAD.air); p += HEADS;
       const K = scene.children; for (let i = 0; i < K.length; i++) if (!world.roots.has(K[i])) walk(K[i]); for (const c of tops) if (c.seen !== stamp && !c.gone) { c.gone = true; const L = c.f.last; if (L?.[0]) { small[0] = 0; for (let i = 1; i < 6; i++) smallW[i] = L[i]; diff(c.f, smallW, 6); } } W[begin] = p - begin; begin = p; frames++; if (bytes + p * 4 > max) dead = 'track too big'; cost += (now() - t0 - cost) * 0.05;
     },
     /** Biten iz; tek kareyse ya da sahne değiştiyse null. */
