@@ -28,7 +28,7 @@ const COUNT = {
 };
 /** Kademe uzaklıkları (m) ve kaba ağların küme boyu (m): insan 1.7 m, 16 m öteden bir telefonda ~80 piksel. */
 const LOOK = {
-  low: { at: [8, 22], cell: 0.07, far: 0.14, discs: 26, talk: 2 }, mid: { at: [16, 34], cell: 0.055, far: 0.14, discs: 40, talk: 3 }, high: { at: [38, 80], cell: 0.055, far: 0.11, discs: 60, talk: 3 },
+  low: { at: [8, 22, 50], cell: 0.07, far: 0.14, discs: 26, talk: 2 }, mid: { at: [16, 32, 70], cell: 0.055, far: 0.14, discs: 40, talk: 3 }, high: { at: [38, 80, 130], cell: 0.055, far: 0.11, discs: 60, talk: 3 },
 };
 /** Liste 0.12 s'de bir yenilenir; kamera o sırada dönerse kenardan kimse birden belirmesin diye açıklık bu kadar (radyan) büyütülür. */
 const TURN_ROOM = 0.32;
