@@ -43,9 +43,9 @@ const KIT = {
 const B = (id, name, price, desc, stats, geo, colors) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id] }); // seviye kilidi yok: kilit fiyattır (docs/devir/gorev-ekonomi.md)
 export const ITEMS = [
   B('marti', 'Kubik Scope', 0, 'Short stairs and kerbs',
-    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#6b7077', accent: '#c4bcb3', text: '#b9b0a7', fork: '#141518' }),
+    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#5d6168', accent: '#c4bcb3', text: '#b9b0a7', fork: '#141518' }),
   B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
-    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#9ca884', accent: '#4b5147', text: '#4b5147', fork: '#17181a' }),
+    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#8e9d75', accent: '#4b5147', text: '#4b5147', fork: '#17181a' }),
   B('kaya', 'Rockraider Street', 15000, 'Kerbs, stairs, whole city',
     { speed: 48, accel: 64, jump: 60, air: 64, susp: 38, agility: 78 }, { wheelR: 0.3365, wheelbase: 1.09, hta: 65, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.034, stem: 0.04 }, { frame: '#26282b', accent: '#b8b8b3', text: '#b8b8b3', fork: '#0a0b0c' }),
   B('ari', 'Dartmoon Wasp', 32000, 'Big fork, tough simple frame',
@@ -59,7 +59,7 @@ export const ITEMS = [
   B('sahin', 'Trax Recess', 60000, 'Park laps, big jumps',
     { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.5, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#121317', accent: '#8f95a3', fork: '#141517', text: '#dcdfe8' }),
   B('kartal', 'Ravine Newton', 65000, 'Big drops, roof to roof',
-    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#111216', accent: '#8f95a3', fork: '#141517', text: '#e8eaee' }),
+    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#111216', accent: '#8f95a3', fork: '#141517', text: '#c3c7cd' }),
   B('taklaci', 'DR Dirt Crush', 110000, 'Flips and tailwhips',
     { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#00a5aa', accent: '#ffffff', text: '#054b50', fork: '#17181a' }),
   B('firtina', 'DR Monday', 90000, 'Steep, rocky, race ready',

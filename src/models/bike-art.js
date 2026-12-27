@@ -43,7 +43,7 @@ const ART = {
   },
   /** Ravine Newton: parlak siyahta alt borunun dibine yakın küçük açık ad, üst boruda model adı. */
   kartal(s, dt, tt) {
-    s.along('ravine', dt, 0.292, 0.0275, { stretch: 0.98 }); s.along('newton', tt, 0.330, 0.0085, { ch: '#f00' });
+    s.along('ravine', dt, 0.292, 0.0250, { stretch: 0.98 }); s.along('newton', tt, 0.330, 0.0085, { ch: '#f00' });
   },
   /** Trax Recess: parlak siyahta alt boruyu boydan boya kaplayan geniş, açık gümüş ad; üst boruda küçük model adı. */
   sahin(s, dt, tt) {
@@ -83,12 +83,12 @@ const ART = {
   },
   /** Zerone G4: çıplak parlak alüminyumda alt boruyu boydan boya kaplayan kara, geniş harfler; kolun önünde küçük model adı. */
   sis(s, dt, tt, ss) {
-    s.along('zerone', dt, 0.222, 0.0365, { off: 0.0030, stretch: 1.66 }); s.along('g4', ss, 0.245, 0.0150, { stretch: 1.3 });
+    s.along('zerone', dt, 0.268, 0.0365, { off: 0.0030, stretch: 1.66 }); s.along('g4', ss, 0.245, 0.0150, { stretch: 1.3 });
   },
   /** Commensal FRX: üst boruda aralıklı, köşeli siyah harfler, üst kolda yatık model adı ile iki ince devre çizgisi. */
   yaman(s, dt, tt, ss) {
-    s.along('commensal', tt, 0.330, 0.0238, { off: 0.0030, stretch: 1.02 }); s.along('frx', ss, 0.330, 0.0180, { off: 0.0062, stretch: 1.2 });
-    s.ribbon(ss, 0.070, 0.258, -0.0072, -0.0038, { ch: '#0f0' }); s.ribbon(ss, 0.070, 0.215, -0.0018, 0.0016, { ch: '#0f0' }); s.ribbon(ss, 0.268, 0.398, -0.0084, -0.0050, { ch: '#0f0' });
+    s.along('commensal', tt, 0.308, 0.0238, { off: 0.0030, stretch: 1.02 }); s.along('frx', ss, 0.330, 0.0180, { off: 0.0062, stretch: 1.2 });
+    s.ribbon(ss, 0.070, 0.258, -0.0066, -0.0046, { ch: '#0f0' }); s.ribbon(ss, 0.070, 0.215, -0.0010, 0.0010, { ch: '#0f0' }); s.ribbon(ss, 0.268, 0.398, -0.0077, -0.0057, { ch: '#0f0' });
   },
   /** DR Dirt Crush: alt boruda turkuazın koyu tonunda ad, üst boruda beyaz marka. */
   taklaci(s, dt, tt) {
@@ -100,7 +100,7 @@ const ART = {
   },
   /** Ravine Zeno: saten zeytinde alt boruyu enine dolduran koyu ad, üst boruda küçük model adı. */
   yoruk(s, dt, tt) {
-    s.along('ravine', dt, 0.155, 0.0300, { stretch: 0.92 }); s.along('zeno', tt, 0.440, 0.0085);
+    s.along('ravine', dt, 0.190, 0.0300, { stretch: 0.92 }); s.along('zeno', tt, 0.440, 0.0085);
   },
   /** Rockraider Street: mat siyahın üstünde gri, dar harfli marka alt boruyu göbekten boynuna dek doldurur; boyunda küçük beyaz künye. */
   kaya(s, dt) {
