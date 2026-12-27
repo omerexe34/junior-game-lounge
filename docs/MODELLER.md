@@ -116,6 +116,15 @@ Hepsinde aynı kural: üç kademe (yakın, orta, uzak), silueti kademeler arası
 - İskelet kişide 13, kedide 15, güvercinde 7 kemiktir ve `src/world/life-people.js` / `life-animals.js` ile aynı sırada olmalıdır.
 - Herhangi bir Python değişikliği tam pişirme ister (`--jobs 2` ile 5-6 dakika). Önce `--yalniz` ile bak, sonra herkesi pişir. Dudak, orta kademe ya da paket değişince `--bake --son` yeter: ışınlar `.preview/halk/pismis.pkl`'den okunur. Canlıların bastığı zemin `src/world/life.js` `createFloor`'dur: yol kaplaması ve basamağın kendisi.
 
+### İnsanların yeni temeli (`halk_temel.py`, sadeleştiricisiz)
+Oyuncunun "yüzler, beden yamuk yumuk" sözü üzerine yöntem değişti: ayrıntılı ağı sadeleştirmek yerine elle dizilmiş halkalar. Şimdilik altı örnek kişi (`KISILER`) `.preview/halk/temel.bin/.webp`'ye yazılır; `assets/halk.bin` ve `seyirci.bin` henüz eskisidir, bütün kadro buraya taşınınca yenilenir.
+- `jf/orgu.py`: köşeler şablon gövdede bir kez ışınla seçilir (`Sablon`), MakeHuman'ın her gövdesine aynı üçgenle oturur (`Oturt`). `jf/kisi.py`: baş, kulak, gövde giysisi, kol, el, pelvis, bacak, ayakkabı; `jf/sac.py`: saç, başlık, kuyruk, topuz, gözlük, küpe. `jf/insanyap.py` hepsini kişide birleştirir.
+- **Kademe elle seçilir:** `Parca.kad[k] = (satırlar, sütunlar)`; ucuz kademe aynı halkalardan bütün halka çıkarır, aynı dokuyu okur, daralan halka `sisir` ile hacmini geri alır. Üçgen: yakın 1800-2000, orta 650-770, uzak 250-295, en uzak 150-170. Kişi dört kademe taşırsa `life-rig.js` dördüncüyü kendi kümelemez.
+- **Yüz** `jf/yuzboya.py`: fotoğraf değil, yerine göre çizilen göz, kaş, dudak, sakal, çil, yaş çizgisi; iki yarı aynadır. Ayarlar `KIM` sözlüğünde. Yüzün önünde ve göğüste dikiş yoktur (dikiş sırtta).
+- **Renk yuvaları:** 1 üst, 2 alt, 3 ek, 4 saç, 5 ten (kol, bacak, el). Yüzün kendi karosu kişinindir, öbür karolar (`jf/kumasboya.py`) ortaktır.
+- **Tuzaklar:** ışın göz yuvasının ve kol ağzının boşluğundan geçer (gözlük ve koltuk altı bu yüzden başka yere düşüyordu); etek ucu kalçaya bağlıdır (`kalcaya`), yoksa oturunca diş diş olur; sarım yönü `kur` içinde kendiliğinden düzelir, bedene bağlı olmayan parçaya `yon` ver.
+- Bakış: `TEN=... python3 -W ignore tools/models/halk_temel.py`, sonra `halk_sayfa.py yuz|beden|kad çıktı.jpg [--isin]` (birkaç saniye, tarayıcısız).
+
 ### Yarış seyircileri (`assets/seyirci.bin`)
 - Kim, ne giyer, ne yapar: `src/world/crowd-looks.js` (LOOKS görünüm, POSES donmuş biçim). Duruşun kendisi `src/world/crowd-pose.js` ACTS: tavır yalnız ellerin ve ayakların yerini söyler, kolu ve bacağı ters kinematik büker. Oyun ve pişirme aynı kodu kullanır.
 - Sıra: `halk.py --bake`, sonra `python3 -W ignore tools/models/seyirci.py [önizleme.png]`. İkincisi kişileri o duruşlarda dondurur, dokuyu köşe rengine indirir, 384, 168 ve 72 üçgene sadeleşir (fotoğrafçı 960, 384, 96). LOOKS, POSES ya da ACTS değişince yeniden çalıştır. Üst giysi dosyada boyasızdır: rengi yerleştirilen kişiyle gelir (`crowd-looks.js` `dyeOf`, dört takımdan biri), canlısı da aynısını giyer.

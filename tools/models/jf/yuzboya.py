@@ -64,7 +64,8 @@ def yuz(Y, O, isr, kim, kulak=None):
     yo = L['agiz']; sakal = _sakal(X, y, z, L, k, B)
     if k['golge']: C = mul(C, [.80, .80, .84], k['golge'] * .55 * sakal[1])
     # --- biçim gölgesi: ayrıntılı gövdenin ışığı / sade ağın ışığı, kapalılık
-    isk = lambda N: .56 + .44 * np.clip(N @ unit(np.array([0, .62, .78])), 0, 1); s = np.clip(isk(Y.Nh) / isk(Y.N), .72, 1.18); C *= (s ** .9)[:, None]; ao = np.clip(Y.ao / .80, 0, 1); g = 1 - ao; C *= np.stack([1 - .42 * g, 1 - .58 * g, 1 - .62 * g], 1)
+    isk = lambda N: .56 + .44 * np.clip(N @ unit(np.array([0, .62, .78])), 0, 1); s = np.clip(isk(Y.Nh) / isk(Y.N), .72, 1.18); kose = np.clip(1.6 * _egri(X - L['agiz'][0], y - L['agiz'][1], (.0085, .0065)), 0, 1) * on  # ağız köşesi boyayla çizilir: gülüş yukarı kayınca gövdenin kendi köşesi altta leke kalmasın
+    s = s * (1 - kose) + kose; C *= (s ** .9)[:, None]; ao = np.clip(Y.ao / .80, 0, 1); ao = ao * (1 - kose) + kose * np.maximum(ao, .92); g = 1 - ao; C *= np.stack([1 - .42 * g, 1 - .58 * g, 1 - .62 * g], 1)
     # --- çene altı: yüz boyundan ayrılır
     t = np.clip((L['cene'][2] - z) / (L['cene'][2] - L['sak'][2] + 1e-9), 0, 1); yj = L['cene'][1] - .010 + (L['kanat'][1] - .012 - L['cene'][1]) * t ** 1.6; d = yj - y; C = mul(C, [.70, .60, .57], .62 * smooth(-.002, .010, d) * (1 - .75 * smooth(.020, .085, d)) * smooth(L['sak'][2] - .045, L['sak'][2] + .012, z))
     # --- yaş çizgileri

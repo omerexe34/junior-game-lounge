@@ -22,7 +22,7 @@ def main():
                 for w in don:
                     r = lambda s: np.array([np.sin(w) * s, 0, np.cos(w) * s])
                     if tur == 'yuz': b = np.asarray(q['kisi'][0]['m']).reshape(-1, 16)[2]; e = K[k]['boy'] * .915; p = b[12:15] + b[4:7] * e + b[8:11] * .02; kam, boy = (p + r(2.2) + [0, .03, 0], p, 9.8 if K[k]['boy'] > 1.4 else 9.2), (px, int(px * 1.15))
-                    else: kam, boy = (r(7.) + [0, 1.5, 0], [0, .98, 0], 18.5), (px, int(px * 1.75))
+                    else: kam, boy = (r(7.) + [0, 1.5, 0], [0, 1.10, 0], 20.5), (px, int(px * 1.75))
                     s.append(resimle(L, kam, boy) if isin else tara(L, kam, boy, zemin=(.50, .66, .74)))
         sat.append(np.hstack(s))
     if tur == 'yuz' and len(sat) > 3: n = int(opt('en', 3)); sat += [np.zeros_like(sat[0])] * (-len(sat) % n); sat = [np.hstack(sat[i:i + n]) for i in range(0, len(sat), n)]
