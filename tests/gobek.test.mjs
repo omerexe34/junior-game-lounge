@@ -1,13 +1,13 @@
 // Arka göbek: her göbeğin vuruş sıklığı, Oniks'in ve pedalın sessizliği, kavrama, eski kayıt, telefondaki yük. Tarayıcısız: kaynakları ve düzeyleri yazan sahte bir ses bağlamı.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { BANDS, TURN, createHub, hubLoop, rateOf } from '../src/audio/hub.js'; import { SR } from '../src/audio/dsp.js'; import { createRide } from '../src/audio/ride.js';
+import { BANDS, HZ as SR, TURN, createHub, hubBody, hubGrains, hubLoop, rateOf, ringModes } from '../src/audio/hub.js'; import { createRide } from '../src/audio/ride.js';
 import { DEFAULT_LOADOUT, ITEMS, byId, choices, worn } from '../src/data/catalog.js'; import { createStore } from '../src/game/store.js'; import { createBus } from '../src/core/events.js'; import { loadoutOf, wearOf } from '../src/net/wear.js';
 const hubs = [...new Map(ITEMS.filter(i => i.slot === 'hub' && i.voice).map(i => [i.name, i])).values()], loud = hubs.filter(i => i.voice.pts);
 function lab() {
   const ctx = { currentTime: 0, made: 0, live: new Set(), shots: 0 }, param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; }, setValueAtTime(v) { this.value = v; }, cancelScheduledValues() {}, exponentialRampToValueAtTime() {} }), node = () => { ctx.made++; return { gain: param(), frequency: param(), Q: param(), detune: param(), playbackRate: param(), connect() {}, disconnect() {}, start() {}, stop() {} }; };
-  ctx.createGain = ctx.createBiquadFilter = ctx.createOscillator = node; ctx.createBuffer = (c, n, r) => ({ length: n, duration: n / r, copyToChannel() {} });
+  ctx.createGain = ctx.createBiquadFilter = ctx.createOscillator = ctx.createConvolver = node; ctx.createBuffer = (c, n, r) => ({ length: n, duration: n / r, copyToChannel() {} });
   ctx.createBufferSource = () => { const s = node(); s.start = () => { if (s.loop) ctx.live.add(s); else ctx.shots++; }; s.stop = () => ctx.live.delete(s); return s; };
-  const M = { ctx, bus: { ride: node(), fx: node(), ui: node() }, node, dip() {}, tone: build => { let on = false; return { set(g) { if (g && !on) { on = true; build(node()); } } }; }, saz: () => null, hit() {}, loop: () => ({ out: node(), set() {} }) }; return { ctx, M };
+  const M = { ctx, send: node(), bus: { ride: node(), fx: node(), ui: node() }, node, dip() {}, tone: build => { let on = false; return { set(g) { if (g && !on) { on = true; build(node()); } } }; }, saz: () => null, hit() {}, loop: () => ({ out: node(), set() {} }) }; return { ctx, M };
 }
 /** Darbeler: enerjinin birden yükseldiği yerler. */
 function onsets(d) { let n = 0, e = 0, quiet = 99; const top = d.reduce((m, x) => Math.max(m, Math.abs(x)), 0); for (const x of d) { e = Math.abs(x) > top * 0.3 ? 1 : 0; if (e && quiet > SR * 0.004) n++; quiet = e ? 0 : quiet + 1; } return n; }
@@ -34,7 +34,7 @@ test('pedal basılı kalsa da bacakların durduğu yerde göbek öter; kısa dur
   const hit = sec => { go({ pedaling: false }, sec); const n = ctx.shots; go({ pedaling: true }, 1); return ctx.shots > n ? hits[0].gain.value : 0; }; const [tap, short, long] = [0.1, 0.3, 1.2].map(hit); assert.equal(tap, 0); assert.ok(short > 0 && short < 0.35 * long, `${short} ${long}`);
 });
 test('garajda renk değiştirmek döngüleri yeniden kurmaz', () => {
-  const { ctx, M } = lab(); let n = 0; const make = ctx.createBuffer; ctx.createBuffer = (...a) => (n++, make(...a)); const H = createHub(ctx, M.bus.ui); H.use(byId.hu_hydro_siyah); assert.equal(n, BANDS.length + 1); H.use(byId.hu_hydro_mor); H.set(8, 0.5); assert.equal(n, BANDS.length + 1); assert.equal(ctx.live.size, 1);
+  const { ctx, M } = lab(); let n = 0; const make = ctx.createBuffer; ctx.createBuffer = (...a) => (n++, make(...a)); const H = createHub(ctx, M.bus.ui); H.use(byId.hu_hydro_siyah); assert.equal(n, BANDS.length + 2); H.use(byId.hu_hydro_mor); H.set(8, 0.5); assert.equal(n, BANDS.length + 3, 'yalnız gövde yenidir'); H.use(byId.hu_hydro_siyah); assert.equal(n, BANDS.length + 3); assert.equal(ctx.live.size, 1);
 });
 test('her bisikletin fabrika göbeği vardır, seçilebilir; eski kayıt ve eski sürüm göbeksiz de açılır', () => {
   for (const b of ITEMS.filter(i => i.slot === 'bike')) { const w = worn({ ...DEFAULT_LOADOUT, bike: b.id }, 'hub'); assert.ok(w.voice, b.id); assert.ok(choices(b, 'hub').length > 20); }
@@ -42,8 +42,35 @@ test('her bisikletin fabrika göbeği vardır, seçilebilir; eski kayıt ve eski
   const s = createStore(createBus(), { storage: mem }), d = s.data; assert.equal(d.loadout.bike, 'firtina'); assert.equal(d.loadout.hub, 'hu_orj'); assert.equal(d.settings.hub, 1); assert.equal(worn(d.loadout, 'hub').id, 'hu_dt54'); assert.equal(s.setting('hub', 9), 1.5);
   assert.equal(wearOf({ loadout: { ...DEFAULT_LOADOUT, hub: 'hu_oniks' } }).hub, 'hu_oniks'); assert.equal(loadoutOf({ bike: 'ida' }).hub, 'hu_orj');
 });
-test('yük: göbeğin bütün döngüleri 1,6 MB altında, kurulması 90 ms altında, sürerken yeni düğüm açılmaz', () => {
-  for (const it of loud) { let n = 0; for (let b = 0; b < BANDS.length; b++) n += hubLoop(it.voice, b).length; assert.ok(n * 4 < 1.6e6, `${it.name} ${n * 4}`); }
+test('yük: göbeğin bütün döngüleri 2,2 MB altında, kurulması 90 ms altında, sürerken yeni düğüm açılmaz', () => {
+  for (const it of loud) { let n = 0; for (let b = 0; b < BANDS.length; b++) n += hubLoop(it.voice, b).length; assert.ok(n * 4 < 2.2e6, `${it.name} ${n * 4}`); }
   for (let b = 0; b < BANDS.length; b++) hubLoop(loud[0].voice, b); const t = performance.now(); for (const it of loud) for (let b = 0; b < BANDS.length; b++) hubLoop(it.voice, b); assert.ok((performance.now() - t) / loud.length < 90, `${((performance.now() - t) / loud.length).toFixed(1)} ms`);
   const { ctx, M } = lab(), H = createHub(ctx, M.bus.ride); H.use(loud[0]); H.set(8, 0.5); const n = ctx.made; for (let i = 0; i < 600; i++) H.set(8 + Math.sin(i / 40) * 1.5, 0.5); assert.equal(ctx.made, n);
+});
+
+/** Gücün 48 bölmeli tayfı (dB değil), 4096'lık pencerelerin ortalaması; A ağırlıklı. */
+function spectrum(d) {
+  const N = 4096, P = new Float64Array(N / 2), re = new Float64Array(N), im = new Float64Array(N); for (let o = 0; o + N <= d.length; o += N / 2) {
+    for (let i = 0; i < N; i++) { let j = 0; for (let b = 1, k = i; b < N; b <<= 1, k >>= 1) j = j << 1 | k & 1; re[j] = d[o + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); im[j] = 0; }
+    for (let m = 2; m <= N; m *= 2) for (let k = 0; k < m / 2; k++) { const c = Math.cos(2 * Math.PI * k / m), s = -Math.sin(2 * Math.PI * k / m); for (let i = k; i < N; i += m) { const j = i + m / 2, x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c; re[j] = re[i] - x; im[j] = im[i] - y; re[i] += x; im[i] += y; } }
+    for (let i = 1; i < N / 2; i++) { const f = (i * SR / N) ** 2, a = 148693636 * f * f / ((f + 424.36) * Math.sqrt((f + 11599.29) * (f + 544496.41)) * (f + 148693636)) * 1.2589; P[i] += (re[i] ** 2 + im[i] ** 2) * a * a; }
+  } return (a, z) => { let s = 0; for (let i = Math.round(a * N / SR); i < Math.min(N / 2, z * N / SR); i++) s += P[i]; return s; };
+}
+const sound = (o, b, seed = 1) => { const x = hubLoop(o, b), h = hubBody(o, SR, seed), n = Math.min(x.length, SR * 0.5) | 0, y = new Float32Array(n); for (let i = 0; i < n; i++) if (Math.abs(x[i]) > 1e-6) for (let j = 0; j < h.length && i + j < n; j++) y[i + j] += x[i] * h[j]; return y; };
+test('kulağı yormaz: hiçbir göbeğin gücü 3-5 kHz arasında toplanmaz; telefon hoparlörünün çaldığı yerdedir, tizi kısıktır', () => {
+  for (const { name, voice } of loud) for (const b of [6, 10]) { const P = spectrum(sound(voice, b)), all = P(20, 24000); assert.ok(P(3000, 5000) / all < 0.34, `${name} ${b} sert ${(P(3000, 5000) / all).toFixed(2)}`); assert.ok(P(900, 9000) / all > 0.7, `${name} ${b} hoparlör ${(P(900, 9000) / all).toFixed(2)}`); assert.ok(P(12500, 24000) / all < 0.05, name + ' tiz'); }
+});
+test('makineli tüfek değildir: göbek başına en az 16 ayrı tane vardır, art arda gelen vuruşlar birbirinin aynı değildir; yavaşta vuruşlar tek tek ayrılır', () => {
+  const like = (a, b) => { let s = 0, p = 0, q = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) { s += a[i] * b[i]; p += a[i] ** 2; q += b[i] ** 2; } return s / Math.sqrt(p * q); };
+  for (const { name, voice } of loud) { const g = hubGrains(voice); assert.ok(g.length >= 16); for (let i = 1; i < g.length; i++) assert.ok(like(g[i], g[i - 1]) < 0.995, `${name} ${i}`); }
+  for (const { name, voice } of loud.filter(i => i.voice.pts <= 54)) { const y = sound(voice, 6), T = SR / rateOf(voice, BANDS[6]), n = Math.floor(y.length / T) - 1, q = []; for (let k = 1; k < n; k++) q.push(y.subarray(Math.round(k * T), Math.round((k + 1) * T))); let m = 0; for (let k = 1; k < q.length; k++) m += like(q[k], q[k - 1]) / (q.length - 1); assert.ok(m < 0.93, `${name} benzerlik ${m.toFixed(2)}`); let pk = 0, e = 0; for (const x of y) { pk = Math.max(pk, Math.abs(x)); e += x * x; } assert.ok(pk / Math.sqrt(e / y.length) > 6, name + ' vuruşlar birbirine karışmış'); }
+});
+test('29 göbeğin her biri ayrıdır: tınıları ölçüden gelir, aynı modelin renkleri de az farklı çınlar', () => {
+  const list = ITEMS.filter(i => i.slot === 'hub' && i.voice?.pts), seen = new Set(), made = [], { ctx, M: mix } = lab(); assert.equal(list.length, 28, 'Oniks sessizdir'); ctx.sampleRate = 32000; ctx.createBuffer = (c, n, r) => ({ length: n, duration: n / r, copyToChannel(d) { if (n === Math.round(32000 * 0.075)) made.push(d); } }); const H = createHub(ctx, mix.bus.ui, { whole: false });
+  for (const it of list) H.use(it); assert.equal(made.length, list.length); for (const d of made) { assert.ok(d.every(Number.isFinite)); assert.ok(Math.abs(d.reduce((s, x) => s + x * x, 0) - 1) < 1e-3); seen.add(d[7].toFixed(5) + d[40].toFixed(5)); } assert.equal(seen.size, list.length); assert.ok(Math.abs(ringModes(25, 3, 5090)[0] / 2258 - 1) < 0.01);
+});
+test('döngü değişirken ritim kaymaz: yeni döngü iki dişin arasında kalınan yerden başlar; pedalda hemen susar', () => {
+  const { ctx, M } = lab(), starts = [], mk = ctx.createBufferSource; ctx.createBufferSource = () => { const s = mk(), go = s.start; s.start = (t, o) => { starts.push(o); go(); }; return s; }; const taus = [], gain = ctx.createGain; ctx.createGain = () => { const g = gain(), set = g.gain.setTargetAtTime; g.gain.setTargetAtTime = function (v, t, tau) { taus.push([v, tau]); set.call(this, v); }; return g; };
+  const it = loud.find(i => i.voice.pts === 18), H = createHub(ctx, M.bus.ride); H.use(it); let beat = 0, v = 2.0, n = 0; H.set(v, 0.5); for (let i = 0; i < 400; i++) { ctx.currentTime += 0.025; beat += H.rate * 0.025; v *= 1.004; H.set(v, 0.5); if (starts.length > n + 1) { n++; let b = 0; while (b < 12 && v > BANDS[b] * 1.19) b++; const at = starts[n] * rateOf(it.voice, BANDS[b]), d = Math.abs(at % 1 - beat % 1); assert.ok(Math.min(d, 1 - d) < 0.02, `${at} ${beat}`); } } assert.ok(n >= 3);
+  taus.length = 0; H.set(0, 0); assert.ok(taus.some(([v, tau]) => v === 0 && tau <= 0.01));
 });
