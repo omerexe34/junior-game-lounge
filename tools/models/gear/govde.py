@@ -143,7 +143,7 @@ def eklem(im, P, R):
                 c = U[2] + el(uc - U[2]) * .015; carp((1.05, .98, .99), (np.abs((x - c) @ el(uc - U[2])) < .0055) * (np.abs((x - c) @ yan) < .0048) * (m @ ust > .35) * y * (z < .0125))
                 for j, r in (('a', .0125), ('b', .0085), ('c', .0065)): o = R.pos(f'f{i}{j}', s); carp((1.01, .90, .87), d(o, r * 1.25) * sm(-.1, .6, m[:, 1]) * .8); carp((.80, .72, .69), np.exp(-(((x - o) @ el(R.pos(f'f{i}b', s) - R.pos(f'f{i}a', s))) / .0013) ** 2) * d(o, r) * sm(.1, .6, m[:, 1]) * (j != 'a') * .8)  # boğumun kızarıklığı ve deri kıvrımı
             # ince tüy: ön kolun üst ve dış yüzünde, hafif eğik kısa çizgiler
-            i, j = np.floor(al / .011 + ac * yariT * .35).astype(int) % 97, np.floor(ac * np.pi / 180 * yariT / .0021).astype(int) % 101; carp((.80, .77, .74), (rng.random((97, 101)) < .34)[i, j] * kol * sm(-120, -70, ac) * sm(150, 95, ac) * sm(-.0, .05, al) * sm(L + .01, L - .02, al) * .62)
+            i, j = np.floor(al / .007 + ac * yariT * .35).astype(int) % 97, np.floor(ac * np.pi / 180 * yariT / .0013).astype(int) % 101; carp((.88, .86, .84), (rng.random((97, 101)) < .30)[i, j] * kol * sm(-120, -70, ac) * sm(150, 95, ac) * sm(-.0, .05, al) * sm(L + .01, L - .02, al) * .62)
         a[on] *= C
     from PIL import Image
     return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))

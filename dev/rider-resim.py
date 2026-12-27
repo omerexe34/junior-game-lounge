@@ -70,7 +70,7 @@ for S in J['scenes']:
                 pf = np.isin(kind, (4, 5)); fq = fr[t[m][:, 0]] * 2.0; w1 = np.where(kind == 5, .55 + .45 * (np.hypot(*(np.mod(um * fq[:, None], 1) - .5).T) > .32), .8 + .2 * np.sin(um[:, 0] * fq * 6.28)); base[pf] *= w1[pf][:, None]
                 nn = np.maximum((N_ * vv[m]).sum(1), 0); q1 = 1 - nn; ndl = N_ @ L; nl = np.maximum(ndl, 0) * s[m] * (.72 + .28 * o[m]); R = 2 * nn[:, None] * N_ - vv[m]; env = cevre(R); d2 = ((R - L) ** 2).sum(1); al_ = np.maximum(rough ** 2, .02); gg = np.minimum(.36 / al_ ** 2, 450); g2 = np.where(coat < .05, gg, 420); s1 = np.exp2(-d2 * gg) * np.minimum(.28 / al_ ** 2, 60); s2 = np.exp2(-d2 * g2) * np.where(coat < .05, np.minimum(.28 / al_ ** 2, 60), 38); kd = 1 - met * .92; F0 = .04 * np.maximum(coat, 1 - met) * o[m]; Fr = ((1 - rough) * .85 * (1 - .4 * met) + .9 * coat) * o[m]
                 c_ = base * (ortam(N_) * (o[m] * kd)[:, None] + SUN * (nl * kd)[:, None] + (env + SUN * s1[:, None] * s[m][:, None]) * met[:, None]) + (env + SUN * (s2 * s[m])[:, None]) * (F0 + q1 ** 5 * Fr)[:, None] + np.array([.62, .74, .86]) * .24 * (q1 ** 3 * (.6 + .4 * N_[:, 1]))[:, None]
-                if J['mode'] != 'eski': bant = np.clip(1 - np.abs(ndl - .06) / .34, 0, 1); c_ += (base * [.30, .07, .03] * SUN * (bant * bant * s[m] * o[m])[:, None]) * r3[:, None]
+                if J['mode'] != 'eski': bant = np.clip(1 - np.abs(ndl - .1) * 1.8, 0, 1); c_ += (base * [.085, .026, .013] * SUN * (bant * bant * s[m] * o[m])[:, None]) * r3[:, None]
                 col[m] = c_; al[m] = 1 - see
             C_ = pkout(col)
             if J['mode'] == 'normal': C_ = n * .5 + .5
