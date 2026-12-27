@@ -4,7 +4,7 @@ import { ROOMS, ROOM_FREE } from '../src/data/market.js'; import { BESIDE, RATE,
 import { FREE, PASSES, TERM, timeline } from '../server/src/passes.js';
 import { game, inside } from './online-oyuncu.mjs'; import { COURSE, PASS, online, sleep, until } from './online-yardim.mjs';
 
-const DAY = 86400, NEW = { can: { rooms: true, city: true, sky: true } }, unix = () => Math.floor(Date.now() / 1000); let nth = 0, home = 0;
+const DAY = 86400, NEW = { can: { rooms: true, city: true, sky: true }, awake: true }, unix = () => Math.floor(Date.now() / 1000); let nth = 0, home = 0;
 const idOf = async (s, p) => (await s.app.accounts.who(p.user.token)).id;
 /** Hesaba işlenmiş makbuz koyar; ago: kaç saniye önce yazılmış. Oda duyar. */
 const give = async (s, p, item, ago = 0) => { const id = await idOf(s, p); await s.app.db.run('INSERT INTO receipt (hash, user, item, at) VALUES (?, ?, ?, ?)', 'gecis-' + ++nth, id, item, unix() - ago); await s.app.rooms.passed(id); return id; };
