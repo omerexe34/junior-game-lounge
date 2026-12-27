@@ -20,9 +20,12 @@ UST, ALT, EK, SAC, TEN = 1, 2, 3, 4, 5
 K8 = [list(range(8)), [0, 1, 3, 4, 5, 7], [0, 2, 4, 6], [0, 2, 4, 6]]  # sekizlik halkanın kademeleri
 
 
+def orta(V, T): return V[np.unique(T)].mean(0)
+def eksen(V, T): P = V[T].mean(1).copy(); P[:, 0] = 0; P[:, 2] = np.median(P[:, 2]) * .5; return P
+
 class Parca:
     """g: Izgara, kad: kademe başına (satırlar, sütunlar) ya da None; sis: ucuz kademede kaybolan hacim halka halka geri verilir; oku: karodaki yer dönüşümü uv -> uv."""
-    def __init__(s, grup, g, kad, karo, yuva=0, parlak=.08, at=None, sis=True, oku=None): s.grup, s.g, s.kad, s.karo, s.yuva, s.parlak, s.at, s.sis, s.oku = grup, g, kad, karo, yuva, parlak, at or (lambda k: None), sis, oku
+    def __init__(s, grup, g, kad, karo, yuva=0, parlak=.08, at=None, sis=True, oku=None, yon=None): s.yon = yon; s.grup, s.g, s.kad, s.karo, s.yuva, s.parlak, s.at, s.sis, s.oku = grup, g, kad, karo, yuva, parlak, at or (lambda k: None), sis, oku
 
 
 class Insan:
@@ -46,18 +49,18 @@ class Insan:
         s.ekle('bas', g, [(list(range(bas, 19)), None), (([0] if not bas else []) + R('boyunalt', 'ceneici', 'cene', 'agiz', 'burun', 'goz', 'kas', 'sac', 'tepe', 'tac'), tum([0, 2, 4, 6, 8, 9], 9)), (R('boyunalt', 'cene', 'burun', 'kas', 'tepe', 'tac'), tum([0, 3, 6, 9], 9)), (R('boyunalt', 'cene', 'kas', 'tac'), tum([0, 5, 9], 9))], 'yuz', parlak=.16, at=at)
         if not k.get('kulaksiz'):
             for q in s.kulak: s.ekle('kulak', q, [([0, 1, 2], None), ([1, 2], [0, 1, 3, 5, 6]) if False else ([0, 2], [0, 2, 4, 6]), None, None], 'yuz', parlak=.12, sis=False)
-        if h: st = SC.ortu(b2, pay=.02) if bl else None; s.ekle('sac', s.sac_, [SC.kademe(q) for q in range(4)] if not bl else [(['ic', 'uc', 'yan', 'orta'], None), (['ic', 'uc', 'orta'], [0, 2, 4, 6, 8, 9]), None, None], 'sac', SAC, .22)
+        if h: st = SC.ortu(b2, pay=.02) if bl else None; s.ekle('sac', s.sac_, [SC.kademe(q) for q in range(4)] if not bl else [(['ic', 'uc', 'yan', 'orta'], None), (['ic', 'uc', 'orta'], [0, 2, 4, 6, 8, 9]), None, None], 'sac', SAC, .22, yon=eksen)
         if h and bl:
             f = lambda x: [SC.SATIR.index(a) for a in x]; s.P[-1].kad = [(f(q[0]), sorted({9 - i for i in q[1]} | {9 + i for i in q[1]}) if q[1] else None) if q else None for q in s.P[-1].kad]
-        if h == 'topuz': s.ekle('topuz', SC.topuz(S), [(None, None), ([0, 1, 3, 4], [0, 2, 4, 6, 8]), ([0, 2, 4], [0, 2, 4, 6, 8]), None], 'sac', SAC, .22, sis=False)
+        if h == 'topuz': s.ekle('topuz', SC.topuz(S), [(None, None), ([0, 1, 3, 4], [0, 2, 4, 6, 8]), ([0, 2, 4], [0, 2, 4, 6, 8]), None], 'sac', SAC, .22, sis=False, yon=orta)
         if bl:
             s.ekle('baslik', s.bas2, [SC.kademe(q) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08)
-            if 'siper' in b2: s.ekle('siper', SC.siper(S, s.bas2, b2), [SC.siper_kad(b2, q) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08, sis=False)
+            if 'siper' in b2: s.ekle('siper', SC.siper(S, s.bas2, b2), [SC.siper_kad(b2, q) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08, sis=False, yon=orta)
         if k.get('gozluk'):
             cer, cam = SC.gozluk(S, k['gozluk'])
-            for g_ in cer: s.ekle('gozluk', g_, [(None, None), (None, [0, 2, 4, 6, 8, 10]) if g_.id.shape[1] == 11 else (None, None), None, None], 'cerceve', 0, .35, sis=False)
+            for g_ in cer: s.ekle('gozluk', g_, [(None, None), (None, [0, 2, 4, 6, 8, 10]) if g_.id.shape[1] == 11 else (None, None), None, None], 'cerceve', 0, .35, sis=False, yon=eksen)
             if k['gozluk'] == 'gunes':
-                for g_ in cam: s.ekle('cam', g_, [(None, None), (None, [0, 2, 4, 6, 8, 10]), (None, [0, 2, 5, 7, 10]), None], 'cam', 0, .75, sis=False)
+                for g_ in cam: s.ekle('cam', g_, [(None, None), (None, [0, 2, 4, 6, 8, 10]), (None, [0, 2, 5, 7, 10]), None], 'cam', 0, .75, sis=False, yon=eksen)
         if k.get('sakalkalin'):  # sakal yüzde boyadır; kalınlığı çene halkalarının dışa itilmesidir
             for ad, c0 in (('cene', 6), ('cukur', 6), ('altdudak', 2), ('burunalti', 2), ('ceneici', 5)):
                 for c, i in enumerate(g.id[BS[ad]]):
@@ -114,7 +117,7 @@ class Insan:
         for a in (1, -1): s.bacak(a, np.clip((.90 - boy) / .40 - .22, .3, 1.2))
     def ayak(s):
         u = s.kim.get('ayak', {})
-        for a in (1, -1): g = K.ayakkabi(s.S, a, u.get('taban', .024), bilek=u.get('bilek', .105)); s.ekle('ayak', g, [(None, None), ([1, 2, 3, 4], [0, 2, 3, 5, 7, 8, 10]), ([1, 3, 4], [0, 3, 5, 7, 10]), ([1, 4], [0, 3, 7, 10])], 'ayak', u.get('yuva', 0), .20, sis=False, oku=lambda uv: uv * [.60, 1])
+        for a in (1, -1): g = K.ayakkabi(s.S, a, u.get('taban', .024), bilek=u.get('bilek', .105)); s.ekle('ayak', g, [(None, None), ([1, 2, 3, 4], [0, 2, 3, 5, 7, 8, 10]), ([1, 3, 4], [0, 3, 5, 7, 10]), ([1, 4], [0, 3, 7, 10])], 'ayak', u.get('yuva', 0), .20, sis=False, yon=orta, oku=lambda uv: uv * [.60, 1])
 
     # ------------------------------------------------------------ hepsi bir arada
     def kur(s):
@@ -123,6 +126,12 @@ class Insan:
             for k in range(4):
                 if not p.kad[k]: s.par[k].append((np.zeros((0, 3), int), np.zeros((0, 3, 2)))); continue
                 T, U = p.g.ucgen(*p.kad[k], at=p.at(k)); s.par[k].append((T, p.oku(U) if p.oku else U))
+            # sarım yönü: parça hangi düzende dizilmiş olursa olsun üçgenleri bedenden dışa bakar
+            T = next((s.par[k][-1][0] for k in range(4) if len(s.par[k][-1][0])), None)
+            if T is not None:
+                V = O.V[T]; g = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]); dis = O.N[T].sum(1) if p.yon is None else V.mean(1) - p.yon(O.V, T)
+                if (g * dis).sum() < 0:
+                    for k in range(4): s.par[k][-1] = tuple(q[:, ::-1] for q in s.par[k][-1])
         s.N = {}
         for g in {p.grup for p in s.P}:
             T = np.concatenate([q[0] for p, q in zip(s.P, s.par[0]) if p.grup == g] or [np.zeros((0, 3), int)]); T2 = np.concatenate([q[0] for p, q in zip(s.P, s.par[2]) if p.grup == g]); N = dikme(O.V, T, n); bos = np.linalg.norm(N, axis=1) < 1e-12; N[bos] = dikme(O.V, T2, n)[bos] if len(T2) else O.N[bos]; bos = np.linalg.norm(N, axis=1) < 1e-12; N[bos] = O.N[bos]; s.N[g] = unit(N)

@@ -24,5 +24,5 @@ def durus(m, M):
 def carpan(m, renk, own):
     """Köşe başına doğrusal renk çarpanı (life-people.js dye ile aynı). own: modelin kendi renkleri."""
     C = np.ones((8, 3))
-    for s in range(1, 5): C[s] = lin(renk.get(str(s), own.get(str(s), '#ffffff')))
+    for s in range(1, 6): C[s] = lin(renk.get(str(s), own.get(str(s), '#ffffff')))
     return C[m['slot']] * (m['dim'] ** 2)[:, None] * (1 if m['boya'] is None else m['boya'] ** 2.2)
