@@ -1,5 +1,5 @@
 /**
- * Duran seyirciler ve fotoğrafçı (yazan: tools/models/seyirci.py, assets/seyirci.bin): gerçek insan ağlarının dondurulmuş duruşları, rengi köşede; üst giysinin boyası yerleştirilen kişiyle gelir (crowd-looks.js dyeOf, sürünün örnek rengi). Biçim sırası crowd-looks.js POSES, en sonda fotoğrafçı.
+ * Duran seyirciler ve fotoğrafçı (yazan: tools/models/seyirci.py, assets/seyirci.bin): kasabalılarla aynı temel insanın elle seçilmiş az halkalı, dondurulmuş duruşları, rengi köşede; üst giysinin boyası yerleştirilen kişiyle gelir (crowd-looks.js dyeOf, sürünün örnek rengi). Biçim sırası crowd-looks.js POSES, en sonda fotoğrafçı.
  * Yakındakinin yerini dokulu ve hareketli canlısı alır (life-fans.js).
  */
 import { fromBase64, inflate } from '../models/inflate.js';
