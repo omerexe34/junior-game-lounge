@@ -96,7 +96,7 @@ def govde(name):
         c = P2(d * .86, -96, J); p.put(M.rod(X3(x2 + .002, c), X3(x2 - .0046, c), .0028, seg=12, chamfer=.0006), 'steel', '01')
     else:  # altıgen kapak, tek kanat
         G = shapely.Polygon([P2(d - .0026, 60 * k + 12, J) for k in range(6)]); p.put(M.plate(G, x2 - .0024, x2 + .0010, .0008), 'lever', '012', M.rod(X3(x2 + .001, J), X3(x2 - .0024, J), d - .0030, seg=6)); p.put(M.lathe([(.0066, .0020), (.0066, .0034), (.0056, .0040), (0, .0040)], X3(x2, J), -UX, 6, 20), 'ano', '01')
-    p.opt['dis'] = 0; return p
+    return p
 
 
 def yaz(name, text, font, boy, en=.94):
@@ -177,3 +177,4 @@ def OCCLUDERS(P):
 
 
 PARTS = {**{f'{k}.{q}': (lambda k=k, q=q: govde(k) if q == 'body' else kafes(k)) for k in MECH for q in ('body', 'cage')}, 'gergi.body': gergi, 'gergi.cage': lambda: kafes('gergi'), **{f'{n}.{t}': (lambda a=(n, t, f, h): yaz(*a)) for n, t, f, h in YAZI}, 'cass_9g': cass_9g, 'pod': pod}
+BAKE = {'reach': .07}  # küçük parça: gölge 7 cm'den uzağa bakmaz
