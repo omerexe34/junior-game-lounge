@@ -4,6 +4,8 @@ Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi 
 
 ## 00. En yeni durum (27 Aralık 2026)
 
+**Önce `docs/HAFIZA.md`:** kararlar, süren işler ve kurallar orada en yeni hâliyle durur, bu belgeyle çelişirse o geçerlidir. Google Play işi: `docs/PLAY-GOREV.md`.
+
 Bu bölüm en yenidir. **2.15.0** bu dalda (`claude/happy-cori-yyjnyj`): 19 bisiklet, dolar ekonomisi, etrafa bakma, keskin resimler, yeni açılış.
 
 **Oyuncunun 27 Aralık isteği (özet):** tek taçlı enduro maşaları gerçeğe benzesin (çift taçlılar iyi); değişen aktarıcılar (Saint, Deore, SRAM tarzı; enduro, DH, tek vites; adlar uydurma); sürücünün havadaki bedeni, en çok table top; göbek sesleri gerçekçi; bisikletler ve şehirdeki insanlar; daha büyük harita, skate park, havuzlar, bisiklet yolu, uzakta sürülecek yerler; daha çok ekipman; zıplama yüksekliği bisiklete göre ve daha alçak; 300 kişide kasmasın; Coin ile öğrenilen beceriler (teker, stoppie, zıplama, transfer, hareket, iniş); bulunan sorunlar oyuncuya yazılsın. Şehirde FreeriderX pankartı: **yalnız yazı, logo yok**.
