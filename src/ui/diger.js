@@ -17,7 +17,7 @@ import { padOptions } from './touch.js';
 
 const KEYS = [
   [t('On the ground'), [['W ↑', t('Pedal')], ['S ↓', t('Brake')], ['A D ← →', t('Steer')], ['Space', s => (winds(s) ? t('Hold, let go to hop') : t('Hop, then hold in the air for a trick'))], ['Shift', t('Crouch, pump')],
-    ['Q', t('Lift the front wheel')], ['S S', t('Pull back twice and hold')], ['F', t('Get off, get on')], ['E', t('Go in, pick up')]]],
+    ['Q', t('Lift the front wheel')], ['S S', t('Pull back twice, ease off when the rear is up')], ['F', t('Get off, get on')], ['E', t('Go in, pick up')]]],
   [t('In the air'), [['W S', t('Front flip, backflip')], ['A D', t('Spin')], ...[['J', 'tailwhip'], ['K', 'barspin'], ['L', 'superman'], ['U', 'nohander'], ['I', 'cancan'], ['O', 'tabletop'], ['P', 'xup'], ['N', 'nofoot']].map(([k, id]) => [k, t(TRICKS[id].name)]), ['V', t('Whip, A or D picks the side')]]],
   [t('Getting around'), [['R', t('Get up, back on track')], ['T', t('Plant a flag')], ['G', t('Back to my flag')], ['C', t('Camera')], ['H', t('Film the ride')], ['M', t('Map')], ['Tab', t('Challenges')], ['B', t('Bell')], ['Esc', t('Pause')]]],
 ];
@@ -37,7 +37,7 @@ function demos(s, L) {
   const go = [t('Pedal'), tus ? t('Hold the button above the arrows') : t('Push the same finger up'), 'ride', tus ? ['pedal'] : [], { ...at, ky: -L.reach * 0.7, go: true, half: tus ? '' : 'yon' }];
   return [...(s.pedal === 'oto' ? [] : [go]), turn, [t('Brake'), tus ? t('Hold the button with the hand') : t('Hold the button with the hand or pull the same finger down'), 'ride', ['brake'], tus ? {} : { ...at, ky: L.reach * 0.75, slow: true }],
     [t('Look around'), t('Slide a finger on the upper half, two fingers set the distance'), 'ride', [], {}],
-    [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Wheelie'), t('Lift with the button of the raised bike, then keep pedalling'), 'ride', ['teker'], { ...at, ky: -L.reach * 0.7, go: !tus }], ...(tus ? [] : [[t('Stoppie'), t('Pull back twice and hold'), 'ride', [], { ...at, ky: L.reach * 0.75, slow: true, half: 'yon' }]]), [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
+    [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Wheelie'), t('Lift with the button of the raised bike, then keep pedalling'), 'ride', ['teker'], { ...at, ky: -L.reach * 0.7, go: !tus }], ...(tus ? [] : [[t('Stoppie'), t('Pull back twice, ease off when the rear is up'), 'ride', [], { ...at, ky: L.reach * 0.75, slow: true, half: 'yon' }]]), [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
 }
 
 /** Ayarlar: solda sayfaların adları (görevlerdeki gibi), sağda satırlar. Oyun kolunun sayfası yalnız bir kol görülünce durur. Kontrollerin üstünde gerçek düzenin küçüğü durur, her işi sırayla gösterir. */

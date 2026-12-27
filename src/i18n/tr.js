@@ -225,7 +225,7 @@ export default {
   'Wheelie {m} m': 'Tek teker {m} m', 'Back wheel landing': 'Arka tekere iniş', 'Drop to the back wheel': 'Yüksekten arka tekere', 'Off the back wheel': 'Tek tekerden uçuş', 'Stairs on the back wheel': 'Tek tekerle merdiven',
   'Harbour Mile': 'Liman Kordonu', 'Skygate Mile': 'Tepe Yolu', 'Wheelie miles': 'Tek teker', 'Wheelie: {name}': 'Tek teker: {name}', 'Lift the front wheel at the line': 'Çizgide ön tekeri kaldır', 'Front wheel up at the line, then as far as you can': 'Çizgide ön tekeri kaldır, gidebildiğin kadar git', 'Ride it on the back wheel': 'Arka tekerin üstünde git',
   '{m} m': '{m} m', '{medal} at {m} m': '{m} metrede {medal}', 'New best, {m} m': 'Yeni rekor, {m} m', 'New best, {m} m further': 'Yeni rekor, {m} m daha uzun', 'A medal on every wheelie mile': 'Tek teker yollarının ikisinde de madalya', 'Longest wheelie': 'En uzun tek teker', 'Longest wheelie yet': 'En uzun tek tekerin',
-  'Stoppie {m} m': 'Ön tekerde {m} m', 'Stoppie': 'Ön teker üstünde', 'Look around': 'Etrafına bak', 'Slide a finger on the upper half, two fingers set the distance': 'Üst yarıda parmağını kaydır, iki parmak uzaklığı ayarlar', 'Stoppie 180': 'Ön tekerde yarım tur', 'Longest stoppie': 'Ön tekerde en uzun', 'Stoppie for 5 m': '5 m ön teker üstünde', 'Stoppie for 10 m': '10 m ön teker üstünde', 'Turn around on the front wheel': 'Ön teker üstünde geri dön', 'Pull back twice and hold': 'İki kez geri çek, tut',
+  'Stoppie {m} m': 'Stoppie {m} m', 'Stoppie': 'Stoppie', 'Look around': 'Etrafına bak', 'Slide a finger on the upper half, two fingers set the distance': 'Üst yarıda parmağını kaydır, iki parmak uzaklığı ayarlar', 'Stoppie 180': 'Stoppie 180', 'Longest stoppie': 'En uzun stoppie', 'Stoppie for 5 m': '5 m stoppie', 'Stoppie for 10 m': '10 m stoppie', 'Turn around on the front wheel': 'Stoppie ile geri dön', 'Pull back twice and hold': 'İki kez geri çek, tut',
   'Wheelie for 10 m': '10 m tek teker', 'Wheelie for 25 m': '25 m tek teker', 'Wheelie for 50 m': '50 m tek teker', 'Wheelie for 100 m': '100 m tek teker', 'Wheelie for 250 m': '250 m tek teker',
 
   // Sayfa yenilenirken
@@ -1275,6 +1275,7 @@ export default {
   'Steps ridden': 'İnilen basamak',
   'Nobody has ridden this yet. Be the first.': 'Burayı daha kimse inmedi. İlk sen ol.',
   'You are not on this list yet. Lift the front wheel and hold it.': 'Daha bu listede değilsin. Ön tekeri kaldır ve öyle tut.',
+  'Skills and bikes count here. Every level can also be learned by riding.': 'Burada beceri ve bisiklet de sayılır. Her seviye sürerek de öğrenilir.',
   'You are not on this list yet. Ride the line once.': 'Daha bu listede değilsin. Hattı bir kez in.',
   'Name': 'Ad',
   'Password': 'Parola',
@@ -1454,6 +1455,12 @@ export default {
   'Update ready': 'Güncelleme hazır',
   'Get the new app': 'Yeni uygulamayı kur',
   'Version {v} needs it': '{v} sürümü onu istiyor',
+  // Beceriler
+  'Skills': 'Beceri', 'Bunny hop': 'Zıplama', 'Landing': 'İniş', 'Learned': 'Tamam', 'Learn': 'Öğren', 'Learn, {money}': 'Öğren, {money}', '{skill}, level {n}': '{skill}, seviye {n}', 'You learned it by riding': 'Sürerek öğrendin',
+  'Practice makes it cheaper, a full bar is free': 'Sürdükçe ucuzlar, çubuk dolunca bedava', 'Practice took {money} off': 'Sürdükçe {money} ucuzladı', 'Level {n}: {what}, now {was}': 'Seviye {n}: {what}, şimdi {was}', '{n} cm': '{n} cm', '{n}°': '{n}°', '{n} / {of} m': '{n} / {of} m',
+  'Your arms last {n}': 'Kolların {n} dayanır', 'Rolls {n}': '{n} gider', 'Hops {n}': '{n} zıplar', 'Hop up to {n} early': '{n} erken bassan da olur', 'Tricks {n} faster': 'Hareketler {n} daha hızlı', 'Lands perfectly up to {n} off': '{n} eğri bile kusursuz iner',
+  'Ride on the back wheel': 'Arka tekerde git', 'Ride on the front wheel': 'Ön tekerde git', 'Hop and land it': 'Zıpla ve in', 'Jump from stair to stair': 'Merdivenden merdivene atla', 'Land your tricks': 'Hareketi yapıp in', 'Land perfectly': 'Kusursuz in',
+  'Lift the front, then keep pedalling': 'Önü kaldır, sonra pedala devam et', 'Pull back twice, ease off when the rear is up': 'İki kez geri çek, arka kalkınca gevşet', 'Hold hop for the full height': 'Tam boy için zıplayı basılı tut', 'Hop near the edge, the rider waits for it and steers to the landing': 'Kenara yakın zıpla: sürücü kenarı bekler, inişe döner', 'Hold a trick in the air': 'Havada hareketi basılı tut', 'Level the bike before you land': 'İnmeden önce bisikleti düzelt',
   'Bikes': 'Bisiklet',
   'Level': 'Seviye',
   'Your place, {n} on the list': 'Sıran, listede {n} sürücü',
