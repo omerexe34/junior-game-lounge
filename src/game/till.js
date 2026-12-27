@@ -19,7 +19,7 @@ export async function receiptOf(token) {
  *   ödendi → sunucu doğrular ve hesaba yazar → Coin verilir ve kaydedilir (store.grant) → mağazaya "verildi" denir (native.shop.done).
  * Arada uygulama ölürse satın alma mağazada bekler, sonraki açılışta restore() onu bulup kaldığı yerden sürer; Coin verilmişse fişi kayıttadır, yalnız mağazaya söylenir.
  * Sunucuya ulaşılamazsa ödeyen beklemez: Coin hemen verilir, makbuz data.net.owed'da durur ve sonra yollanır (kaydı silmek onu silmez). Sunucu "geçersiz" derse bir şey verilmez, mağazaya da söylenmez; Google üç gün içinde parayı geri verir. Apple geri vermez ve alışverişi her açılışta yine gösterir: geri çevrilen fiş data.net.denied'da durur, oyuncunun kimliği değişmedikçe yeniden sorulmaz.
- * Oda geçişini (ROOMS) sunucu verir: o yazmadan mağazaya "verildi" denmez, borç defterine de girmez. Alım mağazada bekler, sunucu bulununca ve her açılışta yeniden sorulur; üç gün sorulamazsa Google parayı geri verir. Sunucuya ulaşılamıyorsa ya da o mağazayı doğrulayamıyorsa ödeme penceresi hiç açılmaz.
+ * Oda geçişini (ROOMS) sunucu verir: o yazmadan mağazaya "verildi" denmez, borç defterine de girmez. Alım mağazada bekler, sunucu bulununca ve her açılışta yeniden sorulur; üç gün sorulamazsa Google parayı geri verir. Sunucuya ulaşılamıyorsa ya da o mağazayı doğrulayamıyorsa ödeme penceresi hiç açılmaz; hangi mağazaya sattığı daha sayfa açılırken bilinir (server.js sells).
  * Hesapta duran alımlar (pull) yeni telefona ve sıfırlanan kayda geri gelir. net(): birlikte sürüş katmanı ya da null. Olay: 'shop' { coins } arkadan gelen Coin, { pass } arkadan gelen oda geçişi, { } fiyatlar geldi. brand: telefonun mağazası, 'google' ya da 'apple'.
  */
 export function createTill({ native, store, bus, net = () => null, digest = receiptOf, brand = /Android/.test(globalThis.navigator?.userAgent || '') ? 'google' : 'apple' }) {
@@ -62,7 +62,7 @@ export function createTill({ native, store, bus, net = () => null, digest = rece
     const a = account(); if (!a) return 'closed'; if (a.me.out) return 'auth'; if (!a.me.token) { const r = await a.guest(); if (!r.ok) return r.error; } const r = await a.purchases(); if (!r.ok) return r.error; return r.pass && r.sells?.includes(brand) ? '' : 'shop';
   }
   return {
-    open: !!shop, get prices() { return shop ? native.prices() : {}; }, pull,
+    open: !!shop, brand, get prices() { return shop ? native.prices() : {}; }, pull,
     /** Açılışta (ağ katmanı hazırken) ve uygulama öne gelince: mağazaya sorar, yanıtı restore'u çağırır. */
     start() { shop?.refresh(PRODUCTS); pull(); }, resume() { shop?.refresh(PRODUCTS); },
     /** Oyuncu düğmeye bastı. → { coins } verildi · { pass } oda geçişi işliyor (account.pass) · { later } ödendi, sunucu bulununca geçiş gelecek · { closed: neden } geçiş şimdi satılamıyor, ödeme penceresi açılmadı · { wait } ödeme sonra yapılacak · { no } geçersiz · {} vazgeçti; mağaza açılamadıysa atar. */

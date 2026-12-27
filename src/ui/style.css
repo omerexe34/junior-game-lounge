@@ -1026,5 +1026,25 @@ button.cekim { display: block; padding: 5px 5px 14px; background: #fff; box-shad
 }
 @media (max-width: 480px) { .paketler { grid-template-columns: minmax(0, 1fr); } }
 /* Oda boyu: Coin paketlerinin kartları, seçilenin çerçevesi kalın. Oda sayfası dardayken plakada göğün sözü yer tutmaz */
+.oboy { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.6fr); gap: .6rem 1.2rem; min-height: 0; }
+.oboy .hsol { grid-row: 1 / 3; }
+.obkart { min-height: 0; padding: 3px; }
+.obal { display: flex; flex-direction: column; gap: .6rem; padding: 0 3px; }
+.ozet { display: grid; gap: .3rem; line-height: 1.25; }
+.obal .uyari:empty { display: none; }
+.sakla { max-width: 22rem; line-height: 1.15; text-align: right; }
+.odayeri .ust .btn { flex: none; }
+@media (max-width: 760px) {
+  .oboy { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: .5rem; }
+  .oboy .hsol { grid-row: auto; flex-flow: row wrap; align-items: baseline; gap: 0 .9rem; }
+  .oboy .hsol h3 { font-size: var(--y3); }
+  .oboy .sonra { display: none; }
+  .obal { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 1rem; }
+  .obal .uyari { grid-area: 1 / 1; align-self: end; }
+  .obal .uyari:not(:empty) + .ikili { grid-row: 2; }
+  .obal .ikili { grid-column: 2; }
+  .ozet { grid-area: 1 / 1; font-size: var(--y1); }
+}
+@media (max-width: 480px) { .obal { display: flex; } .sakla { display: none; } }
 .odayeri .paket[aria-pressed=true] { background: var(--kagit2); box-shadow: inset 0 0 0 4px var(--gece); }
-@media (max-width: 760px) { .gokyazi { display: none; } }
+@media (max-width: 760px) { .gokyazi, .odaplaka small:first-child { display: none; } }

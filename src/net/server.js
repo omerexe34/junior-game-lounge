@@ -12,7 +12,7 @@ const OWN = new Set(['public', 'built']); // bu kaynakların sunucuları oyunun 
 export function createFinder({ store, bus, move, engaged, built = '', pointer = POINTER, reach = () => {}, fetch = (...a) => globalThis.fetch(...a), connected = () => globalThis.navigator?.onLine !== false, now = () => performance.now() }) {
   const { data } = store, box = () => data.net || {}, keep = (k, v) => { if ((box()[k] || '') === v) return; data.net ||= {}; if (v) data.net[k] = v; else delete data.net[k]; store.save(); };
   const typed = () => readServer(box().server), seen = () => readServer(box().public), friend = () => readServer(box().friend), sources = () => [[typed(), 'typed'], [seen(), 'public'], [built, 'built'], [friend(), 'invite']].filter(([a]) => a);
-  let [address, from] = sources()[0] || ['', ''], state = 'idle', why = '', extra = {}, riders = 0, at = -1e9, running = null, turn = 0, asked = -1e9, filed = null; // turn: yazılan adres süren aramanın sonucunu boşa çıkarır
+  let [address, from] = sources()[0] || ['', ''], state = 'idle', why = '', extra = {}, riders = 0, sells = [], at = -1e9, running = null, turn = 0, asked = -1e9, filed = null; // turn: yazılan adres süren aramanın sonucunu boşa çıkarır
 
   const trying = []; // şu an yoklanan adresler
   const gate = () => reach([pointer && new URL(pointer).origin, ...[address, ...trying].filter(Boolean).map(httpOf)].filter((o, i, l) => o && l.indexOf(o) === i));
@@ -27,7 +27,7 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
   async function check(a, curious = false) { trying.push(a); gate(); try { return await probe(a, curious); } finally { trying.splice(trying.indexOf(a), 1); } }
   async function probe(a, curious) {
     const base = httpOf(a), r = await read(base + '/health', HEALTH); let m = null; try { m = JSON.parse(r.text); } catch { /* başka bir site ya da yanıt yok */ }
-    if (r?.ok && m?.ok === true && (m.game === 'junior-freeride' || m.game === undefined && 'rooms' in m)) return m.protocol === undefined || m.protocol === PROTOCOL ? { ok: true, riders: m.riders | 0 } : { ok: false, why: 'version', v: m.protocol };
+    if (r?.ok && m?.ok === true && (m.game === 'junior-freeride' || m.game === undefined && 'rooms' in m)) return m.protocol === undefined || m.protocol === PROTOCOL ? { ok: true, riders: m.riders | 0, sells: Array.isArray(m.sells) ? m.sells : [] } : { ok: false, why: 'version', v: m.protocol };
     if (m?.error === 'day' && m.until) return { ok: false, why: 'day', until: m.until }; // bedava sunucunun günlük hakkı bitmiş
     if (curious && r?.status >= 500) return { ok: false, why: 'restart' }; // önündeki kapı ayakta, sunucu yenileniyor
     if (!r && !connected()) return { ok: false, why: 'offline' }; return { ok: false, why: r || curious && await read(base + '/', 3000, { mode: 'no-cors' }) ? 'other' : curious ? 'silent' : 'net' }; // başka site oyuna izin vermediği için yanıtı okunamaz: orada olduğu izinsiz soruyla anlaşılır
@@ -41,7 +41,7 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
   async function merge() { const a = address, p = await publicFile(REST); if (from !== 'typed' || address !== a || !p) return; if (p.server === a) { keep('public', a); from = 'public'; } else if (!p.server && !seen() && built === a) from = 'built'; else return; keep('server', ''); tell(); }
 
   function use(a, source, r) {
-    if (a !== address) { const own = OWN.has(from) && OWN.has(source); address = a; from = source; at = now(); riders = r.riders; state = 'on'; gate(); move(a, own); } else from = source; at = now(); riders = r.riders; return show('on');
+    if (a !== address) { const own = OWN.has(from) && OWN.has(source); address = a; from = source; at = now(); riders = r.riders; state = 'on'; gate(); move(a, own); } else from = source; at = now(); riders = r.riders; sells = r.sells; return show('on');
   }
   /** Dosyadaki adres bilinenden başka çıktı: sahibi taşınmış ya da kapatmış. Odadaki oyuncu yerinden edilmez, sonraki aramada geçer. */
   async function follow(p, mine) {
@@ -68,7 +68,7 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
   if (address) gate();
 
   return {
-    get address() { return address; }, get name() { return nameOf(address); }, get from() { return from; }, get state() { return state; }, get why() { return why; }, get more() { return extra; }, get riders() { return riders; }, get typed() { return nameOf(typed()); }, find,
+    get address() { return address; }, get name() { return nameOf(address); }, get from() { return from; }, get state() { return state; }, get why() { return why; }, get more() { return extra; }, get riders() { return riders; }, /** Oda geçişi bu sunucuda hangi mağazalardan alınabilir: 'google', 'apple'. */ get sells() { return sells; }, get typed() { return nameOf(typed()); }, find,
     /** Yazılan adres. Tutmazsa hiçbir şey değişmez. */
     set(text) { const a = typedServer(text); return a ? choose(a, true, r => { keep('server', a); const done = use(a, 'typed', r); merge(); return done; }) : Promise.resolve({ ok: false, why: 'typo' }); },
     clear() { settle(); keep('server', ''); at = -1e9; if (state === 'on') state = 'idle'; return find(true); },

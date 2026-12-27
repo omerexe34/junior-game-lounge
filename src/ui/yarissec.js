@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.js';
+import { SEATS } from '../net/codec.js';
 import { h, text } from './dom.js';
 import { photo } from './foto.js';
 
@@ -12,8 +13,8 @@ export function createRacePick(ctx) {
   return { el, open };
 }
 
-/** Yarış düğmesi (oda sayfası, mola): arkadaş odasında tek dokunuşla son yarışılan ya da sıradaki hat herkes için başlar, açık odada önce hat seçilir. */
+/** Yarış düğmesi (oda sayfası, mola): arkadaş odasında tek dokunuşla son yarışılan ya da sıradaki hat herkes için başlar, açık odada önce hat seçilir. Yarış 16 kişiliktir: oda daha kalabalıksa düğme bunu söyler. */
 export function createRaceButton(ctx, attrs) {
   const word = h('span'), sub = h('small'), friends = () => !ctx.net?.room?.open, btn = ctx.btn('btn.yellow.katli', [word, sub], () => { const T = ctx.together; if (!friends()) ctx.open('racepick'); else if (T?.propose(T.next?.id)) ctx.ride(); else ctx.toast({ text: t('No connection to the server'), kind: 'bad' }); }, attrs);
-  return { btn, draw() { const f = friends(); text(word, f ? t('Start race') : t('Race together')); text(sub, f ? t(ctx.together?.next?.name || '') : ''); } };
+  return { btn, draw() { const f = friends(); text(word, f ? t('Start race') : t('Race together')); const name = t(ctx.together?.next?.name || ''); text(sub, !f ? '' : name && ctx.net.count > SEATS ? t('{name}, the {n} nearest', { name, n: SEATS }) : name); } };
 }

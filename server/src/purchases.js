@@ -48,8 +48,9 @@ export function createPlayStore({ key, auth = 'https://oauth2.googleapis.com/tok
  * play: createPlayStore'un seçenekleri, apple: createAppStore'unkiler; anahtar (Apple'da kök sertifika) yoksa sunucu o mağazayı bilmez ('shop'), oyun makbuzu saklar ve sonra yeniden sorar.
  * Bir daha geçmeyecek makbuza hep 'unpaid' ya da 'used' denir, 'bad' değil: oyun ancak o zaman yollamayı bırakır.
  * Oda geçişi (passes.js) aynı yoldan geçer; onu sunucu verir, bu yüzden yanıtta pass vardır. Mağaza bilinen bir geçiş makbuzu için artık "ödenmedi" derse (iade) geçiş düşer. onPass(hesap): geçişi değişti, açık odası yeniden ölçülsün.
+ * rent: oda geçişi burada satılır mı. Günlük hakkı olan bedava evde satılmaz (core.js): dolu bir yüz kişilik oda o hakkı bir buçuk saatte bitirir, parası ödenmiş oda herkesle birlikte kapanırdı. Daha önce ödenmiş makbuz yine yazılır ve işler.
  */
-export function createPurchases({ db, play = null, apple = null, passes, onPass = () => {}, now = () => Math.floor(Date.now() / 1000), log = console }) {
+export function createPurchases({ db, play = null, apple = null, passes, rent = true, onPass = () => {}, now = () => Math.floor(Date.now() / 1000), log = console }) {
   let store = null; if (play?.key) try { store = createPlayStore(play); } catch (e) { log.error('satış', e.message); } const asks = createLimiter(1 / 20, 20), appStore = apple && createAppStore(apple);
   const find = hash => db.get('SELECT receipt.*, user.pass FROM receipt LEFT JOIN user ON user.id = receipt.user WHERE hash = ?', hash);
   /** Google yanıtlarken hesap silinmiş, makbuz başka telefondan yazılmış olabilir: burada yeniden bakılır. */
@@ -76,7 +77,8 @@ export function createPurchases({ db, play = null, apple = null, passes, onPass 
   }
   /** Bilinen geçiş yeniden sorulunca Google'a da bir daha bakılır: iade edilmiş olabilir. Sorulamazsa geçiş durur. */
   async function returned(user, id, token) { if (!store || asks.take(user.id)) return false; try { return await store.ask(id, token) === 'unpaid'; } catch (e) { log.error('satış', e.message); return false; } }
+  const sells = rent ? [store && 'google', appStore && 'apple'].filter(Boolean) : [];
   return {
-    add, /** Hesaptaki alımlar eskiden yeniye; oda geçişinin durumu; sells: bu sunucunun doğrulayabildiği mağazalar (oyun geçişi yalnız onlarda satar: ödenip verilemeyen geçiş olmasın). */ list: user => ({ list: db.all('SELECT item AS id, hash AS receipt FROM receipt WHERE user = ? AND void = 0 ORDER BY at, hash', user), pass: passes.state(user), sells: [store && 'google', appStore && 'apple'].filter(Boolean) }), sweep() { asks.sweep(); },
+    sells, add, /** Hesaptaki alımlar eskiden yeniye; oda geçişinin durumu; sells: oda geçişinin alınabildiği mağazalar, bu sunucunun doğrulayabildikleri (ödenip verilemeyen geçiş olmasın). */ list: user => ({ list: db.all('SELECT item AS id, hash AS receipt FROM receipt WHERE user = ? AND void = 0 ORDER BY at, hash', user), pass: passes.state(user), sells }), sweep() { asks.sweep(); },
   };
 }
