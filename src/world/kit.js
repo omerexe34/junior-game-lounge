@@ -17,7 +17,7 @@ import { PARK, PARK_COLORS, saddlePose } from './park-bikes.js';
 import { axles } from './park-cars.js';
 import * as L from './kit-landmarks.js';
 import * as Y from './kit-race.js';
-import { held } from './crowd-looks.js';
+import { OWN_DYE, dyeOf, held } from './crowd-looks.js';
 export { kickerProfile, kickerCurve } from './kit-landmarks.js';
 /**
  * Bina ve şehir eşyası kiti. Her parça hem çizer hem çarpışma ekler (API: docs/MIMARI.md).
@@ -95,6 +95,8 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
   const prop = (type, o, color) => addProp(type, frame(o, SCALED.has(type) || type.startsWith('seyirci') ? o.s || 1 : 1), color);
 
   const kit = {
+    /** Konan kahve masaları ve iskemleleri (crowd-seats.js oturtur). */
+    tables: [],
     lamps, seats, bushes, material: fx, swarms: { solid, leaves }, lite: low,
     get stats() { return { props: props.length, ...stat, solid: solid.stats, leaves: leaves.stats }; },
     /** Kare temposu yükü azaltınca eşya erken sadeleşir ve kaybolur. k: 2 tam, 1 az, 0 en az. */
@@ -118,7 +120,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     /** kind: 'bistro' ya da (verilmezse) örtülü kare masa; chairs 0-4; umbrella true/renk */
     cafeTable(o) {
       const bis = o.kind === 'bistro', n = o.chairs ?? 4, r = rng(seedOf(o)), col = o.color || pick(o, ['#2d6ea6', '#2d6ea6', '#3f7a5c', '#8a5a35', '#c8502b']), K = loc(o), W = frame(o); prop(bis ? 'bistro' : 'masa', o); bis ? K.pole(0, 0, 0.35, 0, 0.75, 0, 'wood', false) : K.solid(0, 0, 0.8, 0.8, 0, 0.74, 'wood');
-      for (let i = 0; i < n; i++) { const a = i * Math.PI / 2 + (bis ? 0.6 : 0) + r.range(-0.14, 0.14), d = 0.68 + r.range(0, 0.14), cx = Math.sin(a) * d, cz = Math.cos(a) * d, m = compose(new THREE.Matrix4(), cx, 0, cz, a + Math.PI + r.range(-0.2, 0.2)).premultiply(W), e = m.elements; addProp('sandalye', m, col); const C = local(m, Math.atan2(e[8], e[10]), o.y || 0); C.solid(0, 0, 0.4, 0.38, 0, 0.465, 'wood'); C.solid(0, -0.21, 0.4, 0.07, 0.46, 0.88, 'wood', 0, 0, true); C.seat(0, 0.465, -0.02, { on: 0.21, back: 1, tip: 'masa' }); }
+      const table = { x: o.x, z: o.z, seats: [] }; kit.tables.push(table); for (let i = 0; i < n; i++) { const a = i * Math.PI / 2 + (bis ? 0.6 : 0) + r.range(-0.14, 0.14), d = 0.68 + r.range(0, 0.14), cx = Math.sin(a) * d, cz = Math.cos(a) * d, m = compose(new THREE.Matrix4(), cx, 0, cz, a + Math.PI + r.range(-0.2, 0.2)).premultiply(W), e = m.elements; addProp('sandalye', m, col); table.seats.push({ x: e[12], y: o.y || 0, z: e[14], yaw: Math.atan2(e[8], e[10]) }); const C = local(m, Math.atan2(e[8], e[10]), o.y || 0); C.solid(0, 0, 0.4, 0.38, 0, 0.465, 'wood'); C.solid(0, -0.21, 0.4, 0.07, 0.46, 0.88, 'wood', 0, 0, true); C.seat(0, 0.465, -0.02, { on: 0.21, back: 1, tip: 'masa' }); }
       if (o.umbrella) kit.umbrella({ x: o.x + Math.sin((o.yaw || 0) + 0.785) * 0.62, y: o.y, z: o.z + Math.cos((o.yaw || 0) + 0.785) * 0.62, yaw: o.yaw, color: typeof o.umbrella === 'string' ? o.umbrella : undefined }); return o;
     },
     chair(o) { prop('sandalye', o, o.color || '#2d6ea6'); const K = loc(o); K.solid(0, 0, 0.4, 0.38, 0, 0.465, 'wood'); K.seat(0, 0.465, -0.02, { on: 0.21, back: 1, tip: 'sandalye' }); return o; },
@@ -144,11 +146,11 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
 
     // ---- Yarış (kit-race.js); düzeni town-race.js'te
     /** Duran seyirci, çarpışmasız. tip: crowd-looks.js POSES sırası. Dönen sayı showFan içindir: yakındakinin yerini canlı kişi alır (life-fans.js). */
-    fan(o) { const e = held(o); if (e) { addProp(e.ad, frame(e, e.s), o.esya); if (e.ad === 'puset') loc(e).solid(0, 0.9, 0.5, 0.9, -1.4, -0.4, 'metal', 0, 0, true); } crowd.push(prop('seyirci' + o.tip, o, o.color)); return crowd.length - 1; },
+    fan(o) { const e = held(o); if (e) { addProp(e.ad, frame(e, e.s), o.esya); if (e.ad === 'puset') loc(e).solid(0, 0.9, 0.5, 0.9, -1.4, -0.4, 'metal', 0, 0, true); } crowd.push(prop('seyirci' + o.tip, o, dyeOf({ x: o.x, z: o.z, tip: o.tip, c: o.color }))); return crowd.length - 1; },
     /** Yerdeki açık çalgı kutusu, 0,92 x 0,3 m. */
     musicCase(o) { prop('calgiKutusu', o); return o; },
     showFan(i, on) { if (flushed && crowd[i] >= 0) solid.show(crowd[i], on); },
-    photographer(o) { prop('fotografci', o); loc(o).solid(0, 0, 0.5, 0.6, 0, 1.1, 'wood', 0, 0, true); return o; },
+    photographer(o) { prop('fotografci', o, OWN_DYE.s_foto); loc(o).solid(0, 0, 0.5, 0.6, 0, 1.1, 'wood', 0, 0, true); return o; },
     /** Çelik bariyer, 2.3 m; +z ön yüzü. Panosu bezdir (town-race.js). */
     barrier(o) { prop('bariyer', o); loc(o).solid(0, 0, 2.3, 0.1, 0, 1.06, 'metal', 0, 0, true); return o; },
     hay(o) { prop('balya', o); const K = loc(o); K.solid(0, 0, 1, 0.5, -0.1, 0.46, 'grass'); for (const a of [0, Math.PI]) K.seat(0, 0.46, 0, { on: 0.25, tip: 'balya' }, a); return o; },

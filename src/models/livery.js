@@ -14,6 +14,8 @@ import { extrasArt, stickerArt } from './ek-art.js';
 export const W = 1024, H = 512, HW = W / 2;
 // Satırlar (piksel): kadro, çatal bacağı, lastik yanağı, jant
 const ROW = { frame: [0, 380], fork: [382, 60], wall: [444, 40], rim: [486, 24] };
+/** Atlasta bunun altı (v) çatal bacağıdır: yarısı köşesinde yazar, yazısı öne bakan yüzde solmaz. */
+export const STRIP = (1 - (ROW.fork[0] - 1) / H).toFixed(4);
 const box = ([y, h]) => [2 / W, 1 - (y + h - 1) / H, 1 - 2 / W, 1 - (y + 1) / H];
 export const ART = { wall: box(ROW.wall), rim: box(ROW.rim) };
 
@@ -25,7 +27,7 @@ export function sideMap(o, leg = 0.0255) {
     frame: (x, y, z) => [(4 + (z1 - z) * s) / W, 1 - (ROW.frame[0] + ROW.frame[1] - 2 - (y - y0) * s) / H],
     leg: legUv(o, leg, [0, fy, HW, fh], W, H), legInk: inkUv([0, fy, HW, fh], W, H), blank: [1.5 / W, 1 - (fy + fh / 2) / H], // atlasın hep boş kalan kenarı
     /** Alt bacak: boyuna konum yatay, z dikey; iç yüzler yazısız satıra düşer. */
-    fork: (x, y, z, nx) => { const dy = y - o.S0[0], dz = z - o.S0[1], a = dy * o.up[0] + dz * o.up[1], f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, inner = Math.abs(x) < o.legX - 0.001; void nx; return [(4 + Math.max(0, Math.min(o.a2c - 0.02, o.a2c - 0.03 - a)) * fs) / W, 1 - (fy + (inner ? 1.5 : Math.max(2, Math.min(fh - 2, fh / 2 + f * fs * 0.9)))) / H]; },
+    fork: (x, y, z, nx) => { const dy = y - o.S0[0], dz = z - o.S0[1], a = dy * o.up[0] + dz * o.up[1], f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, inner = Math.abs(x) < o.legX - 0.001; void nx; return [(x < 0 ? 0.5 : 0) + (4 + Math.max(0, Math.min(o.a2c - 0.02, o.a2c - 0.03 - a)) * fs) / W, 1 - (fy + (inner ? 1.5 : Math.max(2, Math.min(fh - 2, fh / 2 + f * fs * 0.9)))) / H]; },
   };
 }
 

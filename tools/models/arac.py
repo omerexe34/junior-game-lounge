@@ -17,7 +17,7 @@ A = lambda *v: np.array(v, float)
 MALZEME = {
     'boya': ['#ffffff', .86, 1, 0], 'boya2': ['#ffffff', .86, 1, 0], 'cam': ['#26343c', .97, 0, 0], 'siyah': ['#1b1d1f', .30, 0, 0], 'krom': ['#d3d7da', .93, 0, 0], 'lastik': ['#1a1b1c', .10, 0, 0], 'jant': ['#aeb3b7', .74, 0, 0], 'delik': ['#0d0e0f', .1, 0, 0],
     'far': ['#f4f6f1', .97, 0, .6], 'farcam': ['#93a3a8', .97, 0, 0], 'sinyal': ['#ee8416', .88, 0, .15], 'stop': ['#a91c16', .88, 0, .35], 'geri': ['#e4e4df', .88, 0, 0], 'karanlik': ['#121314', .04, 0, 0], 'gri': ['#7d8286', .55, 0, 0], 'koltuk': ['#3b2c22', .32, 0, 0],
-    'ahsap': ['#93714b', .12, 0, 0], 'kasa': ['#b98e5c', .12, 0, 0], 'domates': ['#c22a1c', .5, 0, 0], 'portakal': ['#ea8d1b', .42, 0, 0], 'karpuz': ['#2f6b31', .45, 0, 0], 'serit': ['#1747a6', .72, 0, 0], 'sari': ['#ffc629', .72, 0, 0], 'tabela': ['#e8eaea', .5, 0, 0],
+    'ahsap': ['#93714b', .12, 0, 0], 'kasa': ['#b98e5c', .12, 0, 0], 'domates': ['#c22a1c', .5, 0, 0], 'portakal': ['#ea8d1b', .42, 0, 0], 'karpuz': ['#2f6b31', .45, 0, 0], 'serit': ['#1747a6', .72, 0, 0], 'sari': ['#ffc629', .72, 0, 0], 'tabela': ['#e8eaea', .5, 0, 0], 'yansi': ['#5d7988', .97, 0, 0], 'icerisi': ['#10171b', .93, 0, 0],
 }
 MID = {m: i for i, m in enumerate(MALZEME)}
 
@@ -122,7 +122,26 @@ class Arac:
         for lv in range(3):
             if not kad[lv]: L.append(None); continue
             V, N, T, m = B[lv]; T = azalt(V, N, T, kad[lv], (.05, .05, .03)[lv], lock=s._kilit(V, N, m, bolgeler, (0, .022, .03)[lv])); V, N, T, i = agirlikli(V, T, N, (40, 40, 50)[lv], n1=ger); L.append((V, N, T, m[i]))
-        V, N, T, m = B[0]; s.P.append(dict(V=V, N=N, T=T, m=m, sim=True, kad=kad, ad='gövde', L=L)); s.X = None
+        V, N, T, m = B[0]; s.P.append(dict(V=V, N=N, T=T, m=m, sim=True, kad=kad, ad='gövde', L=L)); s.X = None; s._camlar(bolgeler)
+    def _camlar(s, bolgeler):
+        """Camların üstüne iki ince pano: içerideki koltukların koyu gölgesi ve gökyüzünün çapraz yansıması. Cam böylece boş, düz bir levha gibi durmaz (yalnız yakın kademede)."""
+        import shapely as sh; from shapely.affinity import translate
+        for mat, g, sec, *_ in bolgeler:
+            P = getattr(g, 'P', None)
+            if mat != 'cam' or P is None: continue
+            P = sh.Polygon(P); P = P if g.yon == 'yan' or P.bounds[0] < 0 else P.union(sh.Polygon(np.asarray(P.exterior.coords) * [-1, 1])); yon = g.yon
+            if g.yon == 'on' and not bool(np.all(sec(np.array([[0, 1.5, 9.]]), np.array([[0, 0, 1.]])))): yon = 'arka'
+            ic = P.buffer(-.030)
+            if ic.is_empty or ic.geom_type != 'Polygon': continue
+            x0, y0, x1, y1 = ic.bounds; w, h = x1 - x0, y1 - y0
+            if w < .22: continue
+            kol = lambda x, k=1.: sh.Polygon([(x - .20 * k, y0 - .1), (x + .20 * k, y0 - .1), (x + .17 * k, y0 + h * .34), (x + .085 * k, y0 + h * .44), (x + .080 * k, y0 + h * .70), (x - .080 * k, y0 + h * .70), (x - .085 * k, y0 + h * .44), (x - .17 * k, y0 + h * .34)])
+            yer = [x0 + .38 * w] if g.yon == 'yan' else [-.30 * w, .30 * w] if w < 1.3 else [-.36, .36]; bant = lambda a, e: sh.Polygon([(a, y0 - .1), (a + e, y0 - .1), (a + e + (h + .2) * .75, y1 + .1), (a + (h + .2) * .75, y1 + .1)])
+            for q in yer: s._pano(ic.intersection(kol(q, .72 if g.yon == 'yan' else 1.)), yon, 'icerisi', .0035)
+            for a, e in ((.12, .16), (.36, .05)): s._pano(ic.intersection(bant(x0 + (w - h * .3) * a, w * e)), yon, 'yansi', .0055)
+    def _pano(s, P, yon, mat, kalk):
+        if P.is_empty or P.geom_type != 'Polygon' or P.area < .002: return
+        s.levha(np.asarray(P.simplify(.004).exterior.coords)[:-1], yon, mat, kalk, ic=.34, sim=yon == 'yan')
     @staticmethod
     def _dik(V, N, T, D):
         """Seçimin kenarında kalan T kavşaklarını kapatır: komşunun kenarına düşen yeni köşe komşuyu da böler."""
@@ -256,7 +275,7 @@ class Arac:
             out = {}
             for sim, L in G.items():
                 if not L: continue
-                k = np.cumsum([0] + [len(g[0]) for g in L]); V, N, T, m = np.vstack([g[0] for g in L]), np.vstack([g[1] for g in L]), np.vstack([g[2] + a for g, a in zip(L, k)]), np.concatenate([g[3] for g in L]); g_ = golge(V, N); kr, cm = m == MID['krom'], m == MID['cam']; g_ = np.where(kr, np.clip(g_, .55, 1) * (.34 + .66 * yumusak(-.25, .75, N[:, 1])), np.where(cm, np.clip(g_, .7, 1) * (.62 + .9 * np.clip(N[:, 1], 0, .42)), g_)); out['sim' if sim else 'tek'] = dict(V=V, N=N, T=T, m=m, s=np.clip(g_, 0, 1))
+                k = np.cumsum([0] + [len(g[0]) for g in L]); V, N, T, m = np.vstack([g[0] for g in L]), np.vstack([g[1] for g in L]), np.vstack([g[2] + a for g, a in zip(L, k)]), np.concatenate([g[3] for g in L]); g_ = golge(V, N); kr, cm, by = m == MID['krom'], (m == MID['cam']) | (m == MID['yansi']), (m == MID['boya']) | (m == MID['boya2']); g_ = np.where(by, g_ * (.74 + .26 * yumusak(.22, .95, V[:, 1])), g_); g_ = np.where(kr, np.clip(g_, .55, 1) * (.34 + .66 * yumusak(-.25, .75, N[:, 1])), np.where(cm, np.clip(g_, .7, 1) * (.62 + .9 * np.clip(N[:, 1], 0, .42)), g_)); out['sim' if sim else 'tek'] = dict(V=V, N=N, T=T, m=m, s=np.clip(g_, 0, 1))
             L = []
             for q in s.teker:
                 g = q['ag'] if lv == 0 else q['alt'][lv - 1]

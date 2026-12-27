@@ -5,6 +5,7 @@
  *
  * Köşede: kemik, ortam ışığı, gölge yeri, bakış yönü, yansımanın bulanıklığı. Pikselde: taban rengi, bir ya da iki gölge okuması, tek yansıma okuması, güneşin
  * iki parıltısı (malzemenin kendi pürüzü ve üstündeki vernik), kenar ışığı. Türev ve discard yoktur: 4x MSAA ucuz kalır. Hesap dünya uzayındadır.
+ * Köşeden gelen ışık, yön ve malzeme sayıları centroid okunur: kenarı ancak bir örneğinden geçen dar üçgende (çatal köprüsünün pahı) pikselin ortası üçgenin dışındadır, orada uzatılan değer kenar boyunca açıklı koyulu nokta dizisi çiziyordu.
  */
 import { Color, DataArrayTexture, DataTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, OneFactor, RawShaderMaterial, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4 } from 'three';
 import { GLSL_OCT, GLSL_OUT } from '../world/lite-glsl.js';
@@ -15,6 +16,7 @@ import { DUR, SCALE } from './rider-build.js';
 import { FLAP, LENS } from './rider-material.js';
 import { SKIN_COUNT } from './rider-rig.js';
 import { GLSL_MUD_F, GLSL_MUD_V, mudMap } from './mud-map.js';
+import { STRIP } from './livery.js';
 import { SLICES, SPOKE, treadMap } from './wheel.js';
 
 const DESK = /[?&]gpu=0/.test(globalThis.location?.search || ''); // ?gpu=0: kıyas için masaüstü yolu (world/materials.js ile aynı)
@@ -25,7 +27,7 @@ const f1 = v => v.toFixed(4), OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - a
 const HEAD = `precision highp float; precision highp int;\n${OCT}`;
 /** Köşenin ortak işi. k: gömülü gölge, r: yüzeyin kıvrım yarıçapı (m). Uzaktan bakınca ince boru bütün göğü birkaç piksele sığdırır (vWide: bir pikselin yansımada taradığı açı): yansıma o kadar bulanık okunur, parıltı o kadar yayılır; yoksa sürerken kırpışır. */
 const PLACE = `
-uniform vec4 uL[${V_ROWS}]; uniform mediump vec4 uF[${F_ROWS}]; out mediump vec3 vN, vV, vA; out vec3 vS, vR; out mediump vec4 vO; float wide, mud = 0.; // vO.w: çamur (mud-map.js)
+uniform vec4 uL[${V_ROWS}]; uniform mediump vec4 uF[${F_ROWS}]; centroid out mediump vec3 vN, vV, vA; out vec3 vS, vR; centroid out mediump vec4 vO; float wide, mud = 0.; // vO.w: çamur (mud-map.js)
 ${GLSL_MUD_V}
 float crease(float ao) { return ao * ao * .35 + ao * .65; }
 void place(vec3 P, vec3 N, float k, float lod, float r) {
@@ -41,7 +43,7 @@ void place(vec3 P, vec3 N, float k, float lod, float r) {
  * iridir, her yüzeyde geniş, sıcak bir leke bırakır; gücü bakış açısıyla büyümesin diye yansıma payına burada bölünür.
  */
 const SURFACE = `
-out mediump vec4 vM, vG;
+centroid out mediump vec4 vM, vG;
 float surface(float rough, float metal, float coat, float k) {
   float a = max(rough * rough, .02), q = 1. / (a * a); vec4 g = vec4(min(.36 * q, 450.), min(.28 * q, 60.) * (1. - .25 * rough), 420., 38.); if (coat < .05) g.zw = g.xy;
   float d = 1. - metal * (.92 - .5 * smoothstep(.2, .3, rough)); vA *= d; vO.x *= d; // fırçalanmış çelik (disk, kaset, krank) her yandan gelen ışığı dağıtır, parlatılmış krom yalnız yansıtır
@@ -51,11 +53,11 @@ float surface(float rough, float metal, float coat, float k) {
 }
 float blur(float rough, float metal, float coat) { return mix(rough * 5., .35, coat * (1. - metal)); }`;
 const PIXEL = `
-uniform mediump vec4 uF[${F_ROWS}]; uniform mediump sampler2D uEnv; uniform highp sampler2DShadow uSunT[3]; in vec3 vN, vV, vA; in highp vec3 vS, vR; in vec4 vO; out vec4 o; float dull = 1.; // dull: çamurun örtmediği pay, parıltı orada kalır
+uniform mediump vec4 uF[${F_ROWS}]; uniform mediump sampler2D uEnv; uniform highp sampler2DShadow uSunT[3]; centroid in vec3 vN, vV, vA; in highp vec3 vS, vR; centroid in vec4 vO; out vec4 o; float dull = 1.; // dull: çamurun örtmediği pay, parıltı orada kalır
 ${GLSL_OUT}
 float sun() { float s = 1.; if (uF[${F.sun}].w > 0.) { s = textureLod(uSunT[0], vS, 0.); if (uF[${F.light}].w > 0.) s = min(s, textureLod(uSunT[2], vR, 0.)); } return s; }`;
 const LIT = `
-in vec4 vM, vG;
+centroid in vec4 vM, vG;
 ${GLSL_OCT}
 ${GLSL_KROM}
 ${GLSL_CILA}
@@ -63,7 +65,7 @@ float sunIn, sunAt; // güneşin gölgeden geçen payı ve yüze geliş açısı
 vec3 lit(vec3 base, vec3 N, float bump) {
   float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = dot(N, uF[${F.sun}].xyz); sunIn = s * vO.x; sunAt = nl; nl = max(nl + bump, 0.); nl *= min(1., .3 + 3. * nl) * sunIn; // yüz güneşten dönerken ışık erken söner: kendi gölgesinin basamaklı kenarı görünmez
   vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb * dull, S = uF[${F.shine}].rgb * (max(s, uF[${F.gloss}].w) * dull); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
-  base *= 1. - .16 * uF[${F.rim}].w; base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV)))); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
+  base *= 1. - .16 * uF[${F.rim}].w; base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV))), base); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
   return C + base * (vA * (1. + (1. - dull) * vM.x) + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z + uF[${F.rim}].w * (.03 + .22 * q3)) + uF[${F.rim}].rgb * (vO.z * q3);
 }`;
 
@@ -118,7 +120,7 @@ void main() {
 export const MATS = ROOM; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
 const BONES = 18; // bike-spec.js BONE
 const BIKE_V = `${HEAD}${PLACE}${SURFACE}
-in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}
+in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; ${GLSL_FLEX}
 ${GLSL_BRUSH}
 ${GLSL_YAG}
 out vec4 vUv; flat out mediump vec4 vC, vC2; flat out mediump vec3 vC3; out mediump vec4 vT; out mediump vec2 vD;
@@ -126,9 +128,9 @@ void main() {
   vec4 rest = vec4(position.xyz * ${f1(BIKE_SCALE)}, 1.); vec3 n = octN(normal); mat3x4 bm = boneOf(aMix.z > 199.5 ? 0 : int(aMix.z + .5)); float side = n.x; flexible(rest, n, bm);
   int m = int(aMix.x + .5) * 3; vec4 p0 = uPal[m], p1 = uPal[m + 1], p2 = uPal[m + 2]; float kind = p2.w, metal = floor(p1.w) / 255., coat = fract(p1.w); vec3 P = rest * bm, N = normalize(n * mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz));
   if (kind == .5) P += N * max(.4 * uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) - ${SPOKE}, 0.); // tel pikselden ince çizilirse kopuk noktalara döner, sürerken pırıldar
-  vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind == 3.25 ? 4. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
-  vUv.zw = mudSpot(rest.xyz, 2.4); mud = mudBike(rest.xyz, n, kind > 3.5 && kind < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uL[${V.lift}].yzw); vUv.xy = vec2(kind > 4.5 ? rest.zy : kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? smoothstep(.1, .28, abs(side)) : min(uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) * 1000., 4.);
-  vec3 L = uL[${V.sun}].xyz, l = L.x * bm[0].xyz + L.y * bm[1].xyz + L.z * bm[2].xyz, t = vec3(0., n.z, -n.y); float w = max(length(t.yz), .2); t /= w; vec3 b = vec3(w, -n.x * n.yz / w); vT = kind > 3.5 ? vec4(dot(t, l), dot(b, l), dot(t, bm[1].xyz) * .5, dot(b, bm[1].xyz) * .5) * vec4(uSpin.yzyz) : vec4(0.);
+  vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind == 3.25 ? 4. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. && aUv.y > ${STRIP} ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
+  vUv.zw = mudSpot(rest.xyz, 2.4); mud = mudBike(rest.xyz, n, kind > 3.5 && kind < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uL[${V.lift}].yzw); vUv.xy = vec2(kind > 4.5 ? rest.zy : kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? (aUv.y < ${STRIP} ? 1. : smoothstep(.1, .28, abs(side))) : min(uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) * 1000., 4.);
+  vec3 L = uL[${V.sun}].xyz, l = L.x * bm[0].xyz + L.y * bm[1].xyz + L.z * bm[2].xyz, t = vec3(0., n.z, -n.y); float w = max(length(t.yz), .2); t /= w; vec3 b = vec3(w, -n.x * n.yz / w); vT = kind > 3.5 ? vec4(dot(t, l), dot(b, l), dot(t, bm[1].xyz) * .5, dot(b, bm[1].xyz) * .5) : vec4(0.);
   if (kind > 4.5) N = brushed(n, mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz), normalize(L + normalize(uL[${V.eye}].xyz - P)));
   if (kind == 3.25) vT = vec4(yag(rest.xyz, abs(dot(N, normalize(uL[${V.eye}].xyz - P)))), aUv.y > .001 ? 1. : 0.);
   float k = crease(aMix.y / 255.); place(P, N, k, blur(p0.a, metal, coat), .02); surface(p0.a, metal, coat, k); vD.y = clamp(.0023 / (uL[${V.eye}].w * length(uL[${V.eye}].xyz - P)), 1., 9.);
@@ -141,7 +143,7 @@ void main() {
   vec3 base = vC.rgb; float bump = 0., gl = 1.; // gl: boyanın fırça gölgesi (livery.js shade), vernikle parıltıyı da söndürür
   if (vC.a > 3.5) base = mix(vT.rgb, vC3, clamp((texture(uLiv, vUv.xy).g - .5) * vD.y + .5, 0., 1.) * vT.a);
   else if (vC.a > 2.5) base *= mix(1., turned(vUv.xy, vD.x), vM.x * vM.x);
-  else if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv.xy, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = t.rg * 2. - 1.; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
+  else if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv.xy, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = (t.rg * 2. - 1.) * uSpin.yz; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
   else if (vC.a > .5) { vec4 L = texture(uLiv, vec2(vUv.x + vC2.a, vUv.y)); vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x) * L.a; gl = L.a; }
   if (uF[${F.shine}].w > 0.) { float k = muddy(base, texture(uMud, vUv.zw), vO.w); dull -= k; gl = mix(gl, 1., k); }
   o = vec4(pkOut(lit(base, normalize(vN), bump) * (.4 + .6 * gl)), 1.);

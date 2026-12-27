@@ -17,9 +17,11 @@
 const G = '#c08f35', RED = '#b3271f';
 /** Markanın donanımı: malzeme -> [renk, pürüz, metal, vernik]. Dükkân satırı (data/parts.js) knob, knobB, cap ile rengi değiştirir. */
 const ROX = { crown: ['#302f2e', 0.34, 0.8], knob: [G, 0.27, 1], knobB: [RED, 0.30, 0.92] };
-const SUNR = { crown: ['#26282c', 0.40, 0.7], knob: ['#1f6fd0', 0.30, 0.92], knobB: [RED, 0.30, 0.92] };
-const MANI = { crown: ['#1c1d20', 0.40, 0.7], knob: ['#c8331f', 0.28, 0.95], knobB: ['#c39a3a', 0.28, 1] };
-const MARZ = { crown: ['#232426', 0.36, 0.72], knob: ['#c9cdd2', 0.24, 1], knobB: [RED, 0.30, 0.92] };
+/** Tek taçlılar: üst kapaklar mavi. */
+const ROX1 = { ...ROX, crown: ['#242528', 0.27, 0.7], knob: ['#1c6ac6', 0.26, 0.95] };
+const SUNR = { crown: ['#2c2f35', 0.28, 0.72], knob: ['#1f6fd0', 0.30, 0.92], knobB: [RED, 0.30, 0.92] };
+const MANI = { crown: ['#2a2c30', 0.28, 0.7], knob: ['#c8331f', 0.28, 0.95], knobB: ['#c39a3a', 0.28, 1] };
+const MARZ = { crown: ['#2c2d31', 0.28, 0.72], knob: ['#c9cdd2', 0.24, 1], knobB: [RED, 0.30, 0.92] };
 const ROKKO = { crown: ['#2a2c30', 0.36, 0.72], knob: ['#1f6fc4', 0.28, 0.95], knobB: [RED, 0.30, 0.92] };
 /** Paketteki ad -> bisikletin ortak malzemesi: palette yer 44'tür. leg, lowers ile aynı boyadır, baskısızlığı köşesinin atlastaki boş noktasından gelir (bike-build.js). */
 export const forkSwap = F => ({ leg: 'lowers', cap: F.look?.cap ? 'cap' : 'ano' });
@@ -36,25 +38,25 @@ const body = (kind, r, legX, legZ, rake, a2c, travel, print, more) => ({ kind, r
 const old = (kind, r, legX, legZ, rake, hub, gap, arch, seal, more) => ({ pack: 'forks', kind, r, legX, legZ, rake, hub, gap, arch, seal, ...more });
 export const FORKS = {
   rox40: body('dh', 0.020, 0.0750, 0.020, 0.052, 0.599, [180, 203].map(t => t / 1000), ['40', 'factory'], { pack: 'forks_rox', dual: true, look: ROX }),
-  rox38: body('enduro', 0.019, 0.0705, 0.012, 0.046, 0.584, [0.16, 0.18], ['38', 'factory'], { pack: 'forks_rox', look: ROX }),
-  rox36: body('enduro', 0.018, 0.0690, 0.012, 0.046, 0.564, [0.14, 0.16], ['36', 'factory'], { pack: 'forks_rox', look: ROX }),
-  rox34: body('trail', 0.017, 0.0668, 0.012, 0.046, 0.544, [0.12, 0.14], ['34', 'factory'], { pack: 'forks_rox', look: ROX }),
-  rox36dj: body('dirt', 0.018, 0.0690, 0.012, 0.044, 0.472, [0.08, 0.10], ['36', 'dj'], { pack: 'forks_rox', arch: 0.338, seal: 0.338, look: ROX }),
+  rox38: body('enduro', 0.019, 0.0725, 0.012, 0.046, 0.584, [0.16, 0.18], ['38', 'factory'], { pack: 'forks_rox', wrap: [-0.0230, 0.0660], look: ROX1 }),
+  rox36: body('enduro', 0.018, 0.0700, 0.012, 0.046, 0.564, [0.14, 0.16], ['36', 'factory'], { pack: 'forks_rox', wrap: [-0.0230, 0.0660], look: ROX1 }),
+  rox34: body('trail', 0.017, 0.0680, 0.012, 0.046, 0.544, [0.12, 0.14], ['34', 'factory'], { pack: 'forks_rox', wrap: [-0.0230, 0.0660], look: ROX1 }),
+  rox36dj: body('dirt', 0.018, 0.0700, 0.012, 0.044, 0.472, [0.08, 0.10], ['36', 'dj'], { pack: 'forks_rox', arch: 0.338, seal: 0.338, wrap: [-0.0230, 0.0660], look: ROX1 }),
   baxxer: body('dh', 0.019, 0.0755, 0.022, 0.050, 0.599, [0.180, 0.203], ['baxxer', 'ultimate'], { pack: 'forks_rokko', dual: true, tube: 'siyah', look: ROKKO }),
   baxxer_dar: body('dh', 0.019, 0.0755, 0.022, 0.050, 0.599, [0.180, 0.203], ['baxxer', 'ultimate'], { pack: 'forks_dar', dual: true, tube: 'siyah', look: { crown: ['#131416', 0.36, 0.6], knob: ['#1d1e21', 0.3, 0.8], knobB: ['#1d1e21', 0.3, 0.8] } }), // V12'nin dar bacaklısı
-  zek: body('enduro', 0.019, 0.0700, 0.010, 0.044, 0.584, [0.160, 0.180], ['zek', 'ultimate'], { pack: 'forks_rokko', wrap: [-0.049, 0.046], tube: 'siyah', look: { ...ROKKO, crown: ['#26282c', 0.22, 0.7], plate: ['#4a4d51', 0.42, 0.25] } }),
-  lyrix: body('enduro', 0.0175, 0.0685, 0.010, 0.044, 0.564, [0.140, 0.160], ['lyrix', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: ROKKO }),
-  spike: body('trail', 0.0175, 0.0675, 0.010, 0.044, 0.544, [0.120, 0.140], ['spike', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: ROKKO }),
-  spikedj: body('dirt', 0.0175, 0.0650, 0.010, 0.044, 0.472, [0.080, 0.100], ['spike', 'dj'], { pack: 'forks_rokko', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: ROKKO }),
+  zek: body('enduro', 0.019, 0.0725, 0.010, 0.044, 0.584, [0.160, 0.180], ['zek', 'ultimate'], { pack: 'forks_rokko', wrap: [-0.049, 0.046], tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.27, 0.7], plate: ['#383a3d', 0.38, 0.3] } }),
+  lyrix: body('enduro', 0.0175, 0.0720, 0.010, 0.044, 0.564, [0.140, 0.160], ['lyrix', 'ultimate'], { pack: 'forks_rokko', wrap: [-0.049, 0.046], tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.27, 0.7], plate: ['#383a3d', 0.38, 0.3] } }),
+  spike: body('trail', 0.0175, 0.0715, 0.010, 0.044, 0.544, [0.120, 0.140], ['spike', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.27, 0.7] } }),
+  spikedj: body('dirt', 0.0175, 0.0680, 0.010, 0.044, 0.472, [0.080, 0.100], ['spike', 'dj'], { pack: 'forks_rokko', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.27, 0.7] } }),
   altin35: body('trail', 0.0175, 0.0685, 0.010, 0.044, 0.544, [0.120, 0.140], ['35', 'gold'], { pack: 'forks_rokko', tube: 'sari', look: { ...ROKKO, knob: ['#9a9da1', 0.32, 0.95] } }),
   bombard58: body('dh', 0.020, 0.0760, 0.022, 0.050, 0.599, [0.180, 0.203], ['58', 'marzano'], { pack: 'forks_marzano', dual: true, tube: 'siyah', look: MARZ }),
   z1: body('enduro', 0.018, 0.0695, 0.012, 0.044, 0.584, [0.160, 0.180], ['z1', 'marzano'], { pack: 'forks_marzano', tube: 'siyah', look: MARZ }),
-  bombarddj: body('dirt', 0.018, 0.0655, 0.018, 0.044, 0.472, [0.080, 0.100], ['dj', 'marzano'], { pack: 'forks_marzano', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: MARZ }),
+  bombarddj: body('dirt', 0.018, 0.0655, 0.012, 0.044, 0.472, [0.080, 0.100], ['dj', 'marzano'], { pack: 'forks_marzano', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: MARZ }),
   eldorado: body('dh', 0.0185, 0.0750, 0.022, 0.050, 0.599, [0.180, 0.203], ['eldorado', 'pro'], { pack: 'forks_manitoba', dual: true, usd: 0.314, tube: 'siyah', look: MANI }),
-  mezzo: body('enduro', 0.0185, 0.0695, 0.020, 0.044, 0.584, [0.160, 0.180], ['mezzo', 'pro'], { pack: 'forks_manitoba', tube: 'siyah', look: MANI }),
-  carnival: body('dirt', 0.017, 0.0640, 0.018, 0.044, 0.472, [0.080, 0.100], ['carnivals', 'expert'], { pack: 'forks_manitoba', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: MANI }),
-  durolite: body('enduro', 0.019, 0.0705, 0.010, 0.044, 0.584, [0.160, 0.180], ['durolite', '38'], { pack: 'forks_sunrise', tube: 'siyah', look: SUNR }),
-  sunrise34: body('trail', 0.017, 0.0670, 0.018, 0.044, 0.544, [0.120, 0.140], ['34', 'sunrise'], { pack: 'forks_sunrise', tube: 'siyah', look: SUNR }),
+  mezzo: body('enduro', 0.0185, 0.0695, 0.012, 0.044, 0.584, [0.160, 0.180], ['mezzo', 'pro'], { pack: 'forks_manitoba', tube: 'siyah', look: MANI }),
+  carnival: body('dirt', 0.017, 0.0640, 0.012, 0.044, 0.472, [0.080, 0.100], ['carnivals', 'expert'], { pack: 'forks_manitoba', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: MANI }),
+  durolite: body('enduro', 0.019, 0.0705, 0.012, 0.044, 0.584, [0.160, 0.180], ['durolite', '38'], { pack: 'forks_sunrise', tube: 'siyah', look: SUNR }),
+  sunrise34: body('trail', 0.017, 0.0670, 0.012, 0.044, 0.544, [0.120, 0.140], ['34', 'sunrise'], { pack: 'forks_sunrise', tube: 'siyah', look: SUNR }),
   dh38: old('dh', 0.019, 0.0775, 0.028, 0.050, 0.055, 0.024, 0.352, 0.352, { dual: true }),
 };
 /** Kadronun çizildiği çatal ölçüsü (bike-spec.js S.fork): [dingil ofseti, dipte lastikle kafa borusunun altı arası]. Takılan gövde değişse de kafa borusu buradaki yerinde kalır. */

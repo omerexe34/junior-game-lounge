@@ -4,6 +4,7 @@ import { planHouses } from './town-houses.js';
 import { createMasonry } from './town-masonry.js';
 import { decorate } from './town-decor.js';
 import { BOYA } from './town-race.js';
+import { seatCafes } from './crowd-seats.js';
 import { routes } from './town-routes.js';
 import { keep } from './pismis.js';
 /**
@@ -36,7 +37,7 @@ export function build(ctx, hot = null) {
     if (q.deck) kit.perch({ x: x - s * l / 2, y, z: z - c * l / 2, w, d: l, yaw });
   });
   kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5, paint: BOYA[0] });
-  const { yards, bezler, seyirci } = decorate(ctx, M, houses);
+  const { yards, bezler, seyirci } = decorate(ctx, M, houses); seyirci.push(...seatCafes(kit, ctx.quality?.level));
   M.roads(); // en son: şerit yüksekliği gerçek zeminden okunur
   return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards, bezler, seyirci });
 }
