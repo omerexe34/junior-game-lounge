@@ -11,7 +11,7 @@ ID = 'marti'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR
 dr = lambda y, z, x=0.0: ax + np.array([x, y, z])  # dingile göre nokta
 R0, R1, RM = 0.0288, 0.0262, (.0276, .0262, .0250)  # kafa borusu uçları ve gövdesi (56/44 mm iç yatak)
 DIR = M.unit(np.array([0, .342, -.0853])); st = lambda s, z=0.0, x=0.0: o.bb + DIR * s + np.array([x, 0, z])  # sele borusu ekseninde s metre
-SU = .3385  # sele borusunun ağzı
+SU = .3885  # sele borusunun ağzı
 
 # Fotoğraftaki kenarlar, (z, y) mm. Aslının tekeri 29, bizimki 27.5 inçtir: fotoğrafta orta göbek (30, -24)'e düşer, ölçüler buradan bizim göbeğe, kafaya, dingile ve sele düğümüne taşınır (doğru doğru kalır).
 _gob, _kaf, _din, _sel = ((30, -24), (0, 0)), ((458, 565), (451, 533)), ((-430, 60), (-421, 58)), ((-68, 345), (-84, 331)); K, KT, KA = (U.Olcu(ID, uy=q, afin=3) for q in ([_gob, _kaf, _din], [_gob, _kaf, _sel], [_gob, _din, _sel])); p = K.p

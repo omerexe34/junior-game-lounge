@@ -48,7 +48,8 @@ def side():
     win = K.inset(out.difference(ust).difference(alt).difference(shapely.Polygon([se(-.1, STR), se(.4, STR), se(.4, -.1), se(-.1, -.1)])).difference(shapely.Polygon([H(-.1, -.0560), H(.3, -.0470), H(.3, .1), H(-.1, .1)])), .0001, .0050)
     if hasattr(win, 'geoms'): win = max(win.geoms, key=lambda g: g.area)
     head = poly((*H(.0005, HR0), 0), (*H(L - .0005, HR1), 0), (*H(L - .0005, -HR1), 0), (*H(.0005, -HR0), 0)); mast = poly((*se(SU, -STR), 0), (*se(SU, STR), 0), (*se(.10, STR), 0), (*se(.10, -STR), 0))
-    return K.fil([out, head, mast], .009).difference(win), win
+    bilezik = shapely.Polygon([se(SU - .0118, STR), se(SU + .02, STR), se(SU + .02, STR + .011), se(SU - .0118, STR + .011)])  # sırtın yumuşak kavisi sele kelepçesinin altında biter
+    return K.fil([out, head, mast], .009).difference(win).difference(bilezik), win
 
 
 YAN, PEN = side()

@@ -29,7 +29,7 @@ def frame():
     core = Q.body(BODY, W, ((1.10, .0075), (.42, .0170)), k=.0028, crown=9); core = S.union(core, S.inter(S.cyl(h(.0012), h(L - .0012), HR0, HR1), S.cyl(h(.0016), h(L - .0016), .06)), k=.013)
     foot = S.cyl(X(P4, -.0322), X(P4, .0322), 0.0205, round_=.0025); ear = S.slab(EAR, -0.0235, 0.0235, 0.004); slot = S.slab(F.hull2([(P6, .0190), (P6 + [0, .012, -.030], .0190)]).union(F.disc2(P6, .0215)), -0.0152, 0.0152, 0.002)
     core = S.union(S.union(core, shell, hub1, k=.010), foot, k=.007); core = S.union(core, ear, k=.008)
-    bores = [S.cyl(X(o.bb, -.06), X(o.bb, .06), 0.0195), S.cyl(X(P1, -.05), X(P1, .05), 0.0098), S.cyl(X(P4, -.05), X(P4, .05), 0.0090), S.cyl(X(P6, -.05), X(P6, .05), 0.0050), slot, S.cyl(TOP - UP * .05, TOP + UP * .03, 0.0157), S.cyl(h(-.02), h(L + .02), .0200)]
+    bores = [S.cyl(X(o.bb, -.06), X(o.bb, .06), 0.0195), S.cyl(X(P1, -.05), X(P1, .05), 0.0098), S.cyl(X(P4, -.05), X(P4, .05), 0.0090), S.cyl(X(P6, -.05), X(P6, .05), 0.0050), slot, S.cyl(TOP - UP * .0120, TOP + UP * .03, 0.0157), S.cyl(h(-.02), h(L + .02), .0200)]
     core = S.cut(core, *bores, k=0.0010); f.add(M.solid(core, 0.0016, half=True), 'paint')
     F.headset(f, o, HR0, HR1, 'ano'); F.bb_cups(f, o, HALF); F.seat_clamp(f, TOP - UP * .0130, TOP + UP * .0015, 0.0192, 'ano')
     # Zırh: alt borunun karnından dirseğe iner, orada yanaklara döner; köşeli, siyah

@@ -50,7 +50,7 @@ def govde(f):
     """Ön üçgen: iki hidroform boru, kafa, sele kütüğü ile takviyesi, pencereli dikme, salıncağın yatağı ve amortisörün kulağı."""
     kovan = S.cyl(h(-.05), h(L + .05), .0195); kasa = slab(KASA, .0376, .0030)
     f.add(kati(S.cut(S.union(S.cut(ALT, kovan), S.cut(UST, kovan), k=.0009), kasa, S.slab(GOZ, -.0163, .0163, .0010), k=.0004), .0019, half=True), 'paint'); f.add(kati(KAFAT, .0019, half=True), 'paint')
-    f.add(kati(S.cut(S.union(SELE, KAMA, k=.006), S.cyl(sp(.3500), sp(.4400), .0156), k=.0004), .0017, half=True), 'paint'); f.add(kati(S.cut(YANAK, kasa), .0016, half=True), 'paint'); f.add(kati(YUVA, .0016, half=True), 'paint'); f.add(kati(LUG, .0014, half=True), 'paint')
+    f.add(kati(S.cut(S.union(SELE, KAMA, k=.006), S.cyl(sp(TOP - .0110), sp(.4400), .0156), k=.0004), .0017, half=True), 'paint'); f.add(kati(S.cut(YANAK, kasa), .0016, half=True), 'paint'); f.add(kati(YUVA, .0016, half=True), 'paint'); f.add(kati(LUG, .0014, half=True), 'paint')
 
 
 def dikis(f):

@@ -33,7 +33,7 @@ PORT = h(.074, -.034, .0248); DIR = M.unit(np.array([.42, .10, .90]))
 
 def frame():
     """Ana kadro."""
-    f = part('frame', 1.0); core = E.shell(BODY, W, TOP, UPST, [(P4, .0165, .0252), (P1, .0200, .0272)], (EAR, .0232), slot_up=.03)
+    f = part('frame', 1.0); core = E.shell(BODY, W, TOP, UPST, [(P4, .0165, .0252), (P1, .0200, .0272)], (EAR, .0232), slot_up=.03); core = S.cut(core, S.cut(S.cyl(TOP - UPST * .0135, TOP + UPST * .03, .0330), S.cyl(TOP - UPST * .03, TOP + UPST * .05, .0187)), k=.0006)  # sırt sele kelepçesinin altında biter
     f.add(M.solid(core, .0016, half=True), 'paint')
     E.armour(f, core, E.zone(*[((565 - y) * .0016, (x - 515.5) * .0016) for x, y in ((510, 600), (540, 566), (580, 545), (606, 531), (630, 505), (652, 469), (672, 470), (640, 540), (560, 610))]), F_('520,580 560,562 612,530 656,462'), pitch=9, thick=.0026)
     n = M.unit(np.array([0, .84, -.55])); E.bosses(f, BODY, [(f_(712, 330), n), (f_(738, 288), n)])

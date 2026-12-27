@@ -98,7 +98,7 @@ def arm():
 
 kem_yuz = shapely.Polygon([p[1:] for p in (a_(-140, 196), a_(-98, 204), a_(-76, 190), a_(-62, 150), a_(-72, 138), a_(-94, 178))])
 CSR = Kesit([X(p, -p[0]) for p in ([*CS.C[::12], CS.C[-1]])], KC, k=KK, n=220, flat=False); AGIZ = (CS, .60, -74)  # arka fren hortumu alt kolun üstünden çıkar
-PARTS = {'frame': frame, 'arm': arm}
+PARTS = {'frame': frame, 'arm': arm}; BAKE = {'scale': 1.15}
 _a = agiz_yeri(*AGIZ, one=False, egim=20)[0]
 META = {'ports': {'rear': [F.vec(HORT[0]), F.vec(M.unit(HORT[0] - HORT[1]))]}, 'exit': {'rear': ['arm', F.vec(_a[0]), F.vec(_a[1])]}, 'caliper': KAL, 'caliperBone': 'arm',
     'post': {'r': .0136, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}, 'shock': {'body': 'P6', 'pig': 1}}
