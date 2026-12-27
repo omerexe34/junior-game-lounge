@@ -63,7 +63,7 @@ ${GLSL_CILA}
 vec3 lit(vec3 base, vec3 N, float bump) {
   float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = max(dot(N, uF[${F.sun}].xyz) + bump, 0.) * s * vO.x;
   vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb * dull, S = uF[${F.shine}].rgb * (max(s, uF[${F.gloss}].w) * dull); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
-  base *= 1. - .16 * uF[${F.rim}].w; base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV)))); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
+  base *= 1. - .16 * uF[${F.rim}].w; base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV))), base); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
   return C + base * (vA * (1. + (1. - dull) * vM.x) + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z + uF[${F.rim}].w * (.03 + .22 * q3)) + uF[${F.rim}].rgb * (vO.z * q3);
 }`;
 
