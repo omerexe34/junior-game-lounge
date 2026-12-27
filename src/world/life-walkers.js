@@ -176,6 +176,13 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
       meet(w, o, r.range(6, 15)); return;
     }
   }
+  /** Birbirinin içine giren iki kişi yavaşça ayrılır: her biri kendi payını çekilir, duvara ve basamağa saygılı. */
+  function spread(w, dt) {
+    for (const o of W) {
+      if (o === w || o.gone || o.mode === 'hop' || Math.abs(o.x - w.x) > 0.6 || Math.abs(o.z - w.z) > 0.6 || Math.abs(o.y - w.y) > 1) continue; const dx = w.x - o.x, dz = w.z - o.z, d = flat(dx, dz); if (d > 0.6) continue;
+      const m = Math.min(0.5, (0.62 - d) * 3) * dt, a = d > 0.02 ? Math.atan2(dx, dz) : w.id * 2.4; move(w, Math.sin(a) * m, Math.cos(a) * m);
+    }
+  }
   /** O anki işinin el duruşu (crowd-pose.js). Eli dolu olan alkış yerine yumruğunu kaldırır, elinde telefonu olan sürücüyü çeker. */
   function gesture(w, act, talking) {
     const D = w.d, two = D.idle[0] && D.idle[1], phone = D.held[0] === 'telefon' || D.held[1] === 'telefon'; if (!two && !D.idle[0] && !D.idle[1]) return '';
@@ -208,7 +215,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
     if (w.near > 0) { w.near -= dt; if (dx * now.vx + dz * now.vz > now.sp) { w.near = 0; if (d < 7) say('gecti', w, true); } } // sözün ötekisi sürücü geçince söylenir
     if (now.riding && now.sp > 6.5 && d < 5 && w.turnT < 0 && w.act <= 0 && w.mode !== 'hop' && aware && dx * now.vx + dz * now.vz > 0) { w.turnT = 8; if (r.chance(0.6)) { w.act = 1.2 + r(); w.actK = w.d.voice === 'turist' ? 'siper' : ''; w.face = P.pos; } } // hızla geçenin ardından dönüp bakar
     // 2) Hareket
-    front(w); if (w.mode === 'hop') hopStep(w, dt, P); else if (w.mode === 'walk') walkStep(w, dt, dc); else face = standStep(w, dt);
+    front(w); if (w.mode === 'hop') hopStep(w, dt, P); else if (w.mode === 'walk') walkStep(w, dt, dc); else face = standStep(w, dt); if (lod && w.mode !== 'hop') spread(w, dt);
     clear(w, P); w.y = Math.abs(w.gy - w.y) > 0.8 ? w.gy : damp(w.y, w.gy, 16, dt);
     // 3) Tavır
     if (w.greet < 0 && d < 4.2 && now.sp < 1.2 && Math.abs(P.pos.y - w.y) < 1.5 && w.mode !== 'hop') {
