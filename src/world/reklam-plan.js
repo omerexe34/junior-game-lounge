@@ -10,7 +10,7 @@ import { WALK_POINTS } from './town-walks.js';
  * Yer doluysa en yakın boş yere kayar, hiç yer yoksa konmaz. Hepsi bezdir ve çarpışması yoktur: bisiklet değince direk de bez de yana kaçar.
  *   tur: 'cit' direkler arasında alçak uzun bez · 'levha' iki direkte büyük bez · 'yelken' dikey bayrak · 'cati' evin damında iskeleli levha
  *   Bağ: [merdiven kimliği, 'bas' | 'ayak', dx, dz] · { ev: k, x, z } o kademedeki düz damlı evlerden (x, z)'ye en yakını · { macka: parça, n, u, s } · { hat, s, yan } dağ ve park hattı · { meydan } hatların bittiği düzlük
- *   { yapi: özel bina, dx, dz } onun ortasından
+ *   { yapi: özel bina, dx, dz } onun ortasından · { semt: ad, x, z } yeni semt: kendi build'inde pankartlar({ ground, sec: bolge(ad), uygun }) çağırır, dönen bezler'i kendi listesine katar
  *   yon: ön yüzün baktığı yön (π kuzey: inen onu karşıdan görür). Hatta ve Maçka'da yola göredir: aci, yola bakıştan gelene doğru dönüş.
  */
 const PI = Math.PI;
@@ -58,6 +58,7 @@ function yeri({ bag: b, yon, aci = 0, dis = 2, tur }, hatlar) {
   if (Array.isArray(b)) { const s = STAIRS.find(q => q.id === b[0]); if (!s) return null; layoutStair(s); const p = b[1] === 'bas' ? { x: s.x, z: s.z, y: s.y } : { ...s.bottom, y: s.yb }; return { x: p.x + b[2], z: p.z + b[3], y: p.y, yaw: yon }; }
   if (b.ev !== undefined) { const h = planHouses().filter(h => h.on && h.k === b.ev && h.roof === 'flat' && h.w > 5.4).sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[0]; return h && { x: h.x, z: h.z + (Math.cos(yon) < 0 ? -1 : 1) * (h.d / 2 - 1.3), y: h.top, yaw: yon, ev: h }; }
   if (b.yapi) { const h = SPECIAL.find(q => q.id === b.yapi); return h && { x: h.x + b.dx, z: h.z + b.dz, y: null, yaw: yon }; }
+  if (b.semt) return { x: b.x, z: b.z, y: null, yaw: yon };
   if (b.meydan) return { x: PLAZA.x + b.dx, z: PLAZA.z + b.dz, y: PLAZA.y, yaw: yon, dogal: true };
   if (b.macka) { const p = part(b.macka, b.n), z = p.z0 + p.len * b.u, e = b.s ? 1 : -1, x = edges(z)[b.s] + e * dis; return { x, z, y: surfY(z), yaw: -e * (PI / 2 + aci), yanX: e }; }
   const T = hatlar?.[b.hat]; if (!T) return null; const j = b.atla && T.jumps.find(q => q.key === b.atla), s = j ? j.sK + b.son : b.sondan ? T.length - b.sondan : b.s, o = T.path.at(s), u = b.yan * (T.half(s) + dis + (tur === 'cit' ? 1 : 0)); // yan +: yolun solu
@@ -95,6 +96,6 @@ export function pankartlar({ ground, sec, uygun = () => true, al = () => {}, hat
     put('bez', { c: bez(o.bez), a: P(-L / 2, 0, alt + h), b: P(L / 2, 0, alt + h), h, wind: 0.015, ns: 3, nt: 2, far });
   }
 }
-const bagli = q => (Array.isArray(q.bag) || q.bag.ev !== undefined || q.bag.yapi ? 'sehir' : q.bag.macka ? 'macka' : 'dag');
-/** Bölgenin satırları: 'sehir' | 'macka' | 'dag'. */
+const bagli = q => (Array.isArray(q.bag) || q.bag.ev !== undefined || q.bag.yapi ? 'sehir' : q.bag.semt || (q.bag.macka ? 'macka' : 'dag'));
+/** Bölgenin satırları: 'sehir' | 'macka' | 'dag' | semtin adı. */
 export const bolge = ad => q => bagli(q) === ad;
