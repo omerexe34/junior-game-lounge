@@ -13,10 +13,10 @@ Mac'in olması gerekmez, hepsi tarayıcıda yapılır.
 
    | Product ID | Ne veriyor | Fiyat |
    |---|---|---|
-   | `coins_40k` | 40.000 Coin | 0,99 $ / 29,99 TL |
-   | `coins_100k` | 100.000 Coin | 1,99 $ / 59,99 TL |
-   | `coins_300k` | 300.000 Coin | 4,99 $ / 129,99 TL |
-   | `coins_750k` | 750.000 Coin | 9,99 $ / 249,99 TL |
+   | `coins_s` | 400 Coin | 0,99 $ / 29,99 TL |
+   | `coins_m` | 1.000 Coin | 1,99 $ / 59,99 TL |
+   | `coins_l` | 3.000 Coin | 4,99 $ / 129,99 TL |
+   | `coins_xl` | 7.500 Coin | 9,99 $ / 249,99 TL |
    | `starter` | Başlangıç paketi | 0,99 $ / 19,99 TL |
    | `room_m` | 12 kişilik arkadaş odası, 30 gün | 0,99 $ / 29,99 TL |
    | `room_l` | 30 kişilik arkadaş odası, 30 gün | 1,99 $ / 59,99 TL |

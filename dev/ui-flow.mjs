@@ -115,14 +115,14 @@ export default async function (h) {
   await h.eval(() => { navigator.getGamepads = () => []; __game.actions.abortMission(); }); await run(80); if (await scr()) await h.eval(() => __game.ui.close()); await ground();
 
   // --- Garaj: sokaktaki kapıdan gir, dene, bitir, satın al ---
-  await h.eval(() => { const D = __game.store.data; D.settings.bol = 'kapali'; D.money = 90000; D.level = 9; }); await run(120); await door('shop', 'Dükkâna gir'); await at('garage', 'dükkânın kapısından pano'); ok(await has('.garaj .geri', 'Dükkân'), 'tabelada Dükkân yazar');
+  await h.eval(() => { const D = __game.store.data; D.settings.bol = 'kapali'; D.money = 9500; D.level = 9; }); await run(120); await door('shop', 'Dükkâna gir'); await at('garage', 'dükkânın kapısından pano'); ok(await has('.garaj .geri', 'Dükkân'), 'tabelada Dükkân yazar');
   await tap('.rad', 'Bisiklet'); const own = (await state()).bike, pick = await h.eval(() => { const c = [...document.querySelectorAll('.urun:not(.kilit)')].find(q => q.querySelector('.fiyat')); c.scrollIntoView({ block: 'center' }); c.dataset.dene = 1; return c._id; });
   await tap('[data-dene]'); await tap('.yap .btn', 'Dene', 500); s = await state(); ok(s.trial === pick && s.bike === own && !(await scr()), 'Dene: hemen sürüş', `${pick}, para ${s.money}`); ok(await has('.otime') && !(await has('.trial')), 'sürerken kalan süre üstteki tabelada', await find('.otime').innerText());
   for (let i = 0; i < 40 && !(await h.eval(() => document.querySelector('.hud').classList.contains('still'))); i++) { await h.eval(() => { const g = __game, q = g.world.spawn; g.ph.place(q.x, q.y, q.z, q.yaw, 0); }); await run(120); }
   ok(await has('.trial'), 'durunca deneme plakası ve Bitir', await find('.trial b').innerText());
   await tap('.tend'); ok(!(await state()).trial && !(await has('.trial')), 'Bitir: deneme kapandı');
   await pause(); await tap('.mola .levha', 'Garaj', 300); await tap('.rad', 'Bisiklet'); await h.eval(id => { const c = [...document.querySelectorAll('.urun')].find(q => q._id === id); c.scrollIntoView({ block: 'center' }); c.dataset.al = 1; }, pick); await tap('[data-al]'); await tap('.yap .btn.yellow', 'Al, ', 200);
-  s = await state(); ok(s.bike === pick && s.money < 90000, 'satın alındı ve takıldı', `90000 -> ${s.money}`); ok(await has('.urun[aria-selected=true] .takili', 'Bindiğin') && !(await find('.yap .btn').count()), 'ipte "Bindiğin" yazar, künyede düğme kalmaz'); await back(); await at('pause', 'garajdan geri: mola');
+  s = await state(); ok(s.bike === pick && s.money < 9500, 'satın alındı ve takıldı', `9500 -> ${s.money}`); ok(await has('.urun[aria-selected=true] .takili', 'Bindiğin') && !(await find('.yap .btn').count()), 'ipte "Bindiğin" yazar, künyede düğme kalmaz'); await back(); await at('pause', 'garajdan geri: mola');
 
   // --- Başlıktaki garajdan deneme: oyun da başlar ---
   await tap('.mola .kose .simge', null, 300); await at('title', 'ana ekran'); ok((await find('.ok', 'Sür').innerText()).includes('Kaldığın yerden'), 'Oyna: kaldığın yerden'); await tap('.title .levha', 'Garaj', 300); await tap('.rad', 'Bisiklet');

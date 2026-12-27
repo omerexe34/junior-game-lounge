@@ -13,13 +13,13 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
 
 /** Klasördeki bütün dosyalar: { 'index.html', 'oyun.js', 'veri/...', 'dunya-low.bin' ... } (ad: baytlar). Yarım ya da eski hazır dünya alınmaz. */
 export function readApp(dir) {
-  const files = {}; for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) if (e.isFile()) { const at = join(e.parentPath, e.name), name = at.slice(resolve(dir).length + 1).replaceAll('\\', '/'); if (/^(index\.html|oyun\.js|acilis\.webp|veri\/[\w-][\w.-]*)$/.test(name)) files[name] = readFileSync(at); }
+  const files = {}; for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) if (e.isFile()) { const at = join(e.parentPath, e.name), name = at.slice(resolve(dir).length + 1).replaceAll('\\', '/'); if (/^(index\.html|oyun\.js|veri\/[\w-][\w.-]*)$/.test(name)) files[name] = readFileSync(at); }
   return { ...files, ...packsOf(files['index.html'], dir).packs };
 }
 /** Klasörü şimdiki kaynaktan hazırlar. packs: hazır dünya bu klasörden alınır; ready: false ise hiç konmaz. Dönen: { dir, files, missing: konamayan hazır dünyalar }. */
 export async function prepareApp({ out = WWW, packs = null, ready = true, again = false, magaza = false, say = () => {} } = {}) {
   const files = await bundleApp({ magaza }), page = files['index.html'], old = again || !existsSync(out) ? {} : packsOf(page, out).packs, given = packs ? packsOf(page, packs).packs : {};
-  for (const name of ['index.html', 'oyun.js', 'veri', ...LEVELS.map(l => `dunya-${l}.bin`)]) rmSync(join(out, name), { recursive: true, force: true });
+  for (const name of ['index.html', 'oyun.js', 'acilis.webp', 'veri', ...LEVELS.map(l => `dunya-${l}.bin`)]) rmSync(join(out, name), { recursive: true, force: true });
   const put = (name, body) => { mkdirSync(dirname(join(out, name)), { recursive: true }); writeFileSync(join(out, name), body); };
   for (const [name, body] of Object.entries(files)) put(name, body); say(`sayfa ${kb(page.length)}, betik ${kb(files['oyun.js'].length)}, ${Object.keys(files).length - 2} veri dosyası ${kb(Object.entries(files).reduce((n, [name, b]) => n + (name.startsWith('veri/') ? b.length : 0), 0))}`);
   let browser = null; const missing = [];

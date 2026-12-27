@@ -54,7 +54,7 @@ Her yeni oturumda bir kez: `npm ci --prefix server/bulut`.
 300 kişinin tek şehirde sürmesi için ya da her gün 30 kişiden çok oynuyorsa. Aylık ücretlidir. Oyunun sahibi için kısa anlatım: `docs/KIRALIK-SUNUCU.md`.
 
 1. **Kirala:** bir VDS ya da KVM VPS. Ubuntu 24.04, 2 çekirdek, 4 GB bellek, ayda 5 TB trafik, oyunculara yakın bir şehir. Panel (cPanel, Plesk) alma.
-2. **Dosyayı koy:** Claude `node server/derle.mjs` ile `junior-kur.sh` dosyasını hazırlar ve sunucuya gönderir.
+2. **Dosyayı koy:** Claude `node server/derle.mjs` ile `junior-kur.sh` dosyasını hazırlar ve herkese açık bir bağlantıya koyar (içinde parola ya da anahtar yoktur). Sunucunun konsoluna yazılacak satır: `curl -fsSLo junior-kur.sh BAĞLANTI && bash junior-kur.sh ADRES`.
 3. **Tek komut:** `bash junior-kur.sh SUNUCUNUN_ADRESI`. Beş dakika sürer, sonunda adresi yazar. Bir adım olmazsa nedenini söyler. Aynı komutu yeniden çalıştırmak zarar vermez.
 4. **Oyuncuları taşı:** bedava sunucudan yedek al, dosyayı kiralık sunucuya koy, `junior geri-yukle dosya.db.gz.kilit` yaz. Dosyanın yeri yerine `https://` bağlantısı da olur. Yedeğin parolasını sorar. Herkesin hesabı, kaydı ve derecesi yerindedir. Oyun giriş isterse eski ad ve parola geçer.
 5. Yeni adres herkese açık adres dosyasına (`online.json`) yazılır: telefonlar kendileri bulur, yeni sürüm gerekmez. Önce hesaplar taşınır, sonra adres yazılır. Bedava sunucuya dönmek için `junior yedek` al, dosyayı `--yukle` ile geri koy.

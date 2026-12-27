@@ -14,7 +14,7 @@ export function createMinimap() {
   const cv = h('canvas', { 'aria-hidden': 'true' }), g = cv.getContext('2d'), near = document.createElement('canvas'), q = near.getContext('2d'), sprites = {};
   let size = 0, d = 1, k0 = 1, last = -1e9, x0 = 1e9, z0 = 1e9, yaw0 = 0, head0 = 0, blips0 = null, ox0 = 0, oz0 = 0, mark0 = null, mates0 = 0.5, fresh = false, nx = 1e9, nz = 1e9;
 
-  function resize() { const w = cv.clientWidth; if (!w) return; d = Math.min(2, devicePixelRatio || 1); size = w; cv.width = cv.height = Math.round(w * d); k0 = w * d / 150; near.width = near.height = Math.round(NEAR * k0); nx = 1e9; fresh = false; for (const k in sprites) delete sprites[k]; }
+  function resize() { const w = cv.clientWidth; if (!w) return; d = Math.min(3, devicePixelRatio || 1); size = w; cv.width = cv.height = Math.round(w * d); k0 = w * d / 150; near.width = near.height = Math.round(NEAR * k0); nx = 1e9; fresh = false; for (const k in sprites) delete sprites[k]; }
   /** Oyuncunun çevresini yakın kopyaya çizer; payı aşınca yenilenir. */
   function copy(p) { if (Math.abs(p.x - nx) < SLACK && Math.abs(p.z - nz) < SLACK) return; nx = p.x; nz = p.z; drawMap(q, { w: NEAR * k0 / d, h: NEAR * k0 / d, cx: nx, cz: nz, s: k0 / d }, d); }
   function sprite(kind, done) {
