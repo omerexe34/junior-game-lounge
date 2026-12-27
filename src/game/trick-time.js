@@ -6,8 +6,8 @@ import { lerp, sat, smooth } from '../core/math.js';
  */
 // need: başlaması için kalan en az süre (sn). way: tam boyda en hızlı el ya da ayağın aldığı yol (m, ölçülmüş): açılış ve kapanış hızı bununla SWIFT'te tutulur
 const MOVES = {
-  onehand: { need: 0.2, way: 1.15 }, nofoot: { need: 0.2, way: 1.1 }, xup: { need: 0.32, way: 0.9 }, tabletop: { need: 0.42, way: 1.1 }, nohander: { need: 0.42, way: 1.35 }, whip: { need: 0.42, way: 1 },
-  cancan: { need: 0.62, way: 1.7 }, superman: { need: 0.66, way: 1.9 },
+  onehand: { need: 0.14, way: 1.15 }, nofoot: { need: 0.14, way: 1.1 }, xup: { need: 0.32, way: 0.9 }, tabletop: { need: 0.42, way: 1.1 }, nohander: { need: 0.42, way: 1.35 }, whip: { need: 0.3, way: 1 },
+  cancan: { need: 0.62, way: 1.7 }, superman: { need: 0.66, way: 2.3 },
 };
 const SWIFT = 9.5; // m/s: el ve ayak bundan hızlı savrulmaz; vakit azsa hareket hızlanmaz, küçülür
 /** Tam tur isteyenler: en hızlı dönüş süresi (acemi, usta) ve eller ya da ayaklar yerine dönene dek geçen süre (sn). */
@@ -21,6 +21,6 @@ export const needOf = (id, q = 0.4, able = 1) => (SPINS[id] ? turnOf(id, q) + SP
 const sizeOf = air => (air < 0.45 ? lerp(0.24, 0.45, sat((air - 0.2) / 0.25)) : air < 0.6 ? lerp(0.45, 0.65, (air - 0.45) / 0.15) : lerp(0.65, 1, sat((air - 0.6) / 0.3)));
 /** Hareketin biçimi: size büyüklüğü, in açılış, out kapanış süresi (sn). Kısa uçuşta küçük ve sakin kalır, acele etmez. */
 export function shapeOf(id, t, air, q, able = 1) {
-  const M = MOVES[id] || MOVES.onehand, far = M.way > 1.5 ? 1.15 : 1, inn = Math.min(0.34, Math.max(0.09, t * 0.36)) * far, out = Math.min(0.32, Math.max(0.09, t * 0.32)) * far, cap = SWIFT * Math.min(inn, out) / M.way;
-  return { size: Math.min(1, sizeOf((air + 0.1 * smooth(0.3, 1, q)) * able), cap), in: inn / able, out: out / able };
+  const M = MOVES[id] || MOVES.onehand, far = M.way > 1.5 ? 1.25 : 1, inn = Math.min(0.34, Math.max(0.09, t * 0.36)) * far, out = Math.min(0.32, Math.max(0.09, t * 0.32)) * far, cap = SWIFT * Math.min(inn, out) / M.way;
+  return { size: Math.min(1, sizeOf((air + 0.05 * smooth(0.3, 1, q)) * able), cap), in: inn / able, out: out / able };
 }
