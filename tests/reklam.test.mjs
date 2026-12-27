@@ -1,9 +1,11 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { W } from '../dev/harita/macka.mjs'; import { BEZ, RENK, YAZI, bez, reklamCells } from '../src/world/reklam.js'; import { YERLER } from '../src/world/reklam-plan.js';
+import { BEZ, RENK, YAZI, bez, reklamCells } from '../src/world/reklam.js'; import { YERLER } from '../src/world/reklam-plan.js';
 import { corridors } from '../src/world/town-houses.js'; import { roadDist } from '../src/world/town-plan.js'; import { LINES } from '../src/world/mountain-lines.js'; import { PARK } from '../src/world/mountain-park-plan.js'; import { AXIS, edges } from '../src/world/macka-plan.js';
 import { clothAtlas } from '../src/game/markers-art.js'; import { raceCloth } from '../src/game/race-cloth.js';
 // Oyunun sahibinin kendi uygulamasının pankartları: yalnız yazı, yolun dışında, iki yüzü de okunur, ek çizim yok
-const { ground, world } = W, list = world.bezler.filter(b => String(b.c || '').startsWith('rk:')), orta = b => (b.a ? [0, 1, 2].map(i => (b.a[i] + b.b[i]) / 2) : b.at);
+// Bezler dünyanın pişirme kaydından okunur (world/pismis.js keep): paketlere giren liste budur.
+const kayit = globalThis.__pisir = {}, { W: { ground, world } } = await import('../dev/harita/macka.mjs'); delete globalThis.__pisir; world.bezler = ['veri-kasaba', 'veri-dag', 'veri-macka'].flatMap(k => kayit[k].bezler);
+const list = world.bezler.filter(b => String(b.c || '').startsWith('rk:')), orta = b => (b.a ? [0, 1, 2].map(i => (b.a[i] + b.b[i]) / 2) : b.at);
 /** Pankartın yerdeki noktaları, yarım metrede bir. */
 const iz = b => { if (!b.a) return [[b.at[0], b.at[2]]]; const n = Math.ceil(Math.hypot(b.b[0] - b.a[0], b.b[2] - b.a[2]) * 2); return Array.from({ length: n + 1 }, (_, i) => [b.a[0] + (b.b[0] - b.a[0]) * i / n, b.a[2] + (b.b[2] - b.a[2]) * i / n]); };
 const yerde = list.filter(b => { const [x, y, z] = orta(b); return y - (b.a ? b.h : 0) - ground.height(x, z, y) < 1.2 && !(b.c === bez('pano1')); });

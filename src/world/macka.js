@@ -1,4 +1,5 @@
 import { lerp, noise2, rng, smooth } from '../core/math.js';
+import { bolge, pankartlar } from './reklam-plan.js';
 import { createMasonry, YOL } from './town-masonry.js';
 import { exportTransfers } from './town.js';
 import { linear } from './tint.js';
@@ -6,7 +7,6 @@ import { keep } from './pismis.js';
 import { arrow, bust, obelisk, openCase, statue, swing } from './kit-macka.js';
 import { OTURAK, PARK, POSES } from './crowd-looks.js';
 import { MACKA_TRANSFERS } from './macka-data.js';
-import { bolge, pankartlar } from './reklam-plan.js';
 import { ALT, AXIS, CEP, FOOT_Z, GIRIS, KAPI, KENAR, MACKA_HOUSES, MACKA_ROADS, PARTS, RAMPA, STREET, UST, edges, mackaPlan, offRoad, part, surfY } from './macka-plan.js';
 /**
  * Maçka parkı, yukarıdan aşağı tek eksen: apartmanlı sokak, kapı ve rampa, yuvarlak meydan, 3-1-3 kızıl tuğla merdiven, aralarında banklı teraslar, dipte ağaçlı gezinti yolu.
