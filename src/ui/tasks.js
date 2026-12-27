@@ -1,7 +1,7 @@
 import { coins, num, t, time, tn } from '../i18n/index.js';
 import { h, text } from './dom.js';
 import { photo } from './foto.js';
-import { ilerle, olculer } from './oge.js';
+import { ilerle, olculer, sigdir } from './oge.js';
 import { profile, lineLength } from './pafta.js';
 import { createPiece } from './parca.js';
 import { statRows } from '../game/store.js';
@@ -58,7 +58,7 @@ export function createTasks(ctx) {
 
   function paint() {
     if (KINDS[kind].items && !KINDS[kind].items().length) kind = 'hat'; const K = KINDS[kind]; for (const b of tabs) { b.setAttribute('aria-selected', b._k === kind); b.hidden = !!KINDS[b._k].items && !KINDS[b._k].items().length; text(b.lastChild, count(b._k)); } // bu dünyada hiç yoksa sekmesi durmaz
-    one.hidden = kind === 'hedef'; list.hidden = !one.hidden; strip.replaceChildren(); main.replaceChildren(); let map = null;
+    sigdir(...tabs.map(b => b.firstChild)); one.hidden = kind === 'hedef'; list.hidden = !one.hidden; strip.replaceChildren(); main.replaceChildren(); let map = null;
     if (kind === 'hedef') return paintGoals();
     if (K.items) {
       const l = K.items().sort((a, b) => (a.medal === 3) - (b.medal === 3)), it = l.find(i => i.id === sel[kind]) || l.find(i => i.id === K.first?.()) || l[0]; if (!it) return;
@@ -76,7 +76,7 @@ export function createTasks(ctx) {
       facts.replaceChildren(line(t(m.desc)), line(b != null ? t('Your best pay: {money}', { money: coins(b) }) : t('Ride fast for a tip'))); main.append(go(t('Go there'), () => start(m.id)));
       map = { box: [-115, -70, 80, 150], marks: [...doors.map(d => ({ x: d.x, z: d.z, kind: 'gecis' })), { x: m.x, z: m.z, kind: 'koli', on: true }] };
     }
-    one.classList.toggle('tek', !main.firstChild); one.classList.toggle('dizisiz', !strip.firstChild); strip.classList.toggle('genis', !!strip.querySelector('.gbolge')); if (map) piece.draw(map); strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    one.classList.toggle('tek', !main.firstChild); one.classList.toggle('dizisiz', !strip.firstChild); strip.classList.toggle('bolgeler', !!strip.querySelector('.gbolge')); if (map) piece.draw(map); strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   /** Altı bölge: ad ve sayı. pick verilirse düğmedir. */
   function paintRegions(all, K, on, pick) {

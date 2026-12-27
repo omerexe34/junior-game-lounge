@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.js';
+import { sigdir } from './oge.js';
 import { h, replay, toggler } from './dom.js';
 import { createTitle, createPause } from './menus.js';
 import { createLanguages } from './settings.js';
@@ -92,8 +93,9 @@ export function createUI(opts) {
   function paint() {
     const now = top(); host.dataset.screen = now || ''; setOpen(!!now); if (now) big.textContent = ''; hudEl.inert = !!now;
     for (const k in S) S[k].el.hidden = k !== now;
-    if (now) touch.release(); else { touch.level(); note.replaceChildren(); }
+    fitTitle(); if (now) touch.release(); else { touch.level(); note.replaceChildren(); }
   }
+  const fitTitle = () => { const span = S[top()]?.el.querySelector('.geri span'); if (span) sigdir(span); }; // uzun dilde ekranın adı sütunundan taşmasın
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */
   function open(name, arg) {
@@ -172,7 +174,7 @@ export function createUI(opts) {
 
   const coarse = matchMedia('(hover: none) and (pointer: coarse)');
   let forced = null; addEventListener('touchstart', () => { forced = true; if (input) input.lastDevice = 'touch'; }, { passive: true });
-  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); hud.resize(); touch.resize(); lens.resize(); }
+  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); fitTitle(); hud.resize(); touch.resize(); lens.resize(); }
   addEventListener('resize', resize);
   addEventListener('orientationchange', () => { resize(); setTimeout(resize, 350); }); // yan yatıştan öbür yana: ölçü aynı kalır, çentik payı geç gelir
   Object.defineProperty(api, 'screen', { get: top }); paint();

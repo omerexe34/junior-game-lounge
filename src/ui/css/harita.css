@@ -27,7 +27,7 @@
 .olculer dt { font-size: var(--y1); color: var(--hafif); white-space: nowrap; }
 .olculer .sayi { font-size: var(--d3); line-height: 1; }
 .gserit { grid-area: 2 / 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(4.1rem, 1fr); gap: 2px; padding: 2px 0 var(--sb); background: var(--zemin); scrollbar-width: none; }
-.gserit.genis { grid-auto-columns: minmax(6.6rem, 1fr); }
+.gserit.bolgeler { grid-auto-columns: minmax(6.6rem, 1fr); }
 .gis { grid-area: 2 / 2; display: grid; }
 .gis .ok { width: 100%; padding: calc(var(--adim) + .3rem) var(--sag) calc(.6rem + var(--sb)) 1.5rem; }
 .gis .ok b { font-size: var(--d4); white-space: nowrap; }

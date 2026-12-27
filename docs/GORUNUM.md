@@ -5,7 +5,7 @@ Oyuncunun onayladığı tasarım: tek fikir adın kendisidir, **basamak**. Kalı
 ## Dosyalar
 `src/ui/css/` bu sırayla birleşir (`tools/stil.mjs` `stil()`; derleme, sınama ve araçlar oradan okur):
 `temel` (boyalar, sıfırlama, ortak parçalar), `baslik` (başlık, yükleme, mola, sonuç, coin, güncelleme, iki kayıt), `garaj`, `online` (oda, hesap, telefon, galeri, dereceler), `hud` (sürüş, diskler, ipuçları), `harita` (harita, görevler, Yukarı çık, ayarlar, dil).
-Ortak parçanın görünüşü yalnız `temel.css`'te değişir; ekran dosyası yerini ve boyunu verir. Dik telefon ve alçak ekran kuralları her dosyanın sonundadır.
+Ortak parçanın görünüşü yalnız `temel.css`'te değişir; ekran dosyası yerini ve boyunu verir. Dik telefon ve alçak ekran kuralları her dosyanın sonundadır. Tek başına yazılan bir sınıf (`.ad { }`) yalnız bir ekran dosyasında durur: iki ekranda aynı ad biri ötekini ezer, `tests/ui-cizim.test.mjs` yakalar.
 
 ## Boya
 - Sabit: `--ink` #14202b, `--ink2`, `--ak`, `--sari` #ffc629, `--hata` (silen, yanlış), `--mavi` (nadir).
@@ -55,7 +55,7 @@ Hâller: basılı `.bas` (`ui.js` koyar; yazılı olan ters döner, resimli olan
 ## Başlık, mola, sonuç, Coin (`baslik.css`)
 - Başlık: üç levha 84, 72, 60 px boyunda basamak basamak iner, sonunda "Sür": yanında hattın adı ve kaç metre indiği.
 - Mola: solda kenardan kenara harita, sağda beyaz sütun; yollar satır satır, durumu sağa yaslı.
-- Sonuç: rakip varsa takozda dev derece ve çizelge (ilk gelenin süresi, ötekilerin farkı); yoksa takoz genişler, içinde süre, altında koşunun dökümü. Madalya ve para sağ üstten iner. Kart açıkken kamera sürücüyü sağdaki açıklığa alır (`main.js` `yana`).
+- Sonuç: rakip varsa takozda dev derece ve çizelge (ilk gelenin süresi, ötekilerin farkı); yoksa takoz genişler, içinde süre, altında koşunun dökümü; levha yazısı kadar uzar, altında yer görünür. Madalya ve para sağ üstten iner. Kart açıkken kamera sürücüyü sağdaki açıklığa alır (`main.js` `yana`).
 - Coin: yedi günün hediyesi yükselen merdivendir. Sayfanın tek sarı işi hediyeyi almaktır, satış mürekkeple yazılır.
 
 ## Yasak

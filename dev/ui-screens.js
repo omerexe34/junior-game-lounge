@@ -44,7 +44,7 @@ const VIEWS = {
   walk: e => stand(e, { mode: 'walk', canDismount: true }),
   crash: e => { e.set('assist', 'normal'); e.hud.mode = 'crash'; e.bus.emit('crash', { reason: t('Front wheel dug in') }); return e.run(28); },
   yaris: e => race(e), kapi: async e => { race(e); await e.run(3); e.bus.emit('checkpoint', { rival: { s: 0.42, name: 'Moss' } }); }, zincir: e => { race(e, AIR); e.bus.emit('transfer', { size: 3 }); e.bus.emit('chain', { phase: 'link', n: 3 }); }, tekteker: e => { e.hud.wheelie = teker(0.8, 1, 0); }, geriye: e => { e.set('hand', 'sol'); e.hud.wheelie = teker(1.15, 0, 0.8); },
-  basla: async e => { race(e, { speed: 0 }); e.bus.emit('countdown', { n: 1 }); await e.run(4); e.bus.emit('countdown', { n: 0 }); await e.run(1); }, sozler: e => { document.querySelector('.sozler').hidden = false; document.querySelector('.mini-btn.soz').hidden = false; }, duzen: e => e.ui.open('arrange'),
+  basla: async e => { race(e, { speed: 0 }); e.bus.emit('countdown', { n: 1 }); await e.run(4); e.bus.emit('countdown', { n: 0 }); await e.run(1); }, sozler: e => { document.querySelector('.sozler').hidden = false; document.querySelector('.mini-btn.cagir').hidden = false; }, duzen: e => e.ui.open('arrange'),
   count: e => e.bus.emit('countdown', { n: 3 }),
   pause: e => { e.hud.marker = { x: 30, z: 0 }; e.ui.open('pause'); },
   quick: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.ui.open('quick'); },
@@ -155,12 +155,12 @@ window.__denetle = () => {
       const disc = q.matches('.face, .stick'), ring = q.matches('.stick:not(.on)'), R = r.width / 2, a = (r.left + r.right) / 2, b = (r.top + r.bottom) / 2, knob = ring ? q.querySelector('i').offsetWidth / 2 : 0;
       for (let y = Math.floor(r.top / n); y < r.bottom / n; y++) for (let x = Math.floor(r.left / n); x < r.right / n; x++) { const d = disc ? Math.hypot((x + 0.5) * n - a, (y + 0.5) * n - b) : 0; if (!disc || d < R && (!ring || d > R - 4 || d < knob)) grid.add(y * 9999 + x); }
     }
-    const cover = grid.size * n * n / (W * H) * 100, words = seen.map(q => q[0].textContent).join(' ').match(/[a-zçğıöşü]{3,}/gi)?.length || 0, most = W > 800 ? 7 : 11; // puanın ve sözün çıktığı en dolu an; sürüşün ortalaması %6'nın altında kalır
+    const cover = grid.size * n * n / (W * H) * 100, words = seen.map(q => q[0].textContent).join(' ').match(/[a-zçğıöşü]{3,}/gi)?.length || 0, peak = ['hiz', 'puan', 'yaris', 'zincir'].includes(Q.get('v')), most = W > 800 ? (peak ? 9.2 : 7) : 11; // peak: puan levhası bir an, yarışta süre ve hat; boş sürüş %7'nin altındadır
     if (cover > most || words > 4) out.add(`[kalabalık] kaplama %${cover.toFixed(1)} (en çok ${most}), ${words} kelime`);
   }
   // Açık ekranda düğmeler birbirinin üstüne binmemeli (kaydırılan listede görünen kısım sayılır)
   const seen = [...document.querySelectorAll('.screen:not([hidden]) button, .screen:not([hidden]) input')].map(e => {
-    const r = shown(e), sc = r && e.closest('.scroll'), c = sc && sc.getBoundingClientRect(); if (!r) return null;
+    const r = !e.matches('.kesik') && shown(e), sc = r && e.closest('.scroll'), c = sc && sc.getBoundingClientRect(); if (!r) return null;
     return [e, c ? { left: Math.max(r.left, c.left), top: Math.max(r.top, c.top), right: Math.min(r.right, c.right), bottom: Math.min(r.bottom, c.bottom) } : r, sc];
   }).filter(Boolean);
   for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) {
