@@ -98,7 +98,7 @@ function linkConst(o) {
   const r = makeLinkState(); solveArm(o, c, 0.01, r); const dir = r.axle[0] > o.axleR[0] ? 1 : -1; let d = 0;
   for (let i = 1; i <= STEPS; i++) {
     const y = o.axleR[0] + o.geo.travelR * i / STEPS; let lo = d, hi = d; do { hi += dir * 0.02; solveArm(o, c, hi, r); } while (r.ok && r.axle[0] < y && Math.abs(hi) < 3);
-    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; solveArm(o, c, m, r); if (r.ok && r.axle[0] < y) lo = m; else hi = m; } c.arm[i] = d = (lo + hi) / 2;
+    for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; solveArm(o, c, m, r); if (r.ok && r.axle[0] < y) lo = m; else hi = m; } c.arm[i] = d = (lo + hi) / 2;
   }
   return c;
 }
