@@ -17,10 +17,10 @@ const PI = Math.PI;
 export const YERLER = [
   // Şehir: hatların baktığı köşeler (sokak eşyasından sonra konur, town-decor.js)
   { id: 'tepe', tur: 'cit', bez: 'uzun2', bag: ['e10', 'bas', 12, -3], yon: -PI / 2 },
-  { id: 'zipper', tur: 'cit', bez: 'uzun1', bag: ['z9a', 'bas', -12, -1], yon: 0.7 * PI },
+  { id: 'zipper', tur: 'cit', bez: 'uzun1', bag: ['z9a', 'bas', -8, 0], yon: PI },
   { id: 'fener', tur: 'cit', bez: 'uzun3', bag: ['c7', 'bas', 11, -2], yon: PI },
   { id: 'ust-gecit', tur: 'yelken', bez: 'yelken2', h: 4.6, bag: ['o8', 'bas', 5.5, -2.6], yon: PI },
-  { id: 'dukkan', tur: 'levha', bez: 'afis', h: 2, bag: { yapi: 'dukkan', dx: -8.5, dz: 6 }, yon: 0.75 * PI },
+  { id: 'dukkan', tur: 'levha', bez: 'afis', h: 2.6, bag: { yapi: 'dukkan', dx: -8.5, dz: 7 }, yon: 0.35 * PI },
   { id: 'saat', tur: 'cit', bez: 'uzun2', bag: ['c3', 'ayak', 10, 5], yon: -0.75 * PI },
   { id: 'carsi', tur: 'cit', bez: 'uzun3', bag: ['e2', 'ayak', -10.5, 8], yon: 0.75 * PI },
   { id: 'cati', tur: 'cati', bez: 'pano1', h: 2.6, bag: { ev: 6, x: 53.7, z: 12.6 }, yon: PI },
@@ -30,11 +30,11 @@ export const YERLER = [
   { id: 'macka-teras', tur: 'yelken', bez: 'yelken1', h: 5.1, bag: { macka: 'teras', n: 0, u: 0.31, s: 0 }, aci: 1.1, dis: 0.7 },
   { id: 'macka-dip', tur: 'yelken', bez: 'yelken3', h: 5.1, bag: { macka: 'gezinti', n: 0, u: 0.5, s: 1 }, aci: 1.1, dis: 0.7 },
   // Taş ocağı parkı ve dağ
-  { id: 'park-inis', tur: 'levha', bez: 'pano1', h: 1.9, bag: { hat: 'buyuk', atla: 'devGap', son: 9, yan: -1 }, aci: 0.9, dis: 2.6 },
-  { id: 'park-mega', tur: 'levha', bez: 'pano2', h: 1.9, bag: { hat: 'mega', atla: 'mega', son: 10, yan: -1 }, aci: 0.8, dis: 2.8 },
-  { id: 'park-slalom', tur: 'cit', bez: 'uzun1', bag: { hat: 'kucuk', s: 92, yan: -1 }, aci: 0.7 },
+  { id: 'park-inis', tur: 'levha', bez: 'pano1', h: 1.9, bag: { hat: 'buyuk', atla: 'devGap', son: 14, yan: -1 }, aci: 0.8, dis: 3 },
+  { id: 'park-mega', tur: 'levha', bez: 'pano2', h: 1.9, bag: { hat: 'mega', atla: 'mega', son: 6, yan: -1 }, aci: 0.8, dis: 3 },
+  { id: 'park-slalom', tur: 'cit', bez: 'uzun1', bag: { hat: 'kucuk', s: 45, yan: 1 }, aci: 0.3 },
   { id: 'dag-bitis', tur: 'cit', bez: 'uzun1', bag: { meydan: 'dag', dx: -9, dz: 11.5 }, yon: PI },
-  { id: 'dag-kaz', tur: 'yelken', bez: 'yelken1', h: 4.6, bag: { hat: 'kaz', atla: 'dam', son: 6, yan: -1 }, aci: 0.9, dis: 3 },
+  { id: 'dag-kaz', tur: 'yelken', bez: 'yelken1', h: 4.6, bag: { hat: 'kaz', s: 252, yan: -1 }, aci: 0.9 },
 ];
 const BOY = { cit: 0.86, levha: 2, yelken: 4.6, cati: 2.6 }, FAR = { cit: 130, levha: 130, yelken: 170, cati: 240 }, DIREK = '#dfe3e8';
 /** Yakından uzağa denenecek kaymalar (m). */
@@ -62,7 +62,7 @@ function yeri({ bag: b, yon, aci = 0, dis = 2, tur }, hatlar) {
   if (b.meydan) return { x: PLAZA.x + b.dx, z: PLAZA.z + b.dz, y: PLAZA.y, yaw: yon, dogal: true };
   if (b.macka) { const p = part(b.macka, b.n), z = p.z0 + p.len * b.u, e = b.s ? 1 : -1, x = edges(z)[b.s] + e * dis; return { x, z, y: surfY(z), yaw: -e * (PI / 2 + aci), yanX: e }; }
   const T = hatlar?.[b.hat]; if (!T) return null; const j = b.atla && T.jumps.find(q => q.key === b.atla), s = j ? j.sK + b.son : b.sondan ? T.length - b.sondan : b.s, o = T.path.at(s), u = b.yan * (T.half(s) + dis + (tur === 'cit' ? 1 : 0)); // yan +: yolun solu
-  return { x: o.x + o.tz * u, z: o.z - o.tx * u, y: T.y(s), yaw: Math.atan2(-o.tz * b.yan, o.tx * b.yan) + aci * b.yan, hat: T };
+  return { x: o.x + o.tz * u, z: o.z - o.tx * u, y: T.y(s), yaw: Math.atan2(-o.tz * b.yan, o.tx * b.yan) - aci * b.yan, hat: T };
 }
 
 /**
@@ -74,7 +74,7 @@ export function pankartlar({ ground, sec, uygun = () => true, al = () => {}, hat
   for (const q of YERLER) if (sec(q)) {
     const p = yeri(q, hatlar), L = eni(q), tur = q.tur; if (!p) continue;
     if (tur === 'cati') { const o = { ...q, ...p, L }; yerler.push(o); cati(o); continue; }
-    const boy = tur === 'cit' ? 1.1 : 2.6, arazi = !!(p.hat || p.dogal || q.bag.macka), yuk = (x, z) => ground.height(x, z, (arazi ? ground.terrainY(x, z) : p.y) + 1.6); p.y ??= ground.height(p.x, p.z, 60);
+    const boy = tur === 'cit' ? 1.1 : tur === 'levha' ? 0.8 + (q.h || BOY.levha) : 2.6, arazi = !!(p.hat || p.dogal || q.bag.macka), yuk = (x, z) => ground.height(x, z, (arazi ? ground.terrainY(x, z) : p.y) + 1.6); p.y ??= ground.height(p.x, p.z, 60);
     for (const [a, b] of KAY) {
       const o = { ...q, x: p.x + a, z: p.z + b, yaw: p.yaw, L }, P = izi(o), Y = P.map(([x, z]) => yuk(x, z)), egim = !arazi ? 0.05 : tur === 'yelken' ? 0.9 : 0.32, dy = Y.at(-1) - Y[0];
       if (!P.every(([x, z], i) => Math.abs(Y[i] - p.y) < (arazi ? 5 : 0.16) && Math.abs(Y[i] - Y[0] - dy * i / (P.length - 1)) < (arazi ? 0.26 : 0.1) && uygun(x, z, 0.3) && !yaya(x, z, 0.6) && (ground.collide(x, z, 0.32, Y[i] + 0.25, Y[i] + boy, hit), !hit.hit)) || Math.abs(dy) > L * egim) continue;

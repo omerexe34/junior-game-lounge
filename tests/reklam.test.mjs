@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { ground, world } from './reklam-dunya.mjs'; import { BEZ, RENK, YAZI, bez, reklamCells } from '../src/world/reklam.js'; import { YERLER } from '../src/world/reklam-plan.js';
+import { ground, okunur, world } from './reklam-dunya.mjs'; import { BEZ, RENK, YAZI, bez, reklamCells } from '../src/world/reklam.js'; import { YERLER } from '../src/world/reklam-plan.js';
 import { corridors } from '../src/world/town-houses.js'; import { roadDist } from '../src/world/town-plan.js'; import { LINES } from '../src/world/mountain-lines.js'; import { PARK } from '../src/world/mountain-park-plan.js'; import { AXIS, edges } from '../src/world/macka-plan.js';
 import { clothAtlas } from '../src/game/markers-art.js'; import { raceCloth } from '../src/game/race-cloth.js';
 // Oyunun sahibinin kendi uygulamasının pankartları: yalnız yazı, yolun dışında, iki yüzü de okunur, ek çizim yok
@@ -31,6 +31,9 @@ test('hiçbiri katı cismin içinde değil, seyircinin ve öteki bezlerin üstü
     for (const o of oteki) { const q = orta(o); assert.ok(Math.abs(q[1] - y) > 3.5 || iz(o).every(([a, c]) => Math.hypot(a - x, c - z) > 0.4), `${ad} ${o.c}`); }
     for (const p of world.walkPaths) for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], dx = c.x - a.x, dz = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))); assert.ok(Math.abs(a.y - y) > 2 || Math.hypot(x - a.x - dx * t, z - a.z - dz * t) > 0.3, ad + ' yaya yolu'); }
   }
+});
+test('her pankart en az bir gerçek hattan 4 metre boyunca bütün okunur: önü açık, ekranın içinde, harfleri yeterince iri', () => {
+  for (const b of list) { const o = okunur(b); if (process.env.YAZ) console.log(b.c.padEnd(11), orta(b).map(v => v.toFixed(1)).join(' '), JSON.stringify(o)); assert.ok(o.metre >= 4, `${b.c} ${orta(b).map(Math.round)} ${JSON.stringify(o)}`); }
 });
 test('iki yüzü de soldan sağa okunur; hepsi yarışın tek ağındadır ve birkaç bin üçgendir', () => {
   const art = clothAtlas([{ key: 'finish', style: 'finish', text: 'Finish' }]), sade = world.bezler.filter(b => !list.includes(b)), ucgen = l => raceCloth(l, art, null, 90).mesh.geometry.attributes.position.count; assert.ok(ucgen(world.bezler) - ucgen(sade) < 4000);
