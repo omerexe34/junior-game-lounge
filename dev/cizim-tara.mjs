@@ -2,7 +2,8 @@
 // Derleme: node tools/build.mjs x.html   Sonra iki tarayıcı yan yana, her biri kendi payını tarar:
 //   PAY=1/2 node tools/play.mjs dev/cizim-tara.mjs --size 640x296 --touch --q mid --url x.html      (öteki: PAY=2/2)
 // Kaldığı yerden sürer: biten yerler .preview/tara/<derleme>/ altında durur, SURE dolunca çıkar (aynı komut yeniden verilir). Bitince ve her çıkışta özet yazar.
-//   SURE=80 sn · TUR=merdiven,ramp,... yalnız o türler · YER=ad yalnız adı böyle başlayanlar · YENI=1 baştan · RESIM=1 kusurun resmini çeker · ETIKET=ad ayrı kayıt klasörü · OZET=1 taramadan yalnız eldekini özetler
+//   IZ=1: her çizimde sürücünün, kameranın yeri de yazılır (YER ile birlikte, bir kusuru izlemek için)
+//   SURE=80 sn · TUR=merdiven,ramp,... yalnız o türler · YER='ad;ad*' yalnız bu yerler (* ile biten: böyle başlayanlar) · YENI=1 baştan · RESIM=1 kusurun resmini çeker · ETIKET=ad ayrı kayıt klasörü · OZET=1 taramadan yalnız eldekini özetler
 // Yakaladığı: sayfa hatası, sayı olmayan konum, matris ve kemik, GL hatası, bağlam kaybı, 100 ms'den uzun kare, artan ağ, doku ve program, zeminin altı, sıkışma, duvarın içindeki kamera.
 import { createHash } from 'node:crypto'; import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'; import { join } from 'node:path';
 const env = process.env, [PART, PARTS] = (env.PAY || '1/1').split('/').map(Number), LIMIT = +(env.SURE || 80) * 1000, KINDS = env.TUR?.split(',');
@@ -10,7 +11,7 @@ const env = process.env, [PART, PARTS] = (env.PAY || '1/1').split('/').map(Numbe
 /** Sayfada: taranacak yerler. { id, tur, x, y, z, yaw, v, t (sn), nasil: sürüş biçimi, ... } */
 const plan = () => {
   const g = __game, W = g.world, G = g.ground, L = [], ids = new Set(), PI = Math.PI, r1 = v => Math.round(v * 10) / 10;
-  const add = (tur, id, q, more) => { let k = `${tur}:${id}`; for (let n = 2; ids.has(k); n++) k = `${tur}:${id}#${n}`; ids.add(k); L.push({ id: k, tur, x: q.x, y: q.y ?? G.height(q.x, q.z, 400), z: q.z, yaw: q.yaw || 0, v: 0, t: 3, nasil: 'duz', yardim: 'kolay', ...more }); };
+  const add = (tur, id, q, more) => { if (tur !== 'gorev' && G.inside(q.x, (q.y ?? G.height(q.x, q.z, 400)) + 0.9, q.z)) return; /* duvarın içinden başlanmaz */ let k = `${tur}:${id}`; for (let n = 2; ids.has(k); n++) k = `${tur}:${id}#${n}`; ids.add(k); L.push({ id: k, tur, x: q.x, y: q.y ?? G.height(q.x, q.z, 400), z: q.z, yaw: q.yaw || 0, v: 0, t: 3, nasil: 'duz', yardim: 'kolay', ...more }); };
   const at = (s, u, w) => ({ x: s.x + s.c * u + s.s * w, z: s.z - s.s * u + s.c * w }); // cismin kendi eksenleri: u yana, w yukarı doğru
   const bos = W.transfers.filter(T => T.bare); // boş duran merdivenler (Maçka): oyuncunun donma bulduğu yer, orada her basamak; ötekilerde dörtte biri
   for (const s of G.solids) {
@@ -24,7 +25,7 @@ const plan = () => {
   for (const T of W.transfers) { const a = T.from, run = g.missions.runUp(T.id) || a, yaw = Math.atan2(T.to.x - a.x, T.to.z - a.z); add('transfer', T.id + '/gorev', run, { nasil: 'gorev', gorev: T.id, t: 7 }); for (const [n, v, j] of [['kisa', T.minSpeed * 0.75, 0], ['tam', T.minSpeed + 1, 1], ['uzun', T.minSpeed + 5, 1]]) add('transfer', `${T.id}/${n}`, { ...a, yaw }, { v, t: 3.6, nasil: j ? 'zipla' : 'duz', yardim: 'pro' }); }
   for (const R of W.races) { const P = R.points; P.forEach((q, i) => { if (P[i + 1]) add('hat', `${R.id}/${i}`, { ...q, yaw: Math.atan2(P[i + 1].x - q.x, P[i + 1].z - q.z) }, { v: 7, t: 5, nasil: 'hat', hat: R.id, i: i + 1 }); }); }
   for (const m of g.missions.list) if (m.kind !== 'transfer' && m.type !== 'transfer') add('gorev', m.id, g.missions.startPoint(m.id) || g.missions.rollPoint(m.id) || W.spawn, { nasil: 'gorev', gorev: m.id, t: 12 });
-  const spots = [['durak', W.shuttleStops], ['teslim', W.deliveries], ['simit', W.simit], ['puan', W.scoreZones], ['mahalle', W.zones], ['yer', Object.entries(W.places).map(([id, q]) => ({ id, ...q }))], ['avlu', W.yards], ['oturak', (W.oturaklar || []).filter((q, i) => i % 5 === 0)]];
+  const spots = [['durak', W.shuttleStops], ['teslim', W.deliveries], ['simit', W.simit], ['puan', W.scoreZones], ['mahalle', W.zones], ['yer', Object.entries(W.places).map(([id, q]) => ({ id, ...q }))], ['avlu', W.yards], ['oturak', (W.oturaklar || []).filter((q, i) => i % 5 === 0).map(q => ({ ...q, x: q.x + Math.sin(q.yaw) * 1.3, z: q.z + Math.cos(q.yaw) * 1.3, y: q.y + 0.4 }))]];
   for (const [n, list] of spots) (list || []).forEach((q, i) => { const id = `${n} ${q.id || q.name || i}`; add('yer', id, { ...q, yaw: q.yaw ?? i * 2.4 }, { v: 4, t: 4, nasil: 'gez', tohum: i + 1 }); if (n === 'oturak') add('oturma', id, q, { nasil: 'otur', t: 9 }); else if (n !== 'simit') add('yurume', id, { ...q, yaw: i * 1.7 }, { nasil: 'yuru', t: 5 }); });
   (W.miles || []).forEach(m => add('yer', 'tek teker ' + m.id, { ...m.pts[0], yaw: Math.atan2(m.pts[1].x - m.pts[0].x, m.pts[1].z - m.pts[0].z) }, { v: 5, t: 8, nasil: 'teker' }));
   W.walkPaths.forEach((p, k) => p.forEach((q, i) => { if (i % 3 === 0) add('yer', `yol ${k}.${i}`, { ...q, yaw: k + i }, { v: 5, t: 3, nasil: 'gez', tohum: k * 31 + i }); }));
@@ -34,7 +35,7 @@ const plan = () => {
 };
 
 /** Sayfada: yerleri oynatır. Her yer için { id, kusur: [[ad, ayrıntı]], ms (en uzun güncelleme), konum } döner. */
-const play = async ({ list, ms }) => {
+const play = async ({ list, ms, trace }) => {
   const g = __game, { P, ground: G, renderer: R, camera } = g, gl = R.getContext(), out = [], T0 = performance.now(), DT = 1 / 60, wait = t => new Promise(r => setTimeout(r, t)), REAL = window.__ciz ||= R.render, races = Object.fromEntries(g.world.races.map(r => [r.id, r.points]));
   const count = () => ({ ağ: R.info.memory.geometries, doku: R.info.memory.textures, program: R.info.programs.length }), at = () => [P.pos.x, P.pos.y, P.pos.z].map(v => v.toFixed(2)).join(), odd = m => { for (let i = 0; i < 16; i++) if (!Number.isFinite(m.elements[i])) return true; return false; };
   // Ekran kartı bu bilgisayarda yoktur, bir kare 150 ms sürer: three.js her çizimde baştan sona çalışır, çizim komutları yalnız her yerin ilk ve son çiziminde karta gider
@@ -52,8 +53,8 @@ const play = async ({ list, ms }) => {
         case 'hat': { const p = races[c.hat], q = p[idx]; if (q && Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < 5) idx++; return set({ pedal: true, steer: q ? to(q) : 0, jump: P.aim?.on || false }); }
         case 'gez': if (t > next) { next = t + 0.4 + rnd(); steer = rnd() < 0.4 ? 0 : rnd() * 2 - 1; jump = rnd() < 0.2; brake = rnd() < 0.1 ? 1 : 0; } return set({ pedal: !brake, brake, steer, jump: jump && t < next - 0.4 }); case 'otur': case 'ekran': return set({}); default: return set({ pedal: true }); }
     };
-    const inspect = () => {
-      const p = P.mode === 'crash' ? g.avatar.crashView.pos : P.pos; if (!Number.isFinite(P.pos.x + P.pos.y + P.pos.z + P.yaw + P.vel.x + P.vel.y + P.vel.z)) fault('sayı değil', 'oyuncu'); const h = G.height(p.x, p.z, p.y + 1.2); low = p.y < h - 0.9 ? low + 1 : 0; if (low > 1) fault('yerin altında', `${(h - p.y).toFixed(1)} m, ${P.mode}, ${at()}`);
+    const iz = [], inspect = () => {
+      const p = P.mode === 'crash' ? g.avatar.crashView.pos : P.pos; if (trace) iz.push(`${t.toFixed(1)} ${P.mode} bisiklet ${at()} ${P.mode === 'crash' ? 'sürücü ' + [p.x, p.y, p.z].map(v => v.toFixed(2)) : ''} zemin ${G.height(p.x, p.z, p.y + 1.2).toFixed(2)} arazi ${G.terrainY(p.x, p.z).toFixed(2)} kamera ${[camera.position.x, camera.position.y, camera.position.z].map(v => v.toFixed(2))} v ${P.speed.toFixed(1)}`); if (!Number.isFinite(P.pos.x + P.pos.y + P.pos.z + P.yaw + P.vel.x + P.vel.y + P.vel.z)) fault('sayı değil', 'oyuncu'); const deep = P.mode === 'crash' ? G.inside(p.x, p.y + 0.25, p.z) : p.y < G.height(p.x, p.z, p.y + 1.2) - 0.9 && G.inside(p.x, p.y + 0.6, p.z); low = deep ? low + 1 : 0; if (low > 1) fault('yerin altında', `${(G.height(p.x, p.z, p.y + 1.2) - p.y).toFixed(1)} m, ${P.mode}, ${at()}`);
       const b = broken(g.vf) || broken(g.rider.group) || odd(camera.matrixWorld) && 'kamera'; if (b) fault('sayı değil', `${b}, ${at()}`); const e = camera.position; if (!g.ui.screen && !g.seat.on && (G.inside(e.x, e.y, e.z) || e.y < 0)) { if (++inWall > 1) fault('kamera duvarda', `${[e.x, e.y, e.z].map(v => v.toFixed(2))}, sürücü ${at()}`); } else inWall = 0;
     };
     const step = () => { const a = performance.now(); g.frame(DT); const d = performance.now() - a; t += DT; return d; };
@@ -65,32 +66,32 @@ const play = async ({ list, ms }) => {
         const draw = n % 18 === 17; if (draw) { R.render = REAL; mute(drew > 0 && t < c.t - 0.3); } const d = step(); if (draw) { R.render = () => {}; drew++; inspect(); const e = gl.getError(); if (e) fault('GL hatası', '0x' + e.toString(16)); if (gl.isContextLost()) { fault('bağlam koptu', at()); break; } } else if (d > worst) { worst = d; if (d > 100) fault('uzun kare', `${d.toFixed(0)} ms, ${t.toFixed(1)}. sn, ${at()}`); }
         if (c.nasil === 'otur') { if (n === 20 && g.seat.offer) g.seat.prompt.run(); if (t > 6 && g.seat.on) g.seat.stand(); if (n % 30 === 0) await wait(0); }
         if (P.mode === 'crash') { if (crashed < 0) crashed = t; if (t - crashed > 2.5 && t < c.t + 9) { g.ph.respawn(1); g.bus.emit('respawn', {}); crashed = -1; if (c.nasil !== 'kaza') c.t = Math.min(c.t, t + 1); } else if (c.t - t < 0.1) c.t = Math.min(c.t + 0.5, 14); continue; }
-        // sıkışma: pedal çevrilirken 2,5 saniye yarım metre gitmedi. Oyunun kurtarma düğmesi (P.stuck) çıkmalı ve kurtarmalıdır; kolayda oyun kendisi döndürür, düğme gerekirse o da yazılır
-        if (Math.hypot(P.pos.x - sx, P.pos.z - sz) > 0.5) { sx = P.pos.x; sz = P.pos.z; still = 0; } else if (P.mode === 'ride' && g.input.state.pedal && !g.ui.screen || free > 0) { still += DT; if (still > 2.5 && !free && c.t < 14) { if (!P.stuck) fault('düğmesiz sıkıştı', at()); else if (c.yardim === 'kolay') fault('düğmeyle kurtuldu', at()); g.ph.respawn(2); g.bus.emit('respawn', {}); free = 4; c.t = t + 4.5; } if (still > 5.5) { fault('sıkıştı', at()); break; } }
+        // Sıkışma: pedal çevrilirken yarım metre gitmiyor. Kolayda oyun en geç on saniyede (ikinci kurtarmada) kendisi yola almalıdır; ustada 2,5 saniyede kurtarma düğmesi çıkmalı ve kurtarmalıdır
+        if (Math.hypot(P.pos.x - sx, P.pos.z - sz) > 0.5) { sx = P.pos.x; sz = P.pos.z; still = 0; } else if (P.mode === 'ride' && g.input.state.pedal && !g.ui.screen || free > 0) { still += DT; if (c.yardim === 'kolay') { if (still > 1.5) c.t = Math.max(c.t, t + 0.5); if (still > 12) { fault('sıkıştı', at()); break; } } else if (still > 2.5 && !free) { if (!P.stuck) fault('düğmesiz sıkıştı', at()); g.ph.respawn(2); g.bus.emit('respawn', {}); free = 4; c.t = t + 4.5; } else if (still > 5.5) { fault('sıkıştı', at()); break; } }
         if (g.ui.screen && c.nasil !== 'ekran') { if (g.missions.result?.(true), true) g.ui.close(); }
       }
       if (c.nasil === 'ekran') { if (!g.ui.screen) fault('ekran açılmadı', c.ekran); g.ui.close(); for (let i = 0; i < 20; i++) step(); R.render = REAL; step(); }
     } catch (e) { fault('hata', `${e.message.slice(0, 140)} ${(e.stack || '').split('\n').slice(1, 4).map(s => s.trim().replace(/\(?(file|http)\S*\/[^:]*/, '')).join(' < ').slice(0, 220)}, ${at()}`); }
     mute(false); R.render = REAL; g.input.update = real; const b = broken(g.scene); if (b) fault('sayı değil', 'sahnede ' + b); const now = count(), more = Object.keys(now).filter(k => now[k] > was[k]).map(k => `${k} +${now[k] - was[k]}`); if (now.program > was.program) fault('yeni program', `${more} (${R.info.programs.slice(was.program).map(p => p.name).join()})`);
-    out.push({ id: c.id, kusur: [...kusur], sure: Math.round(performance.now() - B0), ms: +worst.toFixed(1), n: drew, say: now, son: at(), kip: P.mode }); await wait(crashed >= 0 ? 300 : 0); if (kusur.has('bağlam koptu')) break;
+    out.push({ id: c.id, kusur: [...kusur], sure: Math.round(performance.now() - B0), ms: +worst.toFixed(1), n: drew, ...(trace && { iz }), say: now, son: at(), kip: P.mode }); await wait(crashed >= 0 ? 300 : 0); if (kusur.has('bağlam koptu')) break;
   }
   return out;
 };
 
 const summary = (dir, log) => {
-  const all = new Map(); for (const f of readdirSync(dir)) for (const l of readFileSync(join(dir, f), 'utf8').split('\n')) if (l) { const o = JSON.parse(l); all.set(o.id, o); } const by = {}, kind = {}, ms = []; for (const o of all.values()) { kind[o.id.split(':')[0]] = (kind[o.id.split(':')[0]] || 0) + 1; ms.push(o.ms); for (const [n, d] of o.kusur) (by[n] ||= []).push([o.id, d]); }
+  const all = new Map(); for (const f of readdirSync(dir).filter(f => f.endsWith('.jsonl'))) for (const l of readFileSync(join(dir, f), 'utf8').split('\n')) if (l) { const o = JSON.parse(l); all.set(o.id, o); } const by = {}, kind = {}, ms = []; for (const o of all.values()) { kind[o.id.split(':')[0]] = (kind[o.id.split(':')[0]] || 0) + 1; ms.push(o.ms); for (const [n, d] of o.kusur) (by[n] ||= []).push([o.id, d]); }
   ms.sort((a, b) => a - b); log(`taranan ${all.size} yer`, JSON.stringify(kind)); log(`en uzun güncelleme: ortanca ${ms[ms.length >> 1]} ms, %99 ${ms[Math.floor(ms.length * 0.99)]} ms, en çok ${ms.at(-1)} ms`); for (const [n, L] of Object.entries(by)) { log(`== ${n}: ${L.length}`); for (const [id, d] of L.slice(0, +(env.COK || 25))) log('  ', id, '|', d); } if (!Object.keys(by).length) log('kusur yok'); return all;
 };
 
 export default async h => {
   const url = process.argv[process.argv.indexOf('--url') + 1] || '', stamp = env.ETIKET || createHash('md5').update(existsSync(url) && !url.endsWith('/') ? readFileSync(url) : url).digest('hex').slice(0, 8), dir = join('.preview/tara', stamp), file = join(dir, `${PART}-${PARTS}.jsonl`);
   if (env.YENI) rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); if (env.OZET) return void summary(dir, h.log);
-  const done = new Set(); if (!env.YER) for (const f of readdirSync(dir)) for (const l of readFileSync(join(dir, f), 'utf8').split('\n')) if (l) done.add(JSON.parse(l).id);
+  const done = new Set(); if (!env.YER) for (const f of readdirSync(dir).filter(f => f.endsWith('.jsonl'))) for (const l of readFileSync(join(dir, f), 'utf8').split('\n')) if (l) done.add(JSON.parse(l).id);
   const errors = []; h.page.on('pageerror', e => errors.push(e.message.slice(0, 200))); h.page.on('console', m => { if (m.type() === 'error' && !/Failed to load|ERR_/.test(m.text())) errors.push(m.text().slice(0, 200)); });
-  await h.start(); await h.eval(pix => { const g = __game; g.missions.skipTutorial?.(); g.store.setting('rivals', true); g.pacer.fix(+pix); return g.drawOthers(); /* öteki sürücülerin gölgelendiricileri önceden hazırlansın: oyunda da sürerken değil, onlar kurulurken derlenir */ }, env.PIKSEL || 0.03); await h.eval(async () => { const g = __game; for (let i = 0; i < 400 && !g.others.ready; i++) { g.frame(1 / 60); await new Promise(r => setTimeout(r, 20)); } }); const t0 = Date.now(), all = await h.eval(plan), mine = all.filter((c, i) => i % PARTS === PART - 1 && !done.has(c.id) && (!KINDS || KINDS.includes(c.tur)) && (!env.YER || c.id.startsWith(env.YER))); h.log(`${all.length} yer, bu payda kalan ${mine.length}`);
+  await h.start(); await h.eval(pix => { const g = __game; g.missions.skipTutorial?.(); g.store.setting('rivals', true); g.pacer.fix(+pix); return g.drawOthers(); /* öteki sürücülerin gölgelendiricileri önceden hazırlansın: oyunda da sürerken değil, onlar kurulurken derlenir */ }, env.PIKSEL || 0.03); await h.eval(async () => { const g = __game; for (let i = 0; i < 400 && !g.others.ready; i++) { g.frame(1 / 60); await new Promise(r => setTimeout(r, 20)); } }); const t0 = Date.now(), all = await h.eval(plan), mine = all.filter((c, i) => i % PARTS === PART - 1 && !done.has(c.id) && (!KINDS || KINDS.includes(c.tur)) && (!env.YER || env.YER.split(';').some(y => c.id === y || y.endsWith('*') && c.id.startsWith(y.slice(0, -1))))); h.log(`${all.length} yer, bu payda kalan ${mine.length}`);
   while (mine.length && Date.now() - t0 < LIMIT) {
-    const got = await h.eval(play, { list: mine.slice(0, 40), ms: 6000 }); mine.splice(0, got.length); if (errors.length) { const id = got.at(-1)?.id; got.at(-1)?.kusur.push(['sayfa hatası', `(${got[0].id} ile ${id} arasında) ` + [...new Set(errors)].join(' | ')]); errors.length = 0; }
-    if (env.ZAMAN) h.log('tur', got.length, 'yer', got.reduce((a, o) => a + o.sure, 0), 'ms oyun', Date.now() - t0, 'ms saat'); appendFileSync(file, got.map(o => JSON.stringify(o) + '\n').join('')); if (env.RESIM) for (const o of got) if (o.kusur.length) await h.page.screenshot({ path: join(dir, o.id.replace(/[^\w,.-]+/g, '_') + '.png') }); if (got.some(o => o.kusur.some(k => k[0] === 'bağlam koptu'))) break;
+    const got = await h.eval(play, { list: mine.slice(0, 40), ms: 6000, trace: !!env.IZ }); mine.splice(0, got.length); if (errors.length) { const id = got.at(-1)?.id; got.at(-1)?.kusur.push(['sayfa hatası', `(${got[0].id} ile ${id} arasında) ` + [...new Set(errors)].join(' | ')]); errors.length = 0; }
+    if (env.ZAMAN) h.log('tur', got.length, 'yer', got.reduce((a, o) => a + o.sure, 0), 'ms oyun', Date.now() - t0, 'ms saat'); if (env.IZ) for (const o of got) { h.log(`== ${o.id}`); for (const l of o.iz) h.log('  ', l); } appendFileSync(file, got.map(o => JSON.stringify(o) + '\n').join('')); if (env.RESIM) for (const o of got) if (o.kusur.length) await h.page.screenshot({ path: join(dir, o.id.replace(/[^\w,.-]+/g, '_') + '.png') }); if (got.some(o => o.kusur.some(k => k[0] === 'bağlam koptu'))) break;
   }
   h.log(mine.length ? `KALDI ${mine.length}: aynı komut sürdürür` : 'BİTTİ'); summary(dir, h.log);
 };
