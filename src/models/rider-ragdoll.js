@@ -33,10 +33,10 @@ const MK = INV[H] / INV[K]; // tepki payı: sınırlar bedene dışarıdan itme 
 const CHAIN = [[S, E, L.upper], [E, W, L.fore], [H, K, L.thigh], [K, A, L.shin], [A, T, TOE.length()]], REACH = 1.08;
 const sum = (a, b) => a + b, LIMB = Array.from({ length: COUNT }, (_, i) => [W, W + 1, E, E + 1, K, K + 1, A, A + 1, T, T + 1].includes(i));
 export class Ragdoll {
-  /** o: {matrix: araç çerçevesinin dünya matrisi, vel: Vector3 m/s, spin: Vector3 rad/s ya da sayı (öne takla), vault: ayakların alçak engelden sıyrılma süresi (sn)} */
+  /** o: {matrix: araç çerçevesinin dünya matrisi, vel: Vector3 m/s, spin: Vector3 rad/s ya da sayı (öne takla), vault: ayakların alçak engelden sıyrılma süresi (sn), heavy: tepeden çakılan beden (0..1): toplanıp yuvarlanmaz, yere yayılır} */
   constructor(rig, o = {}) {
     this.rig = rig; this.t = 0; this.acc = 0; this.still = 0; this.done = false; this.markT = 0; this.touched = false; this.rest = 0; this.headR = RADIUS[HEAD]; this.turn = this.side = 0; this.flat = [0, 0]; this.palm = [0, 0]; this.tw = [0, 0]; this.bend = [V(), V()]; this.floor = null; this.dt = 0; this.lay = 0; this.mark = Array.from({ length: COUNT }, V); this.p = Array.from({ length: COUNT }, V); this.o = Array.from({ length: COUNT }, V); this.ok = Array.from({ length: COUNT }, V); this.pelvis = V();
-    this.g = {}; this.c = {}; this.out = { settled: false, up: 0, x: 0, y: 0, z: 0 }; this.up = null; this.hit = new Uint8Array(COUNT); this.impact = 0;
+    this.g = {}; this.c = {}; this.out = { settled: false, up: 0, x: 0, y: 0, z: 0 }; this.up = null; this.low = 1e9; this.hit = new Uint8Array(COUNT); this.impact = 0;
     const m = o.matrix || new Matrix4(), q = new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(m)), J = rig.J, P = this.p, w = (i, v) => P[i].copy(v).applyMatrix4(m), t = scratch;
     // Kemikleri dünyaya taşı, noktaları eklemlerden al
     const Q = rig.quat.map(k => q.clone().multiply(k)), skull = SKULL.clone().applyQuaternion(rig.quat[B.head]).add(rig.pos[B.head]);
@@ -50,7 +50,7 @@ export class Ragdoll {
     for (let s = 0; s < 2; s++) this.links.push(d(S + s, H + s, dist(Sh, Hp) * bend), d(S + s, H + 1 - s, dist(Sh, Hp, -1) * bend), d(NECK, S + s, dist(N, Sh)), d(NECK, H + s, dist(N, Hp) * bend), d(S + s, E + s, L.upper), d(E + s, W + s, L.fore), d(H + s, K + s, L.thigh), d(K + s, A + s, L.shin), d(A + s, T + s, TOE.length()));
     // Hızla savrulan beden kendini toplar: dizler göğse, topuklar kalçaya, eller yüze. [i, j, başlangıç açıklığı, toplanmış açıklık]
     this.tuck = []; for (let s = 0; s < 2; s++) for (const [i, j, l] of [[S + s, K + s, 0.42], [H + s, A + s, 0.5], [W + s, HEAD, 0.32]]) { const n = P[i].distanceTo(P[j]); this.tuck.push([i, j, n, Math.min(n, l)]); }
-    this.fling = smooth(2.5, 6, Math.hypot(o.vel?.x || 0, o.vel?.z || 0)); this.tone = this.wall = 0; this.wallN = V(); this.vault = o.vault || 0;
+    this.heavy = o.heavy || 0; this.fling = smooth(2.5, 6, Math.hypot(o.vel?.x || 0, o.vel?.z || 0)) * (1 - 0.75 * this.heavy); this.tone = this.wall = 0; this.wallN = V(); this.vault = o.vault || 0;
     // Yönelim payları: ham çatkıdan gerçek kemik yönelimine (ilk karede sıçrama olmaz)
     this._frames(); this.offP = this.rawP.clone().invert().multiply(Q[B.pelvis]); this.offC = this.rawC.clone().invert().multiply(Q[B.chest]); this.offH = this.rawH.clone().invert().multiply(Q[B.head]);
     this.offHand = [0, 1].map(s => frameYZ(new Quaternion(), t.a.copy(P[W + s]).sub(P[E + s]), t.b.copy(this.armPole[s]).negate()).invert().multiply(Q[B.hand + s * SIDE_N]));
@@ -103,13 +103,17 @@ export class Ragdoll {
     const t = scratch, down = -t.a.set(0, 0, 1).applyQuaternion(this.rawC).y, x = t.b.set(1, 0, 0).applyQuaternion(this.rawC).y; if (!this.side || Math.abs(x) > 0.35) this.side = x < 0 ? -1 : 1;
     const want = this.touched ? this.side * smooth(-0.1, 0.65, down) : 0; this.turn += (want - this.turn) * (1 - Math.exp(-5 * dt)); return this.turn * 1.25;
   }
+  /** Yere değen kalça geri sekmez: en alçak yerinden en çok bir karış (15 cm) yükselir, fazlası yukarı hızından silinir. */
+  _sit(n) {
+    const a = this.p[H], b = this.p[H + 1], y = (a.y + b.y) / 2; if (!n && !this.touched) return; if (this.hit[H] || this.hit[H + 1]) this.low = Math.min(this.low, y); if (this.low > 1e8) return; const v = y - (this.o[H].y + this.o[H + 1].y) / 2, max = Math.max(0, 0.13 - (y - this.low)) * 9 * STEP; if (v > max) for (const i of [H, H + 1]) this.o[i].y += v - max;
+  }
   _sub(ground) {
     const P = this.p, O = this.o, t = scratch, n = this.hit.reduce(sum, 0), late = this.t > 2.6 || (this.t > 1.3 && n > 2) ? clamp(1 - (this.t - 1.3) * 0.075, 0.86, 1) : 1; let max = 0;
     // yere yayıldıkça enerji beden içinde erir: yuvarlanma bir iki dönüşte söner, uzuvlar çırpınmaz
     // toplanmış beden taş gibi yuvarlanır: gevşeyene dek sönüm de yayılma da başlamaz
     this.tone = this.fling * (1 - smooth(ROLL, ROLL + 0.3, this.t)); const lay = clamp((n - 1) / 4, 0, 1) * clamp((this.t - 0.25) / 0.9, 0, 1) * (1 - this.tone), drag = 0.9985 * late * (1 - 0.055 * lay);
     // temas düzeltmeleri bedeni zıplatamaz: ağırlık merkezinin yukarı hızı ilk temastan sonra sınırlıdır
-    let vy = 0; for (let i = 0; i < COUNT; i++) vy += (P[i].y - O[i].y) / COUNT; if (n) this.touched = true; const over = this.touched ? Math.max(0, vy - lerp(1.1, 0.15, clamp((this.t - 0.5) / 0.7, 0, 1)) * STEP) : 0; if (over) for (let i = 0; i < COUNT; i++) O[i].y += over;
+    let vy = 0; for (let i = 0; i < COUNT; i++) vy += (P[i].y - O[i].y) / COUNT; if (n) this.touched = true; this._sit(n); const over = this.touched ? Math.max(0, vy - lerp(1.1, 0.15, clamp((this.t - 0.5) / 0.7, 0, 1)) * STEP) : 0; if (over) for (let i = 0; i < COUNT; i++) O[i].y += over;
     // duvara çarpan beden de geri fırlamaz: ağırlık merkezi duvardan yavaşça ayrılır
     if (this.wall > 0) { this.wall -= STEP; let v = 0; for (let i = 0; i < COUNT; i++) v += ((P[i].x - O[i].x) * this.wallN.x + (P[i].z - O[i].z) * this.wallN.z) / COUNT; const back = v - 0.8 * STEP; if (back > 0) for (let i = 0; i < COUNT; i++) O[i].addScaledVector(this.wallN, back); }
     // gevşeme: el ve ayaklar kayar, havada kalan kalça ve omuz çöker (köprü ya da şınav duruşunda donmasın)

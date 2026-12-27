@@ -46,6 +46,9 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     if (fly && Math.abs(j) > 0.035) { knock = clamp(knock - j, -0.4, 0.4); turnP = 0; } knock *= Math.exp(-22 * dt); if (Math.abs(knock) < 1e-3) knock = 0; else vf.rotateX(-knock);
   }
 
+  /** Zıplayıştan önceki çöküş (0..1): basıldığı an başlar, tekerler kalkarken biter. Fizik 0,045 sn'de kalkmaya başlar; gövde bir an daha çöker, sonra ayaklarını iterek uzanır. Girdi beklemez. */
+  let dipT = 9.5; const dip = dt => { if (P.squat > 0 && dipT > 0.2) dipT = 0; else if (dipT < 9) dipT += dt; return P.mode === 'ride' ? smooth(-0.012, 0.055, dipT) * smooth(0.128, 0.05, dipT) : 0; };
+
   const n = new THREE.Vector3(), ax = new THREE.Vector3(), pt = new THREE.Vector3(), tilt = new THREE.Quaternion(); let propF = 0, propR = 0;
   /** Bisiklet uzayındaki noktanın yerden yüksekliği (m4: araç çerçevesi). */
   const over = (x, y, z) => { pt.set(x, y, z).applyMatrix4(m4); return pt.y - deck.height(pt.x, pt.z, pt.y + 0.5); };
@@ -65,10 +68,10 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
 
   function home() { vf.add(rider.group); rider.group.position.set(0, 0, 0); rider.group.rotation.set(0, 0, 0); }
   function endCrash() { doll = false; if (rider.group.parent !== vf) { rider.stopRagdoll?.(); home(); } A.settled = A.risen = 0; }
-  /** Sürücü bisikletten ayrılır: hızla (P.fling) gidonun üstünden öne takla atar, yattığı yana hafifçe döner. */
+  /** Sürücü bisikletten ayrılır: hızla (P.fling) gidonun üstünden öne takla atar, yattığı yana hafifçe döner. Sert inişte (heavy) takla atmaz: olduğu yere çöker, öne kapaklanıp kayar. */
   function startCrash(matrix) {
     vf.updateMatrixWorld(true); rider.group.removeFromParent(); rider.group.position.set(0, 0, 0); rider.group.quaternion.identity(); scene.add(rider.group);
-    doll = true; propF = propR = 0; matrix(m4).elements[13] += rise - SAG; const v = P.fling.clone(); rider.startRagdoll({ matrix: m4, vel: v, spin: low.set(2.6 + 3.6 * smooth(1.5, 5, Math.hypot(v.x, v.z)), 0, P.lean >= 0 ? -1.1 : 1.1).applyQuaternion(vf.quaternion), vault: P.crashSpin.over ? 0.3 : 0, bike });
+    doll = true; propF = propR = 0; matrix(m4).elements[13] += rise - SAG; const v = P.fling.clone(), heavy = P.crashSpin.heavy || 0; v.y *= 1 - 0.6 * heavy; rider.startRagdoll({ matrix: m4, vel: v, heavy, spin: low.set((2.6 + 3.6 * smooth(1.5, 5, Math.hypot(v.x, v.z))) * (1 - 0.5 * heavy), 0, P.lean >= 0 ? -1.1 : 1.1).applyQuaternion(vf.quaternion), vault: P.crashSpin.over ? 0.3 : 0, bike });
   }
   function ragdoll(dt) {
     m4.compose(vf.position, vf.quaternion, one); const r = rider.updateRagdoll(dt, deck, m4); if (!r) return;
@@ -80,8 +83,9 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
 
   /** Tekerler yerde, kadro yayda (wheels.js). Gövdenin izlemediği hızlı pay rp'ye yazılır; kamera basamak vuruşunu buradan duyar. */
   function ride(dt, o, hs, pedal) {
+    rp.dip = dip(dt);
     if (P.pos.distanceToSquared(was) > 9) { wheels.reset(); sway = 0; } was.copy(P.pos); // ışınlandı
-    const w = wheels.update(dt, byId[worn.bike].geo, hs, Math.max(P.crouch, 0), bike.points.axleF, bike.points.axleR, rise); o.compF = w.compF; o.compR = w.compR; o.steer += w.bar;
+    const w = wheels.update(dt, byId[worn.bike].geo, hs, Math.max(P.crouch, 0), bike.points.axleF, bike.points.axleR, rise, rp.dip); o.compF = w.compF; o.compR = w.compR; o.steer += w.bar;
     // Pedala asılınca bisiklet basan bacağın karşısına yatar; hızlandıkça azalır
     const B = bike.points, push = pedal ? sat((8.5 - hs) / 6) * sat(0.35 + w.accel * 0.3) : 0; sway = damp(sway, push, 7, dt); const poise = P.poise || 0, roll = w.roll - poise * 0.13 + sway * 0.1 * clamp((B.pedalL.z - B.pedalR.z) / 0.34, -1, 1); o.steer += poise * 0.09; // whip'ten önce dudakta kısa bir yatış: arka oradan savrulur
     const f = flair(dt), out = f * 0.2, yaw = f * 0.15; if (f) { vf.translateX(0.9 * Math.sin(out) - 0.3 * Math.sin(yaw)); vf.rotateY(yaw); o.steer -= yaw; } // bisiklet sürücünün kalçasından sallanır: tekerler yana açılır, ön teker gidilen yöne bakar
