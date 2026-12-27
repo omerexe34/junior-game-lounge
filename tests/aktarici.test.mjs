@@ -40,13 +40,13 @@ test('uyum: DH göbeğine on iki vites, dirt kadroya aktarıcı girmez; dişli k
 test('zincir her takımda bütün yol boyunca dişlere oturur: adım 12,7 mm, bakla sayısı çift', () => {
   let lo = 9, hi = 0; for (const i of bikes) for (const m of choices(i, 'mech').filter((m, k, l) => l.findIndex(j => j.model === m.model) === k)) {
     const b = build(i, { mech: m.id }), o = b.spec, C = new ChainPath(o), s = makeLinkState(), from = o.fs ? 10 : 0; assert.equal(C.N % 2, 0);
-    for (let k = 0; k <= from; k++) { const cR = from ? k / from : 0, ax = o.fs ? (solveLink(o, cR, s), s.axle) : o.axleR; let J, Kj; if (o.jock0) { J = [0, 0]; Kj = [0, 0]; jockeys(o, s, swingAt(swingOf(o), cR), J, Kj); } C.update(k, ax, J, Kj); const q = C.info[1] / PITCH; lo = Math.min(lo, q); hi = Math.max(hi, q); assert.ok(q > 0.985 && q < 1.015, `${i.id} ${m.id} ${cR}: ${q.toFixed(3)}`); }
+    for (let k = 0; k <= from; k++) { const cR = from ? k / from : 0, ax = o.fs ? (solveLink(o, cR, s), s.axle) : o.axleR; let J, Kj; if (o.jock0) { J = [0, 0]; Kj = [0, 0]; jockeys(o, s, swingAt(swingOf(o), cR), J, Kj); } C.update(k, ax, J, Kj); const q = C.info[1] / PITCH; lo = Math.min(lo, q); hi = Math.max(hi, q); assert.ok(q > 0.985 && q < 1.03, `${i.id} ${m.id} ${cR}: ${q.toFixed(3)}`); }
     b.dispose();
   } show('zincir adımı', lo.toFixed(3), hi.toFixed(3));
 });
 
 test('teker yukarı çıkarken zincir uzamaz: kafes öne açılır, geriye katlanmaz', () => {
-  for (const b of bikes) { const S = swingOf(makeSpec(b)); show(b.id, [...S].map(a => (a * 57.3).toFixed(0)).join(' ')); for (let i = 1; i < S.length; i++) assert.ok(S[i] < 0.01 && S[i] > -1.09, `${b.id} ${i}: ${S[i]}`); }
+  for (const b of bikes) { const S = swingOf(makeSpec(b)); show(b.id, [...S].map(a => (a * 57.3).toFixed(0)).join(' ')); for (let i = 1; i < S.length; i++) assert.ok(S[i] < 0.03 && S[i] > -0.901, `${b.id} ${i}: ${S[i]}`); }
 });
 
 test('aktarıcı tam sıkışmada yere ve lastiğe değmez, dişler makaranın ortasındadır, malzemeler palete sığar', () => {

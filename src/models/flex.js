@@ -36,7 +36,7 @@ const REST = 8, swings = new WeakMap();
 /** Kafesin salınımı: zincirin boyu değişmez, teker yukarı çıkarken uzayan yolu kafes öne dönerek verir. -> cR 0..1 için REST + 1 açı. Ölçü seti başına bir kez hesaplanır. */
 export function swingOf(o) {
   let S = swings.get(o); if (S) return S; S = new Float64Array(REST + 1); swings.set(o, S); if (!o.fs || !o.jock0) return S; const C = new ChainPath(o), L0 = C.L, link = makeLinkState(), A = [0, 0], B = [0, 0];
-  for (let i = 1; i <= REST; i++) { solveLink(o, i / REST, link); let lo = -1.1, hi = 0.6; for (let k = 0; k < 16; k++) { const a = (lo + hi) / 2; jockeys(o, link, a, A, B); C.solve(link.axle, A, B); if (C.L > L0) hi = a; else lo = a; } S[i] = (lo + hi) / 2; }
+  for (let i = 1; i <= REST; i++) { solveLink(o, i / REST, link); let lo = -0.9, hi = 0.6; for (let k = 0; k < 16; k++) { const a = (lo + hi) / 2; jockeys(o, link, a, A, B); C.solve(link.axle, A, B); if (C.L > L0) hi = a; else lo = a; } S[i] = (lo + hi) / 2; }
   return S;
 }
 export const swingAt = (S, c) => { const x = Math.max(0, Math.min(1, c)) * REST, i = Math.min(REST - 1, Math.floor(x)); return S[i] + (S[i + 1] - S[i]) * (x - i); };
