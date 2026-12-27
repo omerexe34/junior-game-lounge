@@ -8,6 +8,7 @@ import { MUD } from '../models/mud-map.js';
 import { hold } from '../models/phone.js';
 import { createRider } from '../models/rider.js';
 import { B, SIDE_N } from '../models/rider-rig.js';
+import { layBar } from '../models/trick-shape.js';
 import { accent } from './stair-beat.js';
 import { createWheels } from './wheels.js';
 
@@ -79,10 +80,21 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     vf.translateY(w.heave); vf.rotateX(-w.shake); const tw = P.wheelie; if (tw?.k > 0.02) { vf.rotateZ(tw.roll * 0.07); o.steer += tw.roll * 0.16; } vf.rotateZ(roll + out); rp.heave = w.fastH; rp.shake = w.fastS; rp.roll = roll + out; rp.hinge = f ? 0.9 : 0; rp.twist = yaw; rp.accel = w.accel; if (w.hit) cam.jolt?.(w.hit);
   }
   /** Uzun uçuşta sürücünün üslubu (-1..1): bisiklet altında biraz yana açılır, inmeden toplanır; her uçuşta başka yana, başka ölçüde. Hareket, takla ve dönüş varken karışmaz. */
+  /** Harekette bisikletin gövdeye karşı küçük yatışı (flair birimi): sağ bacak sola geçerken bisiklet sağa, sol el havadayken sola açılır. */
+  const SWING = { cancan: -1.15, onehand: 0.8, nofoot: 0.3, nohander: 0.22, superman: 0.3 };
+  /**
+   * Havada dışarıdan kuvvet yoktur: bedenle bisikletin ortak ağırlık merkezi atlayışın çizgisinde kalır. Beden bisiklete göre geriye açılınca bisiklet öne gider, bisiklet yana savrulunca beden ters yana kayar.
+   * Ölçü hareketin başladığı duruştur; pay kütlelerin oranıdır (sürücü 0,83).
+   */
+  const com = new THREE.Vector3(), com0 = new THREE.Vector3(), sum = new THREE.Vector3(), slip = new THREE.Vector3(); let acting = null;
+  function balance(dt, T) {
+    if (T) { const b = bike.points, g = rider.rig.pos, J = rider.rig.J; sum.addVectors(b.bb, b.axleF).add(b.axleR).multiplyScalar(0.17 / 3); com.copy(g[B.pelvis]).multiplyScalar(0.36).addScaledVector(g[B.chest], 0.29).addScaledVector(J.K[0], 0.09).addScaledVector(J.K[1], 0.09).add(sum); if (acting !== T) { acting = T; com0.copy(com).add(slip); } com.sub(com0).multiplyScalar(-smooth(0, 0.8, T.k / (T.size || 1))).clampLength(0, 0.45); } else { acting = null; com.set(0, 0, 0); }
+    slip.lerp(com, 1 - Math.exp(-(T ? 30 : 16) * dt)); if (slip.lengthSq() > 1e-6 && P.airborne) { vf.translateX(slip.x); vf.translateY(slip.y); vf.translateZ(slip.z); } else if (!P.airborne) slip.set(0, 0, 0);
+  }
   let flairK = 0.0001, flairS = 0.5, flights = 0, up = false;
   function flair(dt) {
     if (P.airborne && !up) { const q = accent(++flights * 1.7, -1, 1); flairS = Math.sign(Math.abs(P.steer) > 0.25 ? P.steer : q) * (0.6 + 0.4 * Math.abs(q)); } up = P.airborne; const L = P.landing;
-    const want = up && L && !P.trick && Math.abs(P.spin) < 0.2 && Math.abs(P.flip) < 0.3 ? flairS * smooth(0.5, 1.2, P.airTime + L.t) * smooth(0.06, 0.25, P.airTime) * smooth(0.2, 0.5, toLand) : 0;
+    const T = P.trick, want = up && T ? (SWING[T.id] || 0) * T.k : up && L && Math.abs(P.spin) < 0.2 && Math.abs(P.flip) < 0.3 ? flairS * smooth(0.5, 1.2, P.airTime + L.t) * smooth(0.06, 0.25, P.airTime) * smooth(0.2, 0.5, toLand) : 0;
     flairK = damp(flairK, want, want ? 6 : 10, dt); return Math.abs(flairK) > 0.002 ? flairK : 0;
   }
 
@@ -125,7 +137,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       steerVis = P.mode === 'crash' ? damp(steerVis, clamp(P.lean / 1.2, -1, 1) * 0.45, 5, dt) : damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt); // devrilen bisikletin gidonu yere doğru döner
       level(dt, walk);
       if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); } vf.position.y += rise - SAG;
-      bp.dt = dt; bp.steer = steerVis - (riding ? P.slip * 0.9 - P.stoppie.bar : 0) + (T?.id === 'xup' ? T.k * 2.5 : 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = crank;
+      bp.dt = dt; bp.steer = steerVis - (riding ? P.slip * 0.9 - P.stoppie.bar : 0) + (T?.id === 'xup' ? T.k * 2.5 : 0) + layBar(P.table) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = crank;
       bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; if (riding) ride(dt, bp, hs, pedaling); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
       if (P.mode === 'crash') { settle(dt); return ragdoll(dt); }
       if (doll) { endCrash(); if (riding) wheels.reset(); }
@@ -134,7 +146,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       rp.crouch = P.crouch; rp.manual = P.manual; rp.nose = P.stoppie.k; rp.wheelie = P.wheelie; rp.trick = T; rp.impact = P.impact; rp.flipRate = P.airborne && dt > 0 ? wrap(P.pitch - pitchP) / dt * smooth(0.7, 1.2, Math.abs(P.flip)) : 0; pitchP = P.pitch; // inişten önce burnunu düzelten bisiklet takla atmıyor
       const S = P.slam, Y = P.ahead; rp.slams = S ? S.n : 0; rp.slamV = S && S.air ? S.v : 0; rp.lift = P.lift ? P.lift.t : 9; rp.turn = riding ? P.steer : 0; rp.stairs = riding && P.stair ? P.stair.k : 0; if (riding) rp.gaze = watch(dt, hs);
       rp.pedaling = pedaling; rp.sprint = pedaling && hs < 7; rp.brake = P.brake; rp.look = clamp(wrap(cam.yaw - P.yaw) * 0.5 + (Y && Y.w > 0 ? clamp(wrap(Y.yaw - P.yaw), -0.7, 0.7) * 0.4 * Y.w : 0), -0.8, 0.8); rp.idle = riding && hs < 0.3 && P.grounded;
-      const H = A.tel, up = H && H.f.k > 0.002 && walk; rp.phone = up ? H.f : null; rider.update(rp); if (up) hold(H.mesh, rider.rig, HANDS, H.f); else if (H) H.mesh.visible = false;
+      const H = A.tel, up = H && H.f.k > 0.002 && walk; rp.phone = up ? H.f : null; rider.update(rp); if (riding) balance(dt, T); if (up) hold(H.mesh, rider.rig, HANDS, H.f); else if (H) H.mesh.visible = false;
     },
     /** Kask kamerası için baş konumu (dünya) ya da null; bar: gidonun elcikleri arası, gaze: bakışın eğimi. */
     headWorld() { if (!rider.headPos || P.mode !== 'ride') return null; head.gaze = gaze; head.copy(rider.headPos); if (rider.group.parent !== vf) { head.bar = null; return head; } vf.updateWorldMatrix(false, false); head.bar = grip.addVectors(bike.points.gripL, bike.points.gripR).multiplyScalar(0.5).applyMatrix4(vf.matrixWorld); head.applyMatrix4(vf.matrixWorld); head.bar.addScaledVector(P.vel, -LAG); return head.addScaledVector(P.vel, -LAG); },
