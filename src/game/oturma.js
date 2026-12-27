@@ -81,7 +81,7 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
   }
 
   /* ---- Kamera ---- */
-  let lift = LIFTS[0], view0 = 0.001, view1 = PITCH; const edge = new Float32Array(BINS), edgeP = new Float32Array(BINS).fill(9), leafy = [];
+  let lift = LIFTS[0], view0 = 0.001, view1 = PITCH; const edge = new Float32Array(BINS), edgeP = new Float32Array(BINS).fill(9), leafy = []; let slim = FAR;
   /** Yerin çevresindeki çalılar, taçlar, duran seyirciler ve bezler otururken bir kez toplanır: çarpışmazlar ama kamera hiçbirinin içinde kalmasın. */
   function gather() { sight.near(q.x, q.sy + 1, q.z, FAR + AHEAD, leafy, 4); far.length = 0; }
   const hinge = () => { pivot.x = q.x + Math.sin(q.yaw) * 0.1; pivot.y = q.sy + q.h + 0.78; pivot.z = q.z + Math.cos(q.yaw) * 0.1; }, tip = l => PITCH - (l - LIFTS[0]) * DIP;
@@ -106,10 +106,10 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
   /** Yanından geçen kasabalıya kadar: r kalınlığında. */
   function passer(yaw, pitch, r) { const W = life?.walkers?.list; let l = FAR + 0.3; if (!W || !W.length) return FAR; const c = Math.cos(pitch), dx = -Math.sin(yaw) * c, dy = -Math.sin(pitch), dz = -Math.cos(yaw) * c; for (let i = 0; i < W.length; i++) { const w = W[i]; if (!w.gone && Math.abs(w.x - pivot.x) < 5 && Math.abs(w.z - pivot.z) < 5) l = past(pivot.x, pivot.y, pivot.z, dx, dy, dz, l, w.x, w.y, w.z, r, TALL); } return Math.max(0, l - 0.3); }
   /**
-   * Bu yönde kameranın uzaklığı. Engel dönülen yönde beklenir: çevre BINS dilime bölünmüştür, her dilimin payı bir kez ölçülür (bakışın eğimi değişince karede birkaçı yenilenir) ve kamera engele varmadan radyan başına en çok SLOPE yaklaşır; hiçbir karede sıçramaz.
+   * Bu yönde kameranın uzaklığı. Engel dönülen yönde beklenir: çevre BINS dilime bölünmüştür, her dilimin payı bir kez ölçülür (bakışın eğimi değişince karede birkaçı yenilenir) ve kamera engele varmadan radyan başına en çok SLOPE yaklaşır; hiçbir karede sıçramaz. İki dilimin arasına sığan ince direk (şemsiye, lamba) dönerken geçip gider; bakış onun üstünde durursa kamera öne yumuşakça geçer (slim).
    */
-  function ease(yaw, pitch) {
-    let d = back(yaw, pitch), left = 7; const m = Math.round(yaw / BIN); for (let n = 0; n < 55; n++) { const j = m + (n % 2 ? (n + 1) / 2 : -n / 2), i = (j % BINS + BINS) % BINS, w = Math.abs(j * BIN - yaw) * SLOPE; if (w >= d && n > 2) break; if (left && Math.abs(edgeP[i] - pitch) > 0.05) { left--; edge[i] = tidy(j * BIN, edgeP[i] = pitch); } if (edge[i] + w < d) d = edge[i] + w; } return d;
+  function ease(yaw, pitch, dt = 9) {
+    let d = slim = damp(slim, back(yaw, pitch), 8, dt), left = 7; const m = Math.round(yaw / BIN); for (let n = 0; n < 55; n++) { const j = m + (n % 2 ? (n + 1) / 2 : -n / 2), i = (j % BINS + BINS) % BINS, w = Math.abs(j * BIN - yaw) * SLOPE; if (w >= d && n > 2) break; if (left && Math.abs(edgeP[i] - pitch) > 0.05) { left--; edge[i] = tidy(j * BIN, edgeP[i] = pitch); } if (edge[i] + w < d) d = edge[i] + w; } return d;
   }
   let soft = FAR; // geçen kasabalıya payı: sıçramadan
   /** cam.update'ten sonra, telefondan önce: kamerayı oturanın yanına alır. */
@@ -118,7 +118,7 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
     const to = !down ? 0 : following || want ? 1 : clamp(Math.log(Math.max(1, eye.zoom)) / Math.log(OWN), 0, 1); inn += clamp(to - inn, -real / 0.55, real / 0.55); if (post) inn = 1; const k = inn * (1.6 - 0.6 * inn), b = smooth(0, 1, blend); // parmak kıpırdadığı anda resim de kıpırdar
     perch.x = damp(perch.x, following ? goal.x : 0, 3.2, real); perch.y = damp(perch.y, following ? goal.y : 0, 3.2, real); perch.z = damp(perch.z, following ? goal.z : 0, 3.2, real); const bx = post ? post.x : pivot.x + perch.x, by = post ? post.y : pivot.y + perch.y, bz = post ? post.z : pivot.z + perch.z;
     eye.aspect = camera.aspect; eye.update(real, following && seen ? target : null, bx, by, bz, 0); const yaw = eye.lookYaw, pitch = eye.lookPitch; let x = bx, y = by, z = bz;
-    if (k < 1) { const free = ease(yaw, pitch), hard = passer(yaw, pitch, MAN); soft = damp(soft, passer(yaw, pitch, MAN + 0.5), 7, real); room0 = Math.min(free, damp(room0, free, 2.4, real)); const p = seatCam(yaw, pitch, Math.min(room0, soft, hard) * (1 - k)); x = p.x + (bx - pivot.x) * k; y = p.y + (by - pivot.y) * k; z = p.z + (bz - pivot.z) * k; const g = ground.height(x, z, Math.max(y + 0.02, Math.min(y + 0.4, pivot.y + 0.25))) + 0.22; /* başının üstündeki tente yer sayılmaz */ if (y < g) y = g; if (ground.inside(x, y, z)) { x = pivot.x; y = pivot.y; z = pivot.z; room0 = 0; } }
+    if (k < 1) { const free = ease(yaw, pitch, real), hard = passer(yaw, pitch, MAN); soft = damp(soft, passer(yaw, pitch, MAN + 0.5), 7, real); room0 = Math.min(free, damp(room0, free, 2.4, real)); const p = seatCam(yaw, pitch, Math.min(room0, soft, hard) * (1 - k)); x = p.x + (bx - pivot.x) * k; y = p.y + (by - pivot.y) * k; z = p.z + (bz - pivot.z) * k; const g = ground.height(x, z, Math.max(y + 0.02, Math.min(y + 0.4, pivot.y + 0.25))) + 0.22; /* başının üstündeki tente yer sayılmaz */ if (y < g) y = g; if (ground.inside(x, y, z)) { x = pivot.x; y = pivot.y; z = pivot.z; room0 = 0; } }
     const C = camera.position; C.set(lerp(C.x, x, b), lerp(C.y, y, b), lerp(C.z, z, b)); aim.set(eye.lookPitch, eye.lookYaw + Math.PI, 0); quat.setFromEuler(aim); camera.quaternion.slerp(quat, b); camera.fov = lerp(camera.fov, lerp(WIDE, eye.fov, k) * 57.2958, b); camera.updateProjectionMatrix();
     const head = Math.hypot(C.x - pivot.x, C.y - pivot.y, C.z - pivot.z); avatar.rider.group.visible = head > (inn > 0 && !post ? 0.85 : 0.62); if (!L) { const zoom = down ? Math.max(1, lerp(1, eye.zoom, k)) : 1; view.zoom = zoom; world.setZoom?.(zoom); view.star = following && target.kind === 'rider' ? target.ref : null; }
     const a = wrap((L ? tel.eye.yaw : post && seen ? Math.atan2(target.x - pivot.x, target.z - pivot.z) : eye.yaw) - q.yaw); sit.look = damp(sit.look, Math.abs(a) > 2.1 ? 0 : clamp(a, -1.1, 1.1), 5, dt); sit.tilt = damp(sit.tilt, Math.abs(a) > 2.1 ? 0 : clamp(L ? tel.eye.pitch : eye.pitch, -0.6, 0.6), 5, dt);
