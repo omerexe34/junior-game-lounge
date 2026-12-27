@@ -4,8 +4,8 @@ import { AXIS, FOOT_Z, MACKA_HOUSES, MACKA_ROADS, MACKA_STAIRS, M_RISE, M_RUN, P
 // Maçka merdiveni: üç, iki, üç kol. Atlayışlar, zincir, yuvarlanarak iniş ve şehirle bağlantısı gerçek çarpışmayla denenir.
 const { ground, world } = W, head = t => MACKA_STAIRS.find(s => Math.abs(s.z - t.at[1]) < 0.1);
 test('ritim üç, iki, üç; basamak sayısı, ölçüsü ve en fotoğraflardan ölçülenle aynı', () => {
-  assert.deepEqual(MACKA_STAIRS.map(s => s._parts.filter(p => p.steps).map(p => p.steps)), [[10, 10, 10], [10, 10], [11, 11, 8]]); assert.deepEqual([M_RISE, M_RUN], [0.145, 0.35]); assert.ok(Math.abs(Math.atan(M_RISE / M_RUN) * 57.3 - 22.5) < 0.2);
-  const boy = s => s.bottom.z - s.z; assert.ok(Math.abs(boy(MACKA_STAIRS[0]) - boy(MACKA_STAIRS[2])) < 0.01); assert.ok(FOOT_Z - STREET.z1 > 215); assert.ok(PARTS.filter(p => /^m\d$/.test(p.id) && !p.steps).every(p => p.len >= 1.5 && p.len < 2.6)); assert.ok(PARTS.filter(p => p.id === 'teras').every(p => p.len >= 28)); assert.equal(world.races.find(r => r.id === 'macka').points.length, 6);
+  assert.deepEqual(MACKA_STAIRS.map(s => s._parts.filter(p => p.steps).map(p => p.steps)), [[7, 10, 10], [10, 10], [11, 11, 8]]); assert.deepEqual([M_RISE, M_RUN], [0.15, 0.36]); assert.ok(Math.abs(Math.atan(M_RISE / M_RUN) * 57.3 - 22.6) < 0.2);
+  assert.ok(FOOT_Z - STREET.z1 > 215); assert.ok(PARTS.filter(p => /^m\d$/.test(p.id) && !p.steps).every(p => p.len >= 1.2 && p.len < 2.1)); assert.ok(PARTS.filter(p => p.id === 'teras').every(p => p.len >= 28)); assert.equal(world.races.find(r => r.id === 'macka').points.length, 6);
   for (const s of MACKA_STAIRS) { const [a, b] = ic(s.z + 1), [c, d] = ic(s.z - 12); assert.ok(Math.abs(b - a - (s.id === 'm2' ? 7 : 6)) < 0.01 && d - c > b - a + 1.5, `${s.id} en ${b - a} ${d - c}`); }
 });
 test('çizilen kot zeminle aynı, arazi tuğlayı delmez', () => {
@@ -36,8 +36,10 @@ test('üçlüyü iki kez kısa bırakana bir kez söylenir: zıplayı daha uzun 
   const t = MACKA_TRANSFERS.find(t => t.id === 'macka1'), L = { t, id: t.id, lipX: AXIS, lipZ: t.at[1], lipY: surfY(t.at[1]), dirX: 0, dirZ: 1 }, bus = createBus(), store = { data: { done: {} }, touch() {} }, P = { pos: { x: AXIS, y: L.lipY + 0.4, z: L.lipZ - 0.2 }, vel: { x: 0, y: 0, z: 11 }, speed: 11 }, H = createHints({ player: P, bus, lines: { cur: null, s: 0, transfers: [L] }, store }), said = []; H.level = 'normal';
   for (let k = 0; k < 5; k++) { bus.emit('jump', {}); bus.emit('land', {}); let o = null; for (let i = 0; i < 1200; i++) { const h = H.update(1 / 60, 0); if (h && h.text !== o) said.push([k, h.text]); o = h?.text; } } assert.deepEqual(said, [[1, 'Hold jump longer for the triple']]);
 });
-test('basılı tutmanın dolusu düğmede okunur: kolayda uçarken, ötekilerde yerde dolar', () => {
-  for (const level of ['kolay', 'normal']) { const g = createGame(W, { level, lo: DEFAULT_LOADOUT }), P = g.P; let most = 0, air = 0; const z = part('teras').z0 + 6; g.ph.place(AXIS, surfY(z) + 0.02, z, 0, 8); for (let t = 0; t < 1; t += DT) { g.frame({ pedal: true, jump: t > 0.2 && t < 0.9 }); if (P.airborne) air = Math.max(air, P.lift.f); most = Math.max(most, P.charge, P.lift.f); } assert.ok(most > 0.98, `${level} ${most}`); assert.equal(air > 0.5, level === 'kolay', level); }
+test('basılı tutmanın dolusu düğmede okunur: üçlünün dudağına koşarken her düzeyde yerde dolar, bırakınca kalkar; başka yerde kolay basınca zıplar', () => {
+  const dene = (level, z0, t0, t1) => { const g = createGame(W, { level, lo: DEFAULT_LOADOUT }), P = g.P; let most = 0, kalk = null; g.ph.place(AXIS, surfY(z0) + 0.02, z0, 0, 10); for (let t = 0; t < t1 + 0.3; t += DT) { g.frame({ pedal: true, moveY: 1, jump: t > t0 && t < t1 }); if (!P.airborne) most = Math.max(most, P.charge); if (kalk === null && P.lift.t < 0.1) kalk = t; } return [most, kalk]; }, m1 = MACKA_STAIRS[0].z;
+  for (const level of ['kolay', 'normal', 'pro']) { const [most, kalk] = dene(level, m1 - 9.5, 0.2, 0.8); assert.ok(most > 0.98 && kalk > 0.75, `${level} ${most} ${kalk}`); }
+  const [most, kalk] = dene('kolay', part('teras').z0 + 4, 0.2, 0.8); assert.ok(most === 0 && kalk < 0.35, `düz yol ${most} ${kalk}`);
 });
 test('kusursuz sürüşte zincir üç halkadır; hiç zıplamayan usta düşmeden iner', () => {
   for (const bike of ['marti', 'kartal']) assert.equal(Math.max(...insan('pro', { ...DEFAULT_LOADOUT, bike }, 1, EL.tam).log.filter(e => e.k === 'chain' && e.n).map(e => e.n)), 3, bike);

@@ -18,7 +18,7 @@ const EN = { m1: [3, 3], m2: [3, 4], m3: [3, 3] }, GIR = 5.5, CIK = 2.4;
  * AYAR: atlayışların bütün ölçüleri buradadır; fizik değişince yalnız bu satırlar oynar, sonra dev/harita/macka.mjs insan.
  * m1, m2, m3: kollardaki basamak sayıları, ara: üçlülerin, ara2: ikilinin sahanlığı, ötekiler de öyle: [boy, iniş] (m), son: her topluluğun dibindeki iniş yokuşu.
  */
-export const AYAR = { m1: [7, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.5, 0.04], ara2: [2, 0.05], kapi: [24, 5], meydan: [38, 5], son: [7, 1.4], son2: [7, 1.4], teras1: [29, 0.6], teras2: [35, 4.8], yol: 35 };
+export const AYAR = { m1: [7, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.5, 0.04], ara2: [2, 0.05], kapi: [24, 5], meydan: [38, 5], son: [7, 1.4], son2: [7, 1.4], teras1: [29, 0.7], teras2: [35, 4.9], yol: 35 };
 const STREET_Y = 38, YOL_Y = 4.2;
 /** Kapının önünden geçen sokak, şehrin bulvarının taş ocağına giden ucudur (layout.js GATES.parkRoad). */
 export const STREET = { x0: 119, x1: 149, z0: -51, z1: -40, y: STREET_Y, axis: -45 };
