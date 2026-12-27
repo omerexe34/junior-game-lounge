@@ -108,7 +108,7 @@ def ust(S, etek=.935, n=(.021, .018, .012, .010, .008, .006, .006, .006), yaka=0
          ('r1', 0): on(0, 1.340), ('r1', 1): on(.082, 1.342), ('r1', 2): on(.153, 1.352), ('r1', 4): ark(.155, 1.355), ('r1', 5): ark(.080, 1.350), ('r1', 6): ark(0, 1.350),
          ('r2', 0): on(0, 1.392 - yaka * .5), ('r2', 1): on(.074 + genis * .3, 1.396), ('r2', 2): on(.165, 1.398), ('r2', 4): ark(.168, 1.402), ('r2', 5): ark(.075, 1.410), ('r2', 6): ark(0, 1.415),
          ('r3', 0): on(0, 1.447 - yaka), ('r3', 1): on(.050 + genis, 1.462 - yaka * .35), ('r3', 2): on(.171, 1.434), ('r3', 4): ark(.172, 1.438), ('r3', 5): ark(.052 + genis, 1.488), ('r3', 6): ark(0, 1.492),
-         ('r4', 1): up(.066 + genis, .012), ('r4', 2): up(.174, .016)}
+         ('r4', 1): up(.071 + genis, .010), ('r4', 2): up(.174, .016)}
     nn = {'r0': n[4], 'r1': n[5], 'r2': n[6], 'r3': n[7], 'r4': n[7]}
     for (r, c), f in P.items(): ids[GS[r]][c] = iki(f, nn[r])
     for c in (0, 6): ids[GS['r4']][c] = ids[GS['r3']][c]
@@ -153,14 +153,19 @@ def kesit(g, sut):
     """Sekiz sütunlu halkada seçilenler -> ızgaranın sütunları."""
     q = sorted(sut) + [8]; return q if g > 0 else sorted(8 - i for i in q)
 def el(S, g, bilek):
-    """Kapalı sade el: bilekten parmak ucuna dört halka, uçta kapanır; başparmak ayrı küçük borudur. bilek: kolun son halkası. -> (el halkaları, V), (başparmak halkaları, V)"""
-    e, m = ('elL', 'elR')[g < 0], np.array([g, 1, 1.]); ids, V = [list(bilek)], [0.]; al = lambda o, eks, ad=e, n=0.: [S.ekle(h, n=n, bolge=EL) for h in _halka(S, o, eks, (0, 0, 1), ad, g, 0, son=True)]
-    J = lambda n, u='head': S.B.joint(n, u); w, k3, k2, k5 = J('wrist.L'), J('finger3-1.L'), J('finger2-1.L'), J('finger5-1.L'); a1, a2, a3 = J('finger3-1.L', 'tail'), J('finger3-2.L', 'tail'), J('finger3-3.L', 'tail'); orta = lambda p, z: np.array([p[0], p[1], z]); zc = (k2[2] + k5[2]) / 2
-    ids.append(al(orta(w * .45 + k3 * .55, zc * .6 + w[2] * .4), k3 - w)); V.append(.30); ids.append(al(orta(k3 * .85 + a1 * .15, zc), a1 - w)); V.append(.52); ids.append(al(orta(a1 * .8 + a2 * .2, (J('finger2-2.L')[2] + J('finger5-2.L')[2]) / 2), a2 - k3)); V.append(.74); r = al(orta(a2 * .6 + a3 * .4, (J('finger3-3.L')[2] + J('finger4-3.L')[2]) / 2), a3 - a1); ids.append(r); V.append(.92)
-    uc = S.ekle(S.yakin(a3 * m, e), n=.001, bolge=EL); ids.append([uc] * 8); V.append(1.)
-    b0, b1, b2, b3 = J('finger1-1.L'), J('finger1-2.L'), J('finger1-3.L'), J('finger1-3.L', 'tail'); p = ('bpL', 'bpR')[g < 0]; bp, bv = [], []
-    for o, d, v, ad, n in ((b1 * .75 + b0 * .25, b1 - b0, 0., p, .000), (b2 * .85 + b1 * .15, b3 - b1, .5, p, .0005), (b3 * .7 + b2 * .3, b3 - b2, .85, p, 0.)): bp.append([S.ekle(h, n=n, bolge=EL) for h in _halka(S, o, d, (0, 0, 1), ad, g, 0, son=True, acilar=(0, 2, 4, 6))]); bv.append(v)
-    uc = S.ekle(S.yakin(b3 * m, p), n=.0005, bolge=EL); bp.append([uc] * 4); bv.append(1.); return (ids, V), (bp, bv)
+    """Hafif kapalı sade el: avuç, parmak kökü, orta boğum, uç boğum; her halka parmakların ortasından geçen yayıkça (genişliği işaretten serçeye, kalınlığı avuçtan sırta). Parmak araları boyadır. Başparmak avucun içinden çıkan ayrı borudur. bilek: kolun son halkası. -> (el halkaları, V), (başparmak halkaları, V)"""
+    m, e = np.array([g, 1, 1.]), ('elL', 'elR')[g < 0]; J = lambda n, u='head': S.B.joint(n, u); w = J('wrist.L'); P = np.array([[J(f'finger{f}-{i}.L') for f in (2, 3, 4, 5)] for i in (1, 2, 3)] + [[J(f'finger{f}-3.L', 'tail') for f in (2, 3, 4, 5)]]); o = P.mean(1); o[:, 2] = P[:, [0, 3], 2].mean(1); en = (P[:, 0] - P[:, 3])[:, 2] / 2
+    def halka(c, eks, a, b, n=8, ad=e, on=(0, 0, 1), bolge=EL):
+        k = unit(np.array(eks, float)); f = unit(np.array(on, float) - k * (np.array(on, float) @ k)); q = np.cross(k, f); q = q if q[0] < 0 else -q; r = []
+        for i in range(n):
+            t = rad(360 / n * i); p = (np.array(c) + q * np.cos(t) * b + f * np.sin(t) * a) * m; h = S.yakin(p, ad); r.append(S.ekle(h, d=tuple(p - h[2]), bolge=bolge))
+        return r
+    ids, V = [list(bilek)], [0.]; yon = [o[0] - w, o[1] - w, o[2] - o[0], o[3] - o[1]]; av = w * .52 + o[0] * .48
+    for c, d, a_, b_, v in ((av, o[0] - w, en[0] + .004, .0150, .26), (o[0], yon[1], en[0] + .0105, .0130, .52), (o[1], yon[2], en[1] + .0090, .0112, .72), (o[2] * .6 + o[3] * .4, yon[3], en[2] + .0050, .0090, .91)): ids.append(halka(c, d, a_, b_)); V.append(v)
+    q = o[3] * m; h = S.yakin(q, e); uc = S.ekle(h, d=tuple(q - h[2]), bolge=EL); ids.append([uc] * 8); V.append(1.)
+    b1, b2, b3, b4 = J('finger1-1.L'), J('finger1-2.L'), J('finger1-3.L'), J('finger1-3.L', 'tail'); ice = np.array([.004, 0, -.008]); b1, b2, b3, b4 = b1 + ice * [1, 1, 1.6], b2 + ice * .9, b3 + ice * .6, b4 + ice * .3; ad = ('bpL', 'bpR')[g < 0]; bp, bv = [], []
+    for c, d, r, v in ((b1 * .7 + w * .3, b2 - b1, .0125, 0.), (b2, b3 - b1, .0128, .45), (b3 * .6 + b4 * .4, b4 - b2, .0100, .85)): bp.append(halka(c, d, r, r * .9, 4, ad)); bv.append(v)
+    q = b4 * m; h = S.yakin(q, ad); uc = S.ekle(h, d=tuple(q - h[2]), bolge=EL); bp.append([uc] * 4); bv.append(1.); return (ids, V), (bp, bv)
 
 # ---------------------------------------------------------------- bacak giysisi, bacak, ayakkabı
 KALCA, DIZ, AYAKB = np.array([.098, .90, .012]), np.array([.0945, .500, .028]), np.array([.083, .090, .012])
