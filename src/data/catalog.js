@@ -157,13 +157,18 @@ export const ITEMS = [
   { slot: 'goggles', id: 'go_mor', name: '99% Armeda, Violet', price: 1900, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#1d1b26', arm: '#6a35d0', accent: '#b48cff', lens: ['#6a2be0', '#ff5ad0'], strap: ['#6a35d0', '#ffffff', '#1d1b26'] },
   { slot: 'goggles', id: 'go_alev', name: '99% Armeda, Ember', price: 2100, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#ff4a1c', arm: '#ff4a1c', accent: '#17181c', lens: ['#e8301a', '#b03cff'], strap: ['#ff4a1c', '#ffffff', '#17181c'] },
 
-  // Aksiyon kameraları: yalnız tam kaska takılır, sürüşü değiştirmez (models/gear/aksiyon.js, game/kask-kayit.js). colors: [gövde, ön yüz, mercek çevresi]; yazi: öndeki ad
+  // Aksiyon kameraları: yalnız tam kaska takılır, sürüşü değiştirmez (models/gear/aksiyon.js, game/kask-kayit.js). price: örnek alınan cihazın gerçek dolar fiyatı. colors: [gövde, ön yüz, mercek çerçevesi]; yazi: öndeki ad, alt: [yazı, x, y, boy] mm, yan: yandaki iki satır, halka: merceğin çevresindeki iki yazı
   { slot: 'camera', id: 'ca_yok', name: 'No camera', price: 0, style: 'none' },
-  { slot: 'camera', id: 'ca_mini', name: 'Instant 360 Mini', price: 600, desc: 'Films rides, thumb size', style: 'cam', model: 'mini', colors: ['#f1f1ee', '#f1f1ee', '#1b1d21'], yazi: 'INSTANT', ink: '#8d9299' },
-  { slot: 'camera', id: 'ca_hero12', name: 'Goride Hero 12 White', price: 1200, desc: 'Films rides, square lens', style: 'cam', model: 'hero', colors: ['#eceeef', '#e3e5e7', '#1a1c20'], yazi: 'GORIDE', ink: '#2a62c9' },
-  { slot: 'camera', id: 'ca_osmo', name: 'DGI Osmo Act 5', price: 1600, desc: 'Films rides, wide front screen', style: 'cam', model: 'osmo', colors: ['#3a3d42', '#2c2e33', '#17181b'], yazi: 'DGI', ink: '#c9ccd1' },
-  { slot: 'camera', id: 'ca_hero13', name: 'Goride Hero 13', price: 2000, desc: 'Films rides, square lens', style: 'cam', model: 'hero', colors: ['#26282c', '#1d1f23', '#121316'], yazi: 'GORIDE', ink: '#e9ebee' },
-  { slot: 'camera', id: 'ca_ace', name: 'Instant 360 Ace', price: 2500, desc: 'Films rides, big round lens', style: 'cam', model: 'ace', colors: ['#222428', '#191b1e', '#2e3036'], yazi: 'INSTANT 360', ink: '#d7ff2e' },
+  { slot: 'camera', id: 'ca_nano', name: 'DGI Pebble', price: 300, desc: 'Tiny and light, cool plain picture', style: 'cam', model: 'nano', colors: ['#3b3e44', '#34373c', '#17181b'], yazi: 'DGI', ink: '#d6d9dd', halka: ['ULTRA WIDE 143', 'F2.8'] },
+  { slot: 'camera', id: 'ca_osmo', name: 'DGI Osmo Act 5', price: 350, desc: 'Horizon stays level, soft film colours', style: 'cam', model: 'osmo', colors: ['#3d4046', '#33363b', '#141518'], yazi: 'DGI', ink: '#dfe2e6', yan: ['ACT 5', '4K 120'], halka: ['ULTRA WIDE 155', 'F2.8'] },
+  { slot: 'camera', id: 'ca_osmo6', name: 'DGI Act 6', price: 380, desc: 'Horizon stays level, bright at night', style: 'cam', model: 'osmo6', colors: ['#232529', '#1c1e21', '#0e0f11'], yazi: 'DGI', ink: '#dfe2e6', yan: ['ACT 6', '4K 120'], halka: ['ULTRA WIDE 155', 'F2.0 - 4.0'] },
+  { slot: 'camera', id: 'ca_mini', name: 'Instant 360 Mini', price: 400, desc: 'Feels every step, raw old film look', style: 'cam', model: 'mini', colors: ['#dfdfdc', '#dfdfdc', '#141518'], yazi: 'INSTANT', ink: '#8b9097', halka: ['ULTRA WIDE', '4K'] },
+  { slot: 'camera', id: 'ca_hero12', name: 'Goride Hero 12 White', price: 400, desc: 'Bold warm colours, round wide picture', style: 'cam', model: 'hero', colors: ['#d9dcdf', '#d2d5d9', '#121316'], yazi: 'GORIDE', ink: '#24272c', ink2: '#2a62c9', yan: ['HERO 12', 'WHITE'], halka: ['HYPER WIDE 156', '5.3K F2.5'], vurgu: '#d8281f' },
+  { slot: 'camera', id: 'ca_hero13', name: 'Goride Hero 13', price: 400, desc: 'Bold warm colours, round wide picture', style: 'cam', model: 'hero', colors: ['#1b1d21', '#15171a', '#0c0d0f'], yazi: 'GORIDE', ink: '#e9ebee', ink2: '#5b9bff', yan: ['HERO 13', 'BLACK'], halka: ['HYPER WIDE 156', '5.3K F2.5'], vurgu: '#d8281f' },
+  { slot: 'camera', id: 'ca_ace', name: 'Instant 360 Ace', price: 400, desc: 'Straight lines, true colours', style: 'cam', model: 'ace', colors: ['#1c1e21', '#151719', '#111215'], yazi: 'INSTANT 360', ink: '#e9ebee', yan: ['ACE', '8K 30'], halka: ['ULTRA WIDE 157', 'F2.6 ASPH'], vurgu: '#e0391f' },
+  { slot: 'camera', id: 'ca_ultra', name: 'Instant 360 Puck', price: 450, desc: 'The smoothest picture, vivid colours', style: 'cam', model: 'ultra', colors: ['#dfdfdc', '#dfdfdc', '#141518'], yazi: 'INSTANT', ink: '#8b9097', halka: ['ULTRA WIDE 156', '4K 60'] },
+  { slot: 'camera', id: 'ca_x5', name: 'Instant 360 Twin', price: 550, desc: 'Films you from behind, no stick in sight', style: 'cam', model: 'yuvar', colors: ['#1d1f22', '#17191b', '#0f1012'], yazi: 'INSTANT', ink: '#dfe2e6', alt: ['TWIN', 0, 7.6, 2.8], vurgu: '#d8281f' },
+  { slot: 'camera', id: 'ca_vizyon', name: 'Goride Vision One', price: 700, desc: 'The widest and sharpest picture', style: 'cam', model: 'vizyon', colors: ['#17181b', '#121315', '#0a0b0c'], yazi: 'GORIDE', ink: '#e9ebee', ink2: '#e9ebee', yan: ['VISION ONE', '8K 60'], halka: ['HYPER WIDE 159', '8K F2.8'], vurgu: '#d8281f' },
   // style: 'none' | 'vest' (forma altı ince yelek) | 'chest' (forma üstü sert göğüslük) | 'suit' (omuz+dirsek dahil)
   { slot: 'armor', id: 'ar_yok', name: 'Göğüslüksüz', price: 0, style: 'none', guard: 0 },
   { slot: 'armor', id: 'ar_yelek', name: 'İnce yelek', price: 1100, desc: 'Köpük dolgu, forma altına', style: 'vest', guard: 10, colors: ['#26292e', '#5a6068'] },
@@ -273,7 +278,7 @@ export const tidy = p => { const step = p < 100 ? 5 : p < 1000 ? 10 : 50; return
  */
 const SCALE = {
   fork: [-15, 150], shock: [-95, 165], brakes: [-65, 83], rotor: [-8, 62], tires: [17, 37], rims: [-75, 200], hub: [2, 114], bar: [-9, 64], grips: [25, 0], saddle: [-5, 78], pedals: [3, 85], mech: [0, 1000], chain: [0, 1000], paint: [0, 50], paint2: [0, 40],
-  helmet: [10, 42], goggles: [-28, 70], camera: [-10, 165], armor: [0, 37], pads: [0, 40], jersey: [5, 28], pants: [0, 65], gloves: [0, 60], shoes: [12, 65], ...Object.fromEntries(EXTRA_SLOTS.map(s => [s.id, [0, 1000]])),
+  helmet: [10, 42], goggles: [-28, 70], camera: [0, 1000], armor: [0, 37], pads: [0, 40], jersey: [5, 28], pants: [0, 65], gloves: [0, 60], shoes: [12, 65], ...Object.fromEntries(EXTRA_SLOTS.map(s => [s.id, [0, 1000]])),
 }, RANK = new Set(['paint', 'jersey']);
 for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot]; if (i.price) i.price = tidy(a + b * i.price / 1000); if (!RANK.has(i.slot)) delete i.level; }
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));

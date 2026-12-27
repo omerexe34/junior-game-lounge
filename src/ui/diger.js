@@ -1,7 +1,7 @@
 import { byId } from '../data/catalog.js';
 import { coins, num, pct, t, tn } from '../i18n/index.js';
 import { packSave, readSave } from '../game/savecode.js';
-import { CAM_MODES } from '../game/camera.js';
+import { ACTION, CAM_MODES } from '../game/camera.js';
 import { TRICKS } from '../game/tricks.js';
 import { h, icon, text } from './dom.js';
 import { SWIPES } from './fingers.js';
@@ -105,8 +105,9 @@ export function createSettings(ctx) {
   const fresh = createUpdateRow(ctx), version = h('b'), purse = h('span'), told = C.on(() => text(purse, ctx.store.rich ? t('Everything in the shop is open') : t('You earn it by riding')));
   const money = C.choice('bol', t('Unlimited money'), [['acik', t('On|setting')], ['kapali', t('Off|setting')]], { note: purse, at: () => (ctx.store.rich ? 'acik' : 'kapali'), after: told });
 
+  const mount = h('span', null, t('Needs a camera on a full face helmet')); // Aksiyon görünümü takılı kamera ister
   const panes = {
-    ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', t('Camera'), CAMS), C.slider('bas', t('Head movement'), [0, 100, 10], v => t('{p} in the helmet camera. Turn it down if you get dizzy', { p: pct(v / 100) })), C.slider('sens', t('Look speed'), [0.2, 3, 0.1], v => num(v, 1) + '×'), C.choice('invert', t('Looking up and down'), [[false, t('Normal|look')], [true, t('Inverted|look')]]), C.choice('kmh', t('Speedometer'), ON, { at: s => !!s.kmh }),
+    ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', t('Camera'), CAMS, { note: mount, can: v => v !== ACTION || !!ctx.kask?.camera }), C.slider('bas', t('Head movement'), [0, 100, 10], v => t('{p} in the helmet camera. Turn it down if you get dizzy', { p: pct(v / 100) })), C.slider('sens', t('Look speed'), [0.2, 3, 0.1], v => num(v, 1) + '×'), C.choice('invert', t('Looking up and down'), [[false, t('Normal|look')], [true, t('Inverted|look')]]), C.choice('kmh', t('Speedometer'), ON, { at: s => !!s.kmh }),
       ctx.kask?.rec.type && [C.choice('kayit', t('Helmet camera films'), [['gor', t('What I see')], ['kask', t('Its own view')]]), C.choice('kayitsayi', t('Speed and height on the film'), ON, { at: s => !!s.kayitsayi }), ctx.kask.moments && C.choice('anlar', t('Catch good moments'), [['acik', t('On|setting')], ['kapali', t('Off|setting')]], { note: h('span', null, t('A button keeps the last seconds after a good trick')) })]),
     game: h('div.scroll', null, basics.game), sound: h('div.scroll', null, basics.sound),
     flow: h('div.scroll', null, basics.graphics, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
@@ -120,6 +121,7 @@ export function createSettings(ctx) {
     leaning = setInterval(() => { doll.style.transform = all().steerBy === 'egim' ? `rotate(${Math.round((ctx.tilt?.value(0.033, all().steerPower) || 0) * 28)}deg)` : ''; }, 33); // eğerek yönlenme burada hemen görülür
   }
   const el = ctx.page('diger', t('Settings'), h('div.ggovde', null, h('div.gsol.scroll', { role: 'tablist' }, names), h('div.gliste', null, Object.values(panes))));
+  C.on(() => { mount.hidden = !!ctx.kask?.camera; });
   return {
     el, resize() { if (page === 'ctl' && ctx.touch) drawPads(); },
     /** id: açılacak bölüm (PAGES). */

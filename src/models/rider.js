@@ -2,7 +2,7 @@
  * Sürücü: gövde, giysi ve koruma paketlerini (assets/models, üreten: tools/models/gear) kuşanıma göre iki derili ağda birleştirir.
  * Kumaş (forma + pantolon) kendi atlası ve kırışık haritasıyla, geri kalan her şey tek paletli malzemeyle çizilir. Sözleşme: docs/MIMARI.md.
  */
-import { BufferAttribute, CanvasTexture, CustomBlending, DetachedBindMode, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, NormalBlending, SkinnedMesh, SRGBColorSpace, Texture, Vector3, Vector4 } from 'three';
+import { BufferAttribute, CanvasTexture, CustomBlending, DetachedBindMode, DynamicDrawUsage, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, NormalBlending, SkinnedMesh, SRGBColorSpace, Texture, Vector3, Vector4 } from 'three';
 import { sat, smooth } from '../core/math.js';
 import { once, onceTexture } from '../core/release.js';
 import { finish } from '../core/slice.js';
@@ -37,6 +37,8 @@ const jerseyFlap = g => ({ vest: 0.2, chest: 0.2, suit: 0.14 })[g.armor.style] |
 
 /** Pantolonun formanın altında kalan beli: sürüşte az, ayağı yere basınca çok çekilir (kumaşın iki biçimi karışırken eteğin ortasından çıkıyordu). */
 const TUCK = [0.875, 0.915, 0.010, 0.030];
+/** Kayıt lambasının köşeleri: [malzeme, ilk, son] ya da null (parça tek öbektir, gölge kopyası sayılmaz). */
+function lampOf(G, m) { if (m < 0) return null; const M = G.attributes.aMix.array, n = M.length / 4; let a = 0; while (a < n && M[a * 4] !== m) a++; let b = a; while (b < n && M[b * 4] === m) b++; return b > a ? [m, a, b] : null; }
 const STAND = [0.25, 0.80], _up = new Vector3(), _leg = new Vector3();
 const pack = p => (typeof p === 'string' ? open(p) : p); // paketini kendi kuran parça (aksiyon.js)
 let skinTex = null;
@@ -89,7 +91,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
   const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, soil = { value: CLEAN }, lights = !lod && isLite(ql) ? new Lights(light, 1) : null, palette = lights ? null : new Palette(64), near = play < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(play < 1 ? 2048 : near || play < 3 ? 1024 : 512); let level = play; // vitrin düşük ayarda da yakından bakar; telefonda sürüşte de kask yazısı bulanmasın
   group.name = 'surucu'; if (lights && game && play > 2) shade = 0; // en zayıf telefonda oyuncunun gölge haritası yoktur (world/sun.js)
   const bone = lights && riderBones(), dark = lights && liteRiderDepth(bone, wind), depth = lights ? { takim: dark, kumas: dark } : { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) };
-  const mats = lights ? { gear: liteGear(lights, { art: art.map, skin: skinTexture(), bone, wind }), cloth: liteCloth(lights, { map: cloth.map, normal: cloth.normal, bone, wind }) } : { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low', soil }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind, soil) }; const eyes = own && !lod ? new Own(rig, group) : null; let meshes = [], key = '', doll = null, tris = 0, full = false, info = null;
+  const mats = lights ? { gear: liteGear(lights, { art: art.map, skin: skinTexture(), bone, wind }), cloth: liteCloth(lights, { map: cloth.map, normal: cloth.normal, bone, wind }) } : { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low', soil }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind, soil) }; const eyes = own && !lod ? new Own(rig, group) : null; let lamp = null, lit = false, meshes = [], key = '', doll = null, tris = 0, full = false, info = null;
   /** Telefonda her çizimden hemen önce: kemikler dünyaya taşınır, ışık takımı dolar (iki ağ ortak kullanır, kare başına bir kez). */
   let drawn = -1; const ready = (r, s, camera, g, m) => { if (drawn === (drawn = r.info.render.frame)) return; const M = group.matrixWorld.elements, b = rig.skeleton.boneMatrices; for (let i = 0; i < SKIN_COUNT; i++) carry(bone.value, i, M, b, i * 16); if (m !== dark) lights.aim(r, camera, M); };
 
@@ -103,20 +105,23 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     if (lod) yield* wear(hard, 3, true); else yield* wear(soft, level); yield* kit(level); if (shade && !lod) { hard.shadow(); if (game) yield* wear(hard, shade, true); yield* kit(shade, true); }
     const G = yield* hard.pour(), C = lod ? null : yield* soft.pour(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, spec } of list) pal[slot] = () => spec; const memo = {};
     if (!lod) { yield; cloth.fit(near || level < 2 ? 1024 : 512); yield* cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); yield* art.paint(list.filter(e => e.item)); }
-    if (eyes) { sortOwn(G); sortOwn(C); yield; }
+    if (eyes) { sortOwn(G, g.camera?.model === 'yuvar' ? new Set(hard.mats.flatMap((n, i) => (n.startsWith('aksiyon:') ? [i] : []))) : null); sortOwn(C); yield; }
     // --- değişim: buradan sonrası tek adım
     key = k; full = g.helmet.style === 'full'; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0; cloth?.show(); art?.show();
     info = lod ? { g, J, Pn, list, names: hard.mats, spec: name => { const [slot, mat] = name.split(':'); return (memo[slot] ??= pal[slot]())[mat] || {}; } } : null;
     const specs = hard.mats.map(name => { const [slot, mat] = name.split(':'), spec = (memo[slot] ??= pal[slot]())[mat]; if (!spec) console.warn('palet kaydı yok:', name); return lod && spec?.kind ? { ...spec, kind: 0 } : spec || {}; });
-    if (lights) paintGear(G, specs).forEach((a, i) => G.setAttribute(i ? 'aSurf' : 'aColor', new BufferAttribute(a, 4, true))); else specs.forEach((q, i) => palette.set(i, q));
-    const glass = list.some(e => Object.values(e.spec).some(s => s.glow)); mats.gear.blending = glass ? CustomBlending : NormalBlending; // saydam cam aynı çizimde karışır
+    const used = new Set(), mix = G.attributes.aMix.array; for (let v = 0; v < mix.length; v += 4) used.add(mix[v]); // boya aşağıda sırayı ezer, önce sayılır
+    lamp = lampOf(G, hard.mats.indexOf('aksiyon:lamba')); if (lights) paintGear(G, specs).forEach((a, i) => G.setAttribute(i ? 'aSurf' : 'aColor', new BufferAttribute(a, 4, true))); else specs.forEach((q, i) => palette.set(i, q)); if (lights && lamp) G.attributes.aColor.setUsage(DynamicDrawUsage); // lambanın boyası sürerken değişir: kopyası bellekte kalır (core/release.js)
+    const glass = specs.some((s, i) => s.glow && used.has(i)); mats.gear.blending = glass ? CustomBlending : NormalBlending; // saydam cam aynı çizimde karışır
     for (const [n, geo, mat] of [['takim', G, mats.gear], ...(lod ? [] : [['kumas', C, mats.cloth]])]) {
       if (!geo.index.count) continue; const mesh = new SkinnedMesh(geo, mat), main = geo.userData.main, sh = geo.index.count - main, from = geo.userData.eyes; mesh.bindMode = DetachedBindMode; mesh.bind(rig.skeleton, identity); mesh.name = 'surucu-' + n; mesh.boundingSphere = geo.boundingSphere.clone(); mesh.customDepthMaterial = depth[n]; mesh.castShadow = n === 'takim' || !game; mesh.receiveShadow = true; if (glass && n === 'takim') mesh.renderOrder = 65; tris += (main - from) / 3; // cam: arkası (kumaş, dünya, gök) önce çizilmiş olsun
       if (sh > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => geo.setDrawRange(main, sc.userData.uzak ? 0 : sh); mesh.onAfterShadow = () => (eyes ? eyes.range(geo) : geo.setDrawRange(from, main - from)); } group.add(mesh); meshes.push(mesh); once(geo);
     }
-    eyes?.wear(meshes);
+    eyes?.wear(meshes); if (lamp) yak(game ? lit : true);
     if (lights) for (const m of meshes) m.onBeforeRender = ready;
   }
+  /** Kameranın kayıt lambası: köşedeki boya (telefon) ya da paletteki satır (masaüstü) değişir. */
+  const yak = on => { const c = on ? [255, 74, 58] : [66, 22, 20], [m, a, b] = lamp, A = meshes[0]?.geometry.attributes.aColor; if (!lights) return palette.set(m, { color: on ? '#ff2620' : '#200403', rough: 0.3, coat: 0.6 }); if (!A) return; for (let v = a; v < b; v++) A.array.set(c, v * 4); A.addUpdateRange(a * 4, (b - a) * 4); A.needsUpdate = true; };
   const apply = l => finish(dressing(l));
   const sphere = (x, y, z) => { for (const m of meshes) m.boundingSphere.center.set(x, y, z); };
   const trackHead = () => { const h = rig.pos[4]; headPos.set(0, BIND.skull.y - BIND.head.y, 0).applyQuaternion(rig.quat[4]).add(h); };
@@ -131,8 +136,9 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     /** Öz çekim: kamera bir kol boyu ötedeyken orta ayarda da sık örgülü ağ ve 1024'lük kumaş. Döndürdüğü: değişti mi (değiştiyse yeniden giydirilir). Düşük ayarda telefon zayıftır, değişmez. */
     fine(on) { const l = on && game && play === 2 && ql !== 'low' ? 1 : play; if (l === level) return false; level = l; return true; },
     apply, dressing, update(p) { if (doll) return; pose.update(p); growRider(rig, full); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.5)) % 6283; w.y = 0.038 * Math.max(sat((v - 2) / 8), 0.6 * sat(((p.airTime || 0) - 0.15) * 3)); },
-    /** Kask kamerasındayken her kare: camera verilirse yalnız kendi gördüğü yerleri (kollar, bacaklar, siperliğin ucu) çizilir, boşsa bütün beden. */
-    see(camera, bare) { eyes?.see(camera, bare); },
+    /** Takılı kamera şu an çekiyor mu: lambası yanar. */ set filming(v) { if (v === lit) return; lit = v; if (lamp) yak(v); },
+    /** Kask kamerasındayken her kare: camera verilirse yalnız kendi gördüğü yerleri (kollar, bacaklar, siperliğin ucu) çizilir, boşsa bütün beden. stick: 360 kamerasının kendi görüntüsü, tepedeki cihaz çizilmez. */
+    see(camera, bare, stick) { eyes?.see(camera, bare, stick); },
     /** Geçiş yumuşatmasını atla (ışınlanma, vitrin, ilk kare). */
     snap() { pose.snap(); },
     startRagdoll(o) { doll = new Ragdoll(rig, o); doll.write(); growRider(rig, full); const p = doll.pelvis; sphere(p.x, p.y, p.z); trackHead(); stance(); },
