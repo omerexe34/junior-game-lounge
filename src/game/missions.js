@@ -102,7 +102,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   function start(id, flying = false, field = null) {
     const it = items.get(id); if (!it) return null; if (run) { if (run.free || flying || field) close(); else abort(); }
     if (it.kind === 'delivery' && !it.points.length) return null;
-    ctx.gentle = lines.total() < GENTLE; ctx.rivals = field || (lines.total() ? rivals : alone); run = RUNS[it.kind](ctx, it, flying); blipDirty = true; if (!run.free) bus.emit('mission', { state: 'start', id, name: it.name, kind: it.kind }); return run;
+    ctx.gentle = lines.total() < GENTLE; ctx.rivals = field || (lines.total() ? rivals : alone); run = RUNS[it.kind](ctx, it, flying); blipDirty = true; if (!run.free) bus.emit('mission', { state: 'start', id, name: it.name, kind: it.kind, friends: !!field }); return run;
   }
   /** Tek teker yolu: kart da kayıp da yok, yalnız metre söylenir; çizginin gerisine dönmek bir dokunuştur. */
   function leave(text, sub, kind) { const it = run.item; close(); if (!text) return; say(text, sub, kind); retry.it = it; retry.t = time + RETRY; retry.out.text = t('Start again'); check(); }

@@ -1,3 +1,5 @@
+import { TURN, swingBar, swingCrank } from '../src/models/whip-shape.js';
+import { layBar } from '../src/models/trick-shape.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Euler, Matrix4, Vector3 } from 'three';
@@ -44,6 +46,12 @@ test('paketlerdeki giysi biçimleri düzgün: yönler ağın kendisine uyar, ter
     if (process.env.SHOW && bad) console.log(name, part, id, level, `${bad}/${n}`); if (!process.env.SHOW) assert.ok(bad <= n * 0.05 + 2, `${name}.${part} ${id} düzey ${level}: ${bad}/${n} ters`);
   } }
 });
+test('kasktaki marka sürüşte de bütündür: yazının ve amblemin yaması resimde ayrıntılı ağdakiyle aynı yeri kaplar', () => {
+  const yama = (P, part, level) => { const g = P.get(part, level), R = {}; for (let i = 0; i < g.idx.length; i += 3) { const v = [0, 1, 2].map(j => g.idx[i + j]), m = P.mats[g.raw[v[0] * 24 + 6]], [a, b, c] = v.map(k => [g.u16[k * 12 + 6] / 65535, g.u16[k * 12 + 7] / 65535]), r = R[m] ||= { alan: 0, kutu: [1, 1, 0, 0] }, q = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; if (q < 1e-7) continue; r.alan += q; for (const [x, y] of [a, b, c]) r.kutu = [Math.min(r.kutu[0], x), Math.min(r.kutu[1], y), Math.max(r.kutu[2], x), Math.max(r.kutu[3], y)]; } return R; };
+  for (const [name, part, mats] of [['kask', 'rampa', ['label', 'amblem', 'shell']], ['kaskb', 'd4', ['label']], ['kaskb', 'transit', ['label']], ['kaskb', 'anayol', ['label']], ['kaskb', 'acik', ['label']], ['kaskc', 'hiz', ['shellB', 'shellD', 'shellE']], ['kaskc', 'onsoz', ['shellB', 'shellD', 'shellE']], ['kaskc', 'mahalle', ['shellB']]]) {
+    const P = pack(name), ince = yama(P, part, 1), oyun = yama(P, part, 2); for (const m of mats) { const a = ince[m], b = oyun[m], k = b.alan / a.alan; assert.ok(a.alan > 1e-3 && k > 0.92 && k < 1.08 && b.kutu.every((q, i) => Math.abs(q - a.kutu[i]) < 0.02), `${part} ${m}: alan ${k.toFixed(2)}, kutu ${b.kutu.map(q => q.toFixed(2))} / ${a.kutu.map(q => q.toFixed(2))}`); }
+  }
+});
 test('kumaş duruşa göre biçim değiştirir: sürüşte 0, ayakta 1', () => {
   const r = createRider(PRO_LOADOUT, { quality: { level: 'low' }, game: true }), b = createBike(PRO_LOADOUT, { lod: 1 }), cloth = r.group.children.find(m => m.name === 'surucu-kumas').geometry; assert.ok(cloth.attributes.aDur && cloth.attributes.aDurN, 'ayakta biçimi yok'); b.update({ dt: 0 });
   for (let i = 0; i < 60; i++) r.update(ride(b)); assert.equal(r.standing, 0); r.snap(); for (let i = 0; i < 60; i++) r.update({ dt: 1 / 60, mode: 'walk', walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, speed: 0, look: 0, grounded: true, trick: null, crouch: 0, fore: 0, lean: 0, steer: 0, impact: 0, idle: true }); assert.ok(r.standing > 0.95, 'ayakta ' + r.standing); r.dispose(); b.dispose();
@@ -59,9 +67,9 @@ test('sürüşte eller tutamaçta, ayaklar pedalda, kemikler sağlam', () => {
 });
 test('hareketler ve geçişler süreklidir', () => {
   const r = createRider(PRO_LOADOUT, { lod: 1 }), b = createBike(PRO_LOADOUT, { lod: 1 }), prev = r.rig.pos.map(p => p.clone()); b.update({ dt: 0 }); for (let i = 0; i < 30; i++) r.update(ride(b));
-  for (const id of ['barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand']) for (let i = 0; i < 80; i++) {
+  for (const id of ['barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand', 'whip']) for (let i = 0; i < 80; i++) {
     const k = i < 40 ? Math.min(1, i / 11) : Math.max(0, 1 - (i - 40) / 11), spin = Math.min(1, i / 40) * Math.PI * 2; r.rig.pos.forEach((p, j) => prev[j].copy(p));
-    b.update({ dt: 1 / 60, barspin: id === 'barspin' ? spin % (Math.PI * 2) : id === 'xup' ? k * 2 : 0, whip: id === 'tailwhip' ? spin % (Math.PI * 2) : 0, table: id === 'tabletop' ? k * 1.25 : 0 }); r.update(ride(b, { grounded: false, airTime: 0.5, trick: k > 0 ? { id, k } : null }));
+    b.update({ dt: 1 / 60, barspin: id === 'barspin' ? spin % (Math.PI * 2) : id === 'xup' ? k * 2 : 0, whip: id === 'tailwhip' ? spin % (Math.PI * 2) : 0, table: id === 'tabletop' ? k * 1.25 : 0, swing: id === 'whip' ? k * TURN : 0, steer: id === 'tabletop' ? layBar(k * 1.25) : id === 'whip' ? swingBar(k * TURN) : 0, crank: id === 'whip' ? swingCrank(0, k * TURN) : 0 }); r.update(ride(b, { grounded: false, airTime: 0.5, trick: k > 0 ? { id, k, swing: k * TURN } : null }));
     assert.ok(finite(r)); knees(r); if (id !== 'barspin' && id !== 'tailwhip') r.rig.pos.forEach((p, j) => assert.ok(p.distanceTo(prev[j]) < 0.26, `${id} kare ${i} kemik ${j} ${p.distanceTo(prev[j]).toFixed(2)}`));
   }
 });

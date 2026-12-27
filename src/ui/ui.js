@@ -11,6 +11,7 @@ import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
 import { createVoiceUI } from './ses.js';
+import { createRoomSize } from './odayeri.js';
 import { createSky } from './gok.js';
 import { createOnline } from './online.js';
 import { createPerson } from './kisi.js';
@@ -75,11 +76,11 @@ export function createUI(opts) {
   /** Ekran açıkken göstergeler gizlidir: bildirim o zaman ekranın üstünde, altta ortada çıkar. */
   const note = h('div.note', { 'aria-live': 'polite' }); let noteT = 0;
   function tell({ text, sub, kind = 'info' }) {
-    clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
+    clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), Math.max(3200, (text.length + (sub?.length || 0)) * 55)); // uzun söz okunana dek durur
   }
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), coins: createCoins(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), arrange: createArrange(ctx),
-    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), sky: createSky(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), sky: createSky(ctx), roomsize: createRoomSize(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
   }, lens = createPhoneView(ctx), filming = toggler(host, 'telefonda');
   hudEl.append(touch.el, hud.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
@@ -180,7 +181,7 @@ export function createUI(opts) {
   Object.defineProperty(api, 'screen', { get: top }); paint();
 
   return Object.assign(api, {
-    el: host, open, close, back: backKey, ride: ctx.ride,
+    el: host, open, close, tell, back: backKey, ride: ctx.ride,
     /** Showroom sonradan kurulduysa odak ve boşluk bilgisini yeniden yollar. */
     showroomReady() { if (top() === 'garage') S.garage.sync(); },
     /** Oda kuruluyor: ne kadarı bitti (0..1). */
