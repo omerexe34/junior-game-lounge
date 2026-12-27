@@ -21,7 +21,7 @@ import { liverySteps } from './livery.js';
 import { DESIGN } from './bike-art.js';
 import { STYLE, materials } from './paint.js';
 import { treadMap } from './wheel.js';
-import { lay } from './trick-shape.js';
+import { lay, layCrank } from './trick-shape.js';
 import { swing, swingToe } from './whip-shape.js';
 
 export { PEDAL } from './bike-build.js';
@@ -86,7 +86,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
 
   function update(s) {
     if (!A) return; // henüz giydirilmedi (lazy)
-    if (s !== last) Object.assign(last, s); const steer = (last.steer || 0) + (last.barspin || 0), whip = last.whip || 0, table = last.table || 0, crank = last.crank || 0, cF = sat(last.compF || 0), sR = sat(last.compR || 0), cR = o.fs ? sR : 0, { axleF, axleR, bb } = o, slide = cF * o.geo.travelF * BUMPER, rest = A.rest;
+    if (s !== last) Object.assign(last, s); const steer = (last.steer || 0) + (last.barspin || 0), whip = last.whip || 0, table = last.table || 0, crank = (last.crank || 0) + (table ? layCrank(table, last.crank || 0) : 0), cF = sat(last.compF || 0), sR = sat(last.compR || 0), cR = o.fs ? sR : 0, { axleF, axleR, bb } = o, slide = cF * o.geo.travelF * BUMPER, rest = A.rest;
     tmpA[0] = axleF[0] + o.up[0] * slide; tmpA[1] = axleF[1] + o.up[1] * slide; const rear = o.fs ? solveLink(o, cR, link).axle : axleR;
     // planted: iki dingil de teker yarıçapı yüksekliğinde kalacak şekilde şasi çöker. Sert arkada fizik yine de HARDTAIL_SAG kadar esner: kadro ön dingil çevresinde kalkar
     if (!o.fs && sR && !planted) planar(chassis, Math.asin(sR * HARDTAIL_SAG / o.geo.wheelbase), axleF, axleF);
