@@ -37,6 +37,7 @@ import { openNet } from './net/index.js';
 import { wearOf } from './net/wear.js';
 import { createTogether } from './game/birlikte.js';
 import { createAssist } from './game/assist.js';
+import { createBeceri } from './game/beceri.js';
 import { createAvatar } from './game/avatar.js';
 import { createGuide } from './game/guide.js';
 import { createMissions } from './game/missions.js';
@@ -99,7 +100,7 @@ async function boot() {
   for (const k of ['sound', 'music', 'hub', 'friend']) audio.setVolume?.(k, store.data.settings[k]); audio.dost(store.data.settings.dost, store.data.settings.dostdil);
   const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0; cam.zoom = S.uzak; cam.onZoom = z => store.setting('uzak', +z.toFixed(2)); cam.head = S.bas ?? 50;
   const avatar = createAvatar({ scene, ground, quality, player: P, loadout: wear(), cam, fx, isDemo: () => demo }), { vf, bike, rider, pose, endCrash, crashView } = avatar;
-  const guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality }), assist = createAssist({ player: P, ground, world, missions, store, bus, guide });
+  const guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality }), assist = createAssist({ player: P, ground, world, missions, store, bus, guide }); createBeceri({ store, bus, player: P });
   const sp = world.spawn; ph.place(sp.x, sp.y, sp.z, sp.yaw); cam.snap(P);
   const cinema = createCinema({ camera, ground, world, ph, reduced: REDUCED }), shots = createShots({ camera }); let resumeAt = null;
   const finale = createFinale({ player: P, bus, missions, store }), lessons = createLessons({ player: P, ground, store, bus });
@@ -168,7 +169,7 @@ async function boot() {
     markAt(x, z, y0) { const y = ground.height(x, z, y0 != null ? y0 + 1 : 400); if (y < 0.3) return false; marker = { x, y, z, yaw: P.yaw }; flag.position.set(x, y, z); flag.visible = true; },
     travel(id) { const s = world.shuttleStops.find(q => q.id === id); if (s) { missions.active && missions.abort(); const q = beside(s); teleport(q.x, q.y, q.z, q.yaw); bus.emit('toast', { text: t(s.name), sub: t('The shuttle dropped you off'), kind: 'info' }); } },
     /** Yukarı çık: istenen (yoksa sıradaki) hattın tepesine. liftList: hangisi olduğunu seçtirir. */
-    lift(id = missions.nextLine()?.id) { if (!demo && missions.rollPoint(id)) cut(() => fly(id)); }, liftList() { ui.open('quick'); }, garage() { ui.open('garage'); }, /** Oyna nereden başlatır: hattın adı ya da kalınan yer. Sürüşten dönerken başlık, yer kaydedilmeden (perdeden) önce açılır. */ where: () => (resumeAt || !demo ? t('Where you left off') : t(missions.nextLine()?.name || '')),
+    lift(id = missions.nextLine()?.id) { if (!demo && missions.rollPoint(id)) cut(() => fly(id)); }, liftList() { ui.open('quick'); }, /** Kartın solu kaplı: sürücü sağdaki açıklığa kayar. k: ekranın payı, 0 düz bakış. */ yana(k) { const w = innerWidth, l = innerHeight; if (k && w > l) camera.setViewOffset(w, l, -k * w, 0, w, l); else camera.clearViewOffset(); }, garage() { ui.open('garage'); }, /** Oyna nereden başlatır: hattın adı ya da kalınan yer. Sürüşten dönerken başlık, yer kaydedilmeden (perdeden) önce açılır. */ where: () => (resumeAt || !demo ? t('Where you left off') : t(missions.nextLine()?.name || '')),
     startMission(id) { if (missions.rollPoint(id) && !missions.rivals.ready()) return actions.lift(id); /* rakipli yarış listeden ışıklarla başlar */ const at = missions.startPoint(id); if (!at) return missions.start(id); if (missions.active) missions.abort(); teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); /* önce ışınlan, sonra başlat: yoksa kendi ışınlanmamız hile sayılır */ }, abortMission() { missions.abort(); }, /** Odadaki herkese bu hatta yarış önerir. */ raceTogether(id) { if (net?.room) together?.propose(id); else actions.lift(id); },
     /** Transferin gerisine götürür ve onu hedef yapar. Önce ışınlan, sonra başlat: ışınlanma göreve hile sayılmasın. */
     gotoTransfer(id) { const at = missions.runUp(id); if (missions.active) missions.abort(); if (at) teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); else missions.start(id); },

@@ -20,7 +20,7 @@ export function createTrickPicker({ player: P, bus }) {
   function choose(left, most = 9) {
     let best = null, top = -1e9;
     for (const t of LIST) {
-      const need = needOf(t.id, P.deft); if (need > left - 0.015 || need >= most) continue; const last = used.get(t.id), age = last == null ? 9 : turn - last;
+      const need = needOf(t.id, P.deft, P.able); if (need > left - 0.015 || need >= most) continue; const last = used.get(t.id), age = last == null ? 9 : turn - last;
       const v = t.size - (combo.has(t.id) ? 4 : 0) - (age < 2 ? 3 : age < 4 ? 1.2 : 0) + rnd() * 1.4; if (v > top) { top = v; best = t; }
     } if (best) used.set(best.id, ++turn); return best;
   }
@@ -39,7 +39,7 @@ export function createTrickPicker({ player: P, bus }) {
     if (touched) asked = want; if (P.trick) asked = null;
     if (want && want !== 'oto') { if (!raw && (touched || first) && !P.trick) { cur = fit(want); began = false; hold = 0; } if (raw || !cur?.less) { cur = null; return want; } }
     if (cur && P.trick?.id === cur.id) began = true;
-    if (cur && !began && !cur.ask && hold > 0.03) { cur = choose(P.left, needOf(cur.id, P.deft)); hold = 0; } // kestirim kısaldı, fizik başlatmadı: aynı anda bir küçüğü denenir
+    if (cur && !began && !cur.ask && hold > 0.03) { cur = choose(P.left, needOf(cur.id, P.deft, P.able)); hold = 0; } // kestirim kısaldı, fizik başlatmadı: aynı anda bir küçüğü denenir
     if (cur && P.trick?.id !== cur.id && hold > 0.12) cur = null; // bitti (fizik topladı)
     if (cur) { if (fresh && hold > 0.15) queued = true; hold += dt; return (want && !queued) || hold < (cur.spin ? 0.1 : TAP) ? cur.ask || cur.id : null; }
     if (P.trick || !(queued || wish < EARLY && (fresh || P.airTime < EARLY + 0.1))) return null;

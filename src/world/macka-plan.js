@@ -43,8 +43,6 @@ export const TAILS = parts.filter(p => p.id.endsWith('son')).map(p => ({ ...p, i
 export const MACKA_HOUSES = []; { let x = 120; for (const [w, floors, wall, trim, shop] of [[12.4, 6, '#d8b093', '#eee3d2', 'BAKERY'], [13.6, 5, '#fbf9f4', '#dedace', 'CAFE']]) { MACKA_HOUSES.push({ x: x + w / 2, z: STREET.z0 - 5.4, w, d: 10.4, floors, wall, trim, shop }); x += w + 0.4; } }
 /** Üçlüsü ve ikilisi marifet olan merdivenler (macka-data.js feat): kolay sürüşün yardımı son kolun en dibine nişan almaz, orası sürücünün kendi işidir. */
 export const FEAT = ['m1', 'm2', 'm3'];
-/** Marifet isteyen atlayışta (macka-data.js feat) Zıpla'nın en az dolusu (0..1), aşılan kol sayısına göre: ikili yarım, üçlü tam basış ister. Kısa basan son kola iner, atlayış sayılmaz (assist-fly.js low, missions.js). */
-export const TUTUS = [0, 0, 0.4, 0.8];
 /** Bütün merdivenler: kasabanınkiler ve Maçka. Yardım, zincir ve harita bunu okur; ev ve sokak düzeni yalnız kasabanınkini. */
 export const ALL_STAIRS = [...STAIRS, ...MACKA_STAIRS];
 
