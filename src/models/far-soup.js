@@ -1,7 +1,7 @@
 import { BONE } from './bike-spec.js';
 import { simplify } from './simplify.js';
 
-const WHEELS = [BONE.wheelF, BONE.wheelR], RIM = 0.8, INNER = 0.85, TYRE = [20, 16, 10]; // RIM: yarıçapın bu katından dıştaki üçgenler lastiktir; INNER: kurulan lastiğin iç kenarı; TYRE: düzeylerde lastiğin köşesi (köşe başına dört üçgen)
+const WHEELS = [BONE.wheelF, BONE.wheelR], RIM = 0.8, INNER = 0.79, HUB = 0.4, TYRE = [20, 16, 10]; // RIM: yarıçapın bu katından dıştaki üçgenler lastiktir; INNER: kurulan lastiğin iç kenarı; HUB: sade düzeylerde tekerin ancak bu kadar içi (göbek, disk) kalır, jantın halkası çökünce tekere giren kirişler oluyordu; TYRE: düzeylerde lastiğin köşesi (köşe başına dört üçgen)
 /** Bisiklet kemiklerinin önemi (sade düzeylerde). */
 const HEAVY = Object.entries({ frame: 3, steer: 6, lowers: 5, wheelF: 0.6, wheelR: 0.6, arm: 3, stay: 3, rock: 0.8, shockA: 0.4, shockB: 0.2, spring: 0.3, crank: 0.8, pedalL: 0.6, pedalR: 0.6, leverL: 0.1, leverR: 0.1, cage: 0.4 }).reduce((L, [n, w]) => { L[BONE[n]] = w; return L; }, []);
 
@@ -28,7 +28,7 @@ export function* boil({ parts, targets, to: TO, head, bikeBones: NB }) {
     let y0 = 9, y1 = -9, z0 = 9, z1 = -9, wide = 0; for (let v = 0; v < S.length / 3; v++) if (S[v * 3] === bone && grp[v] === bone) { y0 = Math.min(y0, P[v * 3 + 1]); y1 = Math.max(y1, P[v * 3 + 1]); z0 = Math.min(z0, P[v * 3 + 2]); z1 = Math.max(z1, P[v * 3 + 2]); } const y = (y0 + y1) / 2, z = (z0 + z1) / 2, r = (y1 - y0 + z1 - z0) / 4, far = v => Math.hypot(P[v * 3 + 1] - y, P[v * 3 + 2] - z);
     const mine = new Map(); let best = 0, coat = 0; for (const t of whole.left) { const v = [0, 1, 2].map(k => whole.I[t * 3 + k]); if (v.some(k => grp[k] !== bone || far(k) < r * RIM)) continue; const a = area(...v.map(k => k * 3)), n = (mine.get(tint[t]) || 0) + a; mine.set(tint[t], n); if (n > best) { best = n; coat = tint[t]; } for (const k of v) wide = Math.max(wide, Math.abs(P[k * 3])); } if (best) tyres.push({ bone, y, z, r, wide, coat, far });
   }
-  for (const t of whole.left) { const v = [0, 1, 2].map(k => whole.I[t * 3 + k]), q = tyres.find(q => q.bone === grp[v[0]]); if (!q || v.some(k => q.far(k) < q.r * RIM)) rest.push(t); } yield;
+  for (const t of whole.left) { const v = [0, 1, 2].map(k => whole.I[t * 3 + k]), q = tyres.find(q => q.bone === grp[v[0]]); if (!q || v.every(k => q.far(k) < q.r * HUB)) rest.push(t); } yield;
   if (targets.length > 1) {
     const cut = yield* simplify({ P: Float32Array.from(P), I: Uint32Array.from(rest.flatMap(t => [whole.I[t * 3], whole.I[t * 3 + 1], whole.I[t * 3 + 2]])), group: grp, tint: rest.map(t => tint[t]), heavy: heavy.map((w, v) => (grp[v] < HEAVY.length ? HEAVY[grp[v]] : w)), targets: targets.slice(1).map((n, k) => n - tyres.length * TYRE[k] * 4) }); yield;
     cut.forEach(({ left, I: J }, k) => {

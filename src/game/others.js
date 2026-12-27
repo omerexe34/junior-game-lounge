@@ -17,7 +17,7 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
  * Odadaki öteki sürücülerin çizimi (yerleri net/remotes.js'ten akar). Dört kademe, ekrandaki büyüklüğe göre:
  *   tam       en çok iki (düşük ayarda bir) kişi, NEAR içinde: oyuncununkiyle aynı bisiklet ve beden modeli
  *   kendi     bisikleti ve giysisiyle tek ağ, kişi başına bir çizim (models/far-model.js). Yanında en çok FEW kişi varken (arkadaş odası) HERKES böyledir: arkadaşın bisikleti hep kendi bisikletidir. Açık şehrin kalabalığında en yakın OWN kişi. En yakın FINE kişi 2900, ötekiler 1000 üçgen; kamerayla oyuncunun arasına giren ya da hattı kopan da bununla, saydam çizilir
- *   kalabalık kalan herkes: kişinin bisikletine ve kaskına en yakın biçimin (SHAPES) ortak ağı, kişinin kendi renkleri; biçim başına bir çizim (760 üçgen), CROWD metreden sonrası bisiklet başına bir çizim daha (340) (models/far-crowd.js). Kurulmaz, beklenmez
+ *   kalabalık kalan herkes: kişinin bisikletine ve kaskına en yakın biçimin (SHAPES) ortak ağı, kişinin kendi renkleri; biçim başına bir çizim (800 üçgen), CROWD metreden sonrası bisiklet başına bir çizim daha (400) (models/far-crowd.js). Kurulmaz, beklenmez
  *   işaret    modelin görünmediği uzaklıkta yalnız renkli işaret (other-tags.js)
  * Çizim sayısı kişi sayısıyla artmaz: yirmi dört kişi de üç yüz kişilik şehir de en çok OWN + 9 çizimdir. Sıra uzaklığa göredir, ekranın arkasında kalan geriye, çizilen öne sayılır (titremesin). Sınıra giren belirir, çıkan solar.
  * Gözün önünde kimse başka bisiklete dönüşmez: kendi ağını alan onu en az KEEP sn tutar, ancak uzaklaşınca ya da ekrandan çıkınca bırakır; ortak ağdan kendininkine geçiş BLEND sn'de solarak olur. Arkadaş odasında yeni gelen, kendi ağı kurulana dek (en çok AWAIT sn) yalnız işaretiyle durur.
