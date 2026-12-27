@@ -11,7 +11,7 @@ from .tektac import SINK, kavis, ince, kemer, kol, lengthen, torna
 from .marka import mark
 
 SEG = (48, 28, 13, 8)  # bacağın dilimleri
-BAND = (44, 22, 10, 5)  # köprünün durakları
+BAND = (40, 19, 9, 5)  # köprünün durakları
 TOL = (0.0, 0.0002, 0.0008, 0.0026)  # torna profilinin düzeylerdeki sadeliği
 
 
@@ -28,10 +28,10 @@ def tor(p, q, c, mat, axis=(0, 1, 0), seg=SEG, crease=34, levels=(0, 1, 2, 3)):
 
 
 def yay_kesit(w, a):
-    """Yuvarlak yaylı köprünün kesiti: önü hafif bombeli, köşesi dolgun, arkası düz. a[6]: köşenin boyu, a[7]: bombe."""
+    """Yuvarlak yaylı köprünün kesiti: önü hafif bombeli, köşesi dolgun, arkası oyuk. a[6]: köşenin boyu, a[7]: bombe."""
     zf, zb, r, h = a[4], a[5], np.minimum(a[6], w * 0.42), a[7]
-    k = r * 0.29
-    return [(0.0018, zb), (0, zb + 0.0018), (0, zf - h - r), (k, zf - h - k), (r, zf - h * 0.55), (w * 0.5, zf), (w - r, zf - h * 0.55), (w - k, zf - h - k), (w, zf - h - r), (w, zb + 0.0018), (w - 0.0018, zb)]
+    k, g = r * 0.29, np.clip((zb - 0.030) / 0.012, 0, 1) * 0.0085  # g: arkadaki oyuk, bacağa inerken kapanır
+    return [(0.0018, zb), (0, zb + 0.0018), (0, zf - h - r), (k, zf - h - k), (r, zf - h * 0.55), (w * 0.5, zf), (w - r, zf - h * 0.55), (w - k, zf - h - k), (w, zf - h - r), (w, zb + 0.0018), (w - 0.0018, zb), (w - 0.0040, zb), (w - 0.0054, zb + g), (0.0054, zb + g), (0.0040, zb)]
 
 
 YAY = tuple(range(2, 9))  # bu köşeler dikişsiz
@@ -128,6 +128,13 @@ def cizik(p, d, y, ang, w, h=0.0006, mat='steel', e=1):
 def mil_yazi(p, d, name, h, x, dy=0.0, r=0.0072):
     """Dingilin önündeki açık renk yazı; teker takılıyken göbeğin içinde kalır."""
     yazi(p, name, h, (x, dy, d.rake + r), (1, 0, 0), (0, 0, 1), 'steel', NEAR)
+
+
+def iplik(p, d, x, w, ys, zs, t=0.0090, b=0.0008, levels=(0, 1)):
+    """Yüzeyin eğrisini izleyen ince döküm sırtı; iki ucu sivrilip gövdeye gömülür. ys: ağızdan boy, zs: bacak ekseninden ön yüz."""
+    y, q = np.array(ys), w / 2 * np.array([0.3] + [1] * (len(ys) - 2) + [0.3])
+    o = np.argsort(ys)
+    levha(p, [(x + e * a, d.S0 + v) for e, i in ((1, 1), (-1, -1)) for v, a in list(zip(y, q))[::i]], lambda x_, y_: d.Z + np.interp(y_ - d.S0, y[o], np.array(zs)[o]), t, b=b, d=b, levels=levels)
 
 
 def kaburga(p, d, poly, z0, k, t=0.0120, b=0.0011, levels=(0, 1, 2, 3)):

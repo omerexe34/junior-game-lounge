@@ -317,8 +317,10 @@ def rox36_lowers():
     for e in (1, -1):
         bleeder(p, d, S0 - 0.0330, 180, r=0.0044, out=0.0216) if e > 0 else None
     tikac(p, d, S0 + 0.0215, 0.0545, Z + 0.0480)
-    for x in (-0.0030, 0.0090):  # ceplerin arasındaki ve dışındaki keskin döküm sırtları
-        kaburga(p, d, [(X + x - 0.0020, 0.0040), (X + x + 0.0020, 0.0040), (X + x + 0.0016, -0.0290), (X + x, -0.0400), (X + x - 0.0016, -0.0290)], 0.0440 if x < 0 else 0.0428, 0.505, 0.0090, 0.0008, levels=(0, 1))
+    ys = np.array([0.0140, 0.0040, -0.0080, -0.0160, -0.0225, -0.0330, -0.0420])
+    zs = np.array([0.0436, 0.0420, 0.0390, 0.0353, 0.0318, 0.0262, 0.0216])
+    for x, k in ((-0.0031, 0.0006), (0.0082, 0.0028)):  # ceplerin arasındaki ve dışındaki döküm sırtları
+        iplik(p, d, X + x, 0.0034, ys, zs - k + np.array([-0.0016, 0, 0, 0, 0, 0, -0.0016]))
     mil(p, d)
     hose_guide(p, d, *HOSE36)
     return p.done()
