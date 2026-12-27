@@ -17,7 +17,6 @@ import { MIN_SPEED, createStoppie } from './stoppie.js';
  */
 export const G = 12;
 const COM = 0.92, STEP = 0.28, DEG = Math.PI / 180, LIE = 1.25, CLIMB = 7, STEEP = -0.2; // LIE: devrilmiş bisikletin yatıklığı; CLIMB: damın kenarına takılan bisikletin yukarı çıkma hızı (m/s)
-const LIPS = 0.15; // sn: basılı tutulan zıplama merdivenin kenarını bu kadar geçince bırakılırsa kenarın kendisinden kalkılmış sayılır (gövde kenardan en çok 0,1 sn ötede)
 const POP = 0.15; // sn: tekerler yerden bu kadar önce kesildiyse ya da bu kadar sonra değecekse Zıpla yine geçerlidir
 const FULL = 0.86, HELD = 0.1; // havada tur isteyen çubuk: bu kadar itilmiş, bu kadar tutulmuş (sn)
 const TAPPED = 0.76, LONG = [0.03, 0.1]; // kısa dokunuşun kalkış hızı (tam boyun payı; boyu yarısı eder), basışın tam boya vardığı süre (sn). Karar tekerler yerdeyken verilir: havada kaldıran bir şey yoktur, uçuş hep yer çekiminindir
@@ -37,16 +36,17 @@ const heaved = v => { const a = G * HEAVE / 2; return Math.sqrt(a * a + v * v) -
  * pop: Zıpla basılınca çömelip zıplar, basılı tutan daha yükseğe (yoksa basılı tutup kurulur, bırakınca zıplar); oyuncunun kumandasına göre assist.js yazar,
  * low: kurmalı zıplamada kısa dokunuşun en az kurulmuş sayıldığı pay, lift: zıplama hızı çarpanı, skill: sürücünün ustalıkları 0..5 (data/skills.js; yoksa 0), snap: hava süresi azsa hareket en çok bu kadar hızlanıp yine tamamlanır,
  * legs: merdiven yukarı bacak yorulur, 10-15 basamak sonra durur (kolayda 0: oklar yukarı da merdivenden götürür),
+ * late: basılı tutulan zıplama merdivenin kenarını ön teker bu kadar (sn) geçince bırakılırsa kenarın kendisinden kalkılmış sayılır (gövde kenardan en çok 0,1 sn ötededir),
  * teker: tek tekerin yardım düzeyi (wheelie.js LEVELS),
  * cling: merdivende tekerleri basamağa bastıran en büyük ivme (m/s²). Üst kenardan v hızıyla dönmek kabaca 0,41·v² - 10 ister: 95 her hızda, 45 11 m/s'ye, 24 9 m/s'ye dek yeter.
  */
 export const RULES = {
-  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6, pop: false, low: 0, lift: 1, snap: 1, cling: 24, lip: 0.34, legs: 1, teker: 'pro' },
-  normal: { wall: 9.5, slide: 0.6, fall: 1.25, open: 0.75, tip: 75, side: 70, keep: 0.25, life: 2.9, pop: false, low: 0.15, lift: 1, snap: 1.4, cling: 45, lip: 0.5, legs: 1, teker: 'normal' },
-  kolay: { wall: 14, slide: 1, fall: 1.6, open: 9, tip: 105, side: 180, keep: 0.6, life: 3.4, pop: false, low: 0.45, lift: 1, snap: 2.2, cling: 95, lip: 0.65, legs: 0, teker: 'kolay' },
+  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6, pop: false, low: 0, lift: 1, snap: 1, cling: 24, lip: 0.34, late: 0.125, legs: 1, teker: 'pro' },
+  normal: { wall: 9.5, slide: 0.6, fall: 1.25, open: 0.75, tip: 75, side: 70, keep: 0.25, life: 2.9, pop: false, low: 0.15, lift: 1, snap: 1.4, cling: 45, lip: 0.5, late: 0.15, legs: 1, teker: 'normal' },
+  kolay: { wall: 14, slide: 1, fall: 1.6, open: 9, tip: 105, side: 180, keep: 0.6, life: 3.4, pop: false, low: 0.45, lift: 1, snap: 2.2, cling: 95, lip: 0.65, late: 0.15, legs: 0, teker: 'kolay' },
 };
 /** Zemin: tutunma, yuvarlanma direnci (m/s²), pürüzün hızla (karesiyle) büyüyen kaybı. Düz taş hızı bırakmaz, köklü toprak yer. brick: Maçka'nın aşınmış, aralı tuğlası; 10 m/s'nin üstünü geri alır, yokuşu her bisiklete aynı hızı verir (macka-plan.js). */
-const SURF = { asphalt: [1, 0.22, 0], cobble: [0.9, 0.42, 0.0006], stone: [0.92, 0.35, 0.0003], concrete: [1, 0.25, 0], brick: [0.92, 0.35, +(globalThis.process?.env?.BRICK || 0.0038)], tile: [0.78, 0.5, 0], wood: [0.9, 0.3, 0.0003], metal: [0.72, 0.25, 0], dirt: [0.8, 0.5, 0.003], trail: [0.92, 0.36, 0.0038], grass: [0.68, 0.85, 0.004], gravel: [0.58, 0.8, 0.005], sand: [0.5, 1.6, 0.008], rock: [0.82, 0.5, 0.004] };
+const SURF = { asphalt: [1, 0.22, 0], cobble: [0.9, 0.42, 0.0006], stone: [0.92, 0.35, 0.0003], concrete: [1, 0.25, 0], brick: [0.92, 0.35, 0.0035], tile: [0.78, 0.5, 0], wood: [0.9, 0.3, 0.0003], metal: [0.72, 0.25, 0], dirt: [0.8, 0.5, 0.003], trail: [0.92, 0.36, 0.0038], grass: [0.68, 0.85, 0.004], gravel: [0.58, 0.8, 0.005], sand: [0.5, 1.6, 0.008], rock: [0.82, 0.5, 0.004] };
 
 /** Arka lastiğin virajın sınırında ne kadar kaydığı (0..1): taş ve asfalt tutar, gevşek zemin salar. */
 const SLIDE = { dirt: 0.8, trail: 0.6, gravel: 1, sand: 0.9, grass: 0.7, rock: 0.3, metal: 0.4, tile: 0.3, wood: 0.12, cobble: 0.1 };
@@ -155,7 +155,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
    * leap: want hesaplanmış uçuşun düşey hızıdır, olduğu gibi verilir (assist-fit.js; 1 oyuncu bastı, 2 yardım kendiliğinden); clear: ayrılan tekerler bu süre kenara takılmaz (sn).
    */
   function hop(k, want = 0, leap = 0, clear = 0) {
-    const R = P.rules, plain = !want && !leap, dosed = R.pop && plain, lip = plain && !R.pop && lipT < LIPS && P.vel.y < lipV - 0.3, late = lip || !P.grounded; P.squat = 0; k = Math.max(k, R.low);
+    const R = P.rules, plain = !want && !leap, dosed = R.pop && plain, lip = plain && !R.pop && lipT < R.late && P.vel.y < lipV - 0.3, late = lip || !P.grounded; P.squat = 0; k = Math.max(k, R.low);
     const v = want || P.pop * (dosed ? 1 : lerp(TAPPED, 1, k)), s = 0.75 + 0.25 * n.y, sl = slopeAlong(n, P.yaw), down = sl * P.speed < 0 && !lip; // down: yokuş aşağı gidiyor
     // Bacak bisikleti yerden iter: hız, yokuş boyunca gidilen hızın ÜSTÜNE eklenir. Yokuş aşağıda itiş yüzeye diktir ve düşüş hızı silinmez: orada da düz yoldaki kadar yükselir
     const vy = lip ? lipV : late && P.vel.y < 0 ? Math.min(P.takeoffVel.y, 0) : P.vel.y, dn = late ? 0 : Math.min(0, P.vel.dot(n)), base = leap ? 0 : lip ? vy : want || !down ? Math.max(vy, 0) : vy - dn * n.y, up = leap ? want : base + v * (want || !down ? s : Math.cos(sl)), side = down && plain ? -Math.sin(sl) * v : 0;

@@ -43,7 +43,7 @@ export function insan(level, lo, seed, el = EL[level], bas = ['uzun', 'yarim', '
   for (const [i, q] of KEN.entries()) { const e = g.log.find(e => e.k === 'land' && e.airTime > 0.5 && Math.abs(e.from?.z - q) < 4), c = g.log.some(e => e.k === 'crash' && (e.pos?.z ?? 0) > q - 1 && e.pos.z < q + 34); Object.assign(out[i], { z: e ? e.pos.z - q : null, crash: c }); } return Object.assign(out, { got: g.log.filter(e => e.k === 'transfer').map(e => e.id), t: g.t, log: g.log, yol });
 }
 const BOY = MACKA_STAIRS.map(s => s.bottom.z - s.z);
-if (what === 'insan') for (const [name, level, lo] of [['kolay', 'kolay', DEFAULT_LOADOUT], ['normal', 'normal', DEFAULT_LOADOUT], ['pro', 'pro', DEFAULT_LOADOUT], ['pro+', 'pro', PRO_LOADOUT]]) {
+if (what === 'insan') for (const [name, level, lo] of [['kolay', 'kolay', DEFAULT_LOADOUT], ['normal', 'normal', DEFAULT_LOADOUT], ['pro', 'pro', DEFAULT_LOADOUT], ['pro+', 'pro', PRO_LOADOUT]].filter(q => !process.env.DUZEY || process.env.DUZEY.split(',').includes(q[0]))) {
   const n = +process.argv[3] || 40, bas = (process.argv[4] || 'uzun,yarim,uzun').split(','), A = Array.from({ length: n }, (_, k) => insan(level, lo, k + 1, EL[level], bas)), pay = f => Math.round(100 * A.filter(f).length / n), orta = f => { const L = A.map(f).filter(v => v != null).sort((a, b) => a - b); return L.length ? L[L.length >> 1].toFixed(1) : '-'; };
   console.log(name.padEnd(7), [0, 1, 2].map(i => `m${i + 1}: v ${orta(a => a[i].v)} iniş ${orta(a => a[i].z)}/${BOY[i].toFixed(1)} hepsi %${pay(a => a.got.includes(['macka1', 'macka2', 'macka3'][i]))} biri %${pay(a => a.got.some(id => id.startsWith(['macka1', 'macka2', 'macka3'][i])))} kaza %${pay(a => a[i].crash)}`).join(' | '), `süre ${orta(a => a.t)}`);
 }
