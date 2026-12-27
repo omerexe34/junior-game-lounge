@@ -25,7 +25,7 @@ import { createRain } from './world/rain.js';
 import { MUD } from './models/mud-map.js';
 import { createPhysics } from './game/physics.js';
 import { createTricks } from './game/tricks.js';
-import { createCamera, CAM_MODES } from './game/camera.js';
+import { createCamera, CAM_MODES, HELMET } from './game/camera.js';
 import { createFx } from './game/fx.js';
 import { gather, wash } from './game/mud.js';
 import { createWeather } from './game/weather.js';
@@ -115,9 +115,12 @@ async function boot() {
   /** Film çekilirken üstündeki değişmez (iz tek donanımla çizilir): giysi film bitince giyilir. */ const filmed = () => !tel?.rec.on && (!kask || kask.yield());
   let undressed = false, fitting = null, fromRoom = false, tidy = false; const calm = () => ui.screen || P.mode === 'walk' || (P.mode === 'ride' && Math.abs(P.speed) < 0.5);
   /** Bekleyen giysi değişimi: dükkândayken vitrinden artan zamanda, dışarıda sakin anlarda adım adım. Bitmeden dükkândan çıkılırsa kalanı perde arkasında. */
+  /** Kamera sürücüye bir kol boyu yakınken ayrıntılı giyinir: öz çekimde ve kask kamerasında (orada kollarla eller hep ekrandadır, bedenin kalanı çizilmez). Telefon inmeye başlayınca ya da görünüş değişince eskisine döner; geçiş sürerken de biter, ayrıntılı ağ yola çıkmasın. */
+  let near = false, back2 = false, up0 = 0; function closeUp() { const f = avatar.tel?.f; if (!f) return; const eye = (cam.mode === HELMET || cam.chin) && P.mode !== 'walk', on = eye || f.k >= up0 && (f.self > 0.02 || near && f.k > 0.01); up0 = f.k; if (on !== near && rider.fine(near = on)) { undressed = true; fitting = null; back2 = eye || !on; } }
   function redress(room) {
+    closeUp();
     if (undressed && !veiled) {
-      if (manualStep) { if (!room && calm() && filmed()) dress(); } else if (fromRoom && !room) { undressed = false; cut(dress, 120); } else if ((room ? shopRoom.ready && !shopRoom.show.busy : calm()) && filmed()) { fitting ||= avatar.dressing(wear()); if (advance(fitting, 4)) { fitting = null; undressed = false; } }
+      if (manualStep) { if (!room && (back2 || calm()) && filmed()) { dress(); back2 = false; } } else if (fromRoom && !room) { undressed = false; cut(dress, 120); } else if ((room ? shopRoom.ready && !shopRoom.show.busy : back2 || calm()) && filmed()) { fitting ||= avatar.dressing(wear()); if (advance(fitting, 4)) { fitting = null; tidy ||= back2; undressed = back2 = false; } }
     }
     if (fromRoom && !room) tidy = true; if (tidy && !undressed && !room && !veiled) { tidy = false; tidyUp(); } // bakılan bütün malların çözülmüş verisi bellekte kalmasın
     fromRoom = room;
