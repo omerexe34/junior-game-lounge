@@ -10,7 +10,7 @@ export function figure(ctx, onclick) {
   return {
     el, set(q) {
       text(name, q.name); text(sub, q.sub || ''); el.style.setProperty('--renk', SEAT_COLOR[q.seat % 16]); el.classList.toggle('uzakta', !!q.gone); const k = JSON.stringify(q.wear); if (k === look) return; look = k;
-      ctx.act('portrait', q.wear)?.then(p => { if (k !== look || !p) return; const g = c.getContext('2d'); g.clearRect(0, 0, 250, 320); g.drawImage(p, 0, 0); el.classList.add('cizildi'); }).catch(() => { look = ''; });
+      ctx.act('portrait', q.wear)?.then(p => { if (k !== look || !p) return; c.width = p.width; c.height = p.height; c.getContext('2d').drawImage(p, 0, 0); el.classList.add('cizildi'); }).catch(() => { look = ''; });
     },
   };
 }

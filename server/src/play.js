@@ -11,12 +11,12 @@ const PILE = 16e3, HEAP = 1e6; // bayt: birikince durum atlanır, taşınca bağ
 
 /**
  * Birlikte sürüşün bağlantıları (WebSocket, /ride). Oda kuralları rooms.js'te; burada kim olduğu, hızı ve hattın durumu denetlenir.
- * flood: [saniyede, birikimi]; taşan bağlantı kapatılır. crowd: bir adresten en çok bağlantı.
+ * flood: [saniyede, birikimi]; taşan bağlantı kapatılır. crowd: bir adresten en çok bağlantı. doors: bir adresten yeni bağlantının hızı.
  * Soketi taşıyan verir (node.js, bulut/src/isci.js): serve({ send(yazı ya da bayt), open, piled yollanamadan bekleyen bayt, close(kod, neden), kill() beklemeden, ping() }, adresi) -> { message(yazı ya da bayt), pong(), close() }.
  * Cloudflare'in soketinde yoklama yoktur (ping: null): tıkalı hattı telefon anlar, saat sorusuna yanıt alamayınca durum yollamayı keser (src/net/line.js weak); o zaman ona da yollanmaz.
  */
-export function createPlay({ accounts, rooms, max = 1500, day = null, flood: [fast, most] = [120, 600], crowd = Infinity, now = () => performance.now(), log = console }) {
-  const lines = new Set(), homes = new Map(), doors = createLimiter(1, 60, now), rare = createLimiter(4, 24, now);
+export function createPlay({ accounts, rooms, max = 1500, day = null, flood: [fast, most] = [120, 600], crowd = Infinity, doors: door = [1, 60], now = () => performance.now(), log = console }) {
+  const lines = new Set(), homes = new Map(), doors = createLimiter(...door, now), rare = createLimiter(4, 24, now);
 
   function serve(ws, from = '') {
     let rider = null, strikes = 0, flood = 0, heard = now(), asked = 0, late = false, posed = heard; const born = heard;
@@ -30,7 +30,7 @@ export function createPlay({ accounts, rooms, max = 1500, day = null, flood: [fa
     const strike = () => { if (++strikes > 20) link.bye('bad'); };
     function hello(m) {
       if (m.v !== PROTOCOL) refuse('version', 400, { v: PROTOCOL }); const user = accounts.who(m.token) || refuse('auth'); if (typeof m.map !== 'string' || !/^[\w.-]{1,16}$/.test(m.map)) refuse('bad'); if (rooms.live() >= (day?.fresh(user) ? max * 0.6 : max) && !rooms.people.get(user.id)?.link) refuse('busy'); const full = day?.enter(user); if (full) refuse('day', 503, full);
-      rider = rooms.hello(user, { map: m.map, wear: readWear(m.wear), back: m.back === true, voice: m.voice === true, from }, link);
+      rider = rooms.hello(user, { map: m.map, wear: readWear(m.wear), back: m.back === true, voice: m.voice === true, sky: m.sky === true, city: m.city === true, friends: m.friends, from }, link);
     }
     function message(data) {
       if (!ws.open) return; heard = now(); if (++flood > most) return link.bye('flood'); if (data.length > LONG) return ws.close(1009, 'big');

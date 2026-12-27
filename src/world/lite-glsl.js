@@ -144,8 +144,8 @@ export const TONE = [[0.6726, 0.7042, 0.7428], [1.6635, 1.6161, 1.5449], [-1.883
 export const GLSL_SURFACE = /* glsl */`
 vec3 pkTone( vec3 c ) { c = min( c, 1.2 ); return c * ( ${TONE.map(vec).join(' + c * ( ')} ) ) ) ); }
 void pkSurface( vec3 m, vec3 a, float veil, out vec4 lo, out vec4 hi ) {
-  vec3 s = uPk[ ${AT.light} ].rgb, l = vec3( .3, .55, .15 ); float r = dot( s, l ) / max( dot( a, l ), 1e-3 ); m = max( m, .04 ); a = max( a, 0. );
-  lo = vec4( pkTone( m * sqrt( a ) ) / m * veil, r ); hi = vec4( pkTone( m * sqrt( a + s ) ) / m * veil - lo.rgb, 1. / max( sqrt( 1. + r ) - 1., .02 ) );
+  vec3 s = uPk[ ${AT.light} ].rgb, l = vec3( .3, .55, .15 ); float r = dot( s, l ) / max( dot( a, l ), 1e-3 ); m = max( m, .04 ); a = max( a, 0. ); vec3 top = pkTone( m * sqrt( a + s ) ); top -= .55 * max( min( top.r, min( top.g, top.b ) ) - .72, 0. ); // öğle güneşinde beyaz basamak kâğıt gibi yanmaz: derzi, lekesi ve kabartması kalır. En koyu kanala bakar: sarı, toprak ve turuncu olduğu gibi durur
+  lo = vec4( pkTone( m * sqrt( a ) ) / m * veil, r ); hi = vec4( top / m * veil - lo.rgb, 1. / max( sqrt( 1. + r ) - 1., .02 ) );
 }`;
 /**
  * Yağmurda ıslanan yüzey (yalnız uPk[ wet ].w > 0 iken hesaplanır; kuru günde bedeli bir karşılaştırmadır). Köşe: ıslaklığın payı (üstü açık yüz tam, duvar üçte bir, saçak altı kuru)

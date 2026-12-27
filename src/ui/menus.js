@@ -16,7 +16,7 @@ const plate = (ctx, label, fn, sub) => ctx.btn('levha', [h('b', null, label), su
 const corner = (ctx, name, label, fn) => ctx.btn('simge', icon(name), fn, { 'aria-label': label });
 
 /** Odadaysa kaç kişi, değilse boş. */
-const crowd = ctx => (ctx.net?.room ? tn('{n} rider here|{n} riders here', ctx.net.riders.size + 1) : '');
+const crowd = ctx => (ctx.net?.room ? tn('{n} rider here|{n} riders here', ctx.net.count) : '');
 
 /** Başlık: oyunun adı yükleme ekranındaki yerinde (index.html), altta dört yol; ortası sürücünün ve merdivenindir. */
 export function createTitle(ctx) {

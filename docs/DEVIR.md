@@ -27,7 +27,7 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **D
 8. Diller (`gorev-dil.md` sonu, yaklaşık 20 dil). Sunucu 18:22 UTC'de 2.11.0 ile yenilendi; yeni sürüm yalnız süren yokken yüklenir.
 9. Bekleyen eski ekipler: akis, catal, fren, disk, koruma, karakter, merdiven, detay. Sonra jant, lastik, gidon, aktarma, şehrin süsleri ve uzak evler, iOS (`yap/ios`), betik 2,7 MB sınırının üstünde (`sayfa` sınaması 2 kırmızı), son denetim ve 3.0.0.
 **Mağazalar (26 Aralık, 19 UTC sonrası):** oyuncu "Google Play ve App Store'a sen ekler misin, hesaplarım aktif" dedi; iş bu oturumda. Başka oturum `claude/magaza` dalında `magaza/` klasörü açarsa onun yazı ve resimleri kullanılır, dal yoksa burada hazırlanır. Oyuncunun payı: sözleşme, banka, son "Yayınla" düğmesi; Google hesabı yeni ve kişiselse 12 kişi 14 gün denemeli (oyuncuya söylendi). Mağaza sürümünde sınırsız para (`BOL_PARA`) kapanır, AAB gerekir. Önce Google Play, iPhone sürümü (`yap/ios`) sonra.
-**Ekonomi:** dolar ekonomisi `yeni/ekonomi2` dalında bitti (`gorev-ekonomi.md`, sonunda "Durum"): 1 Coin = 1 dolar, bisikletler gerçek fiyat sırasında (kayıt sürümü 4, eski para yüze bölünür; **sunucu oyundan önce yüklenir**), hafta sonu indirimi (1 Şubat 2027'den sonra), günlük hediye ve görevler, Coin sayfası. Gerçek satış (Play Billing, StoreKit, fişin sunucuda doğrulanması) kaldı.
+**Ekonomi:** dolar ekonomisi bitti, `yeni/toplu` dalındadır (`gorev-ekonomi.md`, sonunda "Durum"): 1 Coin = 1 dolar, bisikletler gerçek fiyat sırasında (kayıt sürümü 4, eski para yüze bölünür; **sunucu oyundan önce yüklenir**), hafta sonu indirimi (1 Şubat 2027'den sonra), günlük hediye ve görevler, Coin sayfası. Gerçek satış (Play Billing, StoreKit, fişin sunucuda doğrulanması) kaldı.
 **Zip gelmediyse:** oyuncunun `stepdown-devir.zip` dosyası bu hesaptaki oturuma ulaşmadı; imza anahtarı, görünüm taslağı ve fotoğraflar onun içindedir. O gelene kadar APK `--yanina` ile yapılır (`tools/android/build-apk.mjs`): "Stepdown Deneme" adıyla asıl oyunun yanına kurulur, kaydına dokunmaz.
 
 Oyuncu tarayıcı sürümü **istemiyor**, yalnız APK. Biten her parça beklemeden APK ile verilir, modeller ve ekranlar resimle gösterilir.
@@ -115,7 +115,7 @@ Yerleşim `src/world/town-plan.js` (merdivenler, sokaklar, kotlar), transferler 
 4. **Kamera:** tente ve pergola altından geçerken tek karede 2 m'ye varan sıçrama (`tests/feel-ride.test.mjs`).
 5. **Yük:** mid kalitede üç bakış 260 bin üçgen sınırının biraz üstündeydi (269–283 bin), gizli yüzler atıldıktan sonra yeniden ölçülmedi; program sayısı 44, hedef 30.
 6. **Yeniden üretilecek dosyalar** (yerleşim her değiştiğinde):
-   `node --import ./tools/node-assets.mjs tools/yaya-yollari.mjs`, `… tools/layer-packs.mjs`, `… dev/teslim-yol.mjs`, `… tools/arayuz/pafta.mjs`, `tools/harita.mjs`; görev fotoğrafları `dev/ui-foto.mjs`.
+   `node --import ./tools/node-assets.mjs tools/yaya-yollari.mjs`, `… tools/layer-packs.mjs`, `… dev/teslim-yol.mjs`, `… tools/arayuz/pafta.mjs`, `tools/harita.mjs`; bütün resimler `node tools/cekim.mjs`.
 
 ## 5. Değiştirilebilir parçaların tasarımı
 - Yuvalar: `bisiklet` öbeği (bisiklet, boya, ikinci boya) ve `parca` öbeği (maşa, amortisör, fren, lastik, jant, gidon, elcik, sele, pedal). Her yuvada bedava fabrika parçası `<önek>orj`.

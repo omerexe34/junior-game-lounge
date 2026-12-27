@@ -41,7 +41,7 @@ test('bisiklet kendi fren ve lastiğiyle gelir; her bisiklet kendi parçaların�
 test('alınmış parçanın başka rengi dörtte bir fiyata; ilk rengi, bedava rengi ve boyası tam fiyat', () => {
   const { s } = mk({ storage: null }), full = id => assert.equal(s.cost(id), byId[id].price, id); s.money(1e5); s.xp(1e5); for (const id of ['ma_rox40', 'ma_rox40_kor', 'ri_gumus', 'el_kor', 'p_nar']) full(id);
   const was = s.data.money; s.buy('ma_rox40'); s.buy('ma_rox40_kor'); assert.equal(was - s.data.money, byId.ma_rox40.price + tidy(byId.ma_rox40_kor.price / 4)); assert.equal(s.data.stats.spent, was - s.data.money); full('ma_rox38'); s.buy('p_nar'); full('p_deniz'); s.buy('he_ff'); full('he_ff2');
-  s.money(-1e9); const az = tidy(byId.ri_mavi.price / 4); s.money(az); assert.equal(s.canBuy('ri_mavi').ok, false); s.data.owned.push('ri_gumus'); assert.ok(byId.ri_mavi.price > az && s.canBuy('ri_mavi').ok, 'para yeni fiyata göre yeter');
+  s.money(-1e9); const az = byId.ri_mavi.price - byId.ri_gumus.price; assert.ok(az > byId.ri_mavi.price / 4, 'ucuz rengi alıp pahalısına dörtte birle geçilmez'); s.money(az); assert.equal(s.canBuy('ri_mavi').ok, false); s.data.owned.push('ri_gumus'); assert.equal(s.cost('ri_mavi'), az); assert.ok(s.canBuy('ri_mavi').ok, 'para yeni fiyata göre yeter');
 });
 test('bozuk kurulum: alınmamış, uymayan, tanınmayan parça fabrikaya döner, gerisi kalır', () => {
   const d = repairSave({ v: 3, owned: ['firtina', 'ma_rox40', 'el_kor', 'gi_mor'], loadout: { bike: 'firtina', fork: 'ma_nordin' }, builds: { firtina: { fork: 'ma_rox40', shock: 'am_nordin', grips: 'el_kor', bar: 'el_kor', saddle: 5, '__proto__': 1 }, marti: { fork: 'ma_rox40', bar: 'gi_mor' }, kartal: { grips: 'el_kor' }, yok: 3 } });
