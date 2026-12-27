@@ -122,9 +122,28 @@ def boyun(H):
     return parca('boyun', R, kur, {'scale': [2.8, 2.0, 1.5, 1.2]})
 
 
-PARTS = {'sirt': sirt, 'bel': bel, 'boyun': boyun}
+def corap(H, kisa=False):
+    """Desenli çorap: bacağın yüzeyinden 3 mm dışarıda. ayak.py'deki düz çoraptan ayrıdır çünkü resmi vardır: dikiş bacağın iç yanındadır ve orada köşeler çifttir (u 0 ve 1), u=0,5 tam dış yandır; iki bacakta u ters akar, yazı ikisinde de düz okunur. uv metredir (EN 0,283)."""
+    from trimesh import Trimesh; from trimesh.ray.ray_pyembree import RayMeshIntersector as RI; from gear.eldiven import near_w
+    R, F = H.rig, H.F; leg = H.W[:, [R('shin', 0), R('foot', 0), R('toe', 0)]].sum(1) > .5; I = RI(Trimesh(H.V, B.tri(F[leg[F].all(1)]), process=False), scale_to_box=False); k = 28; th = np.pi + np.linspace(0, 2 * np.pi, k + 1)[:-1]
+    p = SPart('corapk' if kisa else 'corap', R); p.opt = {'scale': [1.6, 1.6, 1.2, 1.0], 'floor': .3, 'alone': True}
+    def tube(ys, out, mat):
+        G = []
+        for y in ys:
+            c = np.array([np.interp(y, [.07, .25], [.172, .168]), y, np.interp(y, [.07, .25], [-.022, -.026])]); d = np.stack([np.cos(th), 0 * th, np.sin(th)], 1); loc, ir, _ = I.intersects_location(c + d * .12, -d, multiple_hits=False); r = np.full(k, .035); r[ir] = np.linalg.norm(loc - c, axis=1); r = np.minimum(r, .062); r = np.maximum(r, (r + np.roll(r, 1) + np.roll(r, -1)) / 3); G.append(c + d * (r + out(y))[:, None])
+        G = np.array(G); m = len(G); A = np.arange(m * k).reshape(m, k); W = np.hstack([A, A[:, :1]]); D = np.arange(m * (k + 1)).reshape(m, k + 1); quad = lambda I2: np.concatenate([np.stack([I2[:-1, :-1], I2[:-1, 1:], I2[1:, 1:]], -1).reshape(-1, 3), np.stack([I2[:-1, :-1], I2[1:, 1:], I2[1:, :-1]], -1).reshape(-1, 3)])
+        V, T, Td = G.reshape(-1, 3), quad(W), quad(D); q = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); o = V[T].mean(1) - [.170, 0, -.024]; o[:, 1] = 0
+        if ((q * o).sum(1) < 0).mean() > .5: T, Td = T[:, ::-1], Td[:, ::-1]
+        N = B.normals(V, T)[W.ravel()]; V = V[W.ravel()]; u = np.tile(np.arange(k + 1) / k, m); uv = lambda u: np.stack([u * EN, V[:, 1]], 1); c = np.array([.1745, 0, -.018]) + V * [0, 1, 0]
+        p.both((V, N, Td), mat, w=near_w(H, V, 5), uv=uv(1 - u), uvr=uv(u), alt={'bot': (c + (V - c) * (1 - .28 * sm((.124 - V[:, 1:2]) / .018)), N)})
+    if kisa: tube(np.linspace(.070, .142, 7), lambda y: .0024, 'knit'); return p
+    tube(np.linspace(.070, .218, 14), lambda y: .0032, 'knit'); tube(np.array([.2165, .2180, .224, .232, .240, .2425, .2432]), lambda y: np.interp(y, [.2165, .218, .2425, .2432], [.0026, .0048, .0048, .0010]), 'knitB'); return p
+
+
+EN = .283
+PARTS = {'sirt': sirt, 'bel': bel, 'boyun': boyun, 'corap': corap, 'corapk': lambda H: corap(H, True)}
 def META(P):
     H = B.Human(); G = Govde(H); ys = [.955, .985, 1.015, 1.045, 1.075, 1.105]; t = np.linspace(-np.pi, np.pi, 25)[:-1]; return {'bel': {'y': [ys[0], ys[1] - ys[0]], 'c': [round(float(v), 4) for v in G.c(np.array(ys))[:, 2]], 'r': [[round(float(v), 4) for v in G.r(np.full(24, y), t)] for y in ys]}}
 WITH = {'gear.forma': ['uzun']}
 VIEWS = {'arka': ((-.50, .22, -1.25), (0, 1.22, -.02), 26, 'chest'), 'on': ((.50, .15, 1.25), (0, 1.24, .02), 26, 'chest'), 'yan': ((1.3, .10, -.10), (.03, 1.24, -.02), 28, 'chest'), 'ust': ((-.45, .75, -.75), (0, 1.36, -.02), 24, 'chest')}
-LOOK = {'canvas': ('#24272c', .85, 0, 0), 'leather': ('#e8641c', .8, 0, 0), 'label': ('#efece3', .5, 0, 0), 'mesh': ('#17181b', .95, 0, 0), 'strap': ('#0f1012', .9, 0, 0), 'plate': ('#1d2024', .4, 0, .3), 'plateB': ('#d9532c', .4, 0, .3), 'pad': ('#2b2e33', .92, 0, 0), 'rubber': ('#3a6ea8', .5, 0, .3), 'dark': ('#050506', .9, 0, 0), 'cloth': ('#c9cdd2', .85, 0, 0)}
+LOOK = {'canvas': ('#24272c', .85, 0, 0), 'leather': ('#e8641c', .8, 0, 0), 'label': ('#efece3', .5, 0, 0), 'mesh': ('#17181b', .95, 0, 0), 'strap': ('#0f1012', .9, 0, 0), 'plate': ('#1d2024', .4, 0, .3), 'plateB': ('#d9532c', .4, 0, .3), 'pad': ('#2b2e33', .92, 0, 0), 'rubber': ('#3a6ea8', .5, 0, .3), 'dark': ('#050506', .9, 0, 0), 'knit': ('#ece7db', .95, 0, 0), 'knitB': ('#c8502b', .95, 0, 0), 'cloth': ('#c9cdd2', .85, 0, 0)}

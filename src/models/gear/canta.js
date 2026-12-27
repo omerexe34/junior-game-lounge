@@ -25,26 +25,26 @@ export const boyun = {
   paint(c, i, W, H) { if (!worn(i)) return; const [, b] = i.colors, k = inkOn(b); c.fillStyle = b; c.fillRect(0, 0, W, H); word(c, 'LETT', W / 2, H / 2, H * 0.36, { fill: k, max: W * 0.84 }); },
 };
 
-/** Çorabın kendi u, v'si metredir: u baldırın çevresi (0 .. 0,283), v yükseklik (0,07 .. 0,243). Kare ona göre büyük verilir, resim yalnız bu parçaya çizilir. */
+/** Çorabın kendi u, v'si metredir: u baldırın çevresi (0 .. 0,283; dikiş bacağın içinde, 0,5 tam dış yanda), v yükseklik (0,07 .. 0,243). Kare ona göre büyük verilir, resim yalnız bu parçaya çizilir. */
 const EN = 0.283, ALT = 0.0685, UST = 0.2435;
 export const corap = {
-  pack: 'ayak', box: [0.775, 0.7284, 0.742, 0.337],
+  pack: 'canta', box: [0.775, 0.7284, 0.742, 0.337],
   parts: (i, g) => (g.pants.style === 'jean' ? [] : [[g.pants.style === 'dh' ? 'corapk' : 'corap', g.shoes.model === 'dh' || g.shoes.id?.startsWith('sh_dh') ? 'bot' : null]]),
   mats: (i, g) => {
     if (i.colors) { const k = { color: i.colors[0], rough: 0.94, kind: 1 }; return { knit: k, knitB: k }; }
     const [a, b] = g.shoes.colors, spor = !g.shoes.model && !/^sh_(dh|flat|bez)/.test(g.shoes.id || ''); return { knit: { color: '#ece7db', rough: 0.95, kind: 4, freq: 420 }, knitB: { color: lum(b) > 0.75 ? (spor ? a : '#c8502b') : b, rough: 0.95, kind: 4, freq: 420 } };
   },
   paint(c, i, W, H) {
-    if (!i.colors) return; const [a, b, d = b] = i.colors, X = u => u * EN * W, Y = v => (1 - v) * H, row = (v0, v1, col) => { c.fillStyle = col; c.fillRect(-2, Y(v1), X(1) + 4, Y(v0) - Y(v1)); }, w = X(1);
+    if (!i.colors) return; const [a, b, d = b] = i.colors, Y = v => (1 - v) * H, w = EN * W, row = (v0, v1, col) => { c.fillStyle = col; c.fillRect(-2, Y(v1), w + 4, Y(v0) - Y(v1)); };
     row(ALT - 0.003, UST + 0.003, a); row(0.2165, UST + 0.003, i.desen === 'halka' ? a : b);
     if (i.desen === 'halka') for (const v of [0.225, 0.205, 0.185]) row(v - 0.0045, v + 0.0045, v === 0.205 ? d : b);
-    if (i.desen === 'blok') { row(0.150, 0.2165, d); row(0.147, 0.150, b); }
+    if (i.desen === 'blok') { row(0.178, 0.2165, d); row(0.1745, 0.178, b); }
     if (i.desen === 'cizgi') for (let v = ALT; v < 0.21; v += 0.014) row(v, v + 0.007, b);
-    if (i.desen === 'damali') for (let j = 0; j < 4; j++) for (let k = 0; k < 16; k++) if ((j + k) % 2) { c.fillStyle = b; c.fillRect(w * k / 16, Y(0.2105 - j * 0.0100), w / 16 + 0.5, Y(0) - Y(0.0100) + 0.5); }
-    if (i.desen === 'zikzak') for (const [v, col] of [[0.192, b], [0.176, d], [0.160, b]]) { c.strokeStyle = col; c.lineWidth = Y(0) - Y(0.0058); c.lineJoin = 'miter'; c.beginPath(); for (let k = 0; k <= 16; k++) c.lineTo(w * k / 16, Y(v + (k % 2 ? 0.0055 : -0.0055))); c.stroke(); }
-    if (i.desen === 'nokta') for (let j = 0; j < 9; j++) for (let k = 0; k < 10; k++) { c.fillStyle = (j + k) % 3 ? b : d; c.beginPath(); c.arc(w * (k + (j % 2) * 0.5 + 0.25) / 10, Y(0.084 + j * 0.0148), w * 0.022, 0, 7); c.fill(); }
-    if (i.yazi) for (const u of [0.0, 0.5, 1.0]) { c.save(); c.translate(X(u), Y(0.128)); c.rotate(-Math.PI / 2); word(c, i.yazi, 0, 0, w * 0.10, { fill: inkOn(a) }); c.restore(); } // iki yanda, aşağıdan yukarıya
+    if (i.desen === 'damali') for (let j = 0; j < 3; j++) for (let k = 0; k < 20; k++) if ((j + k) % 2) { c.fillStyle = b; c.fillRect(w * k / 20, Y(0.2150 - j * 0.0130), w / 20 + 0.5, 0.0130 * H + 0.5); }
+    if (i.desen === 'zikzak') for (const [v, col] of [[0.196, b], [0.180, d], [0.164, b]]) { c.fillStyle = col; c.beginPath(); for (let e = 0; e < 2; e++) for (let k = 0; k <= 16; k++) { const q = e ? 16 - k : k; c.lineTo(w * q / 16, Y(v + (q % 2 ? 0.0055 : -0.0055) + (e ? -0.0030 : 0.0030))); } c.fill(); }
+    if (i.desen === 'nokta') for (let j = 0; j < 7; j++) for (let k = 0; k < 14; k++) { c.fillStyle = (j + k) % 3 ? b : d; c.beginPath(); c.ellipse(w * (k + (j % 2) * 0.5 + 0.25) / 14, Y(0.084 + j * 0.0190), 0.0062 * W, 0.0056 * H, 0, 0, 7); c.fill(); }
     c.fillStyle = mix(a, '#000000', 0.5) + '22'; for (let k = 0; k < 40; k++) c.fillRect(w * k / 40, Y(UST), Math.max(1, w / 110), Y(ALT) - Y(UST)); // fitil
+    if (i.yazi) { const [x, y0, y1] = i.desen === 'blok' ? [22, 0.108, 0.172] : [15, 0.098, 0.172]; c.save(); c.translate(w / 2, Y((y0 + y1) / 2)); c.scale(W / 1000, H / 1000); c.rotate(-Math.PI / 2); word(c, i.yazi, 0, 0, x, { fill: inkOn(a), max: (y1 - y0) * 1000 }); c.restore(); } // dış yanda, aşağıdan yukarıya; ölçü milimetre
   },
 };
 
