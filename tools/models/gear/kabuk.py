@@ -142,11 +142,11 @@ def yazi_uv(d, v, sag): a, b = _yazi(d, v); x, y, w, h = d['kare']; a = np.where
 def yazi_icinde(d, p): a, b = _yazi(d, p); s = {'yan': 1, 'arka': p[:, 2] < 0, 'on': p[:, 2] > .05}[d.get('yon', 'yan')]; return np.where(s, np.maximum((np.abs(a) - .5) * d['en'], (np.abs(b) - .5) * d['boy']), 1)
 def ustten_uv(kare, v, su, sz): x, y, w, h = kare; return np.stack([x + w * np.clip(.5 + v[:, 0] / su / 2, 0, 1), y + h * np.clip((v[:, 2] - sz[0]) / (sz[1] - sz[0]), 0, 1)], 1)
 def kur(p, tarif, bas=None, keep=SEVIYE):
-    """tarif(lv) -> [dict(f, kutu, h, hedef, renk, kes, etiket: {ad: (malzeme, uv(v, sag) ya da None)}, aci, dar)]. Her katı kendi üçgen payıyla yontulur ve parçaya eklenir. bas: (köşe, üçgen); orta ve uzak düzeyde başın arkasında kalan iç yüz atılır."""
+    """tarif(lv) -> [dict(f, kutu, h, hedef, renk, kes, etiket: {ad: (malzeme, uv(v, sag) ya da None)}, aci, dar, ozel, oy)]. Her katı kendi üçgen payıyla yontulur ve parçaya eklenir. bas: (köşe, üçgen); orta ve uzak düzeyde başın arkasında kalan iç yüz atılır."""
     from jf import heykel as Y
     for k, lv in keep:
         for s in tarif(lv):
-            ad = list(s['etiket']); v, n, t, m = Y.yont(s['f'], *s['kutu'], s['h'], s['hedef'], s.get('renk', ()), s.get('kes', ()), ad, aci=s.get('aci', 32), dar=s.get('dar', 0.), ozel=s.get("ozel"), engel=(bas,) if bas is not None and lv > 1 else ()); u = np.zeros((len(v), 2)); sag = np.zeros(len(v), bool); sag[t.ravel()] = np.repeat(v[t][:, :, 0].mean(1) < 0, 3); mat = np.array([SPart_MID[s['etiket'][a][0]] for a in ad], np.uint8)[m]
+            ad = list(s['etiket']); v, n, t, m = Y.yont(s['f'], *s['kutu'], s['h'], s['hedef'], s.get('renk', ()), s.get('kes', ()), ad, aci=s.get('aci', 32), dar=s.get('dar', 0.), ozel=s.get("ozel"), oy=s.get("oy", ()), engel=(bas,) if bas is not None and lv > 1 else ()); u = np.zeros((len(v), 2)); sag = np.zeros(len(v), bool); sag[t.ravel()] = np.repeat(v[t][:, :, 0].mean(1) < 0, 3); mat = np.array([SPart_MID[s['etiket'][a][0]] for a in ad], np.uint8)[m]
             for i, a in enumerate(ad):
                 g = s['etiket'][a][1]; q = m == i
                 if g is not None and q.any(): u[q] = g(v[q], sag[q])

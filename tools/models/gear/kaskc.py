@@ -76,9 +76,12 @@ class Acik:
     def ic(s, keskin, genis=.0835):
         e = Y.cizgi(s.ETEK, keskin=keskin); a, c = Y.cokgen('yan', np.vstack([e, [(.30, e[-1][1]), (.30, 1.40), (-.20, 1.40), (-.20, e[0][1])]]), ham=True), Y.cokgen('on', s.CENTIK, r=.004); s.alti = lambda p: en_az(a(p), np.maximum(c(p), p[:, 2] + .03)); s.bosluk = Y.govde(s.BOSLUK, (.045, 1.665), genis, 2.05)
     def kabuk(s, kat):
-        yz = lambda p: s.yuzey(p, kat); y = s.yazi if kat < 2 else {}; kes, once, sonra = s.renk(yz, kat); tavan = lambda p: p[:, 1] - 1.6700 - .22 * p[:, 2]  # uzakta kaskın içinden yalnız kenara yakın halka kalır
+        yz = lambda p: s.yuzey(p, kat); y = s.yazi if kat < 1 else {}; kes, once, sonra = s.renk(yz, kat); tavan = lambda p: p[:, 1] - 1.6700 - .22 * p[:, 2]  # uzakta kaskın içinden yalnız kenara yakın halka kalır
         boya = once + [(k, lambda c, n, q=q: (q.alan(c) < 0) & (n @ q.n > .3)) for k, q in y.items()] + sonra + [('ic', lambda c, n: (s.alti(c) < .0004) & (yz(c) < -.0012)), ('ic', lambda c, n: s.bosluk(c) < .0015)]
-        return dict(alan=lambda p: en_cok(s.oy(yz(p), p, kat), -s.alti(p), -s.bosluk(p)), kutu=((0, 1.59, -.125), (.12, 1.795, .185)), kes=kes + [lambda p: np.maximum(tavan(p), s.bosluk(p) - .003)] * (kat > 0) + [q.alan for q in y.values()], boya=boya, mal={**s.MAL, **{k: (q.mat, q.uv) for k, q in y.items()}}, **({'at': lambda c, n: (tavan(c) > 0) & (s.bosluk(c) < .0015)} if kat else {}))
+        return dict(alan=lambda p: en_cok(s.oy(yz(p), p, kat), -s.alti(p), -s.bosluk(p)), kutu=((0, 1.59, -.125), (.12, 1.795, .185)), kes=kes + [lambda p: np.maximum(tavan(p), s.bosluk(p) - .003)] * (kat > 0) + [q.alan for q in y.values()], boya=boya, mal={**s.MAL, **{k: (q.mat, q.uv) for k, q in (s.yazi if kat < 2 else {}).items()}}, **({'at': lambda c, n: (tavan(c) > 0) & (s.bosluk(c) < .0015)} if kat else {}))
+    def kazinan(s):
+        """Orta düzeyde sade ağa kesin çizgiyle kazınanlar (heykel.kazi): yazı kareleri bütün, küçük yarıklar dört köşe kalır; sadeleştirme ikisini de üçgenle kesiyordu."""
+        kr = lambda q: [(i * q.en / 2, j * q.boy / 2) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; return [(k, lambda p, q=q: np.stack(q.yer(p)[:2], 1), kr(q), lambda c, n, q=q: (n @ q.n > .3) & (np.abs(q.yer(c)[2]) < .02)) for k, q in s.yazi.items()]
     def levha(s, kat, z, yc, xk, xe, ye, sirt, kok, yan, karin=lambda z: .0044, dus=None):
         """Siperliğin istasyonları: ortada düzlük, sirt = (x0, x1, x2, h) kabarık çift çizgi, xk'de kat, oradan kenara (xe, ye) hafif bombeli kanat. kok ve yan: orta ve kanadın kabuğun yüzünden ayrıldığı z aralığı. karin: kanadın bombesi, dus: ortadan kata alçalma (kökte kabuğun kemeri kadar, uçta düzleşir); ikisi z'nin işlevi."""
         out = []; pay = -KAL / 2 if kat < 2 else .0010; x0, x1, x2, h = sirt  # uzakta kabukta çukur yoktur: levha üste oturur
@@ -134,7 +137,8 @@ class Hiz(Acik):
         s.kuyruk = lambda p: p[:, 2] - .0212 - (p[:, 1] - 1.716) * .71; s.yazi = {'arka': Yazi(s.ust, (0, 1.7425, -.0800), (0, 1, .4), .060, .0191, 'arka', 'shellD', True), 'yan': Yazi(s.alt, (.106, 1.6850, -.0080), (0, 1, .10), .060, .0191, 'yan', 'shellB')}
     pencere = lambda s, p: en_az(s.yan(p), np.maximum(s.tepe(p), 1.70 - p[:, 1]))
     delik = lambda s, p: en_az(s.yan_i(p), np.maximum(s.tepe_i(p), 1.70 - p[:, 1]))
-    agiz = lambda s, p: en_az(np.maximum(s.alin(p), .10 - p[:, 2]), en_cok(s.ense(p), p[:, 2] + .02, s.kusak(p) - .0008), s.yanak(p))
+    agiz = lambda s, p, kat=0: en_az(np.maximum(s.alin(p), .10 - p[:, 2]), en_cok(s.ense(p), p[:, 2] + .02, s.kusak(p) - .0008), s.yanak(p) + (kat == 1))
+    kazinan = lambda s: super().kazinan() + [('kara', 'yan', q, lambda c, n: (n[:, 0] > .2) & (s.alt(c) > -.006)) for q in s.YANAK]
     def yuzey(s, p, kat=0):
         z, y = p[:, 2], p[:, 1]; u = s.ust(p)
         if kat < 2: u = np.maximum(u, -np.maximum(s.yuva(p), -(u + .0046)))
@@ -142,10 +146,10 @@ class Hiz(Acik):
         a = s.alt(p) - (.0026 * np.clip(-np.maximum(s.omurga(p), z + .03) / .0024, 0, 1) if kat < 2 else 0); return np.minimum(np.maximum(u, -s.kusak(p) * .95), a)
     def oy(s, t, p, kat):
         if kat > 1: return t
-        if kat: return Y.cikar(t, np.maximum(en_az(s.pencere(p), s.agiz(p)), -(t + .0100)))
+        if kat: return Y.cikar(t, np.maximum(en_az(s.pencere(p), s.agiz(p, kat)), -(t + .0100)))
         return Y.cikar(Y.cikar(Y.cikar(t, np.maximum(s.pencere(p), -(t + .0068)), pah=.0016), np.maximum(s.agiz(p), -(t + .0150)), pah=.0016), np.maximum(s.delik(p), -(t + .0170)), pah=.0010)
     def renk(s, yz, kat):
-        der, der2, delik = lambda p: yz(p) + .0018, lambda p: yz(p) + (.0075 if kat < 1 else .0088), lambda p: en_az(s.pencere(p), s.agiz(p)); once = [('kuyruk', lambda c, n: s.kuyruk(c) < 0), ('alt', lambda c, n: s.kusak(c) < 0)]
+        der, der2, delik = lambda p: yz(p) + .0018, lambda p: yz(p) + (.0075 if kat < 1 else .0088), lambda p: en_az(s.pencere(p), s.agiz(p, kat)); once = [('kuyruk', lambda c, n: s.kuyruk(c) < 0), ('alt', lambda c, n: s.kusak(c) < 0)]
         if kat > 1: return [s.kusak, s.kuyruk, delik], once, [('kara', lambda c, n: (delik(c) < 0) & (yz(c) > -.004))]
         return [s.kusak, s.kuyruk, der, der2, s.yuva], once, [('yuva', lambda c, n: (s.yuva(c) < 0) & (s.ust(c) < -.0028) & (c[:, 2] > .05)), ('yuva', lambda c, n: der(c) < 0), ('kara', lambda c, n: der2(c) < 0)]
     KOL = {1: [0, 1, 3.7, 4, 4.28, 4.82, 5]}; bos = staticmethod(lambda c, kat: c in (1, 4.28))  # orta düzeyde örülen siperlik (orgu): üstte yarık, kanatta pencere
@@ -349,10 +353,16 @@ def kadran(p, c, n, r=.0122):
 MODEL = {'hiz': Hiz, 'onsoz': Onsoz, 'mahalle': Mahalle}
 #           düzey: keep, alan sadeliği, ızgara, kabuk üçgeni, siperlik ızgarası, üçgeni
 SERI = ((1, 0, .0016, 2640, .0013, 640), (7, 1, .0020, 940, .0016, 300), (5, 2, .0026, 290, .0018, 64))
+def zincir(L):
+    """Sade ağa sırayla uygulanan işler."""
+    def f(V, T, M, ad):
+        for g in L: V, T, M = g(V, T, M, ad)
+        return V, T, M
+    return f
 def kask(H, ad):
     s = MODEL[ad](); p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': .02, 'floor': .06, 'floors': {**K.TABAN, 'shellE': .45, 'liner': .25, 'plastic': .3, 'dark': 0}, 'alone': True, 'own': True}; Bs = yuz.biciml(H); Kf = yuz.Kafa(Bs)
     for keep, kat, h, n, hs, ns in SERI:
-        ada = (6e-6, 2e-5, 6e-5)[kat]; k = int(ns * s.PAY); is_ = s.kabuk(kat); is_ |= {'oyma': s.yariklar(p, keep, kat)} if hasattr(s, 'yariklar') else {}; dok(p, keep, is_, n + k - s.OYUK[kat], h, ada=ada, dikis=s.DIKIS[kat], agir=s.AGIR[kat])
+        ada = (6e-6, 2e-5, 6e-5)[kat]; k = int(ns * s.PAY); is_ = s.kabuk(kat); oy = [s.yariklar(p, keep, kat)] if hasattr(s, 'yariklar') else []; oy += [lambda V, T, M, ad: Y.kazi(V, T, M, s.kazinan(), ad)] if kat == 1 else []; is_ |= {'oyma': zincir(oy)} if oy else {}; dok(p, keep, is_, n + k - s.OYUK[kat], h, ada=ada, dikis=s.DIKIS[kat], agir=s.AGIR[kat])
         if hasattr(s, 'siperlik'): s.siperlik(p, keep, kat)
         elif hasattr(s, 'siper'): dok(p, keep, s.siper(kat), ns - k, hs, ada=ada, dikis=(3, 5, 20)[kat])
     s.ek(p)
