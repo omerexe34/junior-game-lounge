@@ -25,15 +25,18 @@ const CONTROLS = [['basit', t('Simple')], ['klasik', t('Classic')]], KIND = { ba
 const PEDALS = [['elle', t('You')], ['oto', t('Automatic')]];
 const CAMS = CAM_MODES.map((name, i) => [i, t(name)]), FPS = [['auto', t('Auto')], ['30', '30'], ['60', '60'], ['max', t('Highest')]];
 
+/** Önizlemenin zemini: sağa inen merdiven, sürücü ortadaki basamakta. */
+const STAIRS = '<svg viewBox="0 0 844 390" preserveAspectRatio="none" style="display:block;width:100%;height:100%"><path fill="currentColor" d="M0 150H130V185H250V220H370V262H520V300H640V335H760V365H844V390H0z"/></svg>';
+
 /** Önizlemede gösterilen işler: [ad, yazı, kip, basılı düğmeler, parmak]. L: padLayout sonucu. half: anlatılan yarı ('yon' çubuğunki, 'is' öbürü). */
 function demos(s, L) {
   const tus = s.steerBy === 'tus', egim = s.steerBy === 'egim', at = { stick: !tus, bx: L.stick.x, by: L.stick.y, kx: 0, ky: 0 }, j = L.sets.air.find(p => p.id === 'jump');
   const turn = [t('Turn'), tus ? t('Press an arrow to turn that way') : egim ? t('Turn the phone like a handlebar') : s.hand === 'sol' ? t('Touch the right half, slide sideways') : t('Touch the left half, slide sideways'), 'ride', tus ? ['right'] : [], { ...at, kx: egim ? 0 : L.reach * 0.6, half: tus || egim ? '' : 'yon' }];
   if (s.controls === 'klasik') return [turn, [t('Look around'), t('Slide a finger on the upper half, two fingers set the distance'), 'ride', [], {}], [t('On the ground'), t('Pedal, brake and hop have their own buttons'), 'ride', ['pedal'], {}], [t('In the air'), t('Press a trick, let go before you land'), 'air', ['superman'], {}]];
   const go = [t('Pedal'), tus ? t('Hold the button above the arrows') : t('Push the same finger up'), 'ride', tus ? ['pedal'] : [], { ...at, ky: -L.reach * 0.7, go: true, half: tus ? '' : 'yon' }];
-  return [...(s.pedal === 'oto' ? [] : [go]), turn, [t('Brake'), tus ? t('Hold the red button') : t('Hold the red button or pull the same finger down'), 'ride', ['brake'], tus ? {} : { ...at, ky: L.reach * 0.75, slow: true }],
+  return [...(s.pedal === 'oto' ? [] : [go]), turn, [t('Brake'), tus ? t('Hold the button with the hand') : t('Hold the button with the hand or pull the same finger down'), 'ride', ['brake'], tus ? {} : { ...at, ky: L.reach * 0.75, slow: true }],
     [t('Look around'), t('Slide a finger on the upper half, two fingers set the distance'), 'ride', [], {}],
-    [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Wheelie'), t('Lift with the blue button, then keep pedalling'), 'ride', ['teker'], { ...at, ky: -L.reach * 0.7, go: !tus }], ...(tus ? [] : [[t('Stoppie'), t('Pull back twice and hold'), 'ride', [], { ...at, ky: L.reach * 0.75, slow: true, half: 'yon' }]]), [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
+    [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Wheelie'), t('Lift with the button of the raised bike, then keep pedalling'), 'ride', ['teker'], { ...at, ky: -L.reach * 0.7, go: !tus }], ...(tus ? [] : [[t('Stoppie'), t('Pull back twice and hold'), 'ride', [], { ...at, ky: L.reach * 0.75, slow: true, half: 'yon' }]]), [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
 }
 
 /** Ayarlar: solda sayfaların adları (görevlerdeki gibi), sağda satırlar. Oyun kolunun sayfası yalnız bir kol görülünce durur. Kontrollerin üstünde gerçek düzenin küçüğü durur, her işi sırayla gösterir. */
@@ -41,8 +44,8 @@ export function createSettings(ctx) {
   const C = createChoices(ctx), { all, row } = C, basics = createBasics(ctx, C);
 
   // --- Kontroller ---
-  const pads = createPads(), half = h('i.phalf'), doll = h('span.prider', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` }), scene = h('div.pscreen', null, half, doll, pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, scene);
-  const when = h('b'), legend = h('p'), preview = h('div.onizle', null, phone, when, legend, ctx.btn('btn.yellow', t('Move the buttons'), () => ctx.open('arrange'))); let L = null, turn = 0, timer = 0, leaning = 0;
+  const pads = createPads(), half = h('i.phalf'), doll = h('span.prider', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` }), scene = h('div.pscreen', null, half, doll, pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, h('i.sahne', { svg: STAIRS }), scene);
+  const when = h('b'), legend = h('p'), preview = h('div.onizle', null, phone, when, legend, ctx.btn('btn', t('Move the buttons'), () => ctx.open('arrange'))); let L = null, turn = 0, timer = 0, leaning = 0;
   function drawPads() {
     const box = phone.clientWidth; if (!box) return; const s = all(), w = Math.max(innerWidth, innerHeight), hgt = Math.min(innerWidth, innerHeight), k = box / w;
     phone.style.height = Math.round(hgt * k) + 'px'; scene.style.cssText = `width:${w}px;height:${hgt}px;transform:scale(${k});--pa:${s.padAlpha}`; L = padLayout({ w, h: hgt, ...padOptions(s) }); pads.place(L); view(turn);

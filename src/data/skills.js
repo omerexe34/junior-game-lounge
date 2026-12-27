@@ -14,7 +14,7 @@ export const EVEN = 3;
 const GAIN = {
   wheelie: [0, 0.09, 0.18, 0.27, 0.36, 0.45], // denge bölgesinin genişliği (wheelie.js learn)
   stoppie: [0, 0.1, 0.25, 0.4, 0.6, 0.8], // gidilen yol (stoppie.js learn, ölçülmüş)
-  hop: [0, 0.05, 0.11, 0.17, 0.23, 0.29], // tam zıplayışın boyu
+  hop: [0, 0.05, 0.1, 0.15, 0.2, 0.25], // tam zıplayışın boyu
   transfer: [0, 0.12, 0.25, 0.4, 0.55, 0.7], // dudakta ve inişte affedilen hata
   tricks: [0, 0.06, 0.12, 0.18, 0.24, 0.3], // hareketin hızı
   landing: [0, 0.1, 0.2, 0.32, 0.45, 0.6], // devrilmeden inilen yükseklik
