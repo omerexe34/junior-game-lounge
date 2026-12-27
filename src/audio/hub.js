@@ -36,8 +36,8 @@ export function hubLoop(o, b, r = rng(97 + b), grains = hubGrains(o)) {
     for (const [w, g] of pawl) { const t = at + w * wide * (0.75 + 0.5 * r()), h = a * g * (0.9 + 0.2 * r()); drop(d, pick(), t, h, true); if (hop) drop(d, pick(), t + back * (0.85 + 0.3 * r()), h * hop * (0.5 + r()), true); }
   }
   // Tırnak dişin sırtına tırmanırken yağın üstünde sürtünür: vuruşların arasını dolduran ince soluk
-  let e = 0, x = 0, q = 7; const amp = (o.rub ?? 0.012) * Math.sqrt(d.reduce((s, y) => s + y * y, 0) / N) * 6; for (let i = 0; i < N; i++) { q = (q * 48271) % 2147483647; x += 0.5 * (q / 1073741823.5 - 1 - x); d[i] += amp * x * (i / step / sets % 1); }
-  let pk = 0; for (let i = 0; i < N; i++) { e += d[i] * d[i]; pk = Math.max(pk, Math.abs(d[i])); } const k = Math.min(0.98 / pk, 0.1 * (v / 8) ** 0.33 / Math.sqrt(e / N)); for (let i = 0; i < N; i++) d[i] *= k; // hızlandıkça gürleşir; seyrek vuruşta tepe, sıkta güç sınırlıdır
+  let e = 0, x = 0, q = 7; for (let i = 0; i < N; i++) e += d[i] * d[i]; const amp = (o.rub ?? 0.012) * Math.sqrt(e / N) * 6; const up = 1 / (step * sets); let u = 0; for (let i = 0; i < N; i++) { q ^= q << 13; q ^= q >>> 17; q ^= q << 5; x += 0.5 * (q / 2147483648 - x); if ((u += up) >= 1) u -= 1; d[i] += amp * x * u; }
+  let pk = 0; e = 0; for (let i = 0; i < N; i++) { const y = d[i]; e += y * y; if (y > pk) pk = y; else if (-y > pk) pk = -y; } const k = Math.min(0.98 / pk, 0.1 * (v / 8) ** 0.33 / Math.sqrt(e / N)); for (let i = 0; i < N; i++) d[i] *= k; // hızlandıkça gürleşir; seyrek vuruşta tepe, sıkta güç sınırlıdır
   return d;
 }
 
