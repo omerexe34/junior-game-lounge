@@ -1,4 +1,4 @@
-import { FACTORY, ITEMS, SLOTS, byId, choices, deriveStats, partClass, sameModel, stock, withBike, worn } from '../data/catalog.js';
+import { FACTORY, ITEMS, SLOTS, byId, choices, deriveStats, fits, partClass, sameModel, stock, whyNot, withBike, worn } from '../data/catalog.js';
 import { BRAND } from '../data/markalar.js';
 import { coins, num, t } from '../i18n/index.js';
 import { pictureOf, stockName } from '../models/bike-kit.js';
@@ -50,11 +50,14 @@ export function shortName(name, most = 17) {
   const w = s.split(' '); while (w.length > 1 && w.join(' ').length > most) w.shift(); return w.join(' ');
 }
 const CLASS = { dh: t('downhill'), enduro: t('enduro'), trail: t('trail'), dirt: t('dirt jump') };
+const WHY = { size: t('Too big for this frame'), hub: t('The hub here takes seven gears'), box: t('This bike shifts inside its frame'), one: t('This bike already has one gear'), old: t('Needs a newer frame') };
+/** Bu bisiklete olmayan parçanın sözü: sınıfı tutmuyorsa takıldığı sınıflar, tutuyorsa engelin kendisi. Bindiğin bisikletin sınıfı asla 'olur' diye yazmaz. */
+export const misfit = (i, bike) => WHY[whyNot(i, bike)] || t('Fits: {bikes}', { bikes: i.fits.map(c => CLASS[c]).join(', ') });
 
 /** Boya kartının rengi: [renk, ikinci renk, yüzey]. bike: fabrika renginin sahibi. */
 function shade(i, bike, frame) {
   const c = bike.colors; if (i.slot === 'paint') return [i.color || c.frame, null, i.metal ? 'metal' : i.flake ? 'sim' : i.matte || i.satin ? '' : 'cila']; if (i.slot === 'paint2') return [i.tonal ? frame : i.color || c.accent, null, i.tonal ? 'ton' : i.metal ? 'metal' : 'cila'];
-  if (i.slot === 'fork') return [i.lowers, TUBE[i.tube]?.[0], 'cila']; if (i.slot === 'shock') return [i.spring || i.can, i.trim, 'cila']; if (i.slot === 'tires') return ['#26272a', i.wall, '']; return [i.color, null, i.carbon ? 'karbon' : i.metal ? 'metal' : 'cila'];
+  if (i.slot === 'fork') return [i.lowers, TUBE[i.tube]?.[0], 'cila']; if (i.slot === 'shock') return [i.spring || i.can, i.trim, 'cila']; if (i.slot === 'mech') return [i.color || i.cogs, i.trim, 'cila']; if (i.slot === 'chain') return [i.color, i.inner, 'metal']; if (i.slot === 'tires') return ['#26272a', i.wall, '']; return [i.color, null, i.carbon ? 'karbon' : i.metal ? 'metal' : 'cila'];
 }
 
 /**
@@ -139,8 +142,8 @@ export function createGarage(ctx) {
     const open = slot === 'camera' && worn(L(), 'helmet').style !== 'full', full = open && (own ? big : ctx.btn)(own ? 'ok' : 'btn', t('Full face helmets'), () => go('helmet', (range('helmet', bike()).filter(q => q.style === 'full').sort((a, b) => store().owned(b.id) - store().owned(a.id))[0]).id));
     // Takılı kameranın neyi çektiği burada da değişir (Settings > Camera ile aynı ayar): ekranı mı, çenenin gördüğünü mü
     const chin = D.settings.kayit === 'kask', films = slot === 'camera' && !open && !!off && !!ctx.kask?.rec.type && ctx.btn('btn', chin ? t('Film what I see') : t('Film from the chin'), () => { store().setting('kayit', chin ? 'gor' : 'kask'); describe(); });
-    const say = open ? t('Needs a full face helmet') : films ? (chin ? t('Films from the chin') : t('Films what you see')) : !fit ? t('Fits: {bikes}', { bikes: i.fits.map(c => CLASS[c]).join(', ') }) : tone || '';
-    text(lead, say || desc); text(more, i.slot === 'bike' && (slot === 'bike' || slot === 'parca') ? specs(i) : say ? desc : ''); lead.hidden = !lead.textContent; more.hidden = !more.textContent;
+    const say = open ? t('Needs a full face helmet') : films ? (chin ? t('Films from the chin') : t('Films what you see')) : !fit ? misfit(i, bike()) : tone || '';
+    text(lead, say || desc); const mine = fit ? [] : ITEMS.filter(b => b.slot === 'bike' && store().owned(b.id) && fits(i, b)).map(b => t(b.name)); text(more, i.slot === 'bike' && (slot === 'bike' || slot === 'parca') ? specs(i) : mine.length ? t('Goes on your {bikes}', { bikes: mine.join(', ') }) : say ? desc : ''); lead.hidden = !lead.textContent; more.hidden = !more.textContent;
     const facts = !wall && fit && FACTS[slot] ? FACTS[slot](worn(preview(), slot), bike()) : [];
     chart.replaceChildren(...(fit ? figures(slot, L(), preview()) : []).map(([name, a, b]) => h('div', null, h('span', null, name), sayi(num(b), '', a !== b && (b > a ? '+' : '-') + num(Math.abs(b - a))))), ...facts.map(([name, n, unit]) => h('div', null, h('span', null, name), sayi(typeof n === 'number' ? num(n) : n, unit)))); chart.hidden = !chart.childElementCount;
     const trying = ctx.trial?.id === i.id, ride = slot === 'bike' && !own && ctx.has('tryBike') && (chk.ok ? ctx.btn : big)(chk.ok ? 'btn' : 'ok', trying ? t('Back to the ride') : t('Try it'), () => ctx.ride(() => { if (!trying) ctx.act('tryBike', i.id); }));

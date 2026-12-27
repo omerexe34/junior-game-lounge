@@ -60,6 +60,7 @@ Hepsi 76.495 Coin. **Kural** (`tests/market.test.mjs`): sıra gerçek fiyatın s
 | Forma | 10-65 | | Pantolon | 25-110 |
 | Eldiven | 15-25 | | Ayakkabı | 35-160 |
 | Boya | 20-190 | | İkinci boya | 10-35 |
+| Aktarıcı takımı | 40-1.050 | | Zincir | 20-70 |
 
 Toplam 66.450. Arananlar: en iyi karbon tam yüz kask yaklaşık 600 $, en iyi şok 845-930 $, en iyi arka göbek yaklaşık 470 $. Çift taçlı maşa gerçekte 1.850-2.000 $'dır, oyunda bilerek 1.200'de tutuldu; ötekiler tahmindir. Alınmış parçanın başka rengi dörtte bir fiyatadır; rengi daha pahalıysa aradaki fark ödenir.
 
