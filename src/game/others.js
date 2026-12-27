@@ -56,9 +56,9 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
 
   /* ---- Kim var ---- */
   function sync() {
-    dirty = waiting = false; let come = 0;
-    for (let i = list.length - 1; i >= 0; i--) { const q = list[i]; if (from.riders.get(q.r.s) !== q.r) { let same = null; for (const r of from.riders.values()) if (r.id === q.r.id) same = r; if (same) { q.r = same; continue; } leave(q); list.splice(i, 1); } }
-    for (const r of from.riders.values()) { let q = null; for (const p of list) if (p.r === r) q = p; if (q) { if (q.look !== r.look) dress(q); continue; } if (come === COME && !slept) { dirty = true; break; } /* yirmisi birden gelse de karelere bölünür */ q = free.pop(); if (!q) { dirty = waiting = true; break; } /* yeri birazdan kurulur (build) */ q.r = r; dress(q); q.a = q.vis = 0.001; come++; q.on = q.posed = q.has = false; q.at = null; q.rank = 1e9; q.pose.reset(); list.push(q); }
+    dirty = waiting = false; let come = 0; const cast = from.near || from.riders; // kalabalık arkadaş odasında (100 kişi) yalnız yakındakiler
+    for (let i = list.length - 1; i >= 0; i--) { const q = list[i]; if (cast.get(q.r.s) !== q.r) { let same = null; for (const r of cast.values()) if (r.id === q.r.id) same = r; if (same) { q.r = same; continue; } leave(q); list.splice(i, 1); } }
+    for (const r of cast.values()) { let q = null; for (const p of list) if (p.r === r) q = p; if (q) { if (q.look !== r.look) dress(q); continue; } if (come === COME && !slept) { dirty = true; break; } /* yirmisi birden gelse de karelere bölünür */ q = free.pop(); if (!q) { dirty = waiting = true; break; } /* yeri birazdan kurulur (build) */ q.r = r; dress(q); q.a = q.vis = 0.001; come++; q.on = q.posed = q.has = false; q.at = null; q.rank = 1e9; q.pose.reset(); list.push(q); }
     for (const q of list) { tags.name(q.i, q.r.s % 16, q.r.name); q.tag.s = q.r.s % 16; q.mark.color = SEAT_COLOR[q.r.s % 16]; q.mark.name = q.r.name; }
   }
   /** Giysisi değişti: renkleri hemen, kendi ağı (varsa) sırayla. */
