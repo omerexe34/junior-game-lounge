@@ -9,6 +9,10 @@ Görev: `docs/devir/gorev-sinav.md`. Başlangıç: `2685857` (2.15.0). Her düze
 
 İlk tam tarama (2.15.0, orta kalite) bitti: **6.514 yerin 6.514'ü sürüldü.** Sayfa hatası, donma, bozuk sayı, ekran kartı hatası ve sürüşün ortasında derlenen gölgelendirici çıkmadı; Maçka'nın her basamağı içinde.
 
+İkinci tarama (yüksek kalite, düzeltmelerden sonraki derleme, keskinleşen ölçütler): ilk yarı, 3.217 yer, bitti; oyunda kusur yok. İkinci yarı sürüyor.
+
+Rastgele robot (`dev/maymun.mjs`, düşük kalite): 201-205 tohumlarının her biri 7 dakika, 850-900 adım; menüler, garaj, harita, görevler, online ekranı, dil değiştirme, telefonu çevirme. Hata yok. Bellekte birikme yok: doku 48 → 50-52, ağ 79 → 81-82, program 46 → 49.
+
 ## 2. Bulunan hatalar
 
 Düzeltilenler (her biri tek başına alınabilir):
@@ -42,6 +46,8 @@ Başka ekiplerin dosyalarında, küçük: `src/i18n/tr.js` 1520 ve 1614-1624'te 
 | `ui-cizim` "harita planla aynı" | dosya yenilenecek: `node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs` | birleştiren |
 | `ui-yardimci` "kart resmi" | dosya yenilenecek: `br_guild_gumus` resmi yok, `node tools/models/kart.mjs` | birleştiren |
 
+Çalışma sonunda bütün sınamalar yeniden koştu: 1.299 sınama, kırmızı olanlar yine yalnız bu yedi; yeni kırmızı yok. (14'ü bu bilgisayarda atlanır.)
+
 ## 4. Akıcılık
 
 Ölçüm bu bilgisayarın işlemcisiyledir; ekran kartının kendisi (doldurma hızı) burada ölçülemez, telefonda bakılmalıdır.
@@ -51,7 +57,9 @@ Başka ekiplerin dosyalarında, küçük: `src/i18n/tr.js` 1520 ve 1614-1624'te 
 - **Kare başına 397 GL çağrısı**, bunun yaklaşık 28'i çizim; aynı değeri yeniden yollayan 9 (`dev/gl-say.mjs`).
 - Kare başına yaklaşık 90 KB geçici bellek, tamamı tarayıcının kutuladığı ondalık sayılar; kodda her karede kurulan nesne yok (`dev/cop.mjs`).
 - Denenip bırakılan: görünen karoları seçen hesap (`lod-tiles.js`) aynı sonucu veren ikinci bir yolla yazıldı, 1.560 gerçek bakışta 12,1 yerine 15,8 mikrosaniye sürdü.
-- Sivri kareler `dev/sivri.mjs` ile aranıyor; sonuç buraya yazılacak.
+- **Sivri kareler** (`dev/sivri.mjs`, 39 yerde 9.750 kare, orta kalite; o sırada bir tarayıcı daha çalışıyordu): ortanca 1,5 ms, %99'u 4,7 ms, %99,9'u 8,9 ms altında. 39 yerde iki ölçümde de geri gelen iki neden:
+  - Öteki sürücülerin model paketleri sürerken açılıyor. Bir düzeyin bütün kanalları tek adımdaydı, artık kanal kanal (`8c454e2`): açma adımlarının uzunları 5-6 ms'den 3 ms'ye indi. Paketin dizinini açmak (en uzunları 5-7 ms, oturumda bir kez) hâlâ tek adım; bölünecekse yer `src/models/pack.js` `Pack` kurucusu.
+  - Oturumun ilk kazası 15-20 ms: kaza kodu ilk kez koşuyor. Oyun o anda zaten 50 ms durduğu için dokunulmadı.
 
 ## 5. Denenmeyenler
 
