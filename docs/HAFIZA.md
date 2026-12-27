@@ -47,7 +47,7 @@ Bu dalda (`claude/happy-cori-yyjnyj`) duran ve oyuncuda olan son sürüm **2.15.
 **Bilinen açıklar:** liman kalabalıkta ağır; gerçek satın alma hiç denenmedi; telefonda kare ölçümü yok; saat kulesinin arkasında kamera duvara giriyor; benzetilmiş adlarda marka itirazı olabilir.
 
 ## Güvenlik
-- Depo herkese açıktır. İmza anahtarı, parola, sunucunun adresi, oyuncunun fotoğrafları ve e-postası buraya **konmaz**. Anahtar ve adres oyuncunun `stepdown-devir.zip` dosyasındadır.
+- Depo herkese açıktır. İmza anahtarı, parola, sunucunun adresi, oyuncunun fotoğrafları ve e-postası buraya **konmaz**. Anahtar ve adres oyuncunun `stepdown-devir-2a.zip` dosyasındadır.
 - Anahtar kaybolursa yeni APK eskisinin üstüne kurulmaz.
 - Oyuncudan parola isteme, sohbete anahtar yapıştırtma.
 - Cloudflare hesabında oyuncunun iki eski sitesi daha var: dokunma.

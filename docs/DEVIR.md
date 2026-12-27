@@ -6,12 +6,12 @@ Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi 
 
 Bu bölüm en yenidir; aşağıdakilerle ya da `HAFIZA.md` ile çelişirse bu geçerlidir. Kararların tamamı `docs/HAFIZA.md`, Google Play işi `docs/PLAY-GOREV.md`.
 
-Oyuncu işi yeni bir oturumda sürdürüyor. Eski oturumun ekipleri durduruldu; yarım işleri dallara kaydedildi ve oyuncunun **`stepdown-devir-2.zip`** dosyasındadır (imza anahtarı da orada, depoya konmaz).
+Oyuncu işi yeni bir oturumda sürdürüyor. Eski oturumun ekipleri durduruldu; yarım işleri dallara kaydedildi ve oyuncunun **`stepdown-devir-2a.zip`** ve **`stepdown-devir-2b.zip`** dosyalarındadır (imza anahtarı da orada, depoya konmaz).
 
 ### İlk on dakika
 1. Oyuncudan zip'i al, `OKU-BENI.txt`'i oku. Anahtarı `~/.junior-freeride/debug.keystore` yerine koy.
 2. `claude/happy-cori-yyjnyj` dalına geç, `npm ci`.
-3. Yarım dallar: `git fetch <zip>/dallar.bundle 'refs/heads/yeni/*:refs/heads/yeni/*'`. Her dal için ayrı `git worktree`; `node_modules` bağlantısı ve `.preview` klasörü aç.
+3. Yarım dallar: önce depo sığsa `git fetch --unshallow`, sonra `git fetch <2b zip>/dallar.bundle 'refs/heads/yeni/*:refs/heads/yeni/*'`. Her dal için ayrı `git worktree`; `node_modules` bağlantısı ve `.preview` klasörü aç.
 4. Zip'teki `ekip/ORTAK.md` (ekip kuralları) ve `ekip/PLAN27.md` (oyuncunun sözleri, birleştirme notları) baştan sona okunur. `ekip/bulgular/<iş>.json` o işin ekiplerinin bütün raporları ve sınayanların bulgularıdır; `ekip/wf-*.js` görev metinleridir (yollar eski bilgisayarındır, değiştir).
 
 ### Oyuncunun son sözleri (hepsi geçerli)
