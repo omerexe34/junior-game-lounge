@@ -26,9 +26,9 @@ vec2 onChain(float s) { // yol üstünde (y, z)
   return uChain[0].xy + vec2(uChain[0].w * uChain[0].z, 0.);
 }
 vec3 spin(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1. - c); }
-void bentWheel(inout vec4 p, inout vec3 n, vec4 k, float R) { // jant cips gibi (iki yanı sola, altı üstü sağa), lastiğin bir yanı janttan sıyrılmış; k.zw: jantta kaç metre
-  vec2 q = p.yz - k.xy; p.x += k.z * (q.x * q.x - q.y * q.y) / (R * R); n.yz -= n.x * 2. * k.z / (R * R) * vec2(q.x, -q.y);
-  float r = length(q), t = smoothstep(.004, .016, r - R) * smoothstep(-.2, .8, q.y / max(r, .01)); p.x += k.w * t; p.yz -= q / max(r, .01) * abs(k.w) * .5 * t;
+void bentWheel(inout vec4 p, inout vec3 n, vec4 k, float R) { // jant cips gibi (iki yanı sola, altı üstü sağa; kıvrılan yer eksene yaklaşır), lastiğin bir yanı janttan sıyrılıp dışarı sarkmış; k.zw: jantta kaç metre
+  vec2 q = p.yz - k.xy; float r = length(q), c = (q.x * q.x - q.y * q.y) / (R * R), d = r - R, t = (d > .0065 || d > -.0055 && d < .0012 && abs(p.x) < .0107 ? 1. : 0.) * smoothstep(-.35, .75, q.y / max(r, .01)); /* lastiğin kendisi ve topuğu; jantın dudağı (0,011) yerinde kalır */ p.x += k.z * c; n.yz -= n.x * 2. * k.z / (R * R) * vec2(q.x, -q.y);
+  p.yz -= q * min(.45, .67 * k.z * k.z * c * c / (r * r + .001)); p.x += k.w * t; p.z += abs(k.w) * 1.4 * t;
 }
 void bentBar(inout vec4 p, inout vec3 n, float s) { // gidonun bir kolu aşağı ve geri katlanmış: elcik, kol ve hortumun ucu onunla gider
   float h = dot(p.xyz - uAxisP.xyz, uAxisD.xyz) - uAxisP.w, u = max(sign(uBend[2].z) * p.x - .06, 0.), a = abs(uBend[2].z) * s * smoothstep(-.07, -.01, h); vec2 d = vec2(-.72, -.69); p.yz += d * a * u * u; n.x -= sign(uBend[2].z) * 2. * a * u * dot(n.yz, d);

@@ -16,18 +16,19 @@ export function createLying(ground) {
   const clear = () => pt.y - top(pt.x, pt.z, Math.max(pt.y, py + clamp(-(n.x * (pt.x - px) + n.z * (pt.z - pz)) / n.y, -0.8, 0.8)) + 0.5);
   /** Bisiklet uzayındaki noktanın yerden yüksekliği (m4: araç çerçevesi). */
   const over = (x, y, z) => { pt.set(x, y, z).applyMatrix4(m4); return clear(); };
-  /** Tekerin yere en yakın noktasının yüksekliği. c: dingil, M: tekeri taşıyan kemik, r: yarıçap, bulge: cips gibi yamulan jantın yana taşması, yarısı toprağa girmesin. */
-  function rim(c, M, r, bulge) {
+  /** Tekerin yere en yakın noktasının yüksekliği. c: dingil, M: tekeri taşıyan kemik, r: yarıçap, side: cips gibi yamulan jantın yana taşması, yarısı toprağa girmesin. */
+  function rim(c, M, r, side) {
     ax.setFromMatrixColumn(M, 0).transformDirection(m4); pt.copy(c).applyMatrix4(m4); const k = n.dot(ax), l = (r - TIRE) / Math.sqrt(Math.max(1e-6, 1 - k * k)); // jantın en alt noktası, sonra lastiğin yuvarlağı
-    pt.addScaledVector(n, -l - TIRE).addScaledVector(ax, l * k); return clear() - Math.abs(bulge * k) * 0.8;
+    pt.addScaledVector(n, -l - TIRE).addScaledVector(ax, l * k); return clear() - side * Math.abs(k) * 0.8;
   }
+  const bulge = (wheel, tyre) => Math.max(Math.abs(wheel), Math.abs(tyre) * 0.7); // katlanan jant ve sarkan lastik ne kadar taşar
   /** Yere değebilen uçların en alçağı. front: teker, gidon uçları; rear: teker, pedallar, sele. Kopan parça bisikleti yerden kaldırmaz. */
   function front() {
     const o = bike.spec, q = bike.points, w = q.barDir, e = 0.07, g = 0.017; if (off.head) return over(q.head.x, q.head.y - 0.06, q.head.z);
-    return Math.min(off.front ? over(q.axleF.x, q.axleF.y, q.axleF.z) : rim(q.axleF, bike.bones[BONE.steer], o.R, bike.hurt.wheelF), over(q.gripL.x - w.x * e, q.gripL.y - w.y * e, q.gripL.z - w.z * e) - g, over(q.gripR.x + w.x * e, q.gripR.y + w.y * e, q.gripR.z + w.z * e) - g);
+    return Math.min(off.front ? over(q.axleF.x, q.axleF.y, q.axleF.z) : rim(q.axleF, bike.bones[BONE.steer], o.R, bulge(bike.hurt.wheelF, bike.hurt.tyreF)), over(q.gripL.x - w.x * e, q.gripL.y - w.y * e, q.gripL.z - w.z * e) - g, over(q.gripR.x + w.x * e, q.gripR.y + w.y * e, q.gripR.z + w.z * e) - g);
   }
   function rear() {
-    const o = bike.spec, q = bike.points; return Math.min(off.rear ? over(q.axleR.x, q.axleR.y - 0.03, q.axleR.z) : rim(q.axleR, bike.bones[BONE.frame], o.Rr, bike.hurt.wheelR), over(q.pedalL.x + 0.05, q.pedalL.y - 0.02, q.pedalL.z), over(q.pedalR.x - 0.05, q.pedalR.y - 0.02, q.pedalR.z), over(q.seat.x + 0.07, q.seat.y, q.seat.z), over(q.seat.x - 0.07, q.seat.y, q.seat.z));
+    const o = bike.spec, q = bike.points; return Math.min(off.rear ? over(q.axleR.x, q.axleR.y - 0.03, q.axleR.z) : rim(q.axleR, bike.bones[BONE.frame], o.Rr, bulge(bike.hurt.wheelR, bike.hurt.tyreR)), over(q.pedalL.x + 0.05, q.pedalL.y - 0.02, q.pedalL.z), over(q.pedalR.x - 0.05, q.pedalR.y - 0.02, q.pedalR.z), over(q.seat.x + 0.07, q.seat.y, q.seat.z), over(q.seat.x - 0.07, q.seat.y, q.seat.z));
   }
   return {
     reset() { propF = propR = propY = 0; },

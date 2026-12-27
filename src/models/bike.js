@@ -53,7 +53,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
   const level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.rich ? 'high' : quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() }, uBend: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) } };
   const soil = { value: CLEAN }, lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && level > 2) shade = 0; // en sade ağın uzak kopyası olmaz; orada gölge haritası da yoktur (world/sun.js)
-  const hurt = { wheelF: 0, wheelR: 0, tyreF: 0, tyreR: 0, bar: 0, loose: 0, chain: 0, yaw: 0, pitch: 0, leverL: 0, leverR: 0, slap: 0 }; let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
+  const hurt = { wheelF: 0, wheelR: 0, tyreF: 0, tyreR: 0, bar: 0, loose: 0, chain: 0, yaw: 0, pitch: 0, leverL: 0, leverR: 0, slap: 0, turnF: 0, turnR: 0 }; let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
 
   function clear() { if (mesh) { group.remove(mesh); if (!mesh.userData.shared) mesh.geometry.dispose(); if (!own) { mesh.material.dispose(); mesh.customDepthMaterial.dispose(); } mesh = null; } }
   /** Telefonda her çizimden hemen önce: kemikler dünyaya taşınır, ışık takımı dolar, görüntüdeki boya göre ayrıntı seçilir. away: ekranın yarı yüksekliği bisikletin orada kaç metre (60° açıda uzaklığın 0,58 katı); iki eşik arasında eski seçim kalır; takip kamerası (4 - 6 m) ayrıntılı kopyayı görür. */
@@ -100,7 +100,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     else if (planted && (cF || cR)) { const h = o.Rr - o.R, w = Math.hypot(tmpA[0] - rear[0], tmpA[1] - rear[1]), a = Math.atan2(tmpA[0] - rear[0], tmpA[1] - rear[1]) + Math.asin(h / w); tmpB[0] = o.Rr; tmpB[1] = -w / 2; planar(chassis, a, rear, tmpB); } else chassis.identity();
     if (table) chassis.multiply(lay(table)); if (last.swing) chassis.multiply(swing(last.swing, last.flat));
     const frame = B[BONE.frame].multiplyMatrices(chassis, about(_m, rest.H, rest.axis, whip)), front = B[BONE.steer].multiplyMatrices(chassis, about(_m, rest.H, rest.axis, steer));
-    _m.makeTranslation(0, o.up[0] * slide, o.up[1] * slide); B[BONE.lowers].multiplyMatrices(front, _m); B[BONE.wheelF].multiplyMatrices(front, planar(_m, last.wheelF || 0, axleF, tmpA));
+    _m.makeTranslation(0, o.up[0] * slide, o.up[1] * slide); B[BONE.lowers].multiplyMatrices(front, _m); B[BONE.wheelF].multiplyMatrices(front, planar(_m, hurt.turnF || last.wheelF || 0, axleF, tmpA));
     const arm = B[BONE.arm];
     if (o.fs) {
       arm.multiplyMatrices(frame, planar(_m, link.arm, o.P1, o.P1)); B[BONE.stay].multiplyMatrices(frame, planar(_m, link.stay, o.P2, link.P2)); B[BONE.rock].multiplyMatrices(frame, planar(_m, link.rock, o.P4, o.P4));
@@ -108,7 +108,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
       // Yay: iki tabla arasında eksenel ölçeklenir (gövde ucundan h uzaklığındaki tabla sabit)
       const { dy, dz, q: d, span } = spring, f = (link.len - o.link.S) / span; _r.set(1, 0, 0, 0, 0, 1 + f * dy * dy, f * dy * dz, -f * dy * d, 0, f * dy * dz, 1 + f * dz * dz, -f * dz * d, 0, 0, 0, 1); B[BONE.spring].multiplyMatrices(B[BONE.shockA], _r);
     } else for (const k of REAR) B[k].copy(frame);
-    const carrier = o.fs ? B[o.axleOn === 'arm' ? BONE.arm : BONE.stay] : frame; B[BONE.wheelR].multiplyMatrices(frame, planar(_m, last.wheelR || 0, axleR, rear)); B[BONE.crank].multiplyMatrices(frame, planar(_m, crank, bb, bb));
+    const carrier = o.fs ? B[o.axleOn === 'arm' ? BONE.arm : BONE.stay] : frame; B[BONE.wheelR].multiplyMatrices(frame, planar(_m, hurt.turnR || last.wheelR || 0, axleR, rear)); B[BONE.crank].multiplyMatrices(frame, planar(_m, crank, bb, bb));
     // Pedallar krankla dönmez; ayak bileği hareketi kadar salınır (+: burun aşağı)
     const tilt = points.pedalAngle = 0.1 * Math.sin(crank), cl = o.crank;
     for (const e of SIDES) { jA[0] = bb[0]; jA[1] = bb[1] + e * cl; jB[0] = bb[0] - Math.sin(crank) * cl * e; jB[1] = bb[1] + Math.cos(crank) * cl * e; const M = B[e > 0 ? BONE.pedalL : BONE.pedalR].multiplyMatrices(frame, planar(_m, tilt, jA, jB)); points[e > 0 ? 'pedalL' : 'pedalR'].set(A.pedal.x * e, jA[0] + A.pedal.top, jA[1]).applyMatrix4(M); }

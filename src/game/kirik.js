@@ -91,12 +91,11 @@ export function createBreakage({ bike: first = null, ground, fx = null, sound = 
     use(b) { if (b === bike) return; A.end(); bike = b; },
     start(vf, v, H) {
       A.end(); if (!bike?.spec || !H.grade) return; grade = H.grade; t = 0; const o = bike.spec, s = H.seed, W = bike.hurt, e = dice(s, 1) > 0 ? 1 : -1;
-      if (grade === 1) { // bir büyük, çoğunlukla bir de küçük hasar; darbe nereden geldiyse o yanda
-        const k = (s * 7 + H.part * 3) % 4, big = 0.8 + 0.4 * Math.abs(dice(s, 2)); if (H.part === PART.tail) { if (k < 2) W.wheelR = 0.052 * e * big; else W.tyreR = 0.05 * e; bike.chainOff(1); }
-        else if (H.part === PART.front) { if (k < 2) W.wheelF = 0.062 * e * big; else if (k === 2) W.tyreF = 0.055 * e; else { W.wheelF = 0.034 * e; W.bar = 1.25 * e * big; } }
-        else if (H.part === PART.side) { if (k < 2) W.bar = 1.5 * e * big; else W.wheelF = 0.05 * e * big; W.yaw = 0.7 * e * big; }
-        else { if (k & 1) W.tyreR = 0.052 * e; else W.wheelF = 0.055 * e * big; W.pitch = -0.4 * big; bike.chainOff(1); }
-        if (!W.yaw && dice(s, 3) > 0.35) W.yaw = 0.5 * e; W[e > 0 ? 'leverL' : 'leverR'] = 0.5 + 0.5 * Math.abs(dice(s, 4)); return;
+      if (grade === 1) { // oyuncunun kamerasından, beş metreden okunan tek bir hasar: ya ortasından katlanmış teker ya janttan sarkan lastik; darbe nereden geldiyse o yanda
+        const k = (s * 7 + H.part * 3) % 4, rear = H.part === PART.tail || H.part === PART.flat && k & 1, tyre = H.part !== PART.side && k > 1;
+        if (tyre) { W[rear ? 'tyreR' : 'tyreF'] = 0.085 * e; W[rear ? 'turnR' : 'turnF'] = rear ? -2.6 : -0.5; } // sarkan yanı çatalın ve arka kolların karşısında
+        else { W[rear ? 'wheelR' : 'wheelF'] = (0.15 + 0.025 * Math.abs(dice(s, 2))) * e; W[rear ? 'turnR' : 'turnF'] = rear ? 0.4 : Math.atan2(o.up[1], o.up[0]) - Math.PI / 4; } // kat yeri çatalın içinden geçmez: teker katlandığı yerde sıkışıp durur
+        if (H.part === PART.side) W.yaw = 1.1 * e; if (rear) bike.chainOff(1); W[e > 0 ? 'leverL' : 'leverR'] = 0.5 + 0.5 * Math.abs(dice(s, 4)); return;
       }
       // Dağıldı. Hız: bisikletin kazadan önceki hızı; duvara çarpıp duran bisikletin tekeri yokuş aşağı gider
       fwd.setFromMatrixColumn(bike.bones[BONE.steer], 2).transformDirection(vf); fwd.y = 0; fwd.normalize(); left.set(fwd.z, 0, -fwd.x); const hs = Math.hypot(v.x, v.z), vy = Math.max(v.y, -2) * 0.3, tail = H.part === PART.tail, snap = !tail && !o.fork.usd && dice(s, 5) > -0.1, head = !tail && !snap, L = tail ? wheelR : wheelF; lead = L;

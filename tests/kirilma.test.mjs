@@ -25,10 +25,11 @@ const ground = { height(x, z, y, o) { const on = z > 0 && z < 15; if (o) o.solid
 const floor = z => (z <= 0 ? Y : z >= 15 ? Y - 8 : stair.yLow + (Math.min(49, Math.floor((15 - z) / 0.3)) + 1) * 0.16), hurt = (grade, part, seed) => ({ grade, part, seed }), finite = m => m.elements.every(Number.isFinite);
 
 test('derece darbenin sertliğinden: hafif düşüş kırmaz, dağılma sınırın çok üstünü ister ve arka arkaya gelmez', () => {
-  const H = createHurt(), j = (v, how = 'land', lim = 8, hs = 0) => H.judge(v, hs, how, PART.flat, lim, 3, 4).grade;
-  assert.equal(j(3), 0); assert.equal(j(HARD - 0.2, 'wall', 6.9), 0); assert.equal(j(HARD + 0.5, 'wall', 6.9), 1); assert.equal(j(APART + 0.1), 2);
-  for (let i = 0; i < 4; i++) assert.equal(j(APART + 1), 1, 'hemen ardından yine dağılmaz'); assert.equal(j(APART + 1), 2);
-  const K = createHurt(), easy = v => K.judge(v, 0, 'wall', PART.front, 14, 0, 0).grade; assert.equal(easy(14.2), 1, 'kolayda düşmek zordur, düşenin bisikleti hep bir şey yaşar'); assert.equal(easy(15.5), 1); assert.equal(easy(16.2), 2);
+  const H = createHurt(), j = (v, how = 'wall', lim = 6.9, hs = 0) => H.judge(v, hs, how, PART.flat, lim, 3, 4).grade;
+  assert.equal(j(3), 0); assert.equal(j(8.5), 0, 'düşüren en küçük darbe kırmaz'); assert.equal(j(HARD + 0.2), 1); assert.equal(j(HARD + 0.5), 0, 'hemen ardından yine kırılmaz'); assert.equal(j(HARD * 1.35), 2, 'çok daha sert vuran yine kırar');
+  for (let i = 0; i < 4; i++) assert.ok(j(APART + 1) < 2, 'hemen ardından yine dağılmaz'); assert.equal(j(APART + 1), 2);
+  const N = createHurt(), normal = v => N.judge(v, 0, 'wall', PART.front, 9.75, 0, 0).grade; assert.equal(normal(11.2), 0); assert.equal(normal(12), 1); assert.equal(N.judge(9, 0, 'side', PART.side, 9.75, 0, 0).grade, 0);
+  const easy = v => createHurt().judge(v, 0, 'wall', PART.front, 14, 0, 0).grade; assert.equal(easy(14.2), 1, 'kolayda düşmek zordur, düşenin bisikleti hep bir şey yaşar'); assert.equal(easy(15.5), 1); assert.equal(easy(16.2), 2);
   const a = { ...createHurt().judge(10, 5, 'wall', PART.front, 7, 12.3, 45.6) }, b = createHurt().judge(10, 5, 'wall', PART.front, 7, 12.3, 45.6); assert.deepEqual(a, { ...b }); assert.ok(b.seed >= 0 && b.seed < 16);
 });
 
@@ -40,7 +41,7 @@ test('her bisiklet her yanından kırılır, parçalar yere iner, kalkınca büt
       bike.update(POSE); K.start(vf, new Vector3(0.3, -4, 7), hurt(grade, part, seed)); assert.equal(K.grade, grade); let far = 0;
       for (let i = 0; i < 150; i++) { bike.update(POSE); K.update(DT, vf); for (const b of bike.bones) if (!finite(b)) assert.fail(`${id} ${grade} ${part} ${seed}`); if (K.lead) far = Math.max(far, K.star.z); }
       const off = K.pieces.filter(q => q.on), name = `${id} ${part} ${seed}`;
-      if (grade === 1) { assert.equal(off.length, 0); assert.ok(['wheelF', 'wheelR', 'tyreF', 'tyreR', 'bar'].some(k => bike.hurt[k]), name + ' hiçbir şey bozulmadı'); }
+      if (grade === 1) { assert.equal(off.length, 0); assert.ok(['wheelF', 'wheelR', 'tyreF', 'tyreR'].filter(k => Math.abs(bike.hurt[k]) >= 0.08).length === 1, name + ' tek ve belirgin bir hasar yok'); }
       else {
         assert.ok(off.length >= 2 && K.lead.disc, name); assert.equal(K.lead.name, part === PART.tail ? 'wheelR' : 'wheelF'); assert.ok(far > 4, `${name} teker merdivenden yuvarlanmadı ${far.toFixed(1)}`); assert.equal(mesh.frustumCulled, false);
         for (const q of off) { assert.ok(q.pos.y > floor(q.pos.z) - 0.12, `${name} ${q.name} yere gömüldü ${(q.pos.y - floor(q.pos.z)).toFixed(2)}`); assert.ok(q.v.length() < 25 && q.pos.y < Y + 4, name + ' fırladı'); }
@@ -65,6 +66,17 @@ test('kırılma kalkışı ne geciktirir ne yerini değiştirir', () => {
     bus.on('crash', () => { A.fragile = fragile; A.startCrash(ph.matrix); grade = A.broken.grade; }); ph.place(0, 4, -10, 0, 8); ph.step(DT, IN); A.pose(DT); ph.crash('Landed too hard', 25, 0, 'land', PART.front, 0); for (let i = 0; i < 150; i++) { ph.step(DT, IN); A.pose(DT); } const at = [...P.pos.toArray(), P.yaw, P.crashT]; ph.respawn(1); A.pose(DT); assert.equal(P.mode, 'ride'); assert.equal(A.broken.grade, 0); assert.ok(!A.broken.pieces.some(p => p.on)); return { grade, at };
   };
   const a = run(true), b = run(false); assert.equal(a.grade, 2); assert.equal(b.grade, 0); assert.deepEqual(a.at, b.at);
+});
+
+test('kolayda gösteri yarıda kesilmez, ağırlaşan zaman kalkışı geciktirmez, dokunan hep hemen kalkar', async () => {
+  const { makeWorld } = await import('./feel-world.mjs'), { createGame, DEFAULT_LOADOUT } = await import('./feel-bots.mjs'), W = makeWorld(), IN = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false };
+  const run = (level, grade, slow, tap = 9) => {
+    const g = createGame(W, { level }), P = g.P, A = createAvatar({ scene: new Scene(), ground: W.ground, quality: { level: 'low' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: { scrape() {}, sparks() {}, shards() {} }, isDemo: () => false }); g.bus.on('crash', () => { P.hurt.grade = grade; P.hurt.seed = 1; P.hurt.part = 0; A.startCrash(g.ph.matrix); A.heavy.begin(slow); }); g.ph.place(0, 59.8, -43, 0, 8); for (let i = 0; i < 20; i++) { g.ph.step(DT, IN); A.pose(DT); } P.pos.y += 0.4; g.ph.crash('x', 30, 0, 'wall', 0, 0);
+    let t = 0; for (; t < 5; t += DT) { const dt = A.heavy.step(DT, DT); P.crashT += DT - dt; const key = { ...IN, jump: t > tap }; g.assist.update(dt); g.assist.filter(key, dt); g.ph.step(dt, IN); if (g.assist.recover(key, A.settled, A.risen, A.broken.grade > 1 ? A.broken.t : 9)) break; A.pose(dt); } return { t, seen: A.broken.t };
+  };
+  for (const slow of [false, true]) { const q = run('kolay', 2, slow); assert.ok(q.seen > 1.85 && q.t < 2.5, `kolay ${slow}: ${q.seen.toFixed(2)} sn görüldü, ${q.t.toFixed(2)} sn'de kalktı`); } assert.ok(run('kolay', 1, false).t < 1.7, 'bir parçası giden beklemez');
+  for (const level of ['normal', 'pro']) { const a = run(level, 0, false).t, b = run(level, 2, false).t, c = run(level, 2, true).t; assert.ok(Math.abs(a - b) < 0.02, `${level} ${a} ${b}`); assert.ok(c - a < 0.2, `${level} ağır zamanda ${(c - a).toFixed(2)} sn geç`); }
+  for (const level of ['kolay', 'normal', 'pro']) assert.ok(run(level, 2, true, 0.5).t < 0.6, level + ' dokununca kalkmadı');
 });
 
 test('havada burnunun üstüne dönen bisiklet basamağın içine girmez: ne sağlamı ne kırığı', () => {
