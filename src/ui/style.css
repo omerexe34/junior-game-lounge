@@ -260,7 +260,7 @@ kbd {
 .ways .right { --at: translate(var(--w), 0); }
 .ways .downleft { --at: translate(calc(var(--w) * -.74), calc(var(--w) * .74)); }
 .ways .downright { --at: translate(calc(var(--w) * .74), calc(var(--w) * .74)); }
-.to-up .up, .to-down .down, .to-left .left, .to-right .right, .to-downleft .downleft, .to-downright .downright { color: var(--gece); background: var(--gunes); transform: var(--at) scale(1.2); } /* seçilen yön yanar */
+.ways em.on { color: var(--gece); background: var(--gunes); transform: var(--at) scale(1.2); } /* seçilen yön yanar */
 
 /* Yazısız ders: köşeden uzanan başparmak yapılacak şeyi yapar */
 .ghost { position: absolute; width: 0; height: 0; pointer-events: none; }
