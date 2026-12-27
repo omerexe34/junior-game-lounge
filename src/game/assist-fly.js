@@ -45,7 +45,7 @@ export function createFlight({ ground, player: P, lines, fit }) {
     for (const { t, lipX, lipZ, lipY, dirX, dirZ } of lines.transfers) {
       if (!t.feat || Math.abs(P.pos.x - lipX) > t.from.w / 2 || Math.abs(P.pos.z - lipZ) > 1.8) continue; const h = lipY - t.to.hi, d = t.to.z - t.to.d / 2 - P.pos.z;
       if (t.size > 2 && P.lift.k < HELD) return false; if (t.size > 2 && Math.abs(P.vel.x * dirZ - P.vel.z * dirX) > STRAIGHT * Math.hypot(P.vel.x, P.vel.z)) return false;
-      return P.vel.z * (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY))) / G > d + (t.size < 3 ? 0 : much < 1 ? 0.2 : 0.45); // elin gücü yetmiyorsa yardım kısa bir basamağa indirir
+      return P.vel.z * (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY))) / G > d + (much < 1 ? (t.size < 3 ? 0 : 0.2) : t.size < 3 ? 1.1 : 0.75); // elin gücü yetmiyorsa yardım kısa bir basamağa indirir
     } return false;
   }
   /** Bu hızla, en çok kaldırmayla bile kutunun yakın kenarına varılmıyorsa transfer değildir: uçuş yakına, denizden önce iner. */
