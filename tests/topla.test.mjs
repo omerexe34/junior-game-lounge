@@ -7,6 +7,11 @@ import { createStore, repairSave } from '../src/game/store.js';
 import { packSave, readSave } from '../src/game/savecode.js';
 import { nextBike } from '../src/game/missions-data.js';
 import { loadoutOf, wearOf } from '../src/net/wear.js';
+import { BONE } from '../src/models/bike-spec.js';
+import { createBike } from '../src/models/bike.js';
+import { lookOf } from '../src/models/bike-kit.js';
+import { FLEX } from '../src/models/model-material.js';
+import { materials } from '../src/models/paint.js';
 
 const bikes = ITEMS.filter(i => i.slot === 'bike'), paid = bikes.filter(b => b.price), copy = o => JSON.parse(JSON.stringify(o));
 const mk = (o = {}) => { const bus = createBus(), ev = [], s = createStore(bus, { storage: null, autosave: 0, now: () => 1e12, ...o }); for (const k of ['equip', 'fit', 'buy', 'gift']) bus.on(k, d => ev.push([k, d.id])); return { s, ev, d: s.data }; };
@@ -84,3 +89,21 @@ test('odada arkadaş toplanan bisikleti görür; eski sürüm tanımadığını 
 });
 
 test('başka ekibin yeni yuvası: fabrika parçası olmayan kadroda da sade parçayla durur', () => { for (const b of paid) { const l = frame(b, {}); for (const slot in FACTORY) assert.ok(byId[l[slot]] && worn(l, slot), slot); assert.equal(missing(l).length, needs(b).length); assert.ok(Object.values(deriveStats(l)).every(Number.isFinite)); } assert.deepEqual(missing(DEFAULT_LOADOUT), []); assert.ok(poolOf(['marti']).has('ma_orj.marti')); assert.ok(worthOf(byId.kasirga, 'fork') > worthOf(byId.kartal, 'fork')); });
+
+/** Ağın çizilen köşelerinin bağlı olduğu kemikler ve esneyen kablolar. */
+const bonesOf = b => { const g = b.group.children[0].geometry, m = g.attributes.aMix.array, s = new Set(); for (let i = 0; i < g.userData.main; i++) s.add(m[g.index.array[i] * 4 + 2]); return s; };
+test('tezgâh: çıplak kadroda takılmayan hiçbir şey çizilmez, her adımda yalnız takılan gelir; tamamlanan bisiklet eksiksizdir', () => {
+  const quality = { level: 'mid' }, off = { fork: ['steer', 'lowers', 'wheelF', 'leverL', 'leverR'], rims: ['wheelF', 'wheelR', 'crank', 'pedalL', 'pedalR'], shock: ['shockA', 'shockB'] };
+  for (const b of paid) {
+    const set = cheapSet(b), order = needs(b), put = {}, bike = createBike(frame(b, {}), { quality }), bare = bonesOf(bike); for (const k in off) for (const n of off[k]) assert.ok(!bare.has(BONE[n]), `${b.id} çıplakken ${n}`); assert.ok(![FLEX.chain, FLEX.slide, FLEX.wrap].some(k => bare.has(k)), b.id + ' havada kablo'); assert.ok(bare.has(BONE.frame));
+    let tris = bike.tris; for (const slot of order) { put[slot] = set[slot]; bike.apply(frame(b, put)); assert.ok(bike.tris > tris, `${b.id} ${slot} gelmedi`); tris = bike.tris; } bike.dispose();
+    const done = createBike(frame(b, set), { quality }), twin = createBike(withBike(DEFAULT_LOADOUT, b.id, { ...set, tires: 'ti_std', hub: 'hu_18' }), { quality }); assert.deepEqual([...bonesOf(done)].sort(), [...bonesOf(twin)].sort(), b.id); assert.equal(done.tris, twin.tris, b.id); done.dispose(); twin.dispose();
+  }
+});
+
+test('başka bisikletten gelen parça kendi bisikletindeki gibi görünür', () => {
+  for (const [from, to] of [['kartal', 'kasirga'], ['kasirga', 'firtina'], ['poyraz', 'devran'], ['keci', 'taklaci'], ['yoruk', 'kaya']]) {
+    const look = l => { const b = createBike(l, { quality: { level: 'mid' } }), g = s => lookOf(worn(l, s)), m = materials(b.spec, byId[l.bike], g('paint'), { rim: g('rims'), brake: g('brakes'), tire: g('tires'), second: g('paint2'), fork: g('fork'), shock: g('shock') }), r = [b.spec.forkId, m.lowers.color, m.stanchion.color, m.crown.color]; b.dispose(); return r; };
+    assert.deepEqual(look(withBike(DEFAULT_LOADOUT, to, { fork: `ma_orj.${from}` })), look(full(byId[from])), `${from} çatalı ${to} üstünde`);
+  }
+});
