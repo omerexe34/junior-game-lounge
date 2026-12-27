@@ -2,6 +2,18 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
+## 00. En yeni durum (27 Aralık 2026)
+
+Bu bölüm en yenidir. **2.15.0** bu dalda (`claude/happy-cori-yyjnyj`): 19 bisiklet, dolar ekonomisi, etrafa bakma, keskin resimler, yeni açılış.
+
+**Oyuncunun 27 Aralık isteği (özet):** tek taçlı enduro maşaları gerçeğe benzesin (çift taçlılar iyi); değişen aktarıcılar (Saint, Deore, SRAM tarzı; enduro, DH, tek vites; adlar uydurma); sürücünün havadaki bedeni, en çok table top; göbek sesleri gerçekçi; bisikletler ve şehirdeki insanlar; daha büyük harita, skate park, havuzlar, bisiklet yolu, uzakta sürülecek yerler; daha çok ekipman; zıplama yüksekliği bisiklete göre ve daha alçak; 300 kişide kasmasın; Coin ile öğrenilen beceriler (teker, stoppie, zıplama, transfer, hareket, iniş); bulunan sorunlar oyuncuya yazılsın. Şehirde FreeriderX pankartı: **yalnız yazı, logo yok**.
+
+**Hedefler:** tam zıplama ilk bisiklette 0,35 m, en iyisinde 0,7 m, en yüksek beceriyle 0,9 m. Beceriler `store.data.skills` (0..5), fizik `P.rules.skill` okur. Parça bölmesi `mech`.
+
+**Yarım dallar** (yalnız oturumun bilgisayarında, birleştikçe buraya gelir): fizik, beceri, masa, aktarici, gobek, kalabalik2, harita (har-a..d), modeller (mod-a..c), gorunum (gor-a..d), macka2, oturma, kirilma, oda, video, ekipman2, kamera2, reklam.
+
+**Oyuncunun onayı beklenen:** uzaktan güncellemenin açılması, yeni sunucu sürümünün canlıya yüklenmesi. Onaysız yapılmaz.
+
 ## 0. Durum (26 Aralık 2026, 18:30 UTC)
 
 **Oyuncunun kararları, 26 Aralık akşamı:** mağazada hedef yaş **13+** (13 altı seçilmez, `magaza/FORMLAR.md` böyle). Arkadaş odası 5 kişiye kadar bedava; 12, 30 ve 100 kişilik oda 30 günlük ve ücretli, kendiliğinden yenilenmez. Açık şehirde sesli konuşma yok. 1 Coin = 1 dolar, bisikletlerin sırası gerçek fiyata göre. Seslendirme kapalı. Ferrum Billy Goat'ın fiyatı benzerlerine göre kalır. Oyuncunun telefonu 144 Hz, 2400x1080 (Adreno 650); Mac'i var, iPhone sürümü ilk orada denenebilir. **Onayı beklenen iki iş:** uzaktan güncellemeyi yayına açmak, yeni sunucuyu buluta kurmak; sorulmadan yapılmaz.

@@ -1,6 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs';
 import { SAVE_KEY, createBackup, createNative, restoreSave } from '../src/core/native.js';
 import { SAVE_KEY as STORE_KEY } from '../src/game/store.js';
+import { STILLER, stil } from '../tools/stil.mjs';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 /** Tarayıcı deposu ve kabuk taklidi. */
@@ -58,7 +59,7 @@ test('köprünün iki yakası aynı adları kullanır', () => {
   for (const k of new Set([...called, 'back'])) assert.match(js, new RegExp(`\\n  ${k}(\\(|:)|, ${k}\\(`), 'JFHost.' + k);
 });
 test('sayfa dışarıdan hiçbir şey istemez', () => { // gömülü SVG'nin ad alanı bir adres değildir, istek doğurmaz
-  const page = read('src/index.html') + read('src/ui/style.css').replaceAll('http://www.w3.org/2000/svg', ''); assert.deepEqual(page.match(/(?:https?:)?\/\/[\w-]+\.\w[^\s"')]*/g) || [], []);
+  const page = read('src/index.html') + stil().replaceAll('http://www.w3.org/2000/svg', ''); assert.deepEqual(page.match(/(?:https?:)?\/\/[\w-]+\.\w[^\s"')]*/g) || [], []);
 });
 
 // En eski desteklenen WebView Chrome 88'dir (src/index.html içindeki ön denetim). Aşağıdakiler daha sonra geldi: kullanılırsa oyun Google'sız ya da
@@ -70,7 +71,7 @@ const TOO_NEW_CSS = [[/:has\(/, 105], [/@container/, 105], [/@layer/, 99], [/col
   [/(^|[;{\s])(translate|rotate|scale)\s*:/, 104]];
 test('oyun Chrome 88 sonrası bir özelliğe yaslanmaz', () => {
   const js = readdirSync(new URL('../src', import.meta.url), { recursive: true }).map(String).filter(f => f.endsWith('.js')), found = [];
-  for (const [files, rules] of [[js, TOO_NEW_JS], [['ui/style.css'], TOO_NEW_CSS]]) {
+  for (const [files, rules] of [[js, TOO_NEW_JS], [STILLER, TOO_NEW_CSS]]) {
     for (const f of files) read('src/' + f).split('\n').forEach((line, i) => { for (const [re, v] of rules) if (re.test(line)) found.push(`src/${f}:${i + 1} ${re.exec(line)[0]} Chrome ${v} ister`); });
   }
   assert.deepEqual(found, []);

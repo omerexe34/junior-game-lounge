@@ -12,8 +12,8 @@ export function createRacePick(ctx) {
   return { el, open };
 }
 
-/** Yarış düğmesi (oda sayfası, mola): arkadaş odasında tek dokunuşla son yarışılan ya da sıradaki hat herkes için başlar, açık odada önce hat seçilir. */
-export function createRaceButton(ctx, attrs) {
-  const word = h('span'), sub = h('small'), friends = () => !ctx.net?.room?.open, btn = ctx.btn('btn.yellow.katli', [word, sub], () => { const T = ctx.together; if (!friends()) ctx.open('racepick'); else if (T?.propose(T.next?.id)) ctx.ride(); else ctx.toast({ text: t('No connection to the server'), kind: 'bad' }); }, attrs);
-  return { btn, draw() { const f = friends(); text(word, f ? t('Start race') : t('Race together')); text(sub, f ? t(ctx.together?.next?.name || '') : ''); } };
+/** Yarış düğmesi (oda sayfası, mola): arkadaş odasında tek dokunuşla son yarışılan ya da sıradaki hat herkes için başlar, açık odada önce hat seçilir. big: ekranın asıl işi (.ok); hattın adı o zaman düğmenin üstündeki şerittedir. */
+export function createRaceButton(ctx, attrs, big) {
+  const word = h(big ? 'b' : 'span'), sub = big ? null : h('small'), friends = () => !ctx.net?.room?.open, btn = ctx.btn(big ? 'ok' : 'btn.yellow.katli', [word, sub].filter(Boolean), () => { const T = ctx.together; if (!friends()) ctx.open('racepick'); else if (T?.propose(T.next?.id)) ctx.ride(); else ctx.toast({ text: t('No connection to the server'), kind: 'bad' }); }, attrs);
+  return { btn, draw() { const f = friends(); text(word, f ? t('Start race') : t('Race together')); if (sub) text(sub, f ? t(ctx.together?.next?.name || '') : ''); } };
 }
