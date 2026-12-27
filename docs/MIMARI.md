@@ -128,6 +128,15 @@ Gerçek parayla Coin. Sıra hep aynıdır: ödendi, sunucu doğruladı, `store.g
 `{ data, buy(id)→{ok,reason}, equip(id), owned(id), money(n,why), xp(n), setting(k,v), save(), reset(), adopt(kayıt) }`. `data = {v,money,xp,level,owned:[],loadout,done:{},best:{},found:[],stats:{},settings:{quality,sound,music,sens,invert,cam,hour}}`. localStorage erişimi try/catch içinde; yoksa bellekte çalışır.
 Sınırsız para (`settings.bol`: 'acik' | 'kapali', boşsa oyuncu seçmemiştir): `store.rich`, ekranda yazan `store.purse` (açıkken `Infinity`, ∞ yazılır) ve seviye kilidi `store.open(ürün)` buna bakar; satın alma kasadan eksiltmez, kazanılan para arkada birikir. `main.js` `BOL_PARA` açık gelip gelmeyeceğini belirler; oyuncu Ayarlar > Diğer > Kayıt'ta değiştirir.
 
+### Kendi bisikletini toplama: `data/kadro.js`
+- Dolapta bisikletin kimliği KOMPLESİDİR, `kadro.<bisiklet>` yalnız kadrosudur; komplesi gelince kadro kimliği kalkar. Kadrolar ve fabrika parçaları `byId`'dedir, `ITEMS`'ta yoktur (satır satır gezen liste onları görmez).
+- Komple bisikletlerin fabrika parçaları da takılır: `store.has(id)` alınan ya da bir bisikletle gelen parçadır, `owned` yalnız alınandır. Dükkânda satılan model kendi kimliğiyle (`br_h4`), satılmayan `<fabrika parçası>.<bisiklet>` ile (`ma_orj.kartal`) yazılır. Bir parça aynı anda çok bisiklette durabilir. Görünüşü `bike-kit.js` `lookOf`.
+- Kadroda `NEED` (maşa, şok, teker, fren) takılmadan binilmez; öteki yuvalar sade parçayla doludur: fabrika parçası olmayan YENİ bir yuva da böyle davranır, ek iş istemez. Kadronun donanımında `frame` alanı vardır, komplede yoktur; `missing(l)` eksikleri verir. `loadout` hep binilebilir bisiklettir, yarım kadro `builds`'te bekler: `equip(id, bisiklet)` ona takar ve `fit` olayını yayar.
+- `store.dress(b)` bisikletin üstündekiler, `needs(b)` eksikleri, `spares(b, yuva)` elden takılabilecekler, `bestOf / fitBest(b)` en iyileri, `origin(id)` parçanın geldiği bisiklet.
+- Sürüş (`tune`): komple bisiklette alınmış parça yalnız `add` verir, hiçbir sayı değişmez. Kadroda maşa, şok ve tekerin değeri (alınmışta fiyatı, fabrikanınkinde `worth`) bisikletin kendi parçasınınkiyle karşılaştırılır.
+- Kayıt sürümü 5'tir ve dolabında kadro olanın kodu `JF3` ile başlar: eski oyun bunu geri çevirir, kadroyu sessizce silmez. Odada kadro ayrıca yollanmaz; eski sürüm tanımadığı parçanın yerinde fabrikanınkini gösterir.
+- Vitrin: `show.bench(açık, yuva)` bisikleti sehpaya alır, yuva seçilip daha takılmamış parçadır ve yerinin yanında bekler. Eksiğin neyi götürdüğü `bike-build.js` `GONE`.
+
 ## `game/missions.js`: `createMissions({scene,world,ground,store,bus})`
 `{ list, active, update(dt,player), start(id), fly(id), rollPoint(id), nextLine(), lines, rides(id), abort(), due, result(sessiz), settle(), earned, lift, piggy, hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama. Döngüyü kuran kısmı aşağıda "Döngü" başlığında.
 `objective = {title, sub, time, progress:0..1, x, y, z}`.

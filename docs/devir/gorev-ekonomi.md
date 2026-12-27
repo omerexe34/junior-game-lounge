@@ -63,6 +63,31 @@ Hepsi 76.495 Coin. **Kural** (`tests/market.test.mjs`): sıra gerçek fiyatın s
 
 Toplam 66.450. Arananlar: en iyi karbon tam yüz kask yaklaşık 600 $, en iyi şok 845-930 $, en iyi arka göbek yaklaşık 470 $. Çift taçlı maşa gerçekte 1.850-2.000 $'dır, oyunda bilerek 1.200'de tutuldu; ötekiler tahmindir. Alınmış parçanın başka rengi dörtte bir fiyatadır; rengi daha pahalıysa aradaki fark ödenir.
 
+**Yalnız kadro** (`src/data/kadro.js`): her ücretli bisikletin ikinci bir fiyatı vardır, kompleninin %40 ile %60'ı. Payı bulan sayı, fabrika maşasının, şokunun, freninin, tekerlerinin bizim dükkândaki değeridir. Komplesine sonradan çevirmek aradaki farktır: toplam hiçbir gün komplesinden pahalı, tek seferde almaktan ucuz değildir (`tests/topla.test.mjs`). Güç, altı sürüş değerinin ortalamasıdır; "eşdeğer", komplesinin gücüne ve frenine dükkândan alınan parçalarla yetişmenin en ucuzudur.
+
+| Bisiklet | Komple | Kadro | Kadro + en ucuz parçalar | Güç: ucuz / komple | Kadro + eşdeğer parçalar |
+|---|---|---|---|---|---|
+| kaya | 65 | 30 (%46) | 255 | 56 / 59 | 535 |
+| yoruk | 180 | 75 (%42) | 300 | 52 / 55 | 510 |
+| ari | 350 | 140 (%40) | 365 | 59 / 64 | 1.200 |
+| keci | 550 | 220 (%40) | 565 | 63 / 64 | 660 |
+| cakal | 850 | 360 (%42) | 705 | 67 / 68 | 800 |
+| taklaci | 1.300 | 520 (%40) | 1.185 | 79 / 78 | 1.405 |
+| kartal | 2.200 | 880 (%40) | 1.735 | 67 / 71 | 2.200 |
+| boran | 3.950 | 2.100 (%53) | 2.545 | 70 / 77 | 3.405 |
+| poyraz | 4.500 | 2.700 (%60) | 3.145 | 69 / 77 | 3.860 |
+| sahin | 5.500 | 3.300 (%60) | 3.745 | 70 / 78 | 4.575 |
+| lodos | 5.850 | 3.500 (%60) | 4.355 | 73 / 79 | 5.005 |
+| yaman | 5.900 | 3.350 (%57) | 4.205 | 76 / 82 | 5.025 |
+| ida | 6.350 | 3.350 (%53) | 4.205 | 75 / 81 | 5.235 |
+| firtina | 6.400 | 3.800 (%59) | 4.655 | 75 / 82 | 5.345 |
+| devran | 6.800 | 4.050 (%60) | 4.495 | 71 / 79 | 5.435 |
+| sis | 7.350 | 4.400 (%60) | 5.255 | 78 / 84 | 5.985 |
+| kasirga | 8.900 | 5.300 (%60) | 6.155 | 79 / 86 | 7.005 |
+| kackar | 9.500 | 5.700 (%60) | 6.145 | 79 / 88 | 7.125 |
+
+Ucuz bisikletlerde (ilk yedi) kadroyu parayla donatmak komplesinden pahalıdır, kadro orada elindeki parçalar içindir. Pahalılarda eşdeğer kurulum %10-25 ucuzdur; karşılığında komplesinin fabrika parçaları gelmez, başka bisiklete takılamaz.
+
 **Coin paketleri** (etiketler aynı kaldı): `coins_s` 400 = 0,99 $ / 29,99 TL; `coins_m` 1.000 = 1,99 $ / 59,99 TL; `coins_l` 3.000 = 4,99 $ / 129,99 TL; `coins_xl` 7.500 = 9,99 $ / 249,99 TL. En pahalı bisiklet parayla 13,97 $ / 369,97 TL (eskiden 189,98 TL). Kimlik artık miktarı söylemez: mağazada bir kez açılan kimlik değişmez, miktar değişebilir. En küçük fiyatların mağazada kabul edildiği Play Console'da doğrulanır.
 
 **Kampanyalar:** başlangıç paketi (bir kez; DR Dirt Crush, tam yüz kask, 400 Coin; toplam değeri 1.820; 0,99 $ / 19,99 TL; ilk saatten sonra görünür), ilk alımda iki kat Coin, hafta sonu bir bisiklet %30 indirimli, ayda bir hafta sonu büyük indirim (%40'a kadar). İndirim Coin fiyatındadır: sürerek kazanan da yararlanır. Fiyatlar yeni olduğu için ilk indirim 1 Şubat 2027'den sonradır (`SALES_FROM`): yeni konmuş fiyatın "indirimi" dürüst olmaz.
