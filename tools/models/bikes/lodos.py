@@ -54,7 +54,7 @@ def yatak(B):
     """Hazne yatağı: yol boyunca amortisörle inen hazne alt borunun sırtındaki derin oluğa girer; borunun iki yanağı durur, yandan çizgi değişmez. Dükkândaki amortisörlerin haznesi de sığar."""
     izler = []
     for q in o.sweep[2:]:
-        e = np.array([0, *q['P5']]); d = M.unit(e - P6); n = V(0, -d[2], d[1]); izler.append(S.cyl(e - d * .030 + n * .0420, e - d * .0990 + n * .0420, .0190, round_=.0060))
+        e = np.array([0, *q['P5']]); d = M.unit(e - P6); n = V(0, -d[2], d[1]); izler += [S.cyl(e - d * .030 + n * .0425, e - d * .1080 + n * .0425, .0195, round_=.0060), S.cyl(e - d * .060 + n * .0110, e - d * .1270 + n * .0110, .0205, round_=.0080)]
     return S.cut(B, S.union(*izler, k=.010), k=.0050)
 
 
