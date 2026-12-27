@@ -107,7 +107,7 @@ export default {
   'Close': 'Yakın',
   'Wide': 'Geniş',
   'Helmet|camera': 'Kask',
-  'Action|camera': 'Aksiyon kamerası',
+  'Action|camera': 'Aksiyon',
   'Highest': 'En yüksek',
   'Turn': 'Dön',
   'Press an arrow to turn that way': 'Oka bas, o yana döner',
