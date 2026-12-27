@@ -28,12 +28,12 @@ const COUNT = {
 };
 /** Kademe uzaklıkları (m) ve kaba ağların küme boyu (m): insan 1.7 m, 16 m öteden bir telefonda ~80 piksel. */
 const LOOK = {
-  low: { at: [8, 22], cell: 0.07, far: 0.14, discs: 26, talk: 2 }, mid: { at: [16, 34], cell: 0.055, far: 0.14, discs: 40, talk: 3 }, high: { at: [38, 80], cell: 0.055, far: 0.11, discs: 60, talk: 3 },
+  low: { at: [8, 22, 50], cell: 0.07, far: 0.14, discs: 26, talk: 2 }, mid: { at: [16, 32, 70], cell: 0.055, far: 0.14, discs: 40, talk: 3 }, high: { at: [38, 80, 130], cell: 0.055, far: 0.11, discs: 60, talk: 3 },
 };
 /** Liste 0.12 s'de bir yenilenir; kamera o sırada dönerse kenardan kimse birden belirmesin diye açıklık bu kadar (radyan) büyütülür. */
 const TURN_ROOM = 0.32;
 
-const OTHERS = 15; // birlikte sürenlerin gölge yuvaları
+const OTHERS = 25; // birlikte sürenlerin gölge yuvaları
 /** Canlıların zemini: ayak, pati, teker ve gölge lekesi yolun kaplamasına (Ground.cover) ve basamağın kendisine basar. */
 export function createFloor(ground) {
   const info = {};
@@ -85,25 +85,25 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
   }
   /**
    * Sürücünün altındaki lekeler. Gerçek gölgeler açıkken de dururlar: yapının gölgesine giren bisikletin kendi gölgesi yoktur, leke onu yere oturtur. Yumuşak olanı gölgedir: boyu tall kadar olanın güneşin tersine uzanan gölgesi; havadayken iniş yerini gösterir. Dar olanı ayakları (yatan bisikleti) yere
-   * oturtur, yerden kesilince silinir. w: gölgenin yarı eni, w1, l1: dar lekenin yarı boyutları (0: yok), u: yana kayma (m).
+   * oturtur, yerden kesilince silinir. w: gölgenin yarı eni, w1, l1: dar lekenin yarı boyutları (0: yok), u: yana kayma (m), dark: koyuluk çarpanı.
    */
-  function stain(i, q, yaw, tall, w, w1, l1, k = 1, u = 0) { foot.x = q.x + Math.cos(yaw) * u; foot.z = q.z - Math.sin(yaw) * u; foot.y = ground.lay(foot.x, foot.z, q.y + 0.4); foot.yaw = yaw; const up = Math.max(0, q.y - foot.y); discs.cast(i, foot, tall, w, k * Math.max(0.35, 1 - up * 0.12), 0, up); if (w1) discs.put(i + 1, foot, w1, l1, k * (1 - up / 1.2), 0); }
+  function stain(i, q, yaw, tall, w, w1, l1, k = 1, u = 0, dark = 1) { foot.x = q.x + Math.cos(yaw) * u; foot.z = q.z - Math.sin(yaw) * u; foot.y = ground.lay(foot.x, foot.z, q.y + 0.4); foot.yaw = yaw; const up = Math.max(0, q.y - foot.y); discs.cast(i, foot, tall, w, k * Math.max(0.35, 1 - up * 0.12), 0, up, dark); if (w1) discs.put(i + 1, foot, w1, l1, k * (1 - up / 1.2), 0, dark); }
   /** Binerken dar leke ikiye bölünür: ön ve arka tekerin değdiği yer. Ortada tek leke, tekerleri havada gösteriyordu. */
-  function treads(q, yaw, pitch = 0) { for (let e = 0; e < 2; e++) { const f = e ? -0.55 : 0.6; foot.x = q.x + Math.sin(yaw) * f; foot.z = q.z + Math.cos(yaw) * f; foot.y = ground.lay(foot.x, foot.z, q.y + 0.6); foot.yaw = yaw; discs.put(me + 1 + e, foot, 0.23, 0.56, 1 - Math.max(0, q.y + f * Math.sin(pitch) - foot.y) / 0.8, 0); } }
-  /** Gerçek gölgelerin yanındaki yumuşak leke: bisikletin altına gökyüzü az gelir. */
-  function under(q, yaw) { foot.x = q.x; foot.z = q.z; foot.y = ground.lay(q.x, q.z, q.y + 0.4); foot.yaw = yaw; discs.put(me, foot, 0.42, 1.05, 1 - Math.max(0, q.y - foot.y) / 1.4, 0, 0.5); }
+  function treads(q, yaw, pitch = 0) { for (let e = 0; e < 2; e++) { const f = e ? -0.55 : 0.6; foot.x = q.x + Math.sin(yaw) * f; foot.z = q.z + Math.cos(yaw) * f; foot.y = ground.lay(foot.x, foot.z, q.y + 0.6); foot.yaw = yaw; discs.put(me + 1 + e, foot, 0.2, 0.5, 1 - Math.max(0, q.y + f * Math.sin(pitch) - foot.y) / 0.8, 0, 1.4); } }
+  /** Gölgenin yanındaki yumuşak leke: bisikletin altına gökyüzü az gelir. */
+  function under(q, yaw, i = me) { foot.x = q.x; foot.z = q.z; foot.y = ground.lay(q.x, q.z, q.y + 0.4); foot.yaw = yaw; discs.put(i, foot, 0.42, 1.05, 1 - Math.max(0, q.y - foot.y) / 1.4, 0, 0.5); }
   /** Bisikletin gölgesi güneşi yandan alınca geniş, boydan alınca dardır. */
   const girth = yaw => 0.38 + 0.3 * Math.abs(Math.sin(yaw - Math.atan2(SHARED.uSunDir.value.x, SHARED.uSunDir.value.z)));
   /** fallen: düşen sürücünün gövdesi. Sürücüden ayrılan bisikletin kendi lekesi olur: gölge penceresi onunla gittiği için gölgeli ayarda da. */
   function blob(P, fallen) {
-    const ride = P.mode === 'ride', walk = P.mode === 'walk', body = !ride && !walk && fallen || P.pos, bike = walk ? P.bikePos : P.pos, apart = ride ? 0 : Math.hypot(body.x - bike.x, body.z - bike.z), own = quality.shadows ? Math.min(1, (apart - 2.3) / 0.4) : 1;
-    if (ride && quality.shadows) { under(body, P.yaw); treads(body, P.yaw, P.pitch); } else if (quality.shadows) { discs.drop(me); discs.drop(me + 1); } else if (ride) { stain(me, body, P.yaw, 1.7, girth(P.yaw), 0, 0); treads(body, P.yaw, P.pitch); } else if (walk) stain(me, body, P.yaw, 1.8, 0.32, 0.26, 0.24); else stain(me, body, P.yaw, 0.6, 0.56, 0.42, 0.42);
-    if (ride || own <= 0) { if (!ride) discs.drop(me + 2); discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 1, girth(P.bikeYaw), 0.17, 1, own); else stain(me + 2, bike, P.yaw, 0.5, 0.7, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
+    const real = quality.shadows || quality.level === 'low' && !quality.lean, ride = P.mode === 'ride', walk = P.mode === 'walk', body = !ride && !walk && fallen || P.pos, bike = walk ? P.bikePos : P.pos, apart = ride ? 0 : Math.hypot(body.x - bike.x, body.z - bike.z), own = real ? Math.min(1, (apart - 2.3) / 0.4) : 1;
+    if (ride && real) { under(body, P.yaw); treads(body, P.yaw, P.pitch); } else if (real) { discs.drop(me); discs.drop(me + 1); } else if (ride) { stain(me, body, P.yaw, 1.7, girth(P.yaw), 0, 0); treads(body, P.yaw, P.pitch); under(body, P.yaw, me + 3); } else if (walk) stain(me, body, P.yaw, 1.8, 0.32, 0.26, 0.24); else stain(me, body, P.yaw, 0.6, 0.56, 0.42, 0.42);
+    if (ride || own <= 0) { if (!ride) discs.drop(me + 2); if (!ride || real) discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 1, girth(P.bikeYaw), 0.17, 1, own); else stain(me + 2, bike, P.yaw, 0.5, 0.7, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45, (real ? 0.6 : 1) * (1 - 0.75 * Math.abs(Math.sin(P.pitch || 0)))); // güneşte duran basamakta kara delik gibi görünmesin; burnunun üstünde dikilen bisiklet yere az gölge düşürür; devrilen bisiklet teker çizgisinin yalnız bir yanındadır
   }
   /** Birlikte sürenlerin gölgesi (game/others.js view.others): bisikletin altında tek leke, gölge haritası yoksa güneşin tersine uzanır. */
-  function mates(list) {
-    if (!list && !mated) return; mated = list ? list.length : 0; for (let i = 0; i < OTHERS; i++) {
-      const q = list?.[i], j = me - OTHERS + i; if (!q || q.k <= 0.05) { discs.drop(j); continue; } foot.x = q.x; foot.z = q.z; foot.y = ground.lay(q.x, q.z, q.y + 0.4); foot.yaw = q.yaw; const up = Math.max(0, q.y - foot.y), far = Math.hypot(q.x - eye.x, q.z - eye.z);
+  let tour = 0; function mates(list) {
+    if (!list && !mated) return; mated = list ? list.length : 0; tour++; for (let i = 0; i < OTHERS; i++) {
+      const q = list?.[i], j = me - OTHERS + i; if (!q || q.k <= 0.05) { discs.drop(j); continue; } const far = Math.hypot(q.x - eye.x, q.z - eye.z); foot.x = q.x; foot.z = q.z; if (far < 9 || (tour + i) % 4 === 0 || !(Math.abs(q.gap) < 9)) q.gap = q.y - ground.lay(q.x, q.z, q.y + 0.4); /* yerden yüksekliği: uzaktakinde dört karede bir ölçülür */ foot.y = q.y - q.gap; foot.yaw = q.yaw; const up = Math.max(0, q.gap);
       if (quality.shadows) discs.put(j, foot, 0.46, q.ride ? 1.05 : 0.5, q.k * (1 - up / 4), far, 0.85); else discs.cast(j, foot, 1.7, girth(q.yaw), q.k * Math.max(0.35, 1 - up * 0.12), far, up);
     }
   }
@@ -116,7 +116,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
     update(dt, view) {
       const P = view.player, cam = view.camera, cut = eye.distanceToSquared(cam.position) > 36; // kamera sıçradı (yeniden doğma, ışınlanma, sinema kesmesi): sırasını bekleyenler de bu karede yerini alır
       view.cues = cues; dt = cut ? 0.1 : Math.min(dt, 0.1); eye.copy(cam.position); if (cut) for (const q of [...walkers.list, ...kitty.cats]) { q.gone = false; q.beat = 0; } sight.update(cam); blob(P, view.fallen); mates(view.others); if (bell) { bell = false; walkers.bell(P); } watch(dt, P); if (band) play(dt);
-      walkers.update(dt, P, cam, traffic); fans.update(dt, P, cam.position, cut); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position); view.wall = pass.update(dt, P);
+      walkers.update(dt, P, cam, traffic); { const e = cam.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; fans.fx = -e[8] / n; fans.fz = -e[10] / n; } fans.update(dt, P, cam.position, cut); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.fast = P.speed > 6; talk.update(dt, cam.position, cam.fov); view.wall = pass.update(dt, P);
       A.commit(cut ? 1 : dt); B.commit(cut ? 1 : dt); discs.end();
     },
     /** Yalnız araçlar katıdır; imza ve dönüş Ground.collide ile aynıdır. */
@@ -128,7 +128,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
 function catSpots(ground, paths, n, r) {
   const out = [], col = {}; for (let k = 0; k < 900 && out.length < n; k++) {
     if (!paths.length) break; const p = r.pick(paths), i = r.int(0, p.length - 2), t = r(), a = p[i], b = p[i + 1], ang = r() * 6.283, d = r.range(1.3, 3.4), x = a.x + (b.x - a.x) * t + Math.sin(ang) * d, z = a.z + (b.z - a.z) * t + Math.cos(ang) * d, y0 = a.y + (b.y - a.y) * t, y = ground.height(x, z, y0 + 1.1);
-    if (y < y0 - 0.3 || y < 1) continue; ground.collide(x, z, 0.24, y + 0.2, y + 0.6, col); if (col.hit) continue; ground.collide(x, z, 0.75, y + 0.2, y + 0.6, col); if (!col.hit && y < y0 + 0.3) continue; if (Math.abs(ground.height(x + 0.25, z, y + 0.3) - y) + Math.abs(ground.height(x, z + 0.25, y + 0.3) - y) > 0.1) continue; if (out.some(q => Math.hypot(q.x - x, q.z - z) < 16)) continue; out.push({ x, y, z });
+    if (y < y0 - 0.3 || y < 1) continue; ground.collide(x, z, 0.42, y + 0.15, y + 0.6, col); if (col.hit) continue; ground.collide(x, z, 0.85, y + 0.2, y + 0.6, col); if (!col.hit && y < y0 + 0.3) continue; const yaw = col.hit ? Math.atan2(col.nx, col.nz) : undefined; /* sırtı duvara */ if (Math.abs(ground.height(x + 0.25, z, y + 0.3) - y) + Math.abs(ground.height(x, z + 0.25, y + 0.3) - y) > 0.1) continue; if (out.some(q => Math.hypot(q.x - x, q.z - z) < 16)) continue; out.push({ x, y, z, yaw });
   } return out;
 }
 
@@ -145,7 +145,7 @@ function createDiscs(scene, ground, max, reach, shade) {
   m.name = 'temas'; m.frustumCulled = false; m.renderOrder = 1; m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m);
   const out = m.instanceMatrix.array.fill(0), N = { x: 0, y: 1, z: 0 }, far1 = { x: 0, y: 0, z: 0, yaw: 0 }, at = new Float32Array(max * 5).fill(1e9), on = new Uint8Array(max); let changed = true, n = 0; // at: normalin ölçüldüğü yer (x, z) ve normal
   const discs = {
-    /** o: { x, y, z, yaw }; aracınki kendi eğimiyle (pitch, bank) ve altındaki tümsek kadar (up) yukarıda serilir. w, d: yarı boyutlar; k: koyuluk ve boy payı (0: yok); far: kameraya uzaklık; dark: koyuluk çarpanı (+2: araç altı lekesi). */
+    /** o: { x, y, z, yaw }; aracınki kendi eğimiyle (pitch, bank) ve altındaki tümsek kadar (up) yukarıda serilir. w, d: yarı boyutlar; k: boy payı (0: yok); far: kameraya uzaklık; dark: koyuluk çarpanı (+2: araç altı lekesi). */
     put(i, o, w, d, k, far, dark = 1) {
       if (k <= 0.05 || far > reach) return discs.drop(i); let { pitch, bank, up = 0 } = o;
       if (bank === undefined) {
@@ -156,10 +156,10 @@ function createDiscs(scene, ground, max, reach, shade) {
       ROOT[0] = o.x; ROOT[1] = o.y + 0.018 + up; ROOT[2] = o.z; ROOT[3] = o.yaw; ROOT[4] = pitch; ROOT[5] = bank; ROOT[6] = w * (0.7 + 0.3 * k); ROOT[7] = dark; ROOT[8] = d * (0.7 + 0.3 * k); root(out, i * 16);
     },
     /** Boyu tall olanın gölgesi: gölge haritası yoksa güneşin tersine uzanan yumuşak elips, varsa yalnız ayak altı lekesi. w: yarı en; up: yerden yüksekliği (havada gölge altına toplanır, iniş yerini gösterir). */
-    cast(i, o, tall, w, k, far, up = 0) {
-      if (shade) return discs.put(i, o, w, w * 0.87, k, far); if (k <= 0.05 || far > reach) return discs.drop(i);
+    cast(i, o, tall, w, k, far, up = 0, dark = 1) {
+      if (shade) return discs.put(i, o, w, w * 0.87, k, far, dark); if (k <= 0.05 || far > reach) return discs.drop(i);
       const s = SHARED.uSunDir.value, flat = Math.hypot(s.x, s.z) || 1, l = Math.max(w, tall * Math.min(1.5, flat / Math.max(s.y, 0.2)) / 2), kay = l * 0.6 * Math.max(0, 1 - up); far1.x = o.x - s.x / flat * kay; far1.z = o.z - s.z / flat * kay; far1.yaw = Math.atan2(s.x, s.z);
-      far1.y = ground.lay(far1.x, far1.z, o.y + 0.5); if (Math.abs(far1.y - o.y) > 0.2 + kay * 0.7) { far1.x = o.x; far1.y = o.y; far1.z = o.z; } discs.put(i, far1, w, l, k, far, 0.66); // set kenarında gölge alt terasa atlamaz
+      far1.y = ground.lay(far1.x, far1.z, o.y + 0.5); if (Math.abs(far1.y - o.y) > 0.2 + kay * 0.7) { far1.x = o.x; far1.y = o.y; far1.z = o.z; } discs.put(i, far1, w, l, k, far, 0.66 * dark); // set kenarında gölge alt terasa atlamaz
     },
     drop(i) { if (on[i]) { on[i] = 0; n--; out.fill(0, i * 16, i * 16 + 16); changed = true; } },
     end() { m.visible = n > 0; if (changed) { m.instanceMatrix.needsUpdate = true; changed = false; } },

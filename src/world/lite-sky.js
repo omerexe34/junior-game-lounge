@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { whole } from '../core/keskin.js';
 import { GLSL_HORIZON } from './materials.js';
 /**
  * Telefon yolunun gökyüzü, denizi, uzak karası ve yansıma dokusu. Görüntü masaüstüyle aynı formüllerden çıkar (environment.js), hesap yer değiştirir:
@@ -161,7 +162,7 @@ ${GLSL_LAND}
 ${GLSL_LAND_UV}
 void main() {
   gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); ${FAR_Z} gl_Position.z -= gl_Position.w * 5e-5; vM = landUv( position ); vM.z = aLand.x;
-  vec3 light = landLight( normal ) * aLand.z, haze = landHaze( position - cameraPosition ); vOpen = toScreen( mix( landOpen( aLand.y ) * light, haze, aLand.w ) ); vPine = toScreen( mix( PINE * light, haze, aLand.w ) );
+  vec3 light = landLight( normal ) * aLand.z, haze = landHaze( position - cameraPosition ); vOpen = toScreen( mix( landOpen( aLand.y ) * light, haze, aLand.w * .68 ) ); vPine = toScreen( mix( PINE * light, haze, aLand.w * .68 ) );
 }`;
 const LAND_F = `precision mediump float; in vec3 vOpen, vPine; in highp vec3 vM; uniform sampler2D uMacro; out vec4 o; void main() { o = vec4( mix( vOpen, vPine, smoothstep( - .26, .26, vM.z - texture( uMacro, vM.xy ).g ) ), 1. ); }`;
 
@@ -176,7 +177,7 @@ export function createPhoneSky({ renderer, root, U, level, landGeometry, seaGeom
   const litScene = new THREE.Scene(), litQuad = new THREE.Mesh(quad.geometry, raw('gok-pisir', `precision highp float; ${CLOUD_V}`, LIT_F, V, { depthTest: false, depthWrite: false })); litQuad.frustumCulled = false; litScene.add(litQuad);
   const sky = add(domeGeometry(), raw('gokyuzu', DOME_V, DOME_F, V, { side: THREE.DoubleSide, depthWrite: false }), 60, 'gokyuzu'); sky.onBeforeRender = faceDome;
   add(discGeometry(), raw('gunes', DISC_V, DISC_F, V, { side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), 62, 'gunes');
-  const stars = add(starGeometry(), raw('yildiz', STAR_V, STAR_F, V, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 61, 'yildizlar', THREE.Points); stars.visible = false; const vp = new THREE.Vector4(); stars.onBeforeRender = r => { V.uPx.value = Math.max(1, r.getCurrentViewport(vp).w / 540); };
+  const stars = add(starGeometry(), raw('yildiz', STAR_V, STAR_F, V, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 61, 'yildizlar', THREE.Points); stars.visible = false; const vp = new THREE.Vector4(); stars.onBeforeRender = r => { V.uPx.value = Math.max(1, (whole.h || r.getCurrentViewport(vp).w) / 540); };
   const land = add(landGeometry, raw('uzak-kara', LAND_V, LAND_F, U, { side: THREE.DoubleSide }), 50, 'uzak-kara'); land.onBeforeRender = faceLand; const L = landGeometry.attributes.position; for (let i = 0; i < L.count; i++) if (L.getY(i) < 0 && L.getZ(i) > 0) L.setY(i, 0); // ada etekleri su çizgisinde biter: piksel atmaya gerek kalmaz
   const ramp = rampTexture();
   // Karıştırmalı ama opak sırada: karadan sonra, gökten önce. Böylece denizin arkasındaki gök hiç boyanmaz
@@ -184,15 +185,16 @@ export function createPhoneSky({ renderer, root, U, level, landGeometry, seaGeom
   const paint = renderer.render; // denemeler oyunu çizmeden ilerletirken renderer.render'ı susturur; gök yine de pişmeli
   const draw = (rt, sc) => { const old = renderer.getRenderTarget(), now = renderer.render, auto = renderer.autoClear; renderer.autoClear = false; renderer.render = paint; renderer.setRenderTarget(rt); renderer.render(sc, flatCam); renderer.setRenderTarget(old); renderer.render = now; renderer.autoClear = auto; };
   const light = (x, w) => { litRT.scissor.set(x, 0, w, 256); draw(litRT, litScene); };
-  const seen = new Float32Array(6).fill(9), now = new Float32Array(6); let next = 0, wait = 0;
+  const seen = new Float32Array(6).fill(9), now = new Float32Array(6); let next = 0, wait = 0, rush = 0;
   const bake = () => { draw(cloudRT, bakeScene); seen.fill(9); }; bake();
   return {
     sky, sea, land, bake,
-    /** Her karede: bulutların dönüşü ve gök örtüsünün sıradaki dilimi (sekiz karede bir, bütünü iki saniyede). Saat atlarsa örtü o karede baştan pişer. */
+    /** Her karede: bulutların dönüşü ve gök örtüsünün sıradaki dilimi (sekiz karede bir, bütünü iki saniyede; gök değişirken her karede). Saat atlarsa örtü o karede baştan pişer. */
     update() {
       const k = U.uCloudT.value * 3.2e-4, a = k * Math.PI * 2, f = U.uSunFlat.value, c = Math.cos(a), s = Math.sin(a), q = U.uSunDir.value, L = U.uCloudLit.value; V.uTurn.value = k % 1; V.uSunC.value.set(f.x * c - f.y * s, f.x * s + f.y * c); stars.visible = U.uNight.value > 0.02;
-      now[0] = q.x; now[1] = q.y; now[2] = q.z; now[3] = U.uNight.value; now[4] = L.r + L.g + L.b; now[5] = U.uBulut.value * 0.1; /* ışınlanınca hemen, sürerken dilim dilim */ let jump = 0; for (let i = 0; i < 6; i++) jump = Math.max(jump, Math.abs(now[i] - seen[i]));
-      if (jump > 0.06) { seen.set(now); light(0, litRT.width); } else if (++wait > 7) { wait = 0; if (!next) seen.set(now); light(next * STRIP, STRIP); next = (next + 1) % 16; }
+      now[0] = q.x; now[1] = q.y; now[2] = q.z; now[3] = U.uNight.value; now[4] = L.r + L.g + L.b; now[5] = U.uBulut.value; /* ışınlanınca hemen, sürerken dilim dilim */ let jump = 0; for (let i = 0; i < 6; i++) jump = Math.max(jump, Math.abs(now[i] - seen[i]));
+      if (jump > 0.012) rush = 16; // ışık ya da bulut değişirken her karede bir dilim: komşu dilimlerin arası saniyeler değil on altı karedir, dikiş görünmez
+      if (jump > 0.06) { seen.set(now); light(0, litRT.width); next = rush = 0; } else if (++wait > (rush ? 0 : 7)) { wait = 0; if (rush) rush--; if (!next) seen.set(now); light(next * STRIP, STRIP); next = (next + 1) % 16; }
     },
     dispose() { cloudRT.dispose(); litRT.dispose(); ramp.dispose(); for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); },
   };

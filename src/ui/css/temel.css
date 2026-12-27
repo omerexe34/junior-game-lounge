@@ -1,0 +1,233 @@
+/* Stepdown arayüzü, ortak parçalar. Fikir adın kendisidir: BASAMAK. Mürekkep, beyaz ve tek sarı; köşe yuvarlanmaz, gölge ve çerçeve yoktur, levha zeminden rengiyle ayrılır.
+ * Hangi iş için hangi sınıf: docs/GORUNUM.md. Bütün ölçüler rem: kök yazı ekrandan hesaplanır, her boyda aynı düzen kalır.
+ * Telefon için kural: bulanıklık ve filtre yok; yalnız transform ve opacity canlandırılır. */
+:root {
+  /* Boyalar. Sarı yalnız iki şeydir: ekranın tek asıl işi ve oyuncunun kendisi */
+  --ink: #14202b; --ink2: #24333f; --ak: #fff; --sari: #ffc629; --hata: #c4321c; --mavi: #1747a6;
+  /* Bulunulan zeminin renkleri: zemin, yazı, soluk yazı, ince çizgi, düğme ve kutu dolgusu. Koyu yüzeyler bu beşini aşağıda tersine çevirir, içlerindeki parça kendiliğinden uyar */
+  --zemin: #fff; --metin: #14202b; --hafif: #53616d; --cizgi: #cdd5db; --hucre: #e9edf0;
+  --iri: 'Sofia Dar', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', sans-serif; /* ad, sayı, asıl iş: hep yatık ve en kalın */
+  --yazi: 'Sofia', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', sans-serif;
+  --y1: .875rem; --y2: 1rem; --y3: 1.0625rem; /* metin: açıklama, düğme ve gövde, satırın adı */
+  --d1: 1.375rem; --d2: 1.6875rem; --d3: 2.0625rem; --d4: 2.625rem; --d5: 3.625rem; --d6: 5.5rem; /* iri: çizelge sayısı ve fiyat, ad, ekranın adı, büyük ad, asıl iş, derece */
+  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --m: 20px;
+  --sol: max(1.75rem, calc(var(--sl) + .75rem)); --sag: max(1.75rem, calc(var(--sr) + .75rem)); /* sayfanın kenar payı; çentik payı içindedir */
+  --ust: max(48px, 3rem); /* üst şeridin boyu */
+  --adim: .75rem; --at: 55%; /* basamağın boyu ve yüksek basılan yerin eni */
+  --kisa: .12s; --orta: .18s; /* iki süre: durum değişir, bir şey yerine oturur. Beklenen hareket yok */
+  --yan: 18rem; /* sağ sütun: asıl iş ve sonuç her ekranda aynı ende, aynı köşede */
+}
+html { font-size: clamp(15px, min(4.1vh, 1.9vw), 22px); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--ink); touch-action: none; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1, h2, h3, b, strong { font-weight: 800; }
+button { margin: 0; padding: 0; border: 0; border-radius: 0; font: inherit; color: inherit; background: none; cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+#app { position: fixed; inset: 0; overflow: hidden; overflow: clip; } /* clip: ekranın altına taşan bir parça (dersin parmağı) varken bile sayfa kaydırılamaz */
+#app > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+#ui, .ui, .layer { position: absolute; inset: 0; pointer-events: none; }
+.ui {
+  font: 600 var(--y2)/1.2 var(--yazi); color: var(--metin); font-variant-numeric: tabular-nums;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+.ui [hidden] { display: none !important; }
+.ui :focus { outline: none; }
+.ui :focus-visible { outline: 3px solid var(--sari); outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--ink); } /* iki renk: her zeminde görünür; içeride: basamak kesiği yemez */
+.ic { width: 1.5em; height: 1.5em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: butt; stroke-linejoin: miter; }
+.ic .f { fill: currentColor; stroke: none; }
+kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .92em/1.2 var(--yazi); text-align: center; color: var(--ink); background: var(--ak); }
+.scroll {
+  overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
+  scrollbar-width: thin; scrollbar-color: var(--metin) transparent;
+}
+
+.screens > * { pointer-events: auto; }
+.screen {
+  position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: #14202b99;
+  padding: calc(1rem + var(--st)) var(--sag) calc(1rem + var(--sb)) var(--sol);
+}
+.ui .screen:focus-visible { outline: none; box-shadow: none; }
+@keyframes gir { from { opacity: 0; transform: translateY(1rem); } }
+@keyframes gel { from { opacity: 0; transform: translateY(.5rem); } }
+
+/* ---------- Zemin ve basamak ---------- */
+/* Koyu yüzey: .koyu, bir de hep koyu duranlar. Üstündeki düğme, çizgi ve soluk yazı kendiliğinden koyuya uyar */
+.koyu, .geri, .kose, .gsol, .raf, .kunye, .mkart, .toast, .plaka, .simge { --zemin: #14202b; --metin: #fff; --hafif: #b4c0ca; --cizgi: #43525e; --hucre: #24333f; color: var(--metin); background: var(--zemin); }
+/* Basamak: sol yanı yüksek (--at eninde), sağ yanı --adim kadar alçak levha; dikey yüzü addaki harfler gibi yatıktır. Yazı --adim'ın altında başlar ya da --at'in solunda kalır */
+.basamak, .ok, .btn.yellow { clip-path: polygon(0 0, var(--at) 0, calc(var(--at) - var(--adim) * .28) var(--adim), 100% var(--adim), 100% 100%, 0 100%); }
+/* Yarış bandı: asıl işin üstünde ya da bitişin altında, tek yerde */
+.bant { height: .5625rem; background: repeating-linear-gradient(107deg, var(--ak) 0 26px, var(--ink) 26px 52px); }
+
+/* ---------- Asıl iş ve öteki yollar ---------- */
+/* .ok: ekranın tek sarı işi, sağ altta başparmağın yerinde. Adı iri; yanındaki söz sığarsa sağında, sığmazsa altında durur */
+.ok {
+  --adim: 1rem; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: .15rem .9rem; width: var(--yan); min-height: max(60px, 5.25rem); padding: calc(var(--adim) + .3rem) 1.25rem .6rem;
+  text-align: left; color: var(--ink); background: var(--sari);
+}
+.ok b { font: 700 var(--d5)/.8 var(--iri); }
+.ok small { overflow: hidden; max-width: 100%; font: 700 var(--y2)/1.15 var(--yazi); text-overflow: ellipsis; white-space: nowrap; }
+.ok small:empty, .levha small:empty, .katli small:empty { display: none; }
+/* .levha: öteki yollar. Düz levha, üstünde adı, altında durumu; koyusu .levha.koyu */
+.levha { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: max(48px, 3.75rem); padding: .5rem 1.1rem .45rem; text-align: left; color: var(--metin); background: var(--zemin); }
+.levha b { font: 700 var(--d3)/.86 var(--iri); }
+.levha small { overflow: hidden; max-width: 100%; margin-top: .3rem; font: 600 var(--y1)/1.15 var(--yazi); color: var(--hafif); text-overflow: ellipsis; white-space: nowrap; }
+/* .btn: sıradan iş, dolgulu kutu. .yellow: sayfanın asıl işi. .red: silen iş. .bos: resmin üstünde duran koyu düğme */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 44px; min-height: max(48px, 3rem); padding: .3rem 1.25rem; font: 700 var(--y2)/1.1 var(--yazi); white-space: nowrap;
+  color: var(--metin); background: var(--hucre);
+}
+.btn.yellow { --adim: .4rem; min-height: max(52px, 3.5rem); padding: calc(var(--adim) + .2rem) 1.25rem .25rem; font: 700 var(--d3)/.9 var(--iri); color: var(--ink); background: var(--sari); }
+.btn.red { color: var(--ak); background: var(--hata); }
+.btn.bos { color: var(--ak); background: var(--ink); }
+.btn.sil { color: var(--hata); }
+.btn small { font: 600 var(--y1)/1.1 var(--yazi); }
+.btn.yellow small { font-weight: 700; }
+.btn:disabled, .btn.yellow:disabled { color: var(--hafif); background: var(--hucre); }
+.katli { flex-direction: column; gap: .1rem; line-height: 1.05; }
+.katli small { font: 600 var(--y1)/1.1 var(--yazi); }
+.ikili, .sadece { position: relative; display: flex; gap: .25rem; }
+.ikili .btn { flex: 1; }
+.sadece { grid-area: 2 / 1; align-self: end; }
+
+/* ---------- Üst şerit ---------- */
+/* .geri: sol üst köşede, geri çengeli ve ekranın adı. .kose: sağ üst köşede küçük işler; içine .simge ya da .btn konur, araları ince çizgidir */
+.ust { display: flex; align-items: flex-start; gap: 1rem; min-width: 0; }
+.geri { flex: none; max-width: 100%; height: calc(var(--ust) + var(--st)); padding: var(--st) 1.5rem 0 var(--sol); clip-path: polygon(0 0, 100% 0, calc(100% - .8rem) 100%, 0 100%); }
+.geri span { display: flex; align-items: center; gap: .6rem; height: 100%; padding-top: .1rem; font: 700 var(--d3)/.9 var(--iri); white-space: nowrap; }
+.geri span::before { content: ''; flex: none; width: .72rem; height: .72rem; margin: -.1rem 0 0 .35rem; border: solid; border-width: 0 0 .15rem .15rem; transform: rotate(45deg); }
+.kose { position: absolute; right: 0; top: 0; display: flex; padding: var(--st) calc(var(--sag) - 1rem) 0 .75rem; clip-path: polygon(.8rem 0, 100% 0, 100% 100%, 0 100%); }
+.simge { display: grid; place-items: center; width: max(48px, 3.25rem); height: var(--ust); }
+.kose > .btn { min-height: var(--ust); padding: 0 1rem; background: none; }
+.kose > * + * { border-left: 1px solid var(--cizgi); }
+/* Beyaz sayfa: üstte şerit kenardan kenara, altında gövde */
+.sayfa { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); place-items: stretch; gap: .75rem; background: var(--zemin); padding: 0 var(--sag) calc(.75rem + var(--sb)) var(--sol); animation: gel var(--orta) ease-out; }
+.sayfa > .ust { margin: 0 calc(var(--sag) * -1) 0 calc(var(--sol) * -1); padding-right: var(--sag); }
+.sayfa > .ust > .kose { position: static; margin: 0 calc(var(--sag) * -1) 0 auto; }
+
+/* ---------- Seçmek ---------- */
+/* Yan yana sekme (.raf içinde .rad) ve alt alta sekme (.gsol içinde .gad): koyu şerit, açık olan beyaz ve sayfaya bitişik */
+.raf { flex: none; display: flex; padding: var(--st) .75rem 0 0; scrollbar-width: none; }
+.raf::-webkit-scrollbar { display: none; }
+.rad { flex: 1 0 auto; min-height: var(--ust); padding: 0 1rem; font: 700 var(--y2)/1 var(--yazi); }
+.rad[aria-selected=true] { font-weight: 800; color: var(--ink); background: var(--ak); clip-path: polygon(.8rem 0, 100% 0, calc(100% - .8rem) 100%, 0 100%); }
+.gsol { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max(48px, 3rem); align-content: start; min-height: 0; margin-left: calc(var(--sol) * -1); }
+.gad { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 0; padding: .1rem 1rem 0 var(--sol); text-align: left; }
+.gad b { flex: 0 1 auto; min-width: 0; font: 700 1.5625rem/.9 var(--iri); white-space: nowrap; } /* tek satır: uzunu sigdir() küçültür */
+.gad span { font-size: var(--y1); font-weight: 700; color: var(--hafif); }
+.gad[aria-selected=true] { color: var(--ink); background: var(--ak); }
+.gad[aria-selected=true] b { font-size: var(--d3); }
+.gad[aria-selected=true] span { color: inherit; }
+/* Parçalı seçim: gri kutular bitişik, seçilen ters renk. Alt satıra <small> konabilir */
+.segs { display: flex; background: var(--hucre); }
+.seg { flex: 1 1 auto; min-width: 44px; min-height: max(44px, 2.75rem); padding: 0 .5rem; font: 700 var(--y2)/1.1 var(--yazi); }
+.seg + .seg { border-left: 1px solid var(--zemin); }
+.seg small { display: block; font: 600 var(--y1)/1.1 var(--yazi); color: var(--hafif); }
+.seg:disabled { color: var(--hafif); opacity: .55; }
+.seg[aria-pressed=true] { font-weight: 800; color: var(--zemin); background: var(--metin); }
+.seg[aria-pressed=true] small { color: inherit; }
+/* Ayar satırı: solda adı ve açıklaması, sağda seçimi; satırların arası ince çizgi */
+.sat { display: grid; grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 1.9fr); align-items: center; gap: .3rem 1rem; min-height: 3.75rem; padding: .4rem 0; border-top: 1px solid var(--cizgi); }
+.sad b { display: block; font: 800 var(--y3)/1.15 var(--yazi); }
+.sad span { font-size: var(--y1); color: var(--hafif); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: max(48px, 3rem); margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+input[type=range]::-webkit-slider-runnable-track { height: .5rem; background: linear-gradient(90deg, var(--metin) var(--p, 50%), var(--cizgi) var(--p, 50%)); }
+input[type=range]::-moz-range-track { height: .5rem; background: linear-gradient(90deg, var(--metin) var(--p, 50%), var(--cizgi) var(--p, 50%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5rem; height: 2.25rem; margin-top: -.875rem; border: 0; border-radius: 0; background: var(--metin); clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%); }
+input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0; border-radius: 0; background: var(--metin); clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%); }
+/* Yazı kutusu ve altındaki söz */
+.kutu { flex: 1; min-width: 0; height: max(48px, 3rem); padding: 0 .9rem; font: 700 1.125rem/1 var(--yazi); color: var(--metin); background: var(--hucre); border: 0; border-bottom: 3px solid var(--metin); border-radius: 0; -webkit-user-select: text; user-select: text; }
+.kutu::placeholder { color: var(--hafif); opacity: 1; }
+.uyari { min-height: 1.3em; font-weight: 700; color: var(--hata); }
+.uyari.iyi { color: var(--metin); }
+.kodu { padding: .3rem 1rem .1rem; font: 700 var(--d4)/1 var(--iri); background: var(--hucre); }
+
+/* ---------- Göstermek ---------- */
+/* Zaman çizelgesi: her satır bir <li> ya da <div>; ilk <b> yeri, son <b> süreyi iri yazar, <small> soluk. .sen oyuncunun kendisidir */
+.cizelge { margin: 0; padding: 0; list-style: none; }
+.cizelge > * { display: grid; grid-template-columns: 1.7rem auto minmax(0, 1fr) auto; align-items: center; gap: 0 .6rem; min-height: 1.7rem; font-size: var(--y2); line-height: 1.1; border-top: 1px solid var(--cizgi); }
+.cizelge b { font: 700 var(--d1)/1 var(--iri); }
+.cizelge b:last-child { text-align: right; }
+.cizelge small { overflow: hidden; font-size: inherit; color: var(--hafif); text-overflow: ellipsis; white-space: nowrap; }
+.cizelge .sen { padding: 0 .4rem; font-weight: 800; color: var(--ink); background: var(--sari); border-color: var(--sari); }
+.cizelge .sen b { font-size: var(--d2); }
+.cizelge .sen small { color: inherit; }
+/* Sayı ve birimi (oge.js sayi), değişimi (.fark), ilerleme çizgisi (oge.js ilerle, --k: 0..1) */
+.sayi { font: 700 var(--d3)/.9 var(--iri); white-space: nowrap; }
+.sayi small { margin-left: .2em; font: 600 var(--y1)/1 var(--yazi); }
+.fark { display: inline-block; margin-left: .35rem; padding: .1rem .3rem; font: 800 var(--y1)/1 var(--yazi); color: var(--zemin); background: var(--metin); vertical-align: .5em; }
+.fark.az { color: var(--ak); background: var(--hata); }
+.ilerle { display: block; position: relative; height: .375rem; overflow: hidden; background: var(--cizgi); }
+.ilerle::after { content: ''; position: absolute; inset: 0; background: var(--metin); transform: scaleX(var(--k, 0)); transform-origin: 0 0; }
+/* Para, fiyat ve parçanın hâli: takılı, senin, parası yetmeyen, kilitli */
+.cuzdan { display: flex; align-items: center; min-height: var(--ust); padding: .1rem .8rem 0; font: 700 1.625rem/1 var(--iri); white-space: nowrap; color: var(--ak); background: var(--ink); }
+.fiyat { font: 700 var(--d1)/1 var(--iri); white-space: nowrap; }
+.fiyat s { margin-right: .35rem; opacity: .65; }
+.fiyat.az { color: var(--hafif); }
+.takili { font: 800 var(--y1)/1.1 var(--yazi); }
+.senin { font: 600 var(--y1)/1.1 var(--yazi); color: var(--hafif); }
+.kilit .thumb img { opacity: .4; }
+.kilit .fiyat { font: 600 var(--y1)/1.1 var(--yazi); color: var(--hafif); }
+.thumb { display: grid; place-items: center; }
+.resimsiz i { width: 62%; height: 58%; border: 1px solid #8a96a080; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
+.thumb img { height: auto; } /* boyu kutunun eninden gelir: resmin kendi boyu satırı uzatmasın */
+/* Derece noktası: kazanılan dolu, kazanılmayan halka */
+.para { flex: none; display: inline-block; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: .2rem solid var(--p1); }
+.para.var { background: var(--p1); }
+.para.bronze { --p1: #c07a3e; }
+.para.silver { --p1: #9fadb7; }
+.para.gold { --p1: #e9ab00; }
+.foto { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--hucre); -webkit-user-drag: none; }
+.kesit { display: block; width: 100%; height: auto; }
+.kesit .yer { fill: var(--cizgi); }
+.kesit .bas { fill: var(--metin); }
+.plaka { position: absolute; left: 0; top: 0; padding: .4rem 1.1rem .3rem 1rem; font: 700 var(--d2)/.9 var(--iri); clip-path: polygon(0 0, 100% 0, calc(100% - .5rem) 100%, 0 100%); }
+/* Seçilenin kartı: resim solda, sözü ve işi sağda */
+.mkart { position: absolute; right: 0; bottom: 0; display: grid; grid-auto-flow: column; align-items: center; gap: 1rem; max-width: 36rem; min-height: 5.5rem; padding: .7rem var(--sag) calc(.7rem + var(--sb)) 1.1rem; animation: gel var(--orta) ease-out; }
+.mkart h3 { font: 700 var(--d3)/.95 var(--iri); }
+.mkart p { line-height: 1.25; }
+.mkart .foto { height: 6.25rem; }
+
+/* ---------- Soru ve bildirim ---------- */
+.soru { max-width: 38rem; padding: 1.75rem 1.75rem 1.5rem; color: var(--metin); background: var(--zemin); }
+.soru h2, .soru h3 { font: 700 var(--d4)/.9 var(--iri); }
+.soru p { margin: .5rem 0 1rem; }
+.note { position: absolute; left: 0; right: 0; bottom: calc(1rem + var(--sb)); display: grid; justify-items: center; pointer-events: none; }
+.toast { max-width: 80vw; padding: 0 1.25rem .6rem; line-height: 1.2; text-align: center; animation: gel var(--orta), sol .2s 2.9s forwards; }
+.toast::before { content: ''; display: block; height: .3125rem; margin: 0 -1.25rem .5rem; background: repeating-linear-gradient(107deg, var(--ak) 0 16px, var(--ink) 16px 32px); }
+.toast b { font: 700 var(--d1)/1 var(--iri); }
+.toast span { margin-left: .6rem; color: var(--hafif); }
+.toast.bad { --zemin: #c4321c; --hafif: #fff; }
+@keyframes sol { to { opacity: 0; } }
+
+/* ---------- Basılı hâl (ui.js "Basma") ---------- */
+/* Yazılı olan ters döner, resimli olan kalın çerçeve alır */
+.ui .btn.bas, .ui .seg.bas, .ui .dil.bas, .ui .gad.bas, .ui .rad.bas, .ui .beceri.bas, .ui .yuz.bas, .ui .gbolge.bas, .ui .durak.bas, .ui .tend.bas, .ui .mini-btn.bas, .ui .simge.bas, .ui .levha.bas, .ui .ok.bas, .ui .btn.yellow.bas, .ui .prompt.bas { color: var(--zemin); background: var(--metin); opacity: 1; }
+.ui .geri.bas { color: var(--ink); background: var(--ak); }
+.ui .btn.bos.bas, .ui .short.bas { color: var(--ink); background: var(--ak); }
+.ui .gad.bas span, .ui .gbolge.bas span, .ui .levha.bas small, .ui .seg.bas small { color: inherit; }
+.ui .kesik.bas, .ui .hkart.bas .foto, .ui .urun.bas, .ui .renk.bas { box-shadow: inset 0 0 0 4px var(--metin); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui *, .ui *::before, .ui *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Dar ekran (640'ın altı): iri boylar bir basamak iner, düğmelerin yanı daralır */
+@media (max-width: 660px) and (min-aspect-ratio: 1/1) {
+  .ui { --d1: 1.25rem; --d2: 1.5rem; --d3: 1.6875rem; --d4: 2.125rem; --d5: 2.875rem; --d6: 4.5rem; }
+  .btn { padding: 0 .8rem; }
+  .seg { padding: 0 .3rem; }
+  .btn.yellow { padding-left: .8rem; padding-right: .8rem; }
+  .kose > .btn { padding: 0 .7rem; }
+}
+
+@media (max-height: 350px) {
+  .sayfa { gap: .5rem; padding-bottom: calc(.4rem + var(--sb)); }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  html { font-size: clamp(14.5px, 3.9vw, 22px); }
+  .sadece { grid-area: 3 / 1; }
+  .gsol { grid-template: none / 1fr 1fr; margin-right: calc(var(--sag) * -1); }
+  .mkart { left: 0; max-width: none; }
+}

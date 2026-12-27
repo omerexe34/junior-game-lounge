@@ -111,7 +111,7 @@ function palm(S, far, v) {
   } S.at();
   S.brush('#b0803e'); for (let i = 0; i < 4; i++) S.at(X + Math.cos(i * 1.6) * 0.28, Y - 0.2, Math.sin(i * 1.6) * 0.28).blob(0.11, 0.22, 0.11, { detail: 0 }); S.at();
 }
-const shrub = (col, bloom, p, h, tile, bloomTile) => (S, far, v) => { const r = rng(171 + v * 3); [[0, 0.55, 0, 0.6], [0.4, 0.42, 0.2, 0.45], [-0.38, 0.45, -0.15, 0.48]].forEach(([x, y, z, q], i) => clump(S, r, x, y * h, z, q, q * h, q, { col, n: far ? 0 : 75, seed: i + v, bloom, bloomP: p, size: 0.85, tile, bloomTile, crown: [0, 0.35 * h, 0, 0.95 * Math.max(1, h * 0.8)] })); };
+const shrub = (col, bloom, p, h, tile, bloomTile, core = 0.6) => (S, far, v) => { const r = rng(171 + v * 3); [[0, 0.55, 0, 0.6], [0.4, 0.42, 0.2, 0.45], [-0.38, 0.45, -0.15, 0.48]].forEach(([x, y, z, q], i) => clump(S, r, x, y * h, z, q, q * h, q, { col, n: far ? 0 : 75, seed: i + v, bloom, bloomP: p, size: 0.85, tile, bloomTile, core: far ? 0.6 : core, crown: [0, 0.35 * h, 0, 0.95 * Math.max(1, h * 0.8)] })); };
 /** Begonvil kümesi: yaklaşık 1.2 m çaplı; duvara ya da pergolaya asılır. Çiçek rengi örnek rengidir. Uzak hâli de dört topludur: alttaki atılırsa küme eğik bir çubuk olur, çit on beş metre öteden kollara ayrılır. */
 export function bougain(S, far) { const r = rng(7); [[0, 0, 0, 0.5], [0.38, -0.12, 0.08, 0.36], [-0.36, 0.1, 0.05, 0.38], [0.05, -0.42, 0.12, 0.3]].forEach(([x, y, z, q], i) => { clump(S, r, x, y, z, q, q * 0.8, q * 0.7, { col: '#7a9856', n: far ? 0 : 60, size: 0.92, seed: i, bloom: '#ffffff', bloomP: 0.62, bloomTint: 1, sway: 0.02 }); }); }
 
@@ -155,11 +155,11 @@ function manolya(S, far, v) {
   const C = far === 2 ? [[0, 5, 0, 1.35], [0.1, 3.3, 0, 2.1], [0, 1.8, 0, 2.3]] : [[0, 5.4, 0, 1.05], [0.1, 4.2, 0, 1.5], [0, 2.4, 0, 1.6]]; if (far !== 2) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + v; C.push([Math.cos(a) * 1.35, 1.7 + (i % 2) * 1.2, Math.sin(a) * 1.35, 1.3]); } C.forEach(([x, y, z, q], i) => clump(S, r, x, y, z, q, q * 0.95, q, { col: ['#567a45', '#4b6d3d', '#628748'][i % 3], n: far ? 0 : 95, size: 0.7, core: 0.6, seed: i, crown: [0, 3, 0, 3.1] }));
 }
 /** Budanmış çit: iki metrelik sık, köşeli yeşil öbek. */
-const hedge = (S, far, v) => { const r = rng(231 + v); for (let i = 0, n = far === 2 ? 1 : 3; i < n; i++) clump(S, r, n > 1 ? (i - 1) * 0.62 : 0, 0.5, 0, n > 1 ? 0.52 : 1.12, 0.56, 0.6, { col: ['#5f7f45', '#698a4a', '#587640'][(i + v) % 3], n: far ? 0 : 60, size: 0.62, seed: i + v, core: 0.96 }); };
+const hedge = (S, far, v) => { const r = rng(231 + v); for (let i = 0, n = far === 2 ? 1 : 3; i < n; i++) clump(S, r, n > 1 ? (i - 1) * 0.62 : 0, 0.5, 0, n > 1 ? 0.52 : 1.12, 0.56, 0.6, { col: ['#5f7f45', '#698a4a', '#587640'][(i + v) % 3], n: far ? 0 : 60, size: 0.62, seed: i + v, core: far ? 0.96 : 0.72 }); };
 /** kind -> { build(S, far, varyasyon), r gövde yarıçapı, h gövde boyu } */
 export const TREES = {
   olive: { build: olive, r: 0.24, h: 1.5 }, pine: { build: pine, r: 0.26, h: 4 }, cypress: { build: cypress, r: 0.45, h: 6 }, plane: { build: plane, r: 0.46, h: 3 }, fig: { build: fig, r: 0.22, h: 1.4 },
-  guz: { build: guz(11, 3.1, 1), r: 0.2, h: 3 }, dokuk: { build: guz(12, 2.6, 0.3), r: 0.2, h: 3 }, ulu: { build: ulu, r: 0.85, h: 5 }, kubbe: { build: kubbe, r: 0.3, h: 3 }, mazi: { build: mazi, r: 0.2, h: 1.6 }, manolya: { build: manolya, r: 0.3, h: 2 }, cit: { build: hedge, r: 0, h: 0 }, taflan: { build: shrub('#5b7f4b', null, 0, 1.25), r: 0, h: 0 }, katir: { build: shrub('#8a9a4a', '#f0c02c', 0.75, 1.5, TILE.fine, TILE.fine), r: 0, h: 0 },
+  guz: { build: guz(11, 3.1, 1), r: 0.2, h: 3 }, dokuk: { build: guz(12, 2.6, 0.3), r: 0.2, h: 3 }, ulu: { build: ulu, r: 0.85, h: 5 }, kubbe: { build: kubbe, r: 0.3, h: 3 }, mazi: { build: mazi, r: 0.2, h: 1.6 }, manolya: { build: manolya, r: 0.3, h: 2 }, cit: { build: hedge, r: 0, h: 0 }, taflan: { build: shrub('#5b7f4b', null, 0, 1.25, undefined, undefined, 0.45), r: 0, h: 0 }, katir: { build: shrub('#8a9a4a', '#f0c02c', 0.75, 1.5, TILE.fine, TILE.fine), r: 0, h: 0 },
   lemon: { build: lemon, r: 0.12, h: 1.4 }, palm: { build: palm, r: 0.25, h: 4.4 }, bush: { build: shrub('#8fab68', null, 0, 1), r: 0, h: 0 }, oleander: { build: shrub('#7a955c', '#ff7f94', 0.3, 1.7, TILE.narrow), r: 0, h: 0 }, lavender: { build: shrub('#94a688', '#a294d4', 0.6, 0.75, TILE.fine, TILE.fine), r: 0, h: 0 },
 };
 /** Türkçe adlar da kabul edilir. */

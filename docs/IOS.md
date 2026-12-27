@@ -9,15 +9,20 @@ Mac'in olması gerekmez, hepsi tarayıcıda yapılır.
 1. **Üye ol:** developer.apple.com, Apple Developer Program. Yılda 99 dolar. Onay birkaç gün sürebilir.
 2. **Satış sözleşmesi:** appstoreconnect.apple.com > Business. "Paid Apps" sözleşmesini onayla, banka ve vergi bilgini gir. Bu bitmeden Coin satışı çalışmaz.
 3. **Uygulamayı aç:** önce developer.apple.com > Identifiers bölümünde `com.juniorfreeride.game` kimliğini aç, In-App Purchase işaretli olsun. Sonra App Store Connect > Apps > + ile Stepdown adında bir iOS uygulaması aç ve bu kimliği seç.
-4. **Coin paketleri:** uygulamanın In-App Purchases bölümünde beş ürün aç. Hepsinin türü **Consumable**. Adlar harfi harfine böyle olmalı:
+4. **Satılan ürünler:** uygulamanın In-App Purchases bölümünde sekiz ürün aç. Hepsinin türü **Consumable**. Adlar harfi harfine böyle olmalı:
 
    | Product ID | Ne veriyor | Fiyat |
    |---|---|---|
-   | `coins_60k` | 60.000 Coin | 0,99 $ / 29,99 TL |
-   | `coins_150k` | 150.000 Coin | 1,99 $ / 59,99 TL |
-   | `coins_400k` | 400.000 Coin | 4,99 $ / 129,99 TL |
-   | `coins_1m` | 1.000.000 Coin | 9,99 $ / 249,99 TL |
+   | `coins_s` | 400 Coin | 0,99 $ / 29,99 TL |
+   | `coins_m` | 1.000 Coin | 1,99 $ / 59,99 TL |
+   | `coins_l` | 3.000 Coin | 4,99 $ / 129,99 TL |
+   | `coins_xl` | 7.500 Coin | 9,99 $ / 249,99 TL |
    | `starter` | Başlangıç paketi | 0,99 $ / 19,99 TL |
+   | `room_m` | 12 kişilik arkadaş odası, 30 gün | 0,99 $ / 29,99 TL |
+   | `room_l` | 30 kişilik arkadaş odası, 30 gün | 1,99 $ / 59,99 TL |
+   | `room_xl` | 100 kişilik arkadaş odası, 30 gün | 4,99 $ / 129,99 TL |
+
+   İki dildeki adları ve açıklamaları `magaza/URUNLER.md` içinde. Oda geçişleri abonelik değildir, kendiliğinden yenilenmez. Apple süreli bir hak için **Non-Renewing Subscription** türünü isteyebilir; öyle derse bu üçünü o türde, **başka kimlikle** yeniden açmak gerekir (kullanılmış kimlik bir daha açılamaz): o zaman bana söyle.
 
 5. **Anahtar:** App Store Connect > Users and Access > Integrations > App Store Connect API. Rolü **Admin** olan bir anahtar aç. Dosyası yalnız bir kez iner, iyi sakla, kimseye yollama.
 6. **Anahtarı GitHub'a koy:** depoda Settings > Secrets and variables > Actions. Sohbete ya da dosyaya yazma.
@@ -66,6 +71,6 @@ Android'den ayrılanlar: `exit`, `fps`, `updateWebView` yoktur (iOS'ta uygulama 
 - Satın alma: başarılı, vazgeçilen, ebeveyn onayı bekleyen, ödeme biter bitmez uygulama kapatılan.
 - İmzasız arşivin `-exportArchive` ile imzalanması. Apple bunu açıkça belgelemez; olmazsa arşiv adımı da imzalı alınır.
 
-### Satışın sunucu yanı eksik
+### Satışın sunucu yanı
+Kabuk makbuz olarak Apple'ın imzaladığı yazıyı (JWS, birkaç KB) verir; sunucu imza zincirini, uygulamayı, ürünü ve iadeyi denetler, alışverişi `transactionId` ile tekilleştirir (`server/src/apple.js`, docs/ONLINE.md "Satış"). **Satıştan önce iki iş kalır:** Apple Root CA G3'ün parmak izini `APPLE_ROOT` değerine koymak (boşken oyun Coin'i verir ama alım hesaba yazılmaz, makbuz telefonda bekler ve sonra yazılır) ve o sunucuyu yüklemek. İkisi bitmeden iPhone sürümünü yayınlama.
 
-Kabuk makbuz olarak Apple'ın imzaladığı yazıyı (JWS, birkaç KB) verir. Sunucu ise yalnız Google'a sorar ve 2000 harften uzun makbuzu geri çevirir. O zaman oyun Coin'i yine verir ama alım hesaba yazılmaz, yeni telefona gelmez. Gerekli olan: Apple'ın imza zincirini doğrulamak, `bundleId` ile `productId`'ye bakmak ve alışverişi `transactionId` ile tekilleştirmek (Apple aynı alışverişi her seferinde yeniden imzalar, yazısı değişir).

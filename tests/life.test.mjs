@@ -42,17 +42,17 @@ test('yük değişince göz önündeki kimse ansızın kaybolmaz, belirmez', () 
 });
 test('kare maliyeti', () => { const t = performance.now(); for (let i = 0; i < 600; i++) step(1 / 60); const ms = (performance.now() - t) / 600; console.log('update', ms.toFixed(3), 'ms/kare'); assert.ok(ms < 3); });
 test('sohbet edenlerden biri kaçınca öteki boşluğa konuşmaz, yürümeye döner', () => {
-  let n = 0; P.vel.set(0, 0, 0); P.speed = 0; for (let i = 0; i < 600 * 30 && n < 2; i++) { step(1 / 30); const w = life.walkers.list.find(q => q.mode === 'chat' && q.mate?.mate === q && !q.gone); if (!w) continue; const m = w.mate; w.mate = null; w.mode = 'hop'; w.hopT = 0; w.hopD = 0.42; w.vx = w.vz = 1; w.scared = true; for (let k = 0; k < 30; k++) step(1 / 30); if (m.mode === 'chat') assert.ok(m.mate !== w && m.mate?.mate === m, 'eşi olmadan konuşuyor'); else { assert.equal(m.mode, 'walk'); assert.equal(m.mate, null); n++; } } // yoldan geçen biriyle yeni sohbete başlamış olabilir
+  let n = 0; P.vel.set(0, 0, 0); P.speed = 0; for (let i = 0; i < 600 * 30 && n < 2; i++) { step(1 / 30); const w = life.walkers.list.find(q => q.mode === 'chat' && q.mate?.mate === q && !q.gone); if (!w) continue; const m = w.mate; w.mate = null; w.mode = 'hop'; w.hopT = 0; w.hopD = 0.42; w.vx = w.vz = 1; w.scared = true; let yurudu = false; for (let k = 0; k < 30; k++) { step(1 / 30); yurudu ||= m.mode === 'walk'; } if (m.mode === 'chat') assert.ok(m.mate !== w && m.mate?.mate === m, 'eşi olmadan konuşuyor'); else { assert.ok(yurudu, 'yürümeye dönmedi: ' + m.mode); assert.equal(m.mate, null); n++; } } // yoldan geçen biriyle yeni sohbete başlamış, ya da yürüyüp yolun ucunda durmuş olabilir
   assert.ok(n, 'sohbet eden çıkmadı');
 });
 test('sürücüden ayrılan bisikletin altında kendi lekesi, sürücünün altında kendininki olur', () => {
   const at = shadows => { // lekelerin yeri: oyuncununkiler listenin son dördüdür
-    const sc = new THREE.Scene(), L = createLife({ scene: sc, world, ground, quality: { level: 'low', shadows }, bus: null }), D = sc.getObjectByName('temas').instanceMatrix.array, n = D.length / 16;
+    const sc = new THREE.Scene(), L = createLife({ scene: sc, world, ground, quality: { level: 'low', lean: !shadows, shadows }, bus: null }), D = sc.getObjectByName('temas').instanceMatrix.array, n = D.length / 16;
     return { L, spots: () => [4, 3, 2, 1].map(k => D.subarray((n - k) * 16, (n - k + 1) * 16)).filter(m => m[15]).map(m => [m[12], m[14]]) };
   };
   const pose = (mode, body, bike) => ({ camera: cam, time: 0, fallen: new THREE.Vector3(body, 2, 168), player: { ...P, mode, pos: new THREE.Vector3(mode === 'walk' ? body : bike, 2, 168), bikePos: new THREE.Vector3(bike, 2, 168), bikeYaw: 1 } });
   const seen = (S, v) => { S.L.update(1 / 60, v); return S.spots().map(q => +q[0].toFixed(1)); }, off = at(false), on = at(true); cam.position.set(-10, 5, 160); cam.updateMatrixWorld();
-  for (const yaw of [0, 1.2]) { const v = pose('ride', -10, -10); v.player.yaw = yaw; assert.equal(seen(off, v).length, 3); const [w, f, r] = off.spots(); // binerken: yumuşak gölge güneşin tersinde, iki koyu leke tekerlerin altında
+  for (const yaw of [0, 1.2]) { const v = pose('ride', -10, -10); v.player.yaw = yaw; assert.equal(seen(off, v).length, 4); const [w, f, r] = off.spots(); // binerken: yumuşak gölge güneşin tersinde, iki koyu leke tekerlerin altında, bir yumuşak leke de bisikletin altında
     assert.ok(Math.hypot(w[0] + 10, w[1] - 168) < 1.3 && Math.abs(f[0] - r[0] - 1.15 * Math.sin(yaw)) < 0.01 && Math.abs(f[1] - r[1] - 1.15 * Math.cos(yaw)) < 0.01, 'koyu lekeler tekerlerin altında değil'); }
   assert.deepEqual(seen(on, pose('ride', -10, -10)), [-10, -10, -10], 'gölgeli ayarda da bisiklet yere oturur: duvarın gölgesinde kendi gölgesi yoktur');
   { const x = seen(off, pose('walk', -10, -14)); assert.ok(x[1] === -10 && x[3] === -14 && Math.abs(x[0] + 10) < 1.4 && Math.abs(x[2] + 14) < 1.4, `yürürken ${x}`); } assert.deepEqual(seen(on, pose('walk', -10, -14)), [-14, -14], 'gölgeli ayarda yalnız uzakta kalan bisiklet');
@@ -66,7 +66,7 @@ test('kasabalılar iç içe girmez, bir adım aralıkla konuşur, ayakları kaym
     for (let i = 0; i < 3600; i++) {
       const once = W.map(w => [w.x, w.z, w.mode]); let dip = 0; P.yaw = i * 0.01; step(1 / 30);
       W.forEach((p, a) => {
-        if (p.gone || !p.lod) return; const [x0, z0, m0] = once[a], v = p.v / 30, s = Math.hypot(p.x - x0 - Math.sin(p.yaw) * v, p.z - z0 - Math.cos(p.yaw) * v); if (p.mode === 'walk' && m0 === 'walk' && !p.beat && s < 0.3) { adim++; kayma += s * 30; }
+        if (p.gone || !p.lod) return; const [x0, z0, m0] = once[a], v = p.v / 30, s = Math.hypot(p.x - x0 - Math.sin(p.yaw) * v, p.z - z0 - Math.cos(p.yaw) * v); if (p.mode === 'walk' && m0 === 'walk' && p.beat < 0.02 && s < 0.3) { adim++; kayma += s * 30; }
         for (let b = a + 1; b < W.length; b++) {
           const q = W[b], k = a * 100 + b, d = Math.hypot(p.x - q.x, p.z - q.z); if (q.gone || !q.lod || Math.abs(p.y - q.y) > 1) continue; if (d < 0.42) dip = 1; if (p.mode !== 'chat' || p.mate !== q) { sure.delete(k); continue; }
           const t = sure.get(k) || 0; sure.set(k, t + 1); if (!t) { sohbet++; assert.ok(d > 0.7 && d < 1.75, 'sohbet başlangıcı ' + d); } else if (t > 45) assert.ok(d > 0.75 && d < 1.2, 'sohbet aralığı ' + d);
@@ -119,4 +119,8 @@ test('uçan sürücüye dönüp kollarını kaldırırlar, büyük inişte bağ�
   P.airborne = false; P.flip = P.airTime = 0; step(1 / 60); hear(); assert.ok(said.has('sevinc'), 'sevinç sesi yok'); for (let i = 0; i < 90; i++) step(1 / 30);
   const k = life.cats.cats.find(q => q.mode !== 'run' && !q.gone), x = k.x, z = k.z; let top = 0; P.yaw = 0.4; P.vel.set(Math.sin(0.4) * 8, 0, Math.cos(0.4) * 8); P.speed = 8; const D = life.meshes[0].boneData, o = k.d.base * 16; for (let i = 0; i < 70; i++) { P.pos.set(x - Math.sin(0.4) * (6 - i * 0.13), k.y, z - Math.cos(0.4) * (6 - i * 0.13)); step(1 / 60); if (k.leap < 1) top = Math.max(top, D[o + 13] - k.y); }
   assert.ok(top > 0.35, `sıçrama ${top.toFixed(2)} m`); assert.ok(Math.hypot(k.x - x, k.z - z) > 1.5, 'kaçmadı'); P.vel.set(0, 0, 0); P.speed = 0;
+});
+test('bankta oturanın yanına yakındaki kedi gelir, kalkınca evine döner', () => {
+  P.vel.set(0, 0, 0); P.speed = 0; let n = 0; for (const c of life.cats.cats) { if (c.gone || n > 2) continue; const x0 = c.hx, z0 = c.hz; let at = null; for (let a = 0; a < 6.2 && !at; a += 0.4) { const x = c.hx + Math.sin(a) * 4, z = c.hz + Math.cos(a) * 4; P.pos.set(x + Math.sin(a) * 5, c.hy, z + Math.cos(a) * 5); for (let i = 0; i < 4; i++) step(1 / 30); if ((c.mode === 'sit' || c.mode === 'sleep') && life.cats.visit(x, c.hy, z) === c) at = [x, z]; else life.cats.leave(); }
+    if (!at) continue; n++; const far = Math.hypot(c.x - at[0], c.z - at[1]); for (let i = 0; i < 30 * (far / 0.7 + 4); i++) step(1 / 30); /* 13 m öteden de gelir, saniyede 0,7 m yürür */ assert.ok(Math.hypot(c.x - at[0], c.z - at[1]) < 0.8, `gelmedi ${Math.hypot(c.x - at[0], c.z - at[1]).toFixed(1)}`); life.cats.leave(); assert.ok(Math.hypot(c.hx - x0, c.hz - z0) < 1e-9); } console.log('çağrılan kedi', n); assert.ok(n > 0);
 });

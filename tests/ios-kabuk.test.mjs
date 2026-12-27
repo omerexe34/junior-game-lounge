@@ -1,6 +1,6 @@
 // iPhone kabuğu Mac olmadan denetlenir: proje dosyası, bildirimler, dosya türleri, köprünün iki yakası, sayfadaki yarısının davranışı. Swift'in kendisine tools/ios/denetle.mjs bakar.
 import test from 'node:test'; import assert from 'node:assert/strict'; import vm from 'node:vm'; import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { PACKS, STARTER } from '../src/data/market.js';
+import { PACKS, ROOMS, STARTER } from '../src/data/market.js';
 import { LANGS } from '../src/i18n/index.js';
 import { createFiles } from '../src/core/native.js';
 import { project } from '../tools/ios/proje.mjs';
@@ -66,7 +66,7 @@ function page({ state = {}, asks = {}, media = null, active = true } = {}) {
   ctx.window = ctx; vm.runInNewContext(read(DIR + 'kopru.js') + `(${JSON.stringify({ version: '1.2.3', insets: '0.0,59.0,21.0,59.0', music: false, json: '', stamp: '0', shop: { prices: {}, owned: [] }, ...state })});`, ctx);
   return { N: ctx.JFNative, sent, asked, types, media, tick: () => { for (const f of timers.splice(0)) f(); } };
 }
-const MISSING = ['exit', 'fps', 'updateWebView', 'update']; // iOS'ta bilerek yok (kopru.js başı); update: uzaktan güncelleme, iPhone'da uygulama App Store'dan güncellenir
+const MISSING = ['exit', 'fps', 'updateWebView', 'update', 'aacOpen', 'aacPart', 'aacEnd', 'fileRoom', 'fileKeepAt', 'fileKeepAs']; // iOS'ta bilerek yok (kopru.js başı); update: uzaktan güncelleme, iPhone'da uygulama App Store'dan güncellenir; aac: Safari sesi kendisi AAC yazar; file: Fotoğraflar her sürümde vardır, yer bitince parça sayısı tutmaz
 test('köprünün iki yakası: oyunun her çağrısı sayfadaki yarıda vardır, sayfadaki yarının her iletisini Swift tanır, Swift yalnız oyunun bildiği adlara seslenir', () => {
   const js = read('src/core/native.js') + read('src/index.html'), { N } = page(), used = [...new Set([...js.matchAll(/\bcall\('(\w+)'/g), ...js.matchAll(/\bnative\.(load|saved|save|file\w+|canKeep)\(/g), ...js.matchAll(/\bN\.(\w+)\(/g)].map(m => m[1]))];
   assert.deepEqual(used.filter(k => !(k in N) && !MISSING.includes(k)), []); assert.deepEqual(MISSING.filter(k => k in N), []); assert.deepEqual(Object.keys(N).filter(k => k !== 'set' && !used.includes(k) && !k.startsWith('shop')), []);
@@ -91,9 +91,9 @@ test('mikrofon: istenirken ses türü değişir, bırakılınca ve izin alınmay
   const quiet = page({ active: false, media: { getUserMedia: async () => deny() } }); await assert.rejects(quiet.media.getUserMedia({ audio: true })); assert.deepEqual(quiet.sent.at(-1), ['micAsk'], 'dokunmadan istenince oyuncu ayarlara götürülmez');
 });
 test('satış: durum yazı olarak okunur, biten pencere bir kez; ürün adları oyununkidir', () => {
-  const { N, sent } = page(); N.set({ shop: { prices: { coins_60k: '₺29,99' }, owned: [{ id: 'coins_60k', token: 'a.b.c', paid: true, done: false }], ended: { id: 'coins_60k', how: 'ok', token: 'a.b.c' } } }); assert.equal(JSON.parse(N.shopRead()).ended.how, 'ok'); assert.equal(JSON.parse(N.shopRead()).ended, undefined);
-  assert.equal(N.shop(), true); N.shopOpen('coins_60k,starter'); N.shopBuy('coins_60k', '12'); N.shopDone('a.b.c', false); assert.deepEqual(sent.slice(1), [['shopOpen', 'coins_60k,starter'], ['shopBuy', 'coins_60k'], ['shopDone', 'a.b.c']]);
-  assert.match(swift['Shop.swift'], new RegExp(`once = "${STARTER.id}"`)); const guide = read('docs/IOS.md'); for (const p of [...PACKS, STARTER]) assert.ok(guide.includes('`' + p.id + '`'), p.id + ' docs/IOS.md içinde yok');
+  const { N, sent } = page(); N.set({ shop: { prices: { coins_s: '₺29,99' }, owned: [{ id: 'coins_s', token: 'a.b.c', paid: true, done: false }], ended: { id: 'coins_s', how: 'ok', token: 'a.b.c' } } }); assert.equal(JSON.parse(N.shopRead()).ended.how, 'ok'); assert.equal(JSON.parse(N.shopRead()).ended, undefined);
+  assert.equal(N.shop(), true); N.shopOpen('coins_s,starter'); N.shopBuy('coins_s', '12'); N.shopDone('a.b.c', false); assert.deepEqual(sent.slice(1), [['shopOpen', 'coins_s,starter'], ['shopBuy', 'coins_s'], ['shopDone', 'a.b.c']]);
+  assert.match(swift['Shop.swift'], new RegExp(`once = "${STARTER.id}"`)); const guide = read('docs/IOS.md'); for (const p of [...PACKS, STARTER, ...ROOMS]) assert.ok(guide.includes('`' + p.id + '`'), p.id + ' docs/IOS.md içinde yok');
 });
 test('GitHub işi yalnız elle başlar, sırlar dosyada durmaz', () => {
   const w = read('.github/workflows/ios.yml'), on = /^on:\n((?: .*\n|\n)+)/m.exec(w)[1]; assert.match(on, /workflow_dispatch/); assert.doesNotMatch(on, /pull_request|branches|schedule/); assert.match(on, /tags: \['ios-\*'\]/); assert.doesNotMatch(w, /BEGIN (EC )?PRIVATE KEY|wss?:\/\/\w/); assert.match(w, /permissions:\n  contents: read/);

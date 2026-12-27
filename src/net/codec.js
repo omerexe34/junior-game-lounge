@@ -9,15 +9,18 @@ import { TAU, clamp } from '../core/math.js';
  *   PONG    sunucu -> oyun   tür, oyunun saati (4), sunucunun saati (8, float64 ms)
  *   VOICE   oyun -> sunucu   tür, baş (alt iki bit çerçeve sayısı 1-3, START konuşma başladı, END bitti), ilk çerçevenin numarası (2), sonra her çerçeve için: boyu (2), Opus baytları
  *   VOICES  sunucu -> oyun   tür, konuşanın yeri (seat), gerisi VOICE'unki. Yalnız hello iletisinde voice diyen oyuna gider: eskisi bunu bilmez
+ *   DOTS    sunucu -> oyun   açık şehrin haritası: tür, şehirde kaç kişi (2), nokta sayısı (2), sonra her nokta: sürücünün şehirdeki numarası, x, z (2'şer bayt; yer 25 cm adımla). Yalnız hello iletisinde city diyen oyuna gider
  * Biçim değişirse PROTOCOL artar: sunucu bilmediği sürümü "update" ile geri çevirir, o oyun yalnız başına sürmeye devam eder.
  */
-export const PROTOCOL = 1, STATE = 1, STATES = 2, PING = 3, PONG = 4, VOICE = 5, VOICES = 6;
-export const SEATS = 16, /** Saniyede en çok durum. */ RATE = 12, /** Bir durumun boyu (bayt). */ SIZE = 26, HEAD = 6, /** Bir iletide en çok durum. */ PACK = 3;
+export const PROTOCOL = 1, STATE = 1, STATES = 2, PING = 3, PONG = 4, VOICE = 5, VOICES = 6, DOTS = 7;
+export const SEATS = 16, /** Açık şehirde bir telefona aynı anda tanıtılan en çok sürücü (server/src/city.js). */ BESIDE = 24, /** Haritadaki bir noktanın boyu (bayt). */ DOT = 6, /** Saniyede en çok durum. */ RATE = 12, /** Bir durumun boyu (bayt). */ SIZE = 26, HEAD = 6, /** Bir iletide en çok durum. */ PACK = 3;
+/** Odanın havası: arada yağar, hep kuru, hep yağmurlu. */
+export const RAINS = ['auto', 'dry', 'rain'];
 /** Hazır sözler; iletide sırası gider, her oyuncu kendi dilinde okur: t(CALLS[i]). */
 export const CALLS = ['Nice!', 'Follow me', 'Race?', 'Wait', 'Again!', 'Sorry'];
 
 // Sıraları iletinin parçasıdır: yenisi sona eklenir, eskisinin yeri değişmez
-export const MODES = ['ride', 'walk', 'crash'], TRICKS = [null, 'barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand'], FLAGS = ['air', 'pedal', 'brake', 'stairs', 'skid', 'still'];
+export const MODES = ['ride', 'walk', 'crash'], TRICKS = [null, 'barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand', 'whip'], FLAGS = ['air', 'pedal', 'brake', 'stairs', 'skid', 'still'];
 const VEL = 0.25, STEER = 1.6; // m/s adım; gidonun iki yana en büyük açısı (rad)
 
 export const put16 = (b, o, v) => { b[o] = v; b[o + 1] = v >> 8; };
@@ -30,7 +33,7 @@ const angle = v => (v << 16 >> 16) / 65536 * TAU;
 
 /**
  * Durumu yazar. s: { t, x, y, z, vx, vy, vz, yaw, pitch, lean, steer, crouch, manual, mode, trick, k, spin, compF, compR, air, pedal, brake, stairs, skid, still }.
- * t sunucu saati (ms); yaw pitch lean görünen bisikletin açıları; spin hareketin döndürdüğü parçanın açısı (barspin: gidon, tailwhip: kadro, tabletop: yatış);
+ * t sunucu saati (ms); yaw pitch lean görünen bisikletin açıları; spin hareketin döndürdüğü parçanın açısı (barspin: gidon, tailwhip: kadro, tabletop: yatış, whip: arkanın savruluşu, + sola);
  * still: duruyorum, yeniden kımıldayana dek seyrek yazacağım (karşıdaki beni kopmuş sanmasın).
  */
 export function writeState(s, b, o = 0) {
@@ -63,6 +66,11 @@ export function eachFrame(b, o, each) {
 /** STATES iletisini gezer: each(seat, konum) her durum için bir kez; durumu readState(b, konum, saat) okur. Dönen: sunucunun o anki saatinin alt 32 biti; ileti bozuksa -1. */
 export function eachState(b, each) {
   const n = b[5]; if (b[0] !== STATES || b.length !== HEAD + n * (SIZE + 1)) return -1; for (let i = 0, o = HEAD; i < n; i++, o += SIZE + 1) each(b[o], o + 1); return get32(b, 1);
+}
+
+/** DOTS iletisini gezer: each(numara, x, z). Dönen: şehirde kaç kişi olduğu; ileti bozuksa -1. */
+export function eachDot(b, each) {
+  const n = b.length < 5 ? -1 : get16(b, 3); if (b[0] !== DOTS || b.length !== 5 + n * DOT) return -1; for (let i = 0, o = 5; i < n; i++, o += DOT) each(get16(b, o), (get16(b, o + 2) << 16 >> 16) / 4, (get16(b, o + 4) << 16 >> 16) / 4); return get16(b, 1);
 }
 
 /**

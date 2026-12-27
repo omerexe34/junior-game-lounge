@@ -6,6 +6,7 @@ import { createBus } from '../src/core/events.js';
 import { clamp, rng, wrap } from '../src/core/math.js';
 import { byId, deriveStats, DEFAULT_LOADOUT, PRO_LOADOUT } from '../src/data/catalog.js';
 import { createAssist } from '../src/game/assist.js';
+import { createBeceri } from '../src/game/beceri.js';
 import { createFinale } from '../src/game/finale.js';
 import { createGuide } from '../src/game/guide.js';
 import { createLessons } from '../src/game/lessons.js';
@@ -21,22 +22,22 @@ const DEG = Math.PI / 180, BUTTONS = ['tailwhip', 'barspin', 'superman', 'tablet
 /**
  * Görselsiz oyun. level: yardım düzeyi; auto: kendiliğinden pedal (ayardan açılır). Hiç verilmezse kolayda oyunun kendi hâli: pedal oyuncuda, girdi başka bir şey demedikçe çubuk ileri itili (push). frame(girdi) bir kare ilerletir, olayları log'a yazar.
  * begin(): başlıktaki Oyna; lift(hat): yukarı çıkış. Biten koşunun kartı G.card olur, CARD sn sonra büyük düğmeye basılmış gibi sıradaki hat başlar (stay: kart kapanır, sürücü yerinde kalır).
- * teach: yazısız dersler açık (lessons.js).
+ * teach: yazısız dersler açık (lessons.js). wet: yolun ıslaklığı 0..1.
  */
 const CARD = 2.5;
-export function createGame({ ground, world }, { level = 'kolay', auto: self, lo = DEFAULT_LOADOUT, obstacles = null, guide = false, stay = false, teach = false } = {}) {
+export function createGame({ ground, world }, { level = 'kolay', auto: self, lo = DEFAULT_LOADOUT, obstacles = null, guide = false, stay = false, teach = false, wet = 0, skill = null } = {}) {
   const bus = createBus(), store = createStore(bus, { storage: null }), log = [], count = {}, auto = !!self, push = self === undefined && level === 'kolay'; let st = deriveStats(lo);
-  store.data.settings.assist = level; store.data.settings.pedal = auto ? 'oto' : 'elle'; store.data.settings.controls = auto || push ? 'basit' : 'klasik'; store.data.loadout = { ...lo };
-  const ph = createPhysics({ ground, bus, stats: () => st, geo: () => byId[store.data.loadout.bike].geo, obstacles }), P = ph.player;
+  store.data.settings.assist = level; store.data.settings.pedal = auto ? 'oto' : 'elle'; store.data.settings.controls = auto || push ? 'basit' : 'klasik'; store.data.loadout = { ...lo }; Object.assign(store.data.skills, skill);
+  const ph = createPhysics({ ground, bus, stats: () => st, geo: () => byId[store.data.loadout.bike].geo, obstacles, wet: wet ? () => wet : null }), P = ph.player;
   bus.on('equip', () => { st = deriveStats(store.data.loadout); });
   for (const k of ['takeoff', 'land', 'crash', 'bump', 'respawn', 'splash', 'jump', 'transfer', 'combo', 'mission', 'money', 'trick', 'toast', 'dive', 'result', 'chain']) {
     bus.on(k, d => { count[k] = (count[k] || 0) + 1; if (k !== 'bump' && k !== 'money' && k !== 'toast') log.push({ k, t: G.t, ...d }); });
   }
   let odd = ''; bus.on('toast', d => { if (!d.text || typeof d.text !== 'string' || typeof (d.sub ?? '') !== 'string' || /undefined|null|NaN|true|false/.test(d.text + (d.sub ?? ''))) odd = `bozuk bildirim: ${d.text} | ${d.sub}`; }); // ekrana giden her bildirim düz yazıdır
   const missions = createMissions({ world, ground, store, bus }), tricks = createTricks({ bus, player: P }), finale = createFinale({ player: P, bus, missions, store }), lessons = createLessons({ player: P, ground, store, bus });
-  if (!teach) for (const id of ['pedal', 'steer', 'hop', 'trick', 'teker']) store.data.done['ders:' + id] = 1;
+  if (!teach) for (const id of ['pedal', 'steer', 'hop', 'trick', 'teker', 'stoppie']) store.data.done['ders:' + id] = 1;
   const way = guide ? createGuide({ scene: null, player: P, ground, world, missions, store, bus, quality: { level: 'mid' } }) : null;
-  const assist = createAssist({ player: P, ground, world, missions, store, bus, guide: way });
+  const assist = createAssist({ player: P, ground, world, missions, store, bus, guide: way });  createBeceri({ store, bus, player: P, now: () => G.t });
   bus.on('goto', d => { const q = d.stop ? world.shuttleStops.find(s => s.id === d.stop) : d; missions.active && missions.abort(); ph.clearSafe?.(); ph.place(q.x, q.y, q.z, q.yaw || 0); bus.emit('respawn', { travel: true }); });
   const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }; let wake = 0;
   const G = {

@@ -138,7 +138,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
   const none = blank(), live = add(none, mat, 'bezler', true); live.visible = false; live.onBeforeShadow = () => {}; // telefonda yakın gölge haritası sonradan kurulan ağı bundan tanır (sun-casters.js)
   const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(K.p, 3)); kg.setAttribute('uv', new THREE.Float32BufferAttribute(K.u, 2)); kg.setAttribute('color', new THREE.Float32BufferAttribute(K.c, 4)); kg.setIndex(K.i); kg.computeVertexNormals();
   const GONE = `( 1. - smoothstep( ${RANGE - 25}., ${RANGE - 8}., length( mvPosition.xyz ) ) )`; // uzaktaki boya silinerek kaybolur
-  const paintMat = markerMaterial({ map: paint.tex, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 1 }, 'boya', { map: true, clear: 'vColor.a * ' + GONE }, (s, lite) => {
+  const paintMat = markerMaterial({ map: paint.tex, vertexColors: true, transparent: true, depthWrite: false, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 1 }, 'boya', { map: true, mean: 0.7, through: ['.78', '.7'], clear: 'vColor.a * ' + GONE }, (s, lite) => {
     if (!lite) { s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vGone;\nvoid main() {').replace('#include <project_vertex>', `#include <project_vertex>\n vGone = ${GONE};`); s.fragmentShader = 'varying float vGone;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= vGone;'); }
   });
   const paintMesh = add(kg, paintMat, 'boyalar', false); paintMesh.renderOrder = 1; paintMesh.frustumCulled = false; const paintNear = new NearIndex(paintMesh, K.items, K.i, RANGE);
@@ -160,7 +160,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
   // ---- Konfeti, altın kıvılcım ----
   const N = 70, bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.045), markerMaterial({ side: THREE.DoubleSide, roughness: 0.8 }, 'konfeti', { leaf: true }), N), B = new Float32Array(N * 7), rb = rng(99); let bit = 1; bits.name = 'konfeti'; bits.frustumCulled = false; bits.visible = false; root.add(bits); let life = 9;
   for (let i = 0; i < N; i++) bits.setColorAt(i, _c.set('#fff'));
-  const sight = createFrustum(0.3), look = { x: 0, y: 0, z: 0 }, spin = [{ start: 0, count: 0 }, { start: 0, count: 0 }], PALETTES = { gold: ['#ffd35a', '#fff3c4', '#d99a3c'], party: [INK.sun, INK.tile, INK.sea, INK.lime, INK.blue] };
+  const sight = createFrustum(0.3), look = { x: 0, y: 0, z: 0, px: 1e9, pz: 1e9 }, spin = [{ start: 0, count: 0 }, { start: 0, count: 0 }], PALETTES = { gold: ['#ffd35a', '#fff3c4', '#d99a3c'], party: [INK.sun, INK.tile, INK.sea, INK.lime, INK.blue] };
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
   /** Dişlinin matrisi: hafif yatık, düşey eksende ağır ağır döner (yaw), dişleri de kendi göbeğinde yürür (turn). */
   const roll = (m, n, x, y, z, yaw, turn, k) => {
@@ -200,7 +200,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
       U.t.value = time; if (p) U.p.value.copy(p.pos); const P = U.p.value, eye = this.eye; let n = 0, nf = 0, turned = false;
       if (!held && (aim ? !goal.set || running !== goal.running || !same(goal, aim) : goal.set)) { goal.set = !!aim; goal.running = running; const S = new Soup(); S.born = time; if (aim) { goal.x = aim.x; goal.z = aim.z; plant(S, aim, running); } show(S); }
       if (reach) { const b = live.geometry.boundingSphere.center; live.visible = (b.x - P.x) ** 2 + (b.z - P.z) ** 2 < reach; }
-      if (eye) { sight.update(eye); const e = eye.matrixWorld.elements; turned = e[8] * look.x + e[9] * look.y + e[10] * look.z < 0.99; if (turned) { look.x = e[8]; look.y = e[9]; look.z = e[10]; } } // 8 derece
+      if (eye) { sight.update(eye); const e = eye.matrixWorld.elements; turned = e[8] * look.x + e[9] * look.y + e[10] * look.z < 0.99 || (e[12] - look.px) ** 2 + (e[14] - look.pz) ** 2 > 144; if (turned) { look.x = e[8]; look.y = e[9]; look.z = e[10]; look.px = e[12]; look.pz = e[14]; } } // 8 derece ya da 12 m: başlık ekranından oyuna geçen kamera aynı yöne bakarsa eski yerine göre elenmiş bezler geri gelsin
       paintNear.update(P.x, P.z, eye && sight, turned); lanes?.update(P); race?.update(P.x, P.z, eye && sight, turned);
       for (let i = 0; i < pos.length; i++) {
         if (gone[i]) continue; const s = pos[i], dx = s.x - P.x, dz = s.z - P.z, d2 = dx * dx + dz * dz; if (d2 > 130 * 130 || (eye && !sight.sees(s.x, s.y, s.z, 1))) continue;

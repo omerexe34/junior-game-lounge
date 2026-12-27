@@ -8,12 +8,15 @@ export { ROOT, root, setRoot, skeleton, solve } from './life-bones.js';
 /**
  * Canlıların ortak iskeleti: yüzlerce kemik tek SkinnedMesh'te toplanır (kaç canlı olursa olsun 1 çizim çağrısı).
  * Kemikler THREE.Bone değildir; matrisler doğrudan dokuya yazılır. Dinlenme pozunda her kemiğin dönüşü birimdir.
- * Her canlının üç kademesi vardır: 1 ayrıntılı, 2 kaba, 3 uzaktan (birkaç yüz üçgen); 0 görünmez.
- * Hazır modellerin (life-pack.js) kademeleri kendi köşeleriyle gelir ve dokuludur; yontma ile çizilenlerinki aynı köşelerin kümelenmesidir.
+ * Her canlının dört kademesi vardır: 1 ayrıntılı, 2 kaba, 3 uzaktan (birkaç yüz üçgen), 4 çok uzaktan (birkaç piksellik karaltı: 3.'nün köşeleri bir kez daha kümelenir); 0 görünmez.
+ * Hazır modellerin (life-pack.js) kademeleri kendi köşeleriyle gelir ve dokuludur, dördüncüsü de elle kurulmuşsa kümeleme yapılmaz; yontma ile çizilenlerinki aynı köşelerin kümelenmesidir.
  */
 const I = new THREE.Matrix4();
 /** Çizilecekler listesi en çok bu sıklıkta (sn) yeniden dizilir; görüş hacmi ve kademe sınırları payını buna göre bırakır. */
 const REBUILD = 0.12;
+
+/** sRGB baytı -> karekök kodlu doğrusal pay (köşe rengi karekökle saklanır). */
+const HALF = Float32Array.from({ length: 256 }, (_, k) => Math.sqrt(k < 11 ? k / 255 / 12.92 : ((k / 255 + 0.055) / 1.055) ** 2.4));
 
 export class Rig {
   constructor() { this.buf = newBuf(); this.si = []; this.sw = []; this.bones = 0; this.ranges = []; this.packs = []; this.open = 0; }
@@ -31,15 +34,16 @@ export class Rig {
   /** begin/end arasında çizilenler tek canlıdır; end() sıra numarasını verir (görünürlük için). */
   begin() { this.open = this.buf.i.length; }
   end() { this.ranges.push([this.open, this.buf.i.length]); return this.ranges.length - 1; }
-  /** Hazır model: üç kademe. Kişi ve hayvan life-pack.js'ten gelir, tint(kademe, yuva) -> doğrusal çarpan [r, g, b]; araç life-traffic.js'ten, rengi köşesinde. */
-  ready(base, kad, tint) { this.packs.push({ base, kad, tint, id: this.ranges.length }); this.ranges.push(null); return this.ranges.length - 1; }
+  /** Hazır model: üç kademe. Kişi ve hayvan life-pack.js'ten gelir, tint(kademe, yuva) -> doğrusal çarpan [r, g, b]; araç life-traffic.js'ten, rengi köşesinde. dyed: rengi sonradan değişecek yuva (mesh.dye). */
+  ready(base, kad, tint, dyed = 0) { this.packs.push({ base, kad, tint, dyed, id: this.ranges.length }); this.ranges.push(null); return this.ranges.length - 1; }
 
-  /** cell, far: 2. ve 3. kademenin köşe kümeleme boyu (m). Dönen düz ağaç rigMesh'e verilir, pişmiş dünyaya da böyle girer (pismis.js). levels: canlı başına üç kademenin dizinleri. */
+  /** cell, far: 2. ve 3. kademenin köşe kümeleme boyu (m). Dönen düz ağaç rigMesh'e verilir, pişmiş dünyaya da böyle girer (pismis.js). levels: canlı başına dört kademenin dizinleri. */
   cook({ cell = 0.055, far = 0.14 } = {}) {
     const g = this.geometry(), pos = g.attributes.position.array, col = this.buf.c, si = this.si, all = g.index.array;
     const q8 = v => (Math.min(1, Math.sqrt(Math.max(0, v))) * 7.9) | 0, tone = v => si[v * 4] * 512 + q8(col[v * 3]) * 64 + q8(col[v * 3 + 1]) * 8 + q8(col[v * 3 + 2]);
-    const levels = this.ranges.map(R => { if (R.lods) return R.lods.map(([a, b]) => all.subarray(a, b)); const near = all.subarray(R[0], R[1]); return [near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone)]; });
-    this.buf = this.si = this.sw = this.packs = null; return { bones: this.bones, points: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, a.array])), levels };
+    const paint = g.attributes.color.array, limb = g.attributes.skinIndex.array, coat = v => limb[v * 4] * 64 + (paint[v * 4] >> 6) * 16 + (paint[v * 4 + 1] >> 6) * 4 + (paint[v * 4 + 2] >> 6);
+    const levels = this.ranges.map(R => { if (R.lods) { const L = R.lods.map(([a, b]) => all.subarray(a, b)); return L.length !== 3 ? L : [...L, clusterIndex(pos, L[2], R.car ? 0.3 : 0.17, coat)]; } /* küçük kuşun kademesi iki, daha azı görünmez */ const near = all.subarray(R[0], R[1]); return [near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone), clusterIndex(pos, near, far * 1.5, tone)]; });
+    this.buf = this.si = this.sw = this.packs = null; return { bones: this.bones, dyes: this.dyes, points: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, a.array])), levels };
   }
   mesh(name, material, look) { return rigMesh(this.cook(look), name, material, look); }
   /** Yontulan köşelerle hazır kişilerin köşelerini tek ağda toplar; hazırların dizin aralıkları ranges'a yazılır. */
@@ -47,29 +51,31 @@ export class Rig {
     const g = toFxGeometry(this.buf), A = g.attributes, n0 = A.position.count, i0 = g.index.count, nv = this.packs.reduce((n, q) => n + q.kad.reduce((m, l) => m + l.nv, 0), n0), ni = this.packs.reduce((n, q) => n + q.kad.reduce((m, l) => m + l.i.length, 0), i0);
     const grow = (a, k) => { const r = new a.constructor(nv * k); r.set(a); return r; }, P = grow(A.position.array, 3), N = grow(A.normal.array, 4), C = grow(A.color.array, 4), F = grow(A.aFx.array, 4), S = grow(new Uint16Array(this.si), 4), W = grow(new Uint8Array(this.sw), 4), U = new Uint16Array(nv * 2), I0 = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); I0.set(g.index.array);
     for (let v = 0; v < n0; v++) F[v * 4 + 1] = F[v * 4 + 3] = 0; let o = n0, at = i0;
-    for (const { base, kad, tint, id } of this.packs) {
-      this.ranges[id] = { lods: kad.map((l, q) => {
+    this.dyes = {}; for (const { base, kad, tint, dyed, id } of this.packs) {
+      const at0 = [], shade = [];
+      this.ranges[id] = { car: !!kad[0].c, lods: kad.map((l, q) => {
         if (l.c) { // araç: renk, parlaklık ve ışıma köşede yazılı, dokusuz
           P.set(l.p, o * 3); N.set(l.n, o * 4); C.set(l.c, o * 4); F.set(l.f, o * 4); for (let v = 0; v < l.nv; v++) { S[(o + v) * 4] = base + l.bone[v]; W[(o + v) * 4] = 255; }
           const a = at; for (let k = 0; k < l.i.length; k++) I0[at++] = l.i[k] + o; o += l.nv; return [a, at];
         }
-        const T = [0, 1, 2, 3, 4].map(k => { const c = tint(q, k), x = Math.min(255, Math.ceil((Math.max(1, ...c) - 1) / 7 * 255)); return [...c.map(e => Math.sqrt(Math.min(1, e / (1 + x * 7 / 255)))), x]; }); P.set(l.p, o * 3);
+        const T = [0, 1, 2, 3, 4, 5].map(k => { const c = tint(q, k), x = Math.min(255, Math.ceil((Math.max(1, ...c) - 1) / 7 * 255)); return [...c.map(e => Math.sqrt(Math.min(1, e / (1 + x * 7 / 255)))), x]; }); P.set(l.p, o * 3);
         for (let v = 0; v < l.nv; v++) {
-          const k = o + v, j = k * 4, s = l.s[v], c = T[s & 7], d = (s >> 3) / 31 * 255, w = Math.round(l.w[v] * 255 / 63); for (let e = 0; e < 3; e++) { N[j + e] = l.n[v * 3 + e]; C[j + e] = Math.min(255, c[e] * d); } C[j + 3] = 255;
-          F[j] = l.gloss[v]; F[j + 1] = 255; F[j + 3] = c[3]; S[j] = base + (l.bone[v] & 15); S[j + 1] = base + (l.bone[v] >> 4); W[j] = 255 - w; W[j + 1] = w; U[k * 2] = l.u[v] * 8.0009; U[k * 2 + 1] = l.v[v] * 8.0009;
+          const k = o + v, j = k * 4, s = l.s[v], c = T[s & 7], d = (s >> 3) / 31 * 255, w = Math.round(l.w[v] * 255 / 63); for (let e = 0; e < 3; e++) { N[j + e] = l.n[v * 3 + e]; C[j + e] = Math.min(255, c[e] * d); } C[j + 3] = 255; if (l.rgb) { const a = l.u[v], b = l.v[v]; C[j] *= HALF[a >> 5]; C[j + 1] *= HALF[(a & 31) << 3 | b >> 8]; C[j + 2] *= HALF[b & 255]; } if (dyed && (s & 7) === dyed) { const a = l.u[v], b = l.v[v]; at0.push(k); shade.push(...(l.rgb ? [HALF[a >> 5], HALF[(a & 31) << 3 | b >> 8], HALF[b & 255]] : [1, 1, 1]).map(e => e * d)); }
+          F[j] = l.gloss[v]; F[j + 1] = l.rgb ? 0 : 255; F[j + 3] = c[3]; S[j] = base + (l.bone[v] & 15); S[j + 1] = base + (l.bone[v] >> 4); W[j] = 255 - w; W[j + 1] = w; if (!l.rgb) { U[k * 2] = l.u[v] * 8.0009; U[k * 2 + 1] = l.v[v] * 8.0009; }
         }
         const a = at; for (let k = 0; k < l.i.length; k++) I0[at++] = l.i[k] + o; o += l.nv; return [a, at];
-      }) };
+      }) }; if (at0.length) this.dyes[id] = { v: Uint32Array.from(at0), shade: Uint8Array.from(shade) };
     }
     const r = new THREE.BufferGeometry(), put = (k, a, size, norm = false) => r.setAttribute(k, new THREE.BufferAttribute(a, size, norm)); put('position', P, 3); put('normal', N, 4, true); put('color', C, 4, true); put('aFx', F, 4, true); put('uv', U, 2, true); put('skinIndex', S, 4); put('skinWeight', W, 4, true); r.setIndex(new THREE.BufferAttribute(I0, 1)); return r;
   }
 }
 
 /** Köşe verisinin biçimi: ad → [köşe başına sayı, birim mi]. */
-const FORM = { position: [3, false], normal: [4, true], color: [4, true], aFx: [4, true], uv: [2, true], skinIndex: [4, false], skinWeight: [4, true] };
-/** Rig.cook'un ağacından ağ. at: 2. ve 3. kademenin başladığı uzaklıklar (m). shade: gölge haritasına girer mi. */
-export function rigMesh({ bones, points, levels }, name, material, { at = [16, 34], shade = true } = {}) {
+export const FORM = { position: [3, false], normal: [4, true], color: [4, true], aFx: [4, true], uv: [2, true], skinIndex: [4, false], skinWeight: [4, true] };
+/** Rig.cook'un ağacından ağ. at: 2., 3. ve 4. kademenin başladığı uzaklıklar (m). shade: gölge haritasına girer mi. */
+export function rigMesh({ bones, points, levels, dyes = {} }, name, material, { at = [16, 34, 75], shade = true } = {}) {
   const g = new THREE.BufferGeometry(); for (const k in FORM) g.setAttribute(k, new THREE.BufferAttribute(points[k], ...FORM[k]));
+  if (Object.keys(dyes).length) g.attributes.color.setUsage(THREE.DynamicDrawUsage); // giysi sonradan boyanır (dye): karta gidince bellekten bırakılmaz (once)
   const size = Math.max(4, Math.ceil(Math.sqrt(bones * 4) / 4) * 4), m = new Float32Array(size * size * 4), tex = new THREE.DataTexture(m, size, size, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
   const sk = new THREE.Skeleton([]); sk.boneMatrices = m; sk.boneTexture = tex; sk.update = () => {};
   const mesh = new THREE.SkinnedMesh(g, material); mesh.name = name; mesh.bind(sk, I); mesh.bindMode = 'detached'; mesh.frustumCulled = false; mesh.castShadow = shade; mesh.receiveShadow = true;
@@ -81,8 +87,10 @@ export function rigMesh({ bones, points, levels }, name, material, { at = [16, 3
   let dirty = true, moved = true, wait = 0, main = 0, dark = 0; g.setIndex(attr);
   mesh.shown = shown; mesh.tris = L.reduce((n, l) => n + l[1].length, 0) / 3;
   /** Uzaklığın kademesi. was: şimdiki kademe (sınırda gidip gelmesin). */
-  mesh.level = (d, was) => (d < at[0] * (was > 1 ? 0.92 : 1) ? 1 : d < at[1] * (was > 2 ? 0.92 : 1) ? 2 : 3);
+  mesh.level = (d, was) => (d < at[0] * (was > 1 ? 0.92 : 1) ? 1 : d < at[1] * (was > 2 ? 0.92 : 1) ? 2 : d < at[2] * (was > 3 ? 0.92 : 1) ? 3 : 4);
   mesh.show = (id, level) => { if (shown[id] !== level) { shown[id] = level; dirty = true; } };
+  /** Hazır kişinin giysisini boyar (Rig.ready dyed). rgb: karekök kodlu doğrusal renk (0..1). Yalnız o kişinin köşeleri yeniden gönderilir. */
+  mesh.dye = (id, rgb) => { const D = dyes[id]; if (!D) return; const a = g.attributes.color, C = a.array, V = D.v; for (let n = 0; n < V.length; n++) for (let e = 0; e < 3; e++) C[V[n] * 4 + e] = D.shade[n * 3 + e] * rgb[e]; a.addUpdateRange(V[0] * 4, (V[V.length - 1] - V[0] + 1) * 4); a.needsUpdate = true; };
   /** Kemik verisi değişti: doku bu karede yeniden gönderilsin. */
   mesh.touch = () => { moved = true; };
   mesh.commit = (dt = 1) => {
@@ -118,13 +126,13 @@ ${LAMP_VERTEX}`)
       // Köşe başına en çok iki kemik vardır: üç.js'in dört kemiklik okuması (16 doku erişimi) yerine çoğu köşede 4, eklemde 8 erişim
       .replace('#include <skinbase_vertex>', 'mat4 jfBone = getBoneMatrix( skinIndex.x ); if ( skinWeight.y > 0. ) jfBone = jfBone * skinWeight.x + getBoneMatrix( skinIndex.y ) * skinWeight.y;')
       .replace('#include <skinnormal_vertex>', 'objectNormal = mat3( jfBone ) * objectNormal;').replace('#include <skinning_vertex>', 'transformed = ( jfBone * vec4( transformed, 1. ) ).xyz;');
-    if (phonePath()) return leanProp(s, { map: !!map, tint: map ? 'vFx.y' : '', gloss: 'mix( .05, .86, vFx.x )', glow: 'vColor.rgb * vFx.z * ( .1 + 1.6 * uNight )', lamp: 'vLamp', back: true });
+    if (phonePath()) return leanProp(s, { map: !!map, tint: map ? 'vFx.y' : '', gloss: 'mix( .05, .86, vFx.x )', glow: 'vColor.rgb * vFx.z * ( .1 + 1.6 * uNight )', lamp: 'vLamp', back: true, dip: true });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW, vLamp; uniform float uNight;\n' + GLSL_HORIZON)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb, vFx.y);\n#endif\n  bool jfIn = !gl_FrontFacing && dot(vNormal, vViewPosition) < 0.; if (jfIn) diffuseColor.rgb *= .5;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if (!gl_FrontFacing && !jfIn) normal = - normal;') // bükülen eklemde ters dönen incecik üçgen dış yüz sayılır
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.14, vFx.x);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFx.z * (0.1 + 1.6 * uNight) + diffuseColor.rgb * vLamp;');
   };
-  m.customProgramCacheKey = () => 'canli6'; return m;
+  m.customProgramCacheKey = () => 'canli7'; return m;
 }
 
 // ---- kemik matematiği: Float32Array içinde sütun öncelikli 4x4. Girdiler dizilerden okunur: işleve verilen her ondalık sayı çöp üretirdi.

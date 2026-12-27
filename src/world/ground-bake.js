@@ -129,18 +129,24 @@ export function vertexPaint(hm, bake) {
 export function knitLayers(P, N, V, I, count, { own, share, lay }) {
   const A = V.map(v => lay[v]), B = V.map(v => own[v]), C = B.slice(), T = new Array(V.length).fill(0), made = new Map();
   for (let i = 0; i < count; i += 3) {
-    let a = I[i], b = I[i + 1], c = I[i + 2]; const x = own[V[a]], y = own[V[b]], z = own[V[c]], hard = share[V[a]] | share[V[b]] | share[V[c]], odd = hard && (x !== y || y !== z), f = lean(P, a, b, c); if (!odd && (!f || (f < 0 && z < 8))) continue;
+    let a = I[i], b = I[i + 1], c = I[i + 2]; const x = own[V[a]], y = own[V[b]], z = own[V[c]], hard = share[V[a]] | share[V[b]] | share[V[c]], odd = hard && (x !== y || y !== z), f = lean(P, a, b, c, share[V[a]] + share[V[b]] + share[V[c]] < 200); // çayır 45 dereceye dek üstten kaplanır: yandan okunsa ortasından düz bir çizgiyle bulanık bir parça ayrılırdı
+    if (!odd && (!f || (f < 0 && z < 8))) continue;
     if (odd) { if (y === z) [a, b, c] = [b, c, a]; else if (x === z) [a, b, c] = [c, a, b]; }
     const side = o => (f < 0 ? o & 7 : f && o < 8 ? o + 8 * f : o), s = side(lay[V[c]]), p = side(own[V[a]]), r = side(own[V[c]]), key = (((c * 32 + s) * 32 + p) * 32 + r) * 2 + (odd ? 1 : 0); let q = made.get(key);
     if (q === undefined) { made.set(key, q = V.length); P.push(P[c * 3], P[c * 3 + 1], P[c * 3 + 2]); N.push(N[c * 4], N[c * 4 + 1], N[c * 4 + 2], 0); V.push(V[c]); A.push(s); B.push(p); C.push(r); T.push(odd ? 1 : 0); }
     I[i] = a; I[i + 1] = b; I[i + 2] = q;
   }
+  // Seyrek ağlarda köşe eklenmez, üçgen döndürülür: dik kayanın dibindeki yatık üçgen kayanın yanından kaplanırsa çayırda çizgi çizgi uzayan bir şerit olurdu
+  for (let i = count; i < I.length; i += 3) {
+    const a = I[i], b = I[i + 1], c = I[i + 2], f = lean(P, a, b, c, share[V[a]] + share[V[b]] + share[V[c]] < 200); if (!f) continue; const fit = k => (f < 0 ? own[V[k]] < 8 : own[V[k]] >> 3 === f);
+    if (fit(c)) continue; if (fit(a)) { I[i] = b; I[i + 1] = c; I[i + 2] = a; } else if (fit(b)) { I[i] = c; I[i + 1] = a; I[i + 2] = b; }
+  }
   return [A, B, C, T];
 }
-/** Üçgenin eğimi: 38 dereceden dikse kaplanacağı yan (1 x yönü, 2 z yönü), 25 dereceden yatıksa -1, arada 0. */
-function lean(P, a, b, c) {
+/** Üçgenin eğimi: 38 dereceden dikse kaplanacağı yan (1 x yönü, 2 z yönü), 25 dereceden yatıksa -1, arada 0. soft: çayır ve toprak, 45 dereceye dek -1. */
+function lean(P, a, b, c, soft = false) {
   a *= 3; b *= 3; c *= 3; const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-  const l = x * x + y * y + z * z; return y * y > 0.82 * l ? -1 : y * y > 0.62 * l ? 0 : Math.abs(x) > Math.abs(z) ? 1 : 2;
+  const l = x * x + y * y + z * z; return y * y > (soft ? 0.5 : 0.82) * l ? -1 : y * y > 0.62 * l ? 0 : Math.abs(x) > Math.abs(z) ? 1 : 2;
 }
 /** aLay köşe verisi: yumuşak katman, taban ve tek sert katman, bayraklar (1: tek kalan köşe, 2: yumuşak ayrıntı, 4: sert ayrıntı). */
 export const layBytes = (soft, base, odd, t, wa, wb) => [soft, base, odd, t + 2 * wa + 4 * wb];

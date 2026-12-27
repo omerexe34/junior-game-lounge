@@ -20,17 +20,19 @@ const hostOf = req => { const h = req.head('host').toLowerCase(); return /^[a-z0
  * handle({ method, url (yol ve soru), address, head(ad) başlık ya da '', body(en çok bayt) -> yazı }) -> { status, head, text }.
  * rooms: { mates(user id) odadakilerin id'leri, renamed(user), gone(user id), stats() }. up: kaç saniyedir açık.
  */
-export function createApi({ accounts: A, saves, scores, purchases, rooms, mail = '', copies = 14, version = 'dev', up = () => 0, lag = () => 0, log = console, day = null, joins: [visits, births] = [[1 / 20, 30], [1 / 60, 20]] }) {
-  const guests = createLimiter(...visits), blocks = createLimiter(visits[0] * 4, visits[1] * 4), accountsOf = createLimiter(...births), strangers = createLimiter(1, 60), users = createLimiter(2, 60), writes = createLimiter(1 / 15, 8), limits = [guests, blocks, accountsOf, strangers, users, writes];
+export function createApi({ accounts: A, saves, scores, purchases, rooms, mail = '', copies = 14, version = 'dev', up = () => 0, lag = () => 0, log = console, day = null, joins: [visits, births] = [[1 / 20, 30], [1 / 60, 20]], doors = [1, 60] }) {
+  const guests = createLimiter(...visits), blocks = createLimiter(visits[0] * 4, visits[1] * 4), accountsOf = createLimiter(...births), strangers = createLimiter(...doors), users = createLimiter(2, 60), writes = createLimiter(1 / 15, 8), limits = [guests, blocks, accountsOf, strangers, users, writes];
   const pass = (l, k) => { const wait = l.take(k); if (wait) refuse('slow', 429, { wait }); }, told = (u, r) => { rooms.renamed({ ...u, name: r.name }); return r; };
+  /** Bu telefon başka bir hesaba girdi (giriş, kurtarma kodu; Google ve Apple ile giriş de buradan geçmeli): misafirken aldığı makbuz accounts.js absorb ile taşınmıştır, açık odası yeni hesabını bekler; telefon yeni kimliğiyle yeniden bağlanır. */
+  const moved = (c, r) => { if (c.user && c.user.pub !== r.id) { rooms.inherit(c.user.id, A.who(r.token).id); rooms.gone(c.user.id, 'account'); } return r; };
   const course = b => readCourse(b.course), mates = (c, b) => (b.of === 'room' ? rooms.mates(c.user.id) : null);
 
   /** user: oturum ister. c: { user, token, body, address } */
   const ROUTES = {
-    'GET /health': { run: () => ({ ok: true, ...(day && { used: Math.round(day.used() * 100) }), game: 'junior-freeride', protocol: PROTOCOL, version, up: up(), ...rooms.stats(), lag: lag() }) }, // used: günün bedava hakkının yüzde kaçı harcandı, lag: son dakikanın en kötü yüzde birinde sunucunun geç kaldığı süre (ms)
+    'GET /health': { run: () => ({ ok: true, ...(day && { used: Math.round(day.used() * 100) }), game: 'junior-freeride', protocol: PROTOCOL, version, up: up(), ...rooms.stats(), sells: purchases.sells, lag: lag() }) }, // used: günün bedava hakkının yüzde kaçı harcandı, lag: son dakikanın en kötü yüzde birinde sunucunun geç kaldığı süre (ms); sells: oda geçişi hangi mağazalardan alınabilir
     'POST /api/guest': { run: c => { const full = day?.newcomer(); if (full) refuse('day', 503, full); pass(guests, c.address); pass(blocks, block(c.address)); return A.guest(); } },
-    'POST /api/login': { run: async c => { const r = await A.login(c.body.name, c.body.password, c.address, c.user); if (c.user && c.user.pub !== r.id) rooms.gone(c.user.id, 'account'); return r; } }, // telefon yeni kimliğiyle yeniden bağlanır
-    'POST /api/recover': { run: c => A.recover(c.body.name, c.body.code, c.body.password, c.address) },
+    'POST /api/login': { run: async c => moved(c, await A.login(c.body.name, c.body.password, c.address, c.user)) },
+    'POST /api/recover': { run: async c => moved(c, await A.recover(c.body.name, c.body.code, c.body.password, c.address, c.user)) },
     'GET /api/me': { user: true, run: c => ({ ...A.card(c.user), steps: c.user.steps, locked: c.user.renamed, save: saves.head(c.user.id) }) },
     'POST /api/name': { user: true, run: c => told(c.user, A.rename(c.user, c.body.name)) },
     'POST /api/register': { user: true, run: async c => { pass(accountsOf, c.address); return told(c.user, await A.register(c.user, c.body.name, c.body.password)); } },
@@ -40,7 +42,7 @@ export function createApi({ accounts: A, saves, scores, purchases, rooms, mail =
     'POST /api/report': { user: true, run: c => { A.report(c.user, c.body.id, c.body.why); } },
     'GET /api/save': { user: true, run: c => saves.read(c.user.id) },
     'PUT /api/save': { user: true, size: SAVE, run: c => { if (!c.user.pass) refuse('guest', 409); pass(writes, c.user.id); return saves.write(c.user.id, c.body.base, c.body.save); } },
-    'POST /api/purchase': { user: true, run: c => purchases.add(c.user, c.body.id, c.body.token) },
+    'POST /api/purchase': { user: true, size: 20e3, run: c => purchases.add(c.user, c.body.id, c.body.token, c.body.store) },
     'GET /api/purchases': { user: true, run: c => purchases.list(c.user.id) },
     'POST /api/ride': { user: true, run: c => ({ ride: scores.start(c.user.id, course(c.body)) }) },
     'POST /api/ride/end': { user: true, run: c => scores.finish(c.user.id, c.body.ride, c.body.ms, c.body.fine) },

@@ -2,7 +2,24 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
+## 00. En yeni durum (27 Aralık 2026)
+
+**Önce `docs/HAFIZA.md`:** kararlar, süren işler ve kurallar orada en yeni hâliyle durur, bu belgeyle çelişirse o geçerlidir. Google Play işi: `docs/PLAY-GOREV.md`.
+
+Bu bölüm en yenidir. **2.15.0** bu dalda (`claude/happy-cori-yyjnyj`): 19 bisiklet, dolar ekonomisi, etrafa bakma, keskin resimler, yeni açılış.
+
+**Oyuncunun 27 Aralık isteği (özet):** tek taçlı enduro maşaları gerçeğe benzesin (çift taçlılar iyi); değişen aktarıcılar (Saint, Deore, SRAM tarzı; enduro, DH, tek vites; adlar uydurma); sürücünün havadaki bedeni, en çok table top; göbek sesleri gerçekçi; bisikletler ve şehirdeki insanlar; daha büyük harita, skate park, havuzlar, bisiklet yolu, uzakta sürülecek yerler; daha çok ekipman; zıplama yüksekliği bisiklete göre ve daha alçak; 300 kişide kasmasın; Coin ile öğrenilen beceriler (teker, stoppie, zıplama, transfer, hareket, iniş); bulunan sorunlar oyuncuya yazılsın. Şehirde FreeriderX pankartı: **yalnız yazı, logo yok**.
+
+**Hedefler:** tam zıplama ilk bisiklette 0,35 m, en iyisinde 0,7 m, en yüksek beceriyle 0,9 m. Beceriler `store.data.skills` (0..5), fizik `P.rules.skill` okur. Parça bölmesi `mech`.
+
+**Yarım dallar** (yalnız oturumun bilgisayarında, birleştikçe buraya gelir): fizik, beceri, masa, aktarici, gobek, kalabalik2, harita (har-a..d), modeller (mod-a..c), gorunum (gor-a..d), macka2, oturma, kirilma, oda, video, ekipman2, kamera2, reklam.
+
+**Oyuncunun onayı beklenen:** uzaktan güncellemenin açılması, yeni sunucu sürümünün canlıya yüklenmesi. Onaysız yapılmaz.
+
 ## 0. Durum (26 Aralık 2026, 18:30 UTC)
+
+**Oyuncunun kararları, 26 Aralık akşamı:** mağazada hedef yaş **13+** (13 altı seçilmez, `magaza/FORMLAR.md` böyle). Arkadaş odası 5 kişiye kadar bedava; 12, 30 ve 100 kişilik oda 30 günlük ve ücretli, kendiliğinden yenilenmez. Açık şehirde sesli konuşma yok. 1 Coin = 1 dolar, bisikletlerin sırası gerçek fiyata göre. Seslendirme kapalı. Ferrum Billy Goat'ın fiyatı benzerlerine göre kalır. Oyuncunun telefonu 144 Hz, 2400x1080 (Adreno 650); Mac'i var, iPhone sürümü ilk orada denenebilir. **Onayı beklenen iki iş:** uzaktan güncellemeyi yayına açmak, yeni sunucuyu buluta kurmak; sorulmadan yapılmaz.
+
 
 Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyunun adı artık **Stepdown** (paket adı `com.juniorfreeride.game`, `juniorfreeride://`, kayıt anahtarları ve depo adı bilerek eski kaldı: değişirse yeni sürüm eskisinin üstüne kurulmaz, kayıt silinir). Oyuncuya verilen son sürüm **2.11.0**: iki kat uzun Maçka (220 m, merdivenler boş, üçlü zor), kaska takılan kamera, yeni merdiven ve lastik sesleri, yeni düzenli ekranlar, oyuncunun kendi logosu. Mikrofon düzeltmesi (2.10.2) gerçek telefonda henüz doğrulanmadı.
 
@@ -15,7 +32,7 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **D
 
 **Sıradaki işler, sırasıyla** (yarım dalların hepsi `docs/devir/yarim/dallar.bundle` içinde; ekip betikleri, notlar, taslaklar ve raporlar zipte)
 1. **Görünüm:** "Logoyu daha iyi yap; sayfalar, UI çok iyi olmalı; yapay zekâ işi gibi durmamalı." Ekranların yeri ve işi iyi ve sınanmış, görünüşü değişecek: krem kâğıt, yuvarlak tahta yazı ve emaye tabela gider; logonun dili gelir (basamak, eğim, sert kenar, koyu, beyaz, tek sarı; gerçek oyun resimleri, büyük sayılar). Aşağıdaki "emaye tabela, kâğıt harita dili" sözü bununla geçersizdir. Görev metni zipte `gorunum/IS.md`; üç yön ile bir seçici planlandı (`gorunum/tasarim.js`), birinci yönün altı ekranı çizildi (`gorunum/a/`), öteki ikisi ve seçim yarım. Logo: çizgileri düzeltilmiş üç hâli zipte `gorunum/logo/`.
-2. **Oyuncu mekanikleri** (`gorev-mekanik.md`, `yap/mekanik`): zıplama basış süresine bağlandı, beden ve kamera düzeldi; iniş, düşme ve son denetim kaldı. Ana dal bu dala birleştirildi (`7ccfde5`), birleşmiş hâli henüz sınanmadı. Ana dala alınınca Maçka'nın üçlüsü yeniden ölçülür: `dev/harita/macka.mjs insan` (kolay %10'dan az, normal %25-45, usta %60-80; sayılar `AYAR`, `src/world/macka-plan.js`), sonra `dev/rakip.mjs`.
+2. **Oyuncu mekanikleri** (`gorev-mekanik.md`, `yap/mekanik`): zıplama basış süresine bağlandı, beden ve kamera düzeldi; iniş, düşme ve son denetim kaldı. Ana dal bu dala birleştirildi (`7ccfde5`), birleşmiş hâli henüz sınanmadı. Ana dala alınınca Maçka'nın üçlüsü yeniden ölçülür: `dev/harita/macka.mjs insan` (kolay %10'dan az, normal %15-30, usta %50-75, kısa basış %0; sayılar `AYAR`, `src/world/macka-plan.js`), sonra `dev/rakip.mjs`.
 3. **Seslendirme** (`gorev-seslendirme.md`, son bölümü geçerli; `yap/seslendirme`): ses **Tugay**, spiker değil kenardan çeken arkadaş, "dur dur" demez. Türkçe ve İngilizce sözler kaydedildi, çalan bölüm ve ayar yarım. ElevenLabs hakkı 3 Ocak'ta biter.
 4. **Işık, renk, yağmur, çamur** (`gorev-hava.md`, `yap/hava`): altın kaplama ve gölge yapıldı, yağmur ve çamur başlamadı.
 5. **Teker kaldırma yolları** (`yap/kumanda`): çoğu yazıldı, denetim bekler. **Maçka** (`yap/macka`): son denetim yarım; uzakta ağaçların arasında deniz görünüyor.
@@ -24,7 +41,8 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **D
 8. Diller (`gorev-dil.md` sonu, yaklaşık 20 dil). Sunucu 18:22 UTC'de 2.11.0 ile yenilendi; yeni sürüm yalnız süren yokken yüklenir.
 9. Bekleyen eski ekipler: akis, catal, fren, disk, koruma, karakter, merdiven, detay. Sonra jant, lastik, gidon, aktarma, şehrin süsleri ve uzak evler, iOS (`yap/ios`), betik 2,7 MB sınırının üstünde (`sayfa` sınaması 2 kırmızı), son denetim ve 3.0.0.
 **Mağazalar (26 Aralık, 19 UTC sonrası):** oyuncu "Google Play ve App Store'a sen ekler misin, hesaplarım aktif" dedi; iş bu oturumda. Başka oturum `claude/magaza` dalında `magaza/` klasörü açarsa onun yazı ve resimleri kullanılır, dal yoksa burada hazırlanır. Oyuncunun payı: sözleşme, banka, son "Yayınla" düğmesi; Google hesabı yeni ve kişiselse 12 kişi 14 gün denemeli (oyuncuya söylendi). Mağaza sürümünde sınırsız para (`BOL_PARA`) kapanır, AAB gerekir. Önce Google Play, iPhone sürümü (`yap/ios`) sonra.
-**Ekonomi:** bitti ve ana daldadır (`gorev-ekonomi.md`, sonunda "Durum"): fiyatlar, hafta sonu indirimi, günlük hediye ve görevler, Coin sayfası. Gerçek satış (Play Billing, StoreKit, fişin sunucuda doğrulanması) kaldı.
+**Ekonomi:** dolar ekonomisi bitti, `yeni/toplu` dalındadır (`gorev-ekonomi.md`, sonunda "Durum"): 1 Coin = 1 dolar, bisikletler gerçek fiyat sırasında (kayıt sürümü 4, eski para yüze bölünür; **sunucu oyundan önce yüklenir**), hafta sonu indirimi (1 Şubat 2027'den sonra), günlük hediye ve görevler, Coin sayfası. Gerçek satış (Play Billing, StoreKit, fişin sunucuda doğrulanması) kaldı.
+**Ücretli büyük oda:** arkadaş odası 5 kişiye bedava; 12, 30, 100 kişilik için oda sahibi 30 günlük geçiş alır (`docs/ONLINE.md` "Oda geçişi"). Dal `yeni/oda`'da sunucusu, verisi ve ekranları (`src/ui/odayeri.js`) bitti; sunucunun yenilenmesi, mağaza anahtarları ve mağazada üç ürünün açılması kaldı.
 **Zip gelmediyse:** oyuncunun `stepdown-devir.zip` dosyası bu hesaptaki oturuma ulaşmadı; imza anahtarı, görünüm taslağı ve fotoğraflar onun içindedir. O gelene kadar APK `--yanina` ile yapılır (`tools/android/build-apk.mjs`): "Stepdown Deneme" adıyla asıl oyunun yanına kurulur, kaydına dokunmaz.
 
 Oyuncu tarayıcı sürümü **istemiyor**, yalnız APK. Biten her parça beklemeden APK ile verilir, modeller ve ekranlar resimle gösterilir.
@@ -112,7 +130,7 @@ Yerleşim `src/world/town-plan.js` (merdivenler, sokaklar, kotlar), transferler 
 4. **Kamera:** tente ve pergola altından geçerken tek karede 2 m'ye varan sıçrama (`tests/feel-ride.test.mjs`).
 5. **Yük:** mid kalitede üç bakış 260 bin üçgen sınırının biraz üstündeydi (269–283 bin), gizli yüzler atıldıktan sonra yeniden ölçülmedi; program sayısı 44, hedef 30.
 6. **Yeniden üretilecek dosyalar** (yerleşim her değiştiğinde):
-   `node --import ./tools/node-assets.mjs tools/yaya-yollari.mjs`, `… tools/layer-packs.mjs`, `… dev/teslim-yol.mjs`, `… tools/arayuz/pafta.mjs`, `tools/harita.mjs`; görev fotoğrafları `dev/ui-foto.mjs`.
+   `node --import ./tools/node-assets.mjs tools/yaya-yollari.mjs`, `… tools/layer-packs.mjs`, `… dev/teslim-yol.mjs`, `… tools/arayuz/pafta.mjs`, `tools/harita.mjs`; bütün resimler `node tools/cekim.mjs`.
 
 ## 5. Değiştirilebilir parçaların tasarımı
 - Yuvalar: `bisiklet` öbeği (bisiklet, boya, ikinci boya) ve `parca` öbeği (maşa, amortisör, fren, lastik, jant, gidon, elcik, sele, pedal). Her yuvada bedava fabrika parçası `<önek>orj`.

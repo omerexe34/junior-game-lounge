@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.js';
+import { sigdir } from './oge.js';
 import { h, replay, toggler } from './dom.js';
 import { createTitle, createPause } from './menus.js';
 import { createLanguages } from './settings.js';
@@ -10,6 +11,8 @@ import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
 import { createVoiceUI } from './ses.js';
+import { createRoomSize } from './odayeri.js';
+import { createSky } from './gok.js';
 import { createOnline } from './online.js';
 import { createPerson } from './kisi.js';
 import { createRacePick } from './yarissec.js';
@@ -23,6 +26,7 @@ import { createTasks } from './tasks.js';
 import { createPhoneView } from './telefon.js';
 import { createGallery } from './telefon-galeri.js';
 import { createTouch } from './touch.js';
+import { createSeatView } from './oturma.js';
 
 /**
  * Arayüzün tek giriş noktası.
@@ -32,7 +36,7 @@ import { createTouch } from './touch.js';
  * - Bir ekran açıkken Esc / M arayüzündür (yakalama aşamasında durdurulur); oynarken arayüz tuş dinlemez.
  * - ui.back() (Android geri tuşu, Esc): önce ekranın içinde açılanı kapatır, sonra bir üst ekrana, en sonda oyuna döner.
  * - ui.native: Android köprüsü (core/native.js); main.js kurduktan sonra verir. Titreşim ve "Çık" bunu kullanır.
- * - İsteğe bağlı eylemler: actions.drag(dx,dy), actions.zoom(d), actions.inset({left,right,top,bottom}) showroom'a aktarılır.
+ * - İsteğe bağlı eylemler: actions.look('down' | 'move' | 'up', no, x, y), actions.zoom(d), actions.inset({left,right,top,bottom}) showroom'a aktarılır.
  */
 const CALM = new Set(['title', 'pause', 'online', 'account']); // iki kayıttan hangisi kalsın sorusu yalnız bu ekranların üstünde sorulur
 export function createUI(opts) {
@@ -47,7 +51,7 @@ export function createUI(opts) {
 
   const ctx = {
     get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, /** Birlikte sürüş (net/index.js); açılışta bir an yoktur. */ get net() { return opts.net || null; }, /** Odadaki yarış, arkadaşının yanı (game/birlikte.js). */ get together() { return opts.together || null; },
-    get native() { return api.native; }, /** Kasa: mağazadan Coin (game/till.js). */ get till() { return api.till; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, /** Kask kamerasının kaydı (game/kask-kayit.js). */ get kask() { return opts.kask; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
+    get native() { return api.native; }, /** Kasa: mağazadan Coin (game/till.js). */ get till() { return api.till; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, /** Oturma ve izleme (game/oturma.js). */ get seat() { return opts.seat; }, /** Kask kamerasının kaydı (game/kask-kayit.js). */ get kask() { return opts.kask; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
     host, open, back, leave, /** Başlıktan açılan ekranlardayız: süren bir sürüş yok. */ get home() { return stack[0] === 'title'; },
     /** Bütün ekranları kapatıp sürüşe geç; başlıktan gelindiyse oyunu başlatır. fn önce çalışır. */
@@ -62,7 +66,7 @@ export function createUI(opts) {
     btn(sel, label, fn, props = {}) {
       return h('button.' + sel, { type: 'button', ...props, onclick: e => { if (heard !== e.currentTarget) sfx(props['data-sfx'] || 'click'); heard = null; fn(e); } }, ...[].concat(label));
     },
-    /** Kâğıt ekran: solda geriye bakan ok tabela (ekranın adı), yanında extra, altında gövde. */
+    /** Beyaz sayfa: üst şeritte geri ve ekranın adı, yanında extra, altında gövde. */
     page(name, title, body, extra) {
       return h('section.screen.sayfa.' + name, { role: 'dialog', 'aria-label': title }, h('header.ust', null, ctx.btn('geri', h('span', null, title), () => back(), { 'aria-label': t('Back'), 'data-sfx': 'close' }), extra), body);
     },
@@ -73,13 +77,13 @@ export function createUI(opts) {
   /** Ekran açıkken göstergeler gizlidir: bildirim o zaman ekranın üstünde, altta ortada çıkar. */
   const note = h('div.note', { 'aria-live': 'polite' }); let noteT = 0;
   function tell({ text, sub, kind = 'info' }) {
-    clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
+    clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), Math.max(3200, (text.length + (sub?.length || 0)) * 55)); // uzun söz okunana dek durur
   }
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), coins: createCoins(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), arrange: createArrange(ctx),
-    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
-  }, lens = createPhoneView(ctx), filming = toggler(host, 'telefonda');
-  hudEl.append(touch.el, hud.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), sky: createSky(ctx), roomsize: createRoomSize(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
+  }, lens = createPhoneView(ctx), bench = createSeatView(ctx), filming = toggler(host, 'telefonda');
+  hudEl.append(touch.el, hud.el, bench.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
   const setOpen = toggler(host, 'open'), setTouch = toggler(host, 'touch');
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
@@ -91,8 +95,9 @@ export function createUI(opts) {
   function paint() {
     const now = top(); host.dataset.screen = now || ''; setOpen(!!now); if (now) big.textContent = ''; hudEl.inert = !!now;
     for (const k in S) S[k].el.hidden = k !== now;
-    if (now) touch.release(); else { touch.level(); note.replaceChildren(); }
+    fitTitle(); if (now) touch.release(); else { touch.level(); note.replaceChildren(); }
   }
+  const fitTitle = () => { const span = S[top()]?.el.querySelector('.geri span'); if (span) sigdir(span); }; // uzun dilde ekranın adı sütunundan taşmasın
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */
   function open(name, arg) {
@@ -171,13 +176,13 @@ export function createUI(opts) {
 
   const coarse = matchMedia('(hover: none) and (pointer: coarse)');
   let forced = null; addEventListener('touchstart', () => { forced = true; if (input) input.lastDevice = 'touch'; }, { passive: true });
-  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); hud.resize(); touch.resize(); lens.resize(); }
+  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); fitTitle(); hud.resize(); touch.resize(); lens.resize(); bench.resize(); }
   addEventListener('resize', resize);
   addEventListener('orientationchange', () => { resize(); setTimeout(resize, 350); }); // yan yatıştan öbür yana: ölçü aynı kalır, çentik payı geç gelir
   Object.defineProperty(api, 'screen', { get: top }); paint();
 
   return Object.assign(api, {
-    el: host, open, close, back: backKey, ride: ctx.ride,
+    el: host, open, close, tell, back: backKey, ride: ctx.ride,
     /** Showroom sonradan kurulduysa odak ve boşluk bilgisini yeniden yollar. */
     showroomReady() { if (top() === 'garage') S.garage.sync(); },
     /** Oda kuruluyor: ne kadarı bitti (0..1). */
@@ -189,7 +194,7 @@ export function createUI(opts) {
     update(s) {
       ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);
       const now = top(); if (now) { S[now].update?.(s); if (CALM.has(now)) { if (S.account.due) open('account'); else if (S.saves.due) open('saves'); } return; } if (!s) return;
-      const up = !!opts.tel?.up; filming(up); lens.update(); if (up) return touch.idle(); // elinde telefon varken göstergeler ve sürüş düğmeleri çekilir
+      const up = !!opts.tel?.up, sat = bench.on; filming(up || sat); lens.update(); bench.update(sat); if (up || sat) return touch.idle(); // elinde telefon varken ya da otururken göstergeler ve sürüş düğmeleri çekilir
       hud.update(s); if (ctx.touch) touch.update(s); else touch.idle(); slowDown(s);
     },
   });

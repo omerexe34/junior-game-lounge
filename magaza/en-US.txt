@@ -15,7 +15,7 @@ WHAT IS INSIDE
 • An open world: the stair city, the harbour, old olive terraces, forest trails and a bike park in a quarry
 • Maçka: a stair street with doubles and triples that ask for real skill
 • Races, trick jams, transfers, deliveries and hidden gold cogs
-• 16 bikes: hardtail, dirt jump, slopestyle, enduro and downhill
+• 19 bikes: hardtail, dirt jump, slopestyle, enduro and downhill
 • Forks, shocks, brakes, wheels, tyres, hubs and paint. You see every part on the bike, and every hub has its own sound
 • Full face helmets, goggles, chest guards, knee pads, jerseys and a helmet camera
 • A phone in the game: film your friend in the air and keep the shot
@@ -28,14 +28,15 @@ Send a code and ride the same city. Start a race and everybody goes on 3, 2, 1. 
 ALONE AND OFFLINE
 The whole city works without the internet.
 
-NO ADS
+NO AD BREAKS
 You win Coins by riding, with a gift and three tasks every day. If you want them faster, you can buy Coins. Every bike and every part can be yours without paying. You always see what you buy, nothing is left to chance.
 
 Put your helmet on, count the steps, let go of the brakes.
 
-YENİLİKLER (2.12.0, en çok 500 karakter)
+YENİLİKLER (2.13.0, en çok 500 karakter)
 Welcome to Stepdown.
 Hold the jump button longer to jump higher.
+Ride on one wheel: a button lifts the front wheel.
 Maçka is here: a long stair street with a double and a triple.
 Ride and race with friends, and talk while you ride.
 A phone in your pocket: film your friend and keep the shot.
@@ -51,4 +52,4 @@ Cycling, Extreme sports, Open world, Offline
 [e-posta adresin]
 
 GÖRSELLER (bu klasörde, her dilde aynı)
-Simge: icon-512.png   Öne çıkan görsel: kapak.jpg   Telefon ekran görüntüleri: ekran-1.jpg ... ekran-6.jpg (sırayla)
+Simge: icon-512.png   Öne çıkan görsel: kapak.jpg   Telefon ekran görüntüleri: ekran-1.jpg ... ekran-8.jpg (sırayla)

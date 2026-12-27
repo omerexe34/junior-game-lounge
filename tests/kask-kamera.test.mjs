@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { makeWorld } from './feel-world.mjs'; import { createGame } from './feel-bots.mjs';
-import { createAvatar } from '../src/game/avatar.js'; import { createCamera } from '../src/game/camera.js'; import { ITEMS, DEFAULT_LOADOUT } from '../src/data/catalog.js';
+import { createAvatar } from '../src/game/avatar.js'; import { createCamera } from '../src/game/camera.js'; import { ITEMS, DEFAULT_LOADOUT, byId } from '../src/data/catalog.js'; import { gozOf } from '../src/game/aksiyon-goz.js';
 import { SCALE } from '../src/models/rider-build.js'; import { RIM, VISOR } from '../src/models/rider-rig.js';
 const { createCamera: eski } = process.env.ESKI ? await import(process.env.ESKI) : {}, W = makeWorld(), TRICKS = ['barspin', 'nohander', 'superman', 'tailwhip', 'cancan', 'onehand', 'xup'];
 const tr = W.world.transfers.find(t => t.id === 'c2'), SCENE = {
@@ -10,10 +10,10 @@ const tr = W.world.transfers.find(t => t.id === 'c2'), SCENE = {
   uçuş: [[tr.from.x - Math.sin(tr.from.yaw) * 4, tr.from.y, tr.from.z - Math.cos(tr.from.yaw) * 4, tr.from.yaw, tr.minSpeed * 1.12], P => ({ pedal: P.grounded && P.speed < tr.minSpeed * 1.12 && !P.landInfo }), 2.6],
 };
 const DUZ = [[10, 46.15, 4, 1.57, 6], () => ({ pedal: true }), 1.2];
-function play(name, { lo = {}, trick = null, head = 50, make = createCamera, mode = () => 3 } = {}, each) {
-  const [place, input, sec] = SCENE[name] || DUZ, g = createGame(W, { level: 'kolay', auto: false, lo: { ...DEFAULT_LOADOUT, ...lo } }), P = g.P, camera = new PerspectiveCamera(60, 844 / 390, 0.12, 300), cam = make({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }); cam.head = head;
+function play(name, { lo = {}, trick = null, head = 50, make = createCamera, mode = () => 3, cihaz = null } = {}, each) {
+  const [place, input, sec] = SCENE[name] || DUZ, g = createGame(W, { level: 'kolay', auto: false, lo: { ...DEFAULT_LOADOUT, ...lo } }), P = g.P, camera = new PerspectiveCamera(60, 844 / 390, 0.12, 300), cam = make({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }); cam.head = head; if (cihaz) { cam.goz = gozOf(byId[cihaz]); cam.chin = true; }
   const A = createAvatar({ scene: new Scene(), ground: W.ground, quality: { level: 'mid' }, player: P, loadout: { ...DEFAULT_LOADOUT, ...lo }, cam, fx: { scrape() {} }, isDemo: () => false }), dt = 1 / 60; g.ph.place(...place); cam.mode = mode(0); cam.snap(P);
-  for (let t = 0, i = 0; t < sec; t += dt, i++) { const x = input(P, t); if (trick && P.airborne) x.trick = trick; g.frame(x, dt); if (P.mode !== 'ride') break; A.pose(dt); cam.mode = mode(t); cam.update(dt, P, A.headWorld()); A.rider.see(cam.inside ? camera : null); camera.updateMatrixWorld(); each({ P, A, cam, camera, t, i }); }
+  for (let t = 0, i = 0; t < sec; t += dt, i++) { const x = input(P, t); if (trick && P.airborne) x.trick = trick; g.frame(x, dt); if (P.mode !== 'ride') break; A.pose(dt); cam.mode = mode(t); cam.update(dt, P, A.headWorld()); A.rider.see(cam.inside ? camera : null, cam.chin, cam.stick); camera.updateMatrixWorld(); each({ P, A, cam, camera, t, i }); }
 }
 const p = new Vector3();
 /** Çizilen her köşeyi kameranın uzayına taşır: fn(x, y, z, kemik, üçgen sırası). */
@@ -79,4 +79,22 @@ test('göz bisikletle birlikte gider: kare hızı düşünce ya da düzensizleş
   const g = createGame(W, { level: 'kolay', auto: false }), P = g.P, flat = { height: () => 0, normal: (x, z, y, n) => n.set(0, 1, 0), cover: () => 0, collide() {} }, A = createAvatar({ scene: new Scene(), ground: flat, quality: { level: 'low' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: {}, isDemo: () => false }), fark = [];
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 10); P.speed = 10; P.grounded = true; for (let i = 0; i < 200; i++) { const dt = i > 120 ? [1 / 60, 1 / 20, 1 / 30][i % 3] : 1 / 60; P.pos.z += 10 * dt; A.pose(dt); const h = A.headWorld(); if (i > 100) fark.push(h.z - P.pos.z); }
   const oynama = Math.max(...fark) - Math.min(...fark); assert.ok(oynama < 0.03, `göz ${oynama.toFixed(3)} m ileri geri oynuyor`);
+});
+
+const TAM = { helmet: 'he_dh' };
+/** Kameranın çizdiği nokta (project) fıçıdan sonra ekranın neresindedir (dikey -1..1)? */
+function bent(q, goz, oran) { const x = q.x * oran, y = q.y, rs = Math.hypot(x, y), R2 = oran * oran + 1, k = goz.fici / R2, s = 1 / (1 + k * R2); let r = rs; for (let i = 0; i < 40; i++) r = rs / ((1 + k * r * r) * s); return y / rs * r; }
+test('aksiyon kameraları: ufuk her cihazda görüntüdedir, hiçbir parça yakın düzlemde kesilmez; 360 sürücüyü bütün gösterir, duvara girmez', () => {
+  for (const c of ITEMS.filter(i => i.slot === 'camera' && i.price && i.id !== 'ca_hero12')) for (const [name, trick] of [['düz'], ['merdiven'], ['tekteker'], ['uçuş', 'tabletop']]) {
+    let n = 0, sky = 0, near = 9, top = -9, head = 9, foot = 9; play(name, { cihaz: c.id, trick, lo: { ...TAM, camera: c.id }, mode: () => 4 }, ({ A, P, cam, camera, t, i }) => {
+      if (t < 0.3) return; assert.ok(cam.film, c.id); assert.equal(cam.inside, c.id !== 'ca_x5'); n++; camera.getWorldDirection(p).setY(0).setLength(300).add(camera.position).project(camera); if (p.y < 0.95) sky++;
+      if (cam.stick) { assert.ok(!W.ground.inside(camera.position.x, camera.position.y, camera.position.z), 'duvarın içinde'); const h = A.headWorld(), g = gozOf(byId[c.id]), b = bent(p.copy(h).setY(h.y + 0.15).project(camera), g, camera.aspect), a = bent(p.copy(P.pos).project(camera), g, camera.aspect); top = Math.max(top, b); head = Math.min(head, b); foot = Math.min(foot, a); if (!process.env.OLC) assert.ok(b < 0.3 && b > -0.5 && a > -1 && a < b, `${name}: sürücü karede değil: baş ${b.toFixed(2)} teker ${a.toFixed(2)}`); return; }
+      if (i % 20) return; const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect; eachVertex(A, camera, (x, y, z) => { if (z > 0.02 && Math.abs(x / z / tx) < 1 && Math.abs(y / z / ty) < 1) near = Math.min(near, z); }); assert.ok(near > camera.near, `${c.id} ${name}: ${near.toFixed(3)} m`);
+    }); if (process.env.OLC && foot < 9) console.log(name, 'baş', head.toFixed(2), top.toFixed(2), 'teker', foot.toFixed(2), 'ufuk', sky / n); assert.ok(n > 20 && sky > n * 0.9, `${c.id} ${name}: ufuk karelerin ${Math.round(sky / n * 100)}% kadarında`);
+  }
+});
+test('360: tepedeki cihaz kendi görüntüsünde çizilmez, dışarıdan bakınca çizilir; çubuk duvarda kısalır', () => {
+  play('düz', { cihaz: 'ca_x5', lo: { ...TAM, camera: 'ca_x5' }, mode: () => 4 }, ({ A, cam, camera, i }) => { if (i !== 30) return; const g = A.rider.group.children.find(m => m.name === 'surucu-takim').geometry, n = () => g.drawRange.count, a = n(); A.rider.see(null); assert.ok(n() - a > 250 * 3 && n() - a < 400 * 3, `${(n() - a) / 3} üçgen`); assert.ok(cam.stick); });
+  const duvar = { ...W.ground, ray: () => 1.2, shade: () => 9, height: W.ground.height.bind(W.ground) }, camera = new PerspectiveCamera(60, 2.2, 0.12, 300), P = { mode: 'ride', pos: new Vector3(10, 46.15, 4), vel: new Vector3(), yaw: 0, turn: 0, pitch: 0, lean: 0, speed: 0, grounded: true, airborne: false, spin: 0, flip: 0, steer: 0, airTime: 0 }, cam = createCamera({ camera, ground: Object.setPrototypeOf(duvar, Object.getPrototypeOf(W.ground)), input: { lookX: 0, lookY: 0 } });
+  cam.mode = 4; cam.goz = gozOf(byId.ca_x5); cam.chin = true; cam.snap(P); for (let i = 0; i < 30; i++) cam.update(1 / 60, P, P.pos.clone().setY(47.7)); const d = camera.position.distanceTo(new Vector3(10, 47.6, 4)); assert.ok(d > 0.69 && d < 1.05, `çubuk ${d.toFixed(2)} m`);
 });

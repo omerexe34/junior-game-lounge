@@ -143,3 +143,5 @@ function golge(s, id, dt, tt, ss) {
 }
 /** -> işlev(side, o) */
 export const DESIGN = Object.fromEntries(Object.entries(ART).map(([id, fn]) => [id, (s, o) => { const A = AX[id], k = n => new Axis(o, A[n]); fn(s, k('dt'), k('tt'), k('ss'), (y, z) => [o.bb[0] + y, o.bb[1] + z], A.cs && k('cs')); golge(s, id, k('dt'), k('tt'), k('ss')); }]));
+/** Bir boru ekseni (kadro çıkartmaları, ek-art.js). */
+export const axisOf = (id, o, n) => AX[id]?.[n] && new Axis(o, AX[id][n]);

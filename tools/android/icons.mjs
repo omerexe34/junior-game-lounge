@@ -46,7 +46,7 @@ for (const [name, k] of Object.entries(DENSITY)) {
 }
 // Açılış ekranı: Android 12+ 288 birimin ortasındaki 192'lik çemberi gösterir, yuvarlak tabela ona oturur
 const splash = badge({ pad: 18.2, zoom: 1 });
-for (const name of ['xhdpi', 'xxhdpi']) jobs.push([join(RES, 'drawable-' + name, 'splash_icon.png'), splash, 288 * DENSITY[name]]);
+for (const name of ['xhdpi', 'xxhdpi', 'xxxhdpi']) jobs.push([join(RES, 'drawable-' + name, 'splash_icon.png'), splash, 288 * DENSITY[name]]);
 // Mağaza simgesi tam kare verilir, köşelerini Google Play yuvarlar
 jobs.push([join(ROOT, 'magaza/icon-512.png'), plate({ r: 0, zoom: 1.45, full: true }), 512]);
 jobs.push([join(ROOT, 'src/icon-64.png'), plate({ r: 20, zoom: 1.48 }), 64]);

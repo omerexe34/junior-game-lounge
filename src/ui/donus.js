@@ -9,7 +9,7 @@ import { h } from './dom.js';
  * Durum sayfa arkaya geçerken yazılır, öne gelince ya da sayfa öndeyken kapatılınca silinir: açılışta duruyorsa sayfa arkadayken ölmüştür.
  * Dil ya da görüntü kalitesi değişince sayfayı oyun kendisi yeniler (renew): aynı yol oyuncuyu bıraktığı ekrana getirir.
  */
-const KEY = 'junior-freeride.don', LIFE = 30 * 60e3; // ms: bundan eski durum geçersizdir, oyun başlıktan açılır
+const KEY = 'junior-freeride.don4', LIFE = 30 * 60e3; // KEY'in sonundaki sayı saklananın biçimidir (4: kesedeki para yeni birimle); ms: bundan eski durum geçersizdir, oyun başlıktan açılır
 const SHOW = 1500, SOON = 120e3, TRIES = 3; // SHOW ms: sözün okunması ve ekran kartının toparlanması. SOON içinde TRIES kez koptuysa kendiliğinden yenilenmez
 
 /**
@@ -37,8 +37,8 @@ export function createReturn({ canvas, state, picture = () => null, onLost = () 
   const go = () => { leaving = true; reload(); }, wait = () => { clearTimeout(timer); if (!doc.hidden) timer = setTimeout(go, SHOW); };
   canvas.addEventListener('webglcontextlost', () => {
     if (lost) return; lost = true; onLost(); const { s, tries } = keep(), stuck = tries > TRIES;
-    doc.body.append(h('div.donus', { role: 'status' }, shot, h('div', null, h('b', null, stuck ? t('Your phone is out of memory') : t('One second')), h('p', null, stuck ? t('Close the apps left open in the background, then carry on.') : s?.at ? t('You will carry on where you left off.') : t('The game is opening again.')),
-      stuck && h('button.btn.yellow.big', { type: 'button', onclick: go }, t('Carry on'))))); if (!stuck) wait();
+    doc.body.append(h('div.donus', { role: 'status' }, shot, h('div.basamak', null, h('b', null, stuck ? t('Your phone is out of memory') : t('One second')), h('p', null, stuck ? t('Close the apps left open in the background, then carry on.') : s?.at ? t('You will carry on where you left off.') : t('The game is opening again.')),
+      stuck && h('button.btn.yellow', { type: 'button', onclick: go }, t('Carry on'))))); if (!stuck) wait();
   });
   doc.addEventListener('visibilitychange', () => {
     if (gone) return; if (doc.hidden) { if (!lost) { keep(); shot = picture(); } } else if (!lost) { box.clear(); shot = null; } else if (timer || !doc.querySelector('.donus button')) wait();

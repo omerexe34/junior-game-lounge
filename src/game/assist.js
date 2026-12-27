@@ -1,10 +1,11 @@
 import { clamp, damp, lerp, sat, smooth, wrap } from '../core/math.js';
+import { gain } from '../data/skills.js';
 import { RULES } from './physics.js';
 import { CRUISE as ROLL } from './wheelie.js';
 import { BOUNDS } from '../world/layout.js';
 import { createLines } from './assist-lines.js';
 import { createLook, sea, CLEAR, WALL, WATER } from './assist-look.js';
-import { createFlight, ALONG, SIDE } from './assist-fly.js';
+import { createFlight, ALONG, SIDE, reachOf, waitOf } from './assist-fly.js';
 import { createFit } from './assist-fit.js';
 import { createTrickPicker } from './assist-trick.js';
 import { createComeback } from './assist-comeback.js';
@@ -16,27 +17,27 @@ import { t } from '../i18n/index.js';
  * İlke: yardım, iyi bir sürücünün kendiliğinden yapacağını yapar ve oyuncunun belirgin isteğine asla direnmez.
  *
  * filter(input, dt) hep aynı nesneyi döner (kare başına nesne üretilmez). Girdi alanlarına ek olarak fiziğe şunları yazar:
- *   hop: bu karede zıpla (m/s), leap: hop hesaplanmış uçuşun kalkış hızıdır (1 oyuncu bastı, 2 kendiliğinden), clear: o uçuşta tekerlerin ayrıldıkları kenara takılmadığı süre (sn), brace: dudağa saklanan zıplamayı bekle (sürücü çömelir), loft: transferin dudağında, merdiven bisikleti yere bastırmasın, push: transfer hızına asıl (m/s), pivot: önü kapalıyken yerinde dön (-1..1), rescue: son sağlam yere dön.
+ *   el, edge: elden zıplanan kenara koşuyor, kenara kalan süre (sn); hop: bu karede zıpla (m/s), leap: hop hesaplanmış uçuşun kalkış hızıdır (1 oyuncu bastı, 2 kendiliğinden), clear: o uçuşta tekerlerin ayrıldıkları kenara takılmadığı süre (sn), wind: zıplamadan önce çömelsin (hesaplanmış uçuş değil), brace: dudağa saklanan zıplamayı bekle (sürücü çömelir), loft: transferin dudağında, merdiven bisikleti yere bastırmasın, push: transfer hızına asıl (m/s), pivot: önü kapalıyken yerinde dön (-1..1), rescue: son sağlam yere dön.
  */
 // magnet: hatta çekim, avoid: engelden kaçış, hop: kendiliğinden atlanan engel (m), fly: uçuş düzeltmesi, lift: uçuşta en çok kaldırma (m/s),
 // ease: tehlikeden önce yavaşlama, up: kazadan sonra kendiliğinden kalkma süresi (sn), tap: dokununca kalkabilmek için geçmesi gereken süre,
 // turn: tam kırılan çubuğun dönüş hızı oranı, late: dönüşü geç bırakana tanınan sürenin başı ve sonu (sn; magnet() içindeki meant),
 // give: hattın çekimi çubuk bu paydan sonra gevşer, sonunda tümden bırakır: kararlı kıran parmak hep kazanır; lip: transferin dudağına giderken aynısı
 const LEVELS = {
-  kolay: { turn: 1, late: [0.3, 0.6], give: [0.3, 0.7], lip: [0.6, 0.95], magnet: 0.88, avoid: 1, hop: 0.78, fly: 1, lift: 2.6, ease: 1, push: true, up: 0.9, tap: 0.25 },
-  normal: { turn: 1, late: null, give: null, lip: null, magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.8, ease: 0.6, push: false, up: 2, tap: 0.4 },
+  kolay: { turn: 1, late: [0.3, 0.6], give: [0.3, 0.7], lip: [0.6, 0.95], magnet: 0.88, avoid: 1, hop: 0.78, fly: 1, lift: 0.7, ease: 1, push: true, up: 0.9, tap: 0.25, show: 1.9 },
+  normal: { turn: 1, late: null, give: null, lip: null, magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.3, ease: 0.6, push: false, up: 2, tap: 0.4 },
   pro: { turn: 1, late: null, give: null, lip: null, magnet: 0, avoid: 0, hop: 0, fly: 0, lift: 0, ease: 0, push: false, up: 3, tap: 0.45 },
 };
-const CRUISE = [0.95, 8.4, 11], FREE = 14.5, BRAKE = [1, 0.1], TRAIL = 1.1, COAST = 0.9, ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12, TURN = 4.4, TURNING = 0.12, LEAN = 0.8, PUSHY = 1, EDGE = 0.07, SAVE = 0.15, HOLD = 0.95, REAL = 1.15, FIT = 1.25, GRAB = 16; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s); FREE: bir neden yokken yardım bu hızdan önce fren yapmaz, yokuş hızını oyuncuya bırakır (patikada düz yol hızının TRAIL katı: yol dar, kenarı ağaç); COAST: pedalsız gelen sürücünün atlayışa yetişmesi için gereken hız payı; BRAKE: sınır bu kadar aşılınca fren sıkılır, bu kadar kalınca bırakılır (m/s); TURNING: tam kırarken pedalın azaldığı pay; EDGE, SAVE: dudağa bu kadar saniye kala basılan Zıpla dudağa saklanır ; daha erken basan hemen zıplar, düğme cevapsız kalmaz. Transferin rampasında HOLD: önce hemen zıplamak denenir (launch), dudağı kaçıracaksa beklenir; REAL: basılı kalan zıplama parmağı ancak bu kadar süren uçuşta harekete döner; FIT: tam kırılan yay bu kadar saniye açık olmalı; GRAB: rıhtımın kenarındaki son çare fren (m/s²)
+const CRUISE = [0.95, 8.4, 11], FREE = 14.5, BRAKE = [1, 0.1], TRAIL = 1.1, COAST = 0.9, ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12, TURN = 4.4, TURNING = 0.12, LEAN = 0.8, PUSHY = 1, EDGE = 0.07, SAVE = 0.15, HOLD = 0.95, REAL = 1.15, FIT = 1.25, GRAB = 16, RUNUP = [4, 1.3], ERKEN = 0.1; // RUNUP: elden zıplanan kenara (macka-data.js el) en az bu hızla (m/s) bu kadar saniye kala kurmalı zıplama başlar; ERKEN: transferin en üst ustası o kenarda bu kadar erken bırakabilir (sn); CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s); FREE: bir neden yokken yardım bu hızdan önce fren yapmaz, yokuş hızını oyuncuya bırakır (patikada düz yol hızının TRAIL katı: yol dar, kenarı ağaç); COAST: pedalsız gelen sürücünün atlayışa yetişmesi için gereken hız payı; BRAKE: sınır bu kadar aşılınca fren sıkılır, bu kadar kalınca bırakılır (m/s); TURNING: tam kırarken pedalın azaldığı pay; EDGE, SAVE: dudağa bu kadar saniye kala basılan Zıpla dudağa saklanır ; daha erken basan hemen zıplar, düğme cevapsız kalmaz. Transferin rampasında HOLD: önce hemen zıplamak denenir (launch), dudağı kaçıracaksa beklenir; REAL: basılı kalan zıplama parmağı ancak bu kadar süren uçuşta harekete döner; FIT: tam kırılan yay bu kadar saniye açık olmalı; GRAB: rıhtımın kenarındaki son çare fren (m/s²)
 
 export function createAssist({ player: P, ground, world, missions, store, bus, guide = null }) {
-  const out = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, gas: false, trick: null, run: false, auto: false, hold: false, hop: 0, leap: 0, clear: 0, loft: false, push: 0, pivot: 0, brace: false, rescue: false };
+  const out = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, gas: false, trick: null, ready: null, run: false, auto: false, hold: false, el: false, edge: 9, hop: 0, leap: 0, clear: 0, wind: false, loft: false, push: 0, pivot: 0, brace: false, rescue: false };
   const lines = createLines({ ground, world, player: P }), look = createLook({ ground, player: P }), fit = createFit({ ground, player: P }), flight = createFlight({ ground, player: P, lines, fit }), oto = createTrickPicker({ player: P, bus });
-  const back = createComeback({ ground, player: P, lines, flight, bus, stops: world?.shuttleStops, streets: world?.walkPaths?.flat() }), hints = createHints({ player: P, bus, lines });
+  const back = createComeback({ ground, player: P, lines, flight, bus, stops: world?.shuttleStops, streets: world?.walkPaths?.flat() }), hints = createHints({ player: P, bus, lines, store });
   let dive = null; bus?.on('leap', e => { dive = e.sea; flight.end(); }); // denizde biten hat (game/finale.js): son rampadan suya uçulsun diye atlanır, o uçuşa karışılmaz
   const leaping = () => { const q = missions?.active?.run?.item?.src?.sea || dive; return !!q && Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 8; };
   const arcs = ARCS.map(() => ({ t: AHEAD, kind: CLEAR, sev: 0, hop: 0, solid: null, top: 0, side: 0 })), opt = { maxHop: 0, deep: 11 }, o = {}, c = {}, g = {}, open = new Float32Array(8);
-  let L = LEVELS.kolay, level = 'kolay', turn = 0, fan = 0, pull = 0, away = 0, fix = 0, side = 0, firm = 0, was = false, latchS = false, latchP = false, spinT = 0, flipT = 0, askS = 0.28, askP = 0.28, sinceHop = 9, solid = null, solidT = 0;
+  let L = LEVELS.kolay, level = 'kolay', basinca = true, turn = 0, fan = 0, pull = 0, away = 0, fix = 0, side = 0, firm = 0, was = false, latchS = false, latchP = false, spinT = 0, flipT = 0, askS = 0.28, askP = 0.28, sinceHop = 9, solid = null, solidT = 0;
   const road = { yaw: 0, w: 0 }; let bend = 0, grip = 1; // yer oklarının gösterdiği yön (bir önceki kareden), ona göre sapma; grip: hat hâlâ izleniyor mu (0..1). Oyuncu hattan koptuysa dudağın ötesi yine boşluktur, sudur
   bus.on('countdown', e => { if (!e.n) parked = false; }); // yeşil ışıkta beklenmez
   let parked = false, rest = 0, still = 0, ring = null, rein = 0, idle = 0, blockedT = 0, pivot = 0, lost = 0, ax = 0, az = 0, hx = 0, hz = 0, penT = 0, knocks = 0, held = true, tapped = false, keys = 0, cruise = CRUISE[1];
@@ -44,7 +45,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   /** Basılı tuşlar: kazada yeni bir dokunuşu basılı kalmış tuştan ayırır (yardımsız kipte yalnız zıpla ve pedal sayılır). */
   const bits = i => (level === 'pro' ? 0 : (i.jump ? 1 : 0) | (i.pedal ? 2 : 0) | (i.trick ? 4 : 0) | (i.brake > 0.3 ? 8 : 0));
   const rules = P.rules; // başlık sineması P.rules'u bir süreliğine kendi kurallarıyla değiştirir; düzey hep buraya yazılır
-  function setLevel() { const s = store?.data.settings || {}; level = LEVELS[s.assist] ? s.assist : 'kolay'; L = LEVELS[level]; hints.level = level; Object.assign(rules, RULES[level]); rules.pop = level === 'kolay' && s.controls !== 'klasik'; }
+  function setLevel() { const s = store?.data.settings || {}; level = LEVELS[s.assist] ? s.assist : 'kolay'; L = LEVELS[level]; hints.level = level; Object.assign(rules, RULES[level]); rules.pop = basinca = level === 'kolay' && s.controls !== 'klasik'; }
   bus?.on('bump', e => { if (e.impact > 1) knocks++; }); setLevel(); bus?.on('setting', e => { if (e?.key === 'assist' || e?.key === 'controls') setLevel(); }); bus?.on('reset', setLevel);
 
   /* ---- Direksiyon ---- */
@@ -113,7 +114,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   const freer = () => open[0] + open[2] * 0.8 + open[4] * 0.5 - open[1] - open[3] * 0.8 - open[5] * 0.5;
   /** Bu yönde tehlike varsa en yakın temiz yaya doğru kırar. */
   function avoid(s, p, dt) {
-    const n = nearest(s); sure = toLip(P.speed); far = P.pos.y < 3.4 && (P.mat === 'sand' || P.mat === 'grass') ? 2 : AHEAD; opt.maxHop = L.hop; opt.deep = ring && ring.r < 24 ? 1.6 : P.hard * 0.72; look(ARCS[n], far, arcs[n], opt); turn = (turn + 1) % N; if (turn === n) turn = (turn + 1) % N; look(ARCS[turn], far, arcs[turn], opt); scan();
+    const n = nearest(s); sure = toLip(P.speed); far = P.pos.y < 3.4 && (P.mat === 'sand' || P.mat === 'grass') ? 2 : AHEAD; opt.maxHop = Math.min(L.hop, reachUp()); opt.deep = ring && ring.r < 24 ? 1.6 : P.hard * 0.72; look(ARCS[n], far, arcs[n], opt); turn = (turn + 1) % N; if (turn === n) turn = (turn + 1) % N; look(ARCS[turn], far, arcs[turn], opt); scan();
     const f = (s + 1) * (N - 1) / 2, i = Math.min(N - 2, f | 0), now = Math.max(danger(arcs[n]) * 0.8, lerp(danger(arcs[i]), danger(arcs[i + 1]), f - i)); let goal = 0;
     if (now > 0.05) {
       const tilt = clamp(freer() / 9, -1, 1) * 0.16, stay = arcs[n].kind === WATER ? 0.7 : 0.12; let best = 1e9, b = n; for (let k = 0; k < N; k++) { const j = (ARCS[k] - s) ** 2 * 0.85 + danger(arcs[k]) - tilt * ARCS[k] - (Math.sign(ARCS[k]) === side ? stay : 0) - (Math.sign(ARCS[k]) === Math.sign(p) ? Math.abs(p) * 0.25 : 0); if (j < best) { best = j; b = k; } }
@@ -123,6 +124,8 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   }
 
   /* ---- Zıplama ---- */
+  /** Bu bisikletin, bu sürücüyle zıplayıp aşabildiği engel (m): tekerler boyun biraz üstündekine de basıp çıkar. */
+  const reachUp = () => P.pop * P.pop / (2 * G) + 0.1;
   /** Teker önünden engelin başına ve sonuna uzaklık (m): yalnız o katıya bakar. */
   function span(q) {
     const sx = Math.sin(P.yaw), sz = Math.cos(P.yaw); let a = -1, b = -1; for (let d = 0; d < 6; d += 0.08) {
@@ -135,37 +138,52 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     const d0 = o.b + HB + 0.4, d1 = Math.max(d0, len) + 1.2; for (let d = d0; d < d1; d += 0.4) if (wet(d, 0)) return true; return wet(d1, 0.8) || wet(d1, -0.8); // iskelenin kenarı boyunca da atlanmaz
   }
   /** Dudağa az kala basılan Zıpla dudağa saklanır: hemen zıplasa rampayı aşar, dudağın ardındaki boşluğa kısa düşerdi. Parmak kalksa da geçerlidir. */
-  let crisp = false, pressed = false, saved = false, waited = 0, twice = false, buffer = 0, owed = 0; // buffer: inmeden az önce basıldı (physics.js POP), owed: istenen kalkışı fizik henüz yapmadı (yerine yeni konan bisiklet bir an zıplamaz)
-  const CRISP = 0.012, feat = () => lines.transfers.some(({ t, lipX, lipZ }) => t.feat && Math.abs(P.pos.z - lipZ) < 1.8 && Math.abs(P.pos.x - lipX) < t.from.w / 2); // sn: üçlünün dudağında tam kenarda basan kendi gücüyle, tam boy uçar
+  let pressed = false, saved = false, waited = 0, twice = false, buffer = 0, owed = 0; // buffer: inmeden az önce basıldı (physics.js POP), owed: istenen kalkışı fizik henüz yapmadı (yerine yeni konan bisiklet bir an zıplamaz)
+  /**
+   * Elden zıplanan kenara (macka-data.js el) koşan her düzeyde aynı zıplar: basılı tutan kurulur, düğme dolar, bırakınca kalkar; basmayan hiç zıplamaz. Kenarı geçerken tuşu hâlâ tutan da o kenarın sürücüsüdür.
+   * kala: ağırlık merkezinin kenara varmasına kalan süre (sn, geçtiyse eksi).
+   */
+  let elden = false, kala = 9;
+  function hand(v) {
+    kala = 9; for (const { t, lipX, lipY, lipZ, dirX, dirZ } of lines.transfers) {
+      if (!t.el || Math.abs(P.pos.y - lipY) > 3) continue; const dx = lipX - P.pos.x, dz = lipZ - P.pos.z, d = dx * dirX + dz * dirZ; if (d < -5 || d > v * RUNUP[1] || Math.abs(dx * dirZ - dz * dirX) > t.from.w / 2 + 0.4 || Math.sin(P.yaw) * dirX + Math.cos(P.yaw) * dirZ < 0.7) continue;
+      if (d > -0.1 ? v > RUNUP[0] : elden && P.charge > 0) { kala = d / Math.max(v, 2); break; }
+    } elden = kala < 9; out.el = elden; out.edge = kala; if (basinca) rules.pop = !elden;
+  }
   function early(input, dt) {
-    if (!rules.pop) { pressed = !!input.jump; return; } if (owed > 0) { owed -= dt; if (P.lift.t > 0.2) launch(1); else owed = 0; } const lip = Math.min(sure < 90 ? sure - (L.fly >= 1 ? dt * 1.5 : EDGE) : 99, L.fly >= 1 ? fit.edge(P.speed) - dt * 1.2 : 99), far = lines.cur?.kind === 'transfer' && lines.w * grip > 0.25, near = lip > 0 && !(saved && waited > HOLD) && lip < (far ? HOLD : SAVE), press = buffer > 0 || input.jump && !pressed;
-    pressed = !!input.jump; buffer = 0; if (press) flight.crisp = crisp = near && lip < CRISP * P.speed; if (twice && P.lift.t > 0.32) { twice = false; saved = true; waited = 0; }
-    if (press && near) { if (far && lip > SAVE && launch(1)) return; saved = true; waited = 0; } waited += dt; if (!saved) { if (press) launch(1); return; }
-    saved = near; out.jump = !near; out.brace = near; if (!near && !(crisp && feat())) launch(1);
+    if (!rules.pop) { patience(input, dt); pressed = !!input.jump; return; } if (owed > 0) { owed -= dt; if (P.lift.t > 0.2) launch(1); else owed = 0; } const eye = waitOf(true, rules.skill?.transfer), seen = eye > SAVE && (saved || !(P.squat > 0)) && flight.match(P.pos, 9) ? (flight.lipD - HB) / Math.max(P.speed, 2) - dt * 1.2 : 99, /* usta, hattın çizgisinde olmasa da gittiği dudağı görür */ lip = Math.min(sure < 90 ? sure - (L.fly >= 1 ? dt * 1.5 : EDGE) : 99, L.fly >= 1 ? fit.edge(P.speed) - dt * 1.2 : 99, seen < eye ? seen : 99), far = seen > 0 && seen < eye || lines.cur?.kind === 'transfer' && lines.w * grip > 0.25, near = lip > 0 && !(P.squat > 0) && !(saved && waited > HOLD) && lip < (far ? HOLD : SAVE), press = buffer > 0 || input.jump && !pressed;
+    pressed = !!input.jump; buffer = 0; if (P.squat > 0) { if (P.squat <= dt * 1.01 || lip < dt * 1.5) launch(1); return; } /* çömeldi: uçuş, tekerlerin kalkacağı yerden hesaplanır */ if (twice && P.lift.t > 0.32) { twice = false; saved = true; waited = 0; }
+    if (press && near) { if (far && lip > SAVE && launch(1)) return; saved = true; waited = 0; } waited += dt; if (!saved) { if (press && (P.crouch > 0.4 || lip < dt * 1.5)) launch(1); return; } // dudağın üstünde çömelmeye yer yok
+    saved = near; out.jump = !near; out.brace = near; if (!near) launch(1);
+  }
+  /** Kurmalı düzende transfer ustası: dudağa az kala bırakılan Zıpla dudakta patlar (waitOf). Dudağı kaçıran, zaten kenardan ayrılınca zıplar (physics.js). */
+  let kept = 0;
+  function patience(input, dt) {
+    if (pressed && !input.jump) kept = elden ? ERKEN * gain('transfer', rules.skill?.transfer) : waitOf(false, rules.skill?.transfer); if (!(kept > 0)) return; if (elden) { kept = input.jump || kala < dt * 1.5 || kala > kept ? 0 : kept - dt; if (kept > 0) out.jump = true; return; } kept = input.jump || !flight.match(P.pos, 7) || flight.lipD - HB < P.speed * dt * 1.5 || (flight.lipD - HB) / Math.max(P.speed, 2) > kept ? 0 : kept - dt; if (kept > 0) out.jump = true;
   }
   /** Zıplayış başlıyor: merdivene inilecekse kalkış hızını seçilen basamak belirler. Transferin rampasında erken basan ya buradan kutuya uçar ya da rampaya inecek kadar alçak zıplar, dudakta bir daha (twice). lo: arka tekeri kenardan aşıran en alçak zıplayış. */
   function launch(who) {
-    if (L.fly < 1 || P.mode !== 'ride') return false; const C = lines.cur, T = C?.kind === 'transfer' && lines.w * grip > 0.25 && sure < 0.95 ? C.t : null, vy = P.vel.y, up = Math.max(vy, 0), hi = who > 1 ? vy + L.lift + 2.2 : up + P.pop, t = 1.25 / Math.max(P.speed, 2.5), lo = who > 1 ? vy - 0.6 : vy < -0.5 ? vy + 2.6 : Math.max(0.8, 6 * t - 0.1 / t);
-    const early = T && sure > 0.2 && !fit.inside(T.from, P.pos.x, P.pos.z), q = early ? null : fit.plan(P.vel.x, P.vel.z, lo, hi, ALONG, SIDE, T?.to); if (q) { q.auto = who > 1; flight.due = q; if (q.auto && q.vy - vy < 0.4) return true; return leap(q.vy, who, q.T - 0.1); } // kendi hızı yetiyorsa rampadan zıplamadan uçar
-    if (who > 1 || C?.T || !T) return false; let s = early ? 0 : fit.arc(P.vel.x, P.vel.z, Math.max(vy, lo), hi, ALONG, T.to); if (!s && sure > SAVE) twice = !!(s = fit.brief(P.vel.x, P.vel.z, up, P.pop, sure - 0.1)); return !!s && leap(s, who, 0.3);
+    if (L.fly < 1 || P.mode !== 'ride') return false; const C = lines.cur, T = C?.kind === 'transfer' && lines.w * grip > 0.25 && sure < 0.95 ? C.t : null, vy = P.vel.y, up = Math.max(vy, 0), road = P.speed * Math.sin(P.pitch), push = P.pop * Math.cos(P.pitch), hi = T ? up + P.pop * (1 + 0.3 * smooth(8, 11.5, P.speed)) : Math.max(vy, road) + push, /* işaretli atlayış değilse kalkış elin zıplayışı kadardır: yokuş boyunca gidilen hızın üstüne tek itiş */ t = 1.25 / Math.max(P.speed, 2.5), lo = who > 1 ? vy - 0.6 : road < -0.5 ? road + 0.6 * push : Math.max(0.8, 6 * t - 0.1 / t);
+    const early = T && sure > 0.2 && !fit.inside(T.from, P.pos.x, P.pos.z), q = early ? null : fit.plan(P.vel.x, P.vel.z, lo, hi, ALONG * reachOf(P, L.fly), SIDE * reachOf(P, L.fly), T?.to); if (q) { q.auto = who > 1; flight.due = q; if (q.auto && q.vy - vy < 0.4) return true; return leap(q.vy, who, q.T - 0.1); } // kendi hızı yetiyorsa rampadan zıplamadan uçar
+    if (who > 1 || C?.T || !T) return false; if (T.bare && !early) { const r = fit.plan(P.vel.x, P.vel.z, lo, hi, ALONG * reachOf(P, L.fly), SIDE * reachOf(P, L.fly)); if (r) { r.auto = false; flight.due = r; return leap(r.vy, who, r.T - 0.1); } } /* rampasız merdivende hız uzaktaki kola yetmiyor: sahanlığa çakılmaktansa yakındaki kola oturur */ let s = early ? 0 : fit.arc(P.vel.x, P.vel.z, Math.max(vy, lo), hi, ALONG * reachOf(P, L.fly), T.to); if (!s && sure > SAVE) twice = !!(s = fit.brief(P.vel.x, P.vel.z, up, P.pop, sure - 0.1)); return !!s && leap(s, who, 0.3);
   }
   function leap(vy, who, most) { out.hop = vy; out.leap = who; out.clear = Math.min(2 / Math.max(P.speed, 4), most); out.jump = false; sinceHop = 0; if (who === 1 && owed <= 0) owed = 0.2; return true; }
   function hops(input, v, s, dt) {
-    sinceHop += dt; solidT -= dt; if (P.charge > 0 || input.jump || sinceHop < 0.2) return; const C = lines.cur;
+    sinceHop += dt; solidT -= dt; if (P.charge > 0 || input.jump || sinceHop < 0.2 || !rules.pop && basinca && P.lift.t < 0.4) return; const C = lines.cur; if (elden || C?.kind === 'transfer' && C.t.el) return; // orada yalnız oyuncu zıplar
     // Transferin dudağı: oyuncu bir şey yapmadıysa boyu yetecek kadar kaldırır
     if (C?.kind === 'transfer' && lines.w * grip > 0.25 && L.lift > 0 && !short(C, v)) {
-      const d = C.lipS - lines.s - HB; out.loft = d < 2.5 && !(input.brake > 0.3); if (!saved && d < v * dt * 1.5 + 0.12 && d > -HB && !(flight.due && sinceHop < 0.4) && !launch(2)) { const need = flight.wanted(C, v) - Math.max(0, C.slope) * v * 0.85; if (need > 0.5) { out.hop = clamp(need, 1.3, L.lift + 2.2); sinceHop = 0; } }
+      const d = C.lipS - lines.s - HB; out.loft = d < 2.5 && !(input.brake > 0.3); if (!saved && d < v * dt * 1.5 + 0.12 && d > -HB && !(flight.due && sinceHop < 0.4) && !launch(2)) { const need = flight.wanted(C, v) - Math.max(0, C.slope) * v * 0.85; if (need > 0.5) { out.hop = clamp(need, 1.3, P.pop); sinceHop = 0; } }
       if (d < 3) return;
     }
     if (sinceHop < 0.45) return; const a = arcs[nearest(s)]; if (a.hop > 0 && a.solid) { solid = a.solid; solidT = 0.25; } if (!solid || solidT <= 0 || v < 0.9 || input.brake > 0.3) return;
-    if (!span(solid)) return; const H = solid.y1 - P.pos.y; /* tekerin kendi çıktığı kenardan (physics.js STEP) zıplanmaz */ if (H < 0.29 || H > L.hop + 0.05) return;
-    const thick = o.b - o.a, wide = thick > 1.3 ? 0 : thick, half = (1.2 + wide) / 2 / Math.max(v, 2.4), v0 = clamp(Math.sqrt(2 * G * (H + (wide ? 0.06 : -0.08) + 0.5 * G * half * half)), 2.2, 5.3);
+    if (!span(solid)) return; const H = solid.y1 - P.pos.y; /* tekerin kendi çıktığı kenardan (physics.js STEP) zıplanmaz */ if (H < 0.29 || H > opt.maxHop + 0.05) return;
+    const thick = o.b - o.a, wide = thick > 1.3 ? 0 : thick, half = (1.2 + wide) / 2 / Math.max(v, 2.4), v0 = clamp(Math.sqrt(2 * G * (H + (wide ? 0.06 : -0.08) + 0.5 * G * half * half)), 1.6, P.pop * 1.15);
     if ((o.a / v + half * 0.9 < v0 / G || o.a < 0.12) && !overSea(v * 2 * v0 / G)) { out.hop = v0; sinceHop = 0; solidT = 0; }
   }
 
   /** Yerde ya da geç basılan Hareket: kendiliğinden zıplar, hareket o uçuşta yapılır. Atlayışın dudağına yakınsa zaten uçacaktır; suya doğru zıplamaz. */
   function again(input, v, s) {
-    if (P.charge > 0 || input.jump || input.brake > 0.3 || sinceHop < 0.12 || v < 1 || toLip(v) < 1.5) return; const a = arcs[nearest(s)]; if (a.kind === WATER || a.kind === WALL && a.t < 0.5) return; out.hop = 4.7; sinceHop = 0;
+    if (P.charge > 0 || input.jump || input.brake > 0.3 || sinceHop < 0.12 || v < 1 || toLip(v) < 1.5) return; const a = arcs[nearest(s)]; if (a.kind === WATER || a.kind === WALL && a.t < 0.5) return; out.hop = P.pop; out.wind = true; sinceHop = 0;
   }
 
   /* ---- Pedal ---- */
@@ -246,7 +264,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     reef = P.pos.y < 2.2 && arcs.every(wetNear) && open.every(tight) ? reef + dt : 0; if (reef > 0.5) { reef = 0; return rescue(); }
     const go = (out.pedal || v > 0.6 || shore && (input.auto || input.pedal)) && !(input.brake > 0.3), stuck = Math.hypot(P.pos.x - ax, P.pos.z - az) < 0.8; if (go && stuck) {
       if ((lost += dt) > 5) { if (v > 1.5) back.escape(); back.unjam(); rescue(); } // hızı var ama yeri değişmiyor: iki duvar arasında itiliyor
-      else if (P.pitch < -0.4 && sinceHop > 0.8 && lost > 0.5) { out.hop = 4; sinceHop = 0; const w = arcs[3].kind === WATER ? -2.2 : 2.2; P.vel.x += Math.sin(P.yaw) * w; P.vel.z += Math.cos(P.yaw) * w; } // korkuluğa bindi, burnu boşlukta: arkayı kaldırıp aşırır; önü denizse geri alır
+      else if (P.pitch < -0.4 && sinceHop > 0.8 && lost > 0.5) { out.hop = 3.4; sinceHop = 0; const w = arcs[3].kind === WATER ? -2.2 : 2.2; P.vel.x += Math.sin(P.yaw) * w; P.vel.z += Math.cos(P.yaw) * w; } // korkuluğa bindi, burnu boşlukta: arkayı kaldırıp aşırır; önü denizse geri alır
     } else if (!stuck || parked || input.brake > 0.3) { lost = 0; ax = P.pos.x; az = P.pos.z; } // yokuşta ve uçurum başında pedal bir var bir yok: sayaç yalnız kıpırdayınca, frende ya da bekleyince sıfırlanır
     if (Math.hypot(P.pos.x - hx, P.pos.z - hz) > 10) { hx = P.pos.x; hz = P.pos.z; penT = knocks = 0; } else if (go && (penT += dt) > 11 && knocks > 4) { back.escape(); rescue(); }
     if (!go || v > 1.5 && !pivot) { blockedT = 0; pivot = 0; return; } const a = look(0, 0.9, arcs[3], opt);
@@ -266,10 +284,12 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     if (latchS) { spinT = Math.abs(input.steer) > 0.85 && left > 0.65 ? spinT + dt : 0; if (Math.abs(input.steer) < 0.22 && !L.give || spinT > askS) latchS = false; else out.steer = clamp(input.steer, -LEAN, LEAN); }
     if (latchP) { flipT = Math.abs(input.pitch) > 0.85 && left > 0.7 ? flipT + dt : 0; if (Math.abs(input.pitch) < 0.22 && !L.give || flipT > askP) latchP = false; else out.pitch = clamp(input.pitch, -LEAN, LEAN); }
   }
+  /** Yardımsız düzeyde havada yalnız transfer ustasının kendi eli vardır (assist-fly.js reachOf). */
+  function solo(dt) { if (!was) { was = true; if (rules.skill?.transfer && !leaping()) flight.begin(0, 0); } flight.update(dt); }
   function grounded(input, dt) {
     if (was) { was = false; flight.end(); pull = 0; fix = 0; } const v = Math.max(0, P.speed), p = clamp(input.steer, -1, 1); let s = p;
     ring = L.magnet ? missions?.leash?.() : null; if (L.magnet || L.avoid) { s = avoid(leash(magnet(p, v, dt), p, v), p, dt); if (P.speed < -0.1) s = p; out.steer = s; if (L.hop || L.lift) hops(input, v, s, dt); }
-    early(input, dt); if (oto.owed) again(input, v, s);
+    hand(v); if (elden) saved = false; if (basinca && elden) out.jump = out.hold; early(input, dt); if (oto.owed) again(input, v, s);
     if (input.auto) drive(input, v, s, dt); else if (L.push) lead(input, v, s, dt); else if (missions?.pace && missions.pace(P) < 0.1) { out.pedal = false; out.brake = v > 0.05 ? 1 : 0; } // geri sayımda kapı her düzeyde kapalıdır
     if (L.magnet) { unstick(input, v, dt); gaze(v); regate(); }
   }
@@ -290,20 +310,22 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     hint: null, lines, flight, arcs, back, get level() { return level; }, get parked() { return parked; },
     update(dt) { road.yaw = P.ahead.yaw; road.w = P.ahead.w; P.ahead.w = 0; if (P.mode !== 'crash') { held = true; tapped = false; } back.update(dt); A.hint = hints.update(dt, parked && out.auto ? idle : 0); }, // pedal oyuncudaysa ne yapacağını ilk ders gösterir (game/lessons.js)
     filter(input, dt = 1 / 60) {
-      out.steer = input.steer; out.pitch = input.pitch; out.moveY = input.moveY; out.pedal = input.pedal; out.brake = input.brake; out.jump = input.jump; out.press = input.press; out.manual = input.manual; out.gas = (!!input.pedal || !!input.auto && !!input.manual) && !(input.brake > 0.2); /* yardım ayağı durdursa da oyuncunun niyeti budur; kendi pedallayan bisiklette tek teker disk basılıyken sürer */ out.run = input.run; out.auto = !!input.auto; out.hold = !!(input.hold || input.jump);
-      const asked = input.trick || (rules.pop && input.jump && P.airborne && P.airTime > 0.1 ? 'oto' : null), brief = rules.pop && out.hold && P.airborne && P.landing && P.airTime + P.landing.t < REAL; // basılı tutulan Zıpla uzun uçuşta harekettir; kısa zıplayışta yalnız yükselmek istenmiştir
-      out.trick = oto.pick(dt, asked === 'oto' && brief ? null : asked, L.push);
-      out.hop = out.leap = out.push = out.pivot = 0; out.rescue = out.loft = out.brace = false; cruise = level === 'pro' ? 99 : clamp(P.vmax * CRUISE[0], CRUISE[1], CRUISE[2]);
+      out.steer = input.steer; out.pitch = input.pitch; out.moveY = input.moveY; out.pedal = input.pedal; out.brake = input.brake; out.jump = input.jump; out.press = input.press; out.manual = input.manual; out.nose = input.nose || 0; out.undo = !!input.undo; out.ready = input.ready || null; out.gas = (!!input.pedal || !!input.auto && !!input.manual) && !(input.brake > 0.2); /* yardım ayağı durdursa da oyuncunun niyeti budur; kendi pedallayan bisiklette tek teker disk basılıyken sürer */ out.run = input.run; out.auto = !!input.auto; out.hold = !!(input.hold || input.jump);
+      const brief = out.hold && P.airborne && P.landing && P.airTime + P.landing.t < REAL; // basılı tutulan Zıpla uzun uçuşta harekettir; kısa zıplayışta yalnız yükselmek istenmiştir. Hareket düğmesi her uçuşta harekettir
+      out.trick = oto.pick(dt, input.trick || (rules.pop && input.jump && !brief && P.airborne && P.airTime > 0.1 ? 'oto' : null), L.push, level === 'pro');
+      out.hop = out.leap = out.push = out.pivot = 0; out.rescue = out.loft = out.brace = out.wind = false; cruise = level === 'pro' ? 99 : clamp(P.vmax * CRUISE[0], CRUISE[1], CRUISE[2]);
+      if (out.undo) { buffer = owed = 0; saved = false; } // parmak bakışa döndü: bekletilen basış da düşer
       if (P.mode !== 'crash') keys = bits(input); if (P.mode !== 'ride') { was = parked = twice = false; return out; }
-      if (P.airborne) { if (P.lift.t < 0.2) owed = 0; /* zıplama oldu: ağır telefonda bir sonraki kare zaten havadadır, alacak inişe kalmasın */ buffer = input.jump && !pressed ? 0.15 : buffer - dt; pressed = !!input.jump; saved = false; if (level === 'pro') was = true; else airborne(input, dt); if (input.auto && !input.brake) out.pedal = false; } else { grounded(input, dt); curb(dt); }
+      if (P.airborne) { if (basinca) rules.pop = !(elden = out.el = elden && P.charge > 0); if (P.lift.t < 0.2) owed = 0; /* zıplama oldu: ağır telefonda bir sonraki kare zaten havadadır, alacak inişe kalmasın */ buffer = input.jump && !pressed ? 0.15 : buffer - dt; pressed = !!input.jump; saved = false; kept = 0; if (level === 'pro') solo(dt); else airborne(input, dt); if (input.auto && !input.brake) out.pedal = false; } else { grounded(input, dt); curb(dt); }
+      if (P.stoppie?.on) { out.steer = clamp(input.steer, -1, 1); out.pivot = 0; } if (out.nose && missions?.pace && missions.pace(P) < 0.1) out.nose = 0; // ön tekerin üstünde yön oyuncunundur; kapıda kalkılmaz
       return out;
     },
-    /** Kazada: yeni bir dokunuş hemen, yoksa süre dolunca (kolayda 0,9 sn) true döner. settled: kaza bebeğinin durduğu süre. */
-    recover(input, settled) {
+    /** Kazada: yeni bir dokunuş hemen, yoksa süre dolunca (kolayda 0,9 sn) true döner. settled: kaza bebeğinin durduğu süre, risen: ne kadar doğrulduğu (0..1): kendiliğinden dönüş ayağa kalkmasını bekler, dokunan beklemez. seen: dağılan bisikletin görülen süresi (sn; ağırlaşan zaman sayılmaz): kolayda kendiliğinden dönüş gösterinin yarısında kesmez. */
+    recover(input, settled, risen = 1, seen = 9) {
       const k = bits(input), t = P.crashT; if (k & ~keys) tapped = true; keys = k; if (tapped && t > L.tap) return true;
-      if (level !== 'pro') return t > L.up;
+      if (seen < (L.show || 0)) return false; const up = risen >= 1; if (level !== 'pro') return t > L.up && (up || t > L.up + (risen > 0 ? 1.1 : 0.6));
       const key = input.jump || input.pedal; if (!key) held = false;
-      return (key && !held && t > 0.45) || (key && t > 1) || (settled > 0.3 && t > 1.2) || t > 3;
+      return (key && !held && t > 0.45) || (key && t > 1) || (settled > 0.3 && up && t > 1.2) || t > (up ? 3 : 3.6);
     },
   };
   return A;

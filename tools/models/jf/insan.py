@@ -76,9 +76,9 @@ class Vekil:
 
 
 class Beden:
-    """Bir kişinin gövdesi. boy: metre (ayakkabısız). kol: kolun düşeyden açıklığı (rad), adim: ayak bileğinin orta çizgiden uzaklığı (m), omuz: köprücüğün düşüklüğü (rad), parmak: parmakların büküklüğü (0 düz, 1.5 yumruk; tek sayı ya da sol, sağ)."""
-    def __init__(s, boy=1.75, extra=None, kol=.11, adim=.082, parmak=.6, bas=1.05, omuz=.16, **kw):
-        k = K(); V = k.V.copy()
+    """Bir kişinin gövdesi. boy: metre (ayakkabısız). kol: kolun düşeyden açıklığı (rad), adim: ayak bileğinin orta çizgiden uzaklığı (m), omuz: köprücüğün düşüklüğü (rad), parmak: parmakların büküklüğü (0 düz, 1 rahat el, 1.5 yumruk; tek sayı ya da sol, sağ); parmaklar bitişiktir, başparmak işaret parmağının yanındadır."""
+    def __init__(s, boy=1.75, extra=None, kol=.11, adim=.082, parmak=1., bas=1.05, omuz=.16, **kw):
+        k = K(); V = k.V.copy(); s.sex = kw.get('sex', .5)
         for n, w in {**macro(**kw), **(extra or {})}.items():
             if n not in k.T['targets']: raise KeyError(n)
             i, d = k.target(n); V[i] += d * w
@@ -108,6 +108,9 @@ class Beden:
             s._turn('clavicle' + e, rotm([0, 0, 1], -sg * omuz), s.J('clavicle' + e)); to = np.array([sg * np.sin(kol), -np.cos(kol), -.02]); a = s.J('upperarm01' + e); d = s.J('lowerarm01' + e) - a; R = between(d, to); ax = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]); th = np.arcsin(np.clip(np.linalg.norm(ax) / 2, 0, 1)); s._turn('shoulder01' + e, rotm(ax, th * .3), a)
             a = s.J('upperarm01' + e); s._turn('upperarm01' + e, between(s.J('lowerarm01' + e) - a, to), a); b = s.J('lowerarm01' + e); w = s.J('wrist' + e) - b; s._turn('lowerarm01' + e, between(w, [sg * np.sin(kol * .55), -np.cos(kol * .55), .10]), b)
             pm = parmak if np.isscalar(parmak) else parmak[sg < 0]; c = s.J('wrist' + e); f = s.J('finger3-1' + e) - c; s._turn('wrist' + e, between(f, [sg * .02, -1, .06]), c)
+            yon = lambda n: unit(s.J(n, 'tail') - s.J(n)); orta = yon('finger3-1' + e)
+            for q in (2, 4, 5): n = f'finger{q}-1{e}'; d = yon(n); s._turn(n, between(d, d * .15 + orta * .85), s.J(n))
+            n = 'finger1-1' + e; d = yon(n); s._turn(n, between(d, d * .45 + orta * .55), s.J(n)); n = 'finger1-2' + e; d = yon(n); s._turn(n, between(d, d * .5 + orta * .5), s.J(n))
             for q in range(2, 6):
                 for i, g in ((1, .30), (2, .48), (3, .30)):
                     n = f'finger{q}-{i}{e}'; p, t = s.J(n), s.J(n, 'tail'); side = s.J('finger2-1' + e) - s.J('finger5-1' + e); palm = np.cross(side, t - p) * -sg; s._turn(n, rotm(np.cross(t - p, palm), g * pm * (1 + .12 * (q - 2))), p)
@@ -138,6 +141,8 @@ class Beden:
         """163 kemik ağırlığı -> oyunun 13 kemiği. Omzun üstü gövdede kalır: kol kalkınca kumaş boyna doğru çökmez, yakanın yanı açılmaz; koltuk altı ikisi arasında esner."""
         R, P = W @ s.life, s.pivots()
         for k, g in ((3, 1), (5, -1)): d = (X - P[k]) * [g, 1, 1]; e = (lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))); m = R[:, k] * (1 - e(-.045, .030, d[:, 0])) * e(-.075, .005, d[:, 1]); R[:, k] -= m; R[:, 1] += m
+        for u, a, son in ((3, 4, 'wrist.L'), (5, 6, 'wrist.R'), (7, 8, 'foot.L'), (9, 10, 'foot.R')):  # dirsek ve diz 8-9 cm'de yumuşakça döner: bükülünce hortum gibi kırılmaz
+            q = P[a]; d = unit(unit(q - P[u]) + unit(s.joint(son) - q)); t = (X - q) @ d; w = np.clip((t + .042) / .084, 0, 1); w = w * w * (3 - 2 * w); z = R[:, u] + R[:, a]; R[:, a] = z * w; R[:, u] = z - R[:, a]
         return R
 
     def world(s, V, W):
