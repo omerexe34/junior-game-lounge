@@ -6,6 +6,7 @@ import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
 import { finish } from '../src/core/slice.js';
 import { FAR_BONES } from '../src/models/lite-model.js';
 import { TARGET, createFarRider, shelf } from '../src/models/far-model.js';
+import { createBreakage } from '../src/game/kirik.js';
 import { createOtherPose } from '../src/game/other-pose.js';
 import { loadoutOf } from '../src/net/wear.js';
 
@@ -71,6 +72,13 @@ test('iki sürücü aynı anda kurulur: tezgâh sırayla kullanılır, kimsenin 
   const e = make().dressing(A), f = make().dressing(B); for (let i = 0; i < 6; i++) e.next(); f.next(); e.return(); finish(f); // yarıda bırakılan tezgâhı bırakır
 });
 
+test('arkadaşın kazasında bisikleti dağılır, kalkınca bütündür; ayar kapalıyken dağılmaz', () => {
+  finish(far.dressing(loadoutOf({}))); const wreck = createBreakage({ ground: flat, few: true }), wrecks = { on: true, list: [wreck] }, pose = createOtherPose({ ground: flat, deck: flat, wrecks }), dt = 1 / 60; pose.use(far);
+  const run = (o, n) => { for (let i = 0; i < n; i++) { const v = view(o); pose.place(v, dt, true, 'marti'); pose.pose(v, dt, true, true); } }, crash = { mode: 'crash', k: (2 | 0 << 2) / 15, crouch: 6 / 15, y: 0.5 };
+  run({}, 5); run(crash, 40); assert.equal(wreck.grade, 2); assert.equal(wreck.seed ?? 6, 6); assert.ok(wreck.busy && wreck.lead.name === 'wheelF' && wreck.pieces.some(p => p.on)); for (const b of far.bike.bones) assert.ok(b.elements.every(Number.isFinite));
+  run({}, 2); assert.ok(!wreck.busy && wreck.grade === 0 && far.bike.hurt.wheelF === 0); run({ mode: 'crash', k: 0, crouch: 0 }, 5); assert.equal(wreck.grade, 0, 'eski sürüm sıfır yollar, kırılmaz'); run({}, 2); wrecks.on = false; run(crash, 5); assert.equal(wreck.grade, 0); pose.reset?.();
+});
+
 test('aynı giysi ikinci kez kurulmaz, giyen varken silinmez', () => {
   shelf.clear(); const l = { ...DEFAULT_LOADOUT, bike: 'kartal' }, make = () => createFarRider({ quality: { level: 'mid' } }), a = make(), b = make(); let n = 0; for (const it = a.dressing(l); !it.next().done;) n++; assert.ok(b.ready(l)); let m = 0; for (const it = b.dressing(l); !it.next().done;) m++; assert.ok(m < n / 3, `${m} adım, ilki ${n}`); assert.equal(a.mesh.geometry, b.mesh.geometry); assert.notEqual(a.rider, b.rider); assert.notEqual(a.bike, b.bike);
   let gone = 0; a.mesh.geometry.addEventListener('dispose', () => gone++); const [s] = shelf.values(); assert.equal(s.n, 2); b.dispose(); assert.equal(s.n, 1); const c = make(), hold = c.dressing(l, () => true); for (let i = 0; i < 200; i++) hold.next(); assert.ok(!c.dressed); hold.return(); assert.equal(s.n, 1); finish(c.dressing(l)); assert.equal(s.n, 2); assert.equal(gone, 0);
@@ -125,11 +133,12 @@ test('arkadaş odasında herkes kendi bisikletiyledir, başkasınınkiyle hiç g
   });
 });
 
-test('en yakındakilerin duruşu her karede; seyrek hesaplananın tekeri de her karede eşit döner', async () => {
+test('en yakındakilerin duruşu 144 Hz telefonda saniyede 72 kez, 60 Hz telefonda her karede; seyrek hesaplananın tekeri de her karede eşit döner', async () => {
   await yard('mid', 24, async ({ O, frames }) => {
     const many = new Map(), was = new Map(), big = new Map(); frames(300, null, 1 / 144); for (const q of O.list) { const f = q.pose.pose; q.pose.pose = (...a) => { many.set(q, (many.get(q) || 0) + 1); f(...a); }; }
-    frames(288, () => { for (const q of O.list) { const n = q.flow.now.f, d = Math.abs(((n - (was.get(q) ?? n)) % 6.28319 + 9.42478) % 6.28319 - 3.14159); was.set(q, n); if (q.seen && q.blend >= 1) big.set(q, [...big.get(q) || [], d]); } }, 1 / 144); const L = O.list.filter(q => q.seen), rate = L.map(q => (many.get(q) || 0) / 2); assert.ok(rate.filter(v => v > 140).length >= 3, rate.join()); assert.ok(Math.min(...rate) >= 10, rate.join());
+    frames(288, () => { for (const q of O.list) { const n = q.flow.now[0], d = Math.abs(((n - (was.get(q) ?? n)) % 6.28319 + 9.42478) % 6.28319 - 3.14159); was.set(q, n); if (q.seen && q.blend >= 1) big.set(q, [...big.get(q) || [], d]); } }, 1 / 144); const L = O.list.filter(q => q.seen), rate = L.map(q => (many.get(q) || 0) / 2); assert.ok(rate.filter(v => v >= 70).length >= 3 && rate.every(v => v < 76), rate.join()); assert.ok(Math.min(...rate) >= 10, rate.join());
     for (const q of L) { const s = big.get(q).sort((a, b) => a - b), step = 6 / 0.36 / 144; assert.ok(s[s.length >> 1] > step * 0.8 && s[Math.floor(s.length * 0.95)] < step * 1.6, `teker ${s[Math.floor(s.length * 0.95)]}`); }
+    many.clear(); frames(60, null, 1 / 60); assert.ok(O.list.filter(q => many.get(q) >= 58).length >= 3, [...many.values()].join());
   });
 });
 
@@ -138,4 +147,21 @@ test('kareler yetişmeyince önce üçgen, uzun sürerse uzaktan dörder kişi a
     frames(20 * 60); const drawn = () => O.list.filter(q => q.on).length, log = []; let was = 0; assert.equal(drawn(), 24); frames(600 * 60, i => { V.lag = drawn() > 13 ? 1.45 : 1; if (O.tired !== was) { log.push([i / 60, O.tired, drawn()]); was = O.tired; } });
     assert.ok(log[0][0] > 1 && log[0][1] === 1 && log[1][0] > 15, 'tempo beklenmeden kişi azaldı'); assert.ok(log.length <= 12, `on dakikada ${log.length} değişim`); assert.ok(O.list.filter(q => q.on).every(q => q.place < 16), 'yakındaki kayboldu'); const back = log.filter((e, i) => i && e[1] < log[i - 1][1]).map(e => e[0]); for (let i = 2; i < back.length; i++) assert.ok(back[i] - back[i - 1] > 1.5 * (back[i - 1] - back[i - 2]), 'sabrı uzamıyor');
   });
+});
+
+test('sade düzeylerde kurulan lastiğin yüzü dışarı bakar: ters olsa tekerin içi görünür, göğü yansıtıp açık gri olurdu', async () => {
+  const { BONE } = await import('../src/models/bike-spec.js'), far = createFarRider({ quality: { level: 'mid' }, toneOf: null }); finish(far.dressing(DEFAULT_LOADOUT)); const { index, attributes: { position: { array: p }, normal: { array: q }, aSkin } } = far.mesh.geometry, L = far.mesh.geometry.userData.levels; let n = 0, bad = 0;
+  for (let i = L[0]; i < L[0] + L[1]; i += 3) { const [a, b, c] = [0, 1, 2].map(k => index.getX(i + k) * 3); if (![BONE.wheelF, BONE.wheelR].includes(aSkin.array[a / 3 * 4])) continue; const u = [0, 1, 2].map(k => p[b + k] - p[a + k]), v = [0, 1, 2].map(k => p[c + k] - p[a + k]), g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const m = [0, 0, 0]; for (const t of [a, b, c]) { const x = q[t / 3 * 2] / 32767, y = q[t / 3 * 2 + 1] / 32767, z = 1 - Math.abs(x) - Math.abs(y), f = Math.max(-z, 0); m[0] += x + (x >= 0 ? -f : f); m[1] += y + (y >= 0 ? -f : f); m[2] += z; } n++; if (g[0] * m[0] + g[1] * m[1] + g[2] * m[2] <= 0) bad++; } assert.ok(n >= 120 && bad < n * 0.05, `${bad}/${n}`);
+});
+
+test('ortak ağdaki çatal bisikletin gerçek boyasındadır: katalogdaki kaba renk değil', async () => {
+  const { tonesOf } = await import('../src/models/far-crowd.js'), { ITEMS } = await import('../src/data/catalog.js'), { createBike } = await import('../src/models/bike.js');
+  for (const { id } of ITEMS.filter(i => i.slot === 'bike')) { const l = { ...DEFAULT_LOADOUT, bike: id }, t = tonesOf(l), b = createBike(l, { lod: 1 }), k = b.mats.indexOf('lowers'), d = b.group.children[0].material.uniforms2.uPal.value.image.data; for (let j = 0; j < 3; j++) assert.ok(Math.abs(Math.sqrt(d[k * 4 + j]) - Math.sqrt(t[12 + j])) < 0.08, `${id}: ${d.slice(k * 4, k * 4 + 3)} / ${t.slice(12, 15)}`); }
+});
+
+test('bisiklete kemik eklenince uzaktaki ağlar da bilir: gölgelendiricide elle yazılmış kemik sayısı yok, sele kadroyla gider', async () => {
+  const { BONE } = await import('../src/models/bike-spec.js'), { readFileSync } = await import('node:fs'), n = Object.keys(BONE).length; assert.equal(Math.max(...Object.values(BONE)) + 1, n);
+  for (const f of ['lite-model', 'far-crowd', 'far-model']) assert.doesNotMatch(readFileSync(new URL(`../src/models/${f}.js`, import.meta.url), 'utf8'), /\b(i|bi) < \d|bone < \d/, f);
+  const { liteCrowd } = await import('../src/models/lite-model.js'), { Lights, WORLD } = await import('../src/models/lite-light.js'); assert.match(liteCrowd(new Lights(WORLD, 0.9), null).vertexShader, new RegExp(`i < ${n * 3} \\?`));
 });

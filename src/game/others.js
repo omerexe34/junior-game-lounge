@@ -10,6 +10,7 @@ import { createRider } from '../models/rider.js';
 import { DEFAULT_LOADOUT, worn } from '../data/catalog.js';
 import { loadoutOf } from '../net/wear.js';
 import { createFlow } from './other-flow.js';
+import { createBreakage } from './kirik.js';
 import { createOtherPose } from './other-pose.js';
 import { SEAT_COLOR, createTags } from './other-tags.js';
 
@@ -21,24 +22,27 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
  *   işaret    modelin görünmediği uzaklıkta yalnız renkli işaret (other-tags.js)
  * Çizim sayısı kişi sayısıyla artmaz: yirmi dört kişi de üç yüz kişilik şehir de en çok OWN + 9 çizimdir. Sıra uzaklığa göredir, ekranın arkasında kalan geriye, çizilen öne sayılır (titremesin). Sınıra giren belirir, çıkan solar.
  * Gözün önünde kimse başka bisiklete dönüşmez: kendi ağını alan onu en az KEEP sn tutar, ancak uzaklaşınca ya da ekrandan çıkınca bırakır; ortak ağdan kendininkine geçiş BLEND sn'de solarak olur. Arkadaş odasında yeni gelen, kendi ağı kurulana dek (en çok AWAIT sn) yalnız işaretiyle durur.
- * Kare başına iş sınırlıdır: en yakın FRONT kişinin duruşu her karede, ötekilerinki saniyede toplam POSES kez, yakındakine daha sık, ekranda olmayana hiç. Arada kemikler bir önceki duruştan yenisine akar, tekerler ve krank her karede döner (other-flow.js); herkesin yeri her karede.
+ * Kare başına iş sınırlıdır: en yakın FRONT kişinin duruşu her karede (100 Hz üstünde saniyede en az 60 kez), ötekilerinki saniyede toplam POSES kez, yakındakine daha sık, ekranda olmayana hiç. Arada kemikler bir önceki duruştan yenisine akar, tekerler ve krank her karede döner (other-flow.js); herkesin yeri her karede.
  * Kareler yetişmiyorsa (view.lag) bütçe basamak basamak kısılır (tired): önce üçgen ve duruş, tempo (core/tempo.js) kare hızını indirdikten sonra da yetişmiyorsa en uzaktan dörder kişi.
  * Duruşu hesaplayan çiftler (stock) odaya girilince önden kurulur: yirmi kişi birden gelince yalnız renkleri hesaplanır.
  * Ağa bağlı değildir: net yerine { room: true, seats: 16, riders: Map(yer -> { s, id, name, wear, look, call, hidden, track: { n: 1, shown: 0..1, view } }) } verilebilir (view'in alanları net/remotes.js'te;
  * wear net/wear.js wearOf ile). source(s) sürerken kaynağı değiştirir; kaynakta biri girip çıkınca ya da adı değişince bus.emit('net') denir. Aynı anda tek createOthers olur (view.others onundur).
  */
 const NEAR = 15, HOLD = 19, TINY = 22, MINE = 46, COME = 2, DOLLS = 2, OWN = { lean: 3, low: 5, mid: 5, high: 10 }, MOST = { lean: 16, low: 24, mid: 24, high: 24 }, FINE = { low: 2, mid: 3, high: 10 }, CROWD = { low: 14, mid: 22, high: 60 }, FADE = 5, THRONG = 8, SEEN = { low: 80, mid: 130, high: 160 }; // COME: bir karede içeri alınan ve sırası dışında duruşu hesaplanan kişi; HOLD: tam modelini bırakacağı uzaklık; THRONG: telefonda bundan çok kişi varken tam model kurulmaz (biri on altı bin üçgendir, kalabalık durmadan yer değiştirir); DOLLS: aynı anda savrulan beden
-const FEW = 12, CROSS = 15, KEEP = 6, BLEND = 0.4, AWAIT = 4, FRONT = { low: 2, mid: 3, high: 4 }, POSES = { low: 360, mid: 420, high: 600 }; // CROSS: gözün önünde kendi ağını bıraktığı uzaklık; saniye ve metre
+const FEW = 12, CROSS = 15, KEEP = 6, BLEND = 0.4, AWAIT = 4, FRONT = { low: 2, mid: 3, high: 4 }, POSES = { low: 360, mid: 420, high: 600 }, SKIP = 0.0105; // SKIP: kare bundan kısaysa (100 Hz ve üstü) en yakınların duruşu da iki karede bir, sırayla; CROSS: gözün önünde kendi ağını bıraktığı uzaklık; saniye ve metre
 const LATE = [2, 20, 6, 6], CUT = 4, PATIENCE = 60, FAR_OFF = 120; // LATE: sn, kareler bu kadar gecikirse bir basamak daha kısılır; ikincisi temponun hız düşürmesini (8 - 15 sn) bekler. PATIENCE: geri açmayı ilk deneme (sn), tutmazsa her seferinde iki katı; FAR_OFF: bu kadar uzağa gidilince (m) yeni yer yeniden denenir
 const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken (144 Hz'de onda altısı), dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır; oyuncu bu kadar durunca başlanır
 const N = FAR_BONES * 12, TURN = 0.5; // sn: bundan uzun duruşsuz kalanın yayları eskiyi hatırlamaz
 
+/** Math.hypot her çağrıda çöp bırakır, bunlar karede yetmiş kez sorulur. */
+const len = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 /** Isınma duruşu (raise). Sayılar kesirlidir: alanlar baştan kesirli sayı olarak yer tutar. */
 const TRY = { mode: 'ride', x: 0.5, y: 0.5, z: 0.5, vx: 0.5, vy: 0.5, vz: 6.5, yaw: 0.5, pitch: 0.1, lean: 0.1, steer: 0.1, crouch: 0.2, manual: 0.001, trick: null, k: 0.001, spin: 0.001, compF: 0.2, compR: 0.2, air: false, pedal: true, brake: false, stairs: false, skid: false, still: false, speed: 6.5, fresh: false, hidden: false };
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
+  const wrecks = { get on() { return view.fragile !== false; }, list: Array.from({ length: DOLLS }, () => createBreakage({ ground, few: true })) };
   const desk = quality.level === 'high', kind = quality.lean ? 'lean' : quality.level, deck = { height: (x, z, y, o) => { const h = ground.height(x, z, y, o); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, o) => ground.collide(x, z, r, lo, hi, o) };
   const list = [], free = [], slots = [], owns = [], seats = net.seats + 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), box = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), 2.2), sight = new THREE.Matrix4(), reach = SEEN[quality.rich ? 'high' : quality.level] || SEEN.mid, tags = createTags(scene, seats), crowd = createFarCrowd({ quality, seats: seats + 8 }), own = OWN[kind] || OWN.mid, fine = FINE[quality.level] || FINE.mid, poses = POSES[quality.level] || POSES.mid, thin = CROWD[quality.level] || CROWD.mid; for (const m of crowd.meshes) scene.add(m);
-  let from = net, job = null, suit = null, ready = false, plain = null, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight, born = 0, birth = null, waiting = false, few = true, shapes = 0, most = MOST[kind] || MOST.mid;
+  let from = net, job = null, suit = null, ready = false, plain = null, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight, born = 0, birth = null, waiting = false, few = true, come = 0, shapes = 0, most = MOST[kind] || MOST.mid;
   bus.on('net', () => { dirty = true; }); addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
   /** Haritaların okuduğu işaretler; nesneler saklanır, dizi yerinde yenilenir. */
   const marks = []; const shades = view.others = [];
@@ -46,8 +50,8 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** Bir kişilik yer: duruşu hesaplayan sade çift (başlangıç donanımıyla, kalabalığın ortak ağına uyar), akan kemikler, renkler. Üreteç: adım adım kurulur. */
   function* raise(i) {
     const o = { lod: 1, lazy: true }, bike = createBike(DEFAULT_LOADOUT, o); yield; const rider = createRider(DEFAULT_LOADOUT, o); yield; yield* bike.dressing(DEFAULT_LOADOUT); yield; yield* rider.dressing(DEFAULT_LOADOUT); yield;
-    const q = { i, r: null, pairs: [{ bike, rider }], shape: 0, at: null, own: null, left: null, shown: '', from: '', was: 0, want: 0, close: false, blend: 1, kept: 0.001, wait: 0.001, fineT: 0.001, small: true, pose: createOtherPose({ ground, deck }), flow: createFlow(), D: new Float32Array(N), tones: tonesOf(DEFAULT_LOADOUT), look: '', wear: null, slot: null, d: 1e9, gap: 0.001, due: 0.001, a: 0.001, near: 0.001, has: false, rank: 1e9, on: false, seen: false, fine: false, vis: 0.001, hub: null, tag: { i, s: 0, x: 0.5, y: 0.5, z: 0.5, d: 0.5, a: 0.5, call: -1, near: false }, mark: { x: 0.5, z: 0.5, yaw: 0.5, color: '', name: '' }, shade: { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, k: 0.001, gap: 1e9, ride: false, v: 0.5, free: false, hub: null } };
-    q.pose.use(q.pairs[0]); for (let k = 0; k < 3; k++) { q.pose.place(TRY, 0.02, k > 0, DEFAULT_LOADOUT.bike); q.pose.pose(TRY, 0.02, k > 0, false); q.flow.strike(q.pairs[0], q.pose.turns, q.pose.by, 0.02); q.flow.flow(0.01); } q.pose.release(); q.pose.reset(); q.flow.clear(); free.push(q); // denenir: duruşun kodu ilk gelenler sürerken değil, burada ısınır
+    const q = { i, r: null, pairs: [{ bike, rider }], shape: 0, at: null, own: null, left: null, shown: '', from: '', was: 0, want: 0, close: false, blend: 1, kept: 0.001, wait: 0.001, fineT: 0.001, small: true, pose: createOtherPose({ ground, deck, wrecks }), flow: createFlow(), D: new Float32Array(N), tones: tonesOf(DEFAULT_LOADOUT), look: '', wear: null, slot: null, d: 1e9, gap: 0.001, due: 0.001, a: 0.001, near: 0.001, has: false, rank: 1e9, on: false, seen: false, fine: false, vis: 0.001, hub: null, tag: { i, s: 0, x: 0.5, y: 0.5, z: 0.5, d: 0.5, a: 0.5, call: -1, near: false }, mark: { x: 0.5, z: 0.5, yaw: 0.5, color: '', name: '' }, shade: { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, k: 0.001, gap: 1e9, ride: false, v: 0.5, free: false, hub: null } };
+    yield; q.pose.use(q.pairs[0]); for (let k = 0; k < 3; k++) { q.pose.place(TRY, 0.02, k > 0, DEFAULT_LOADOUT.bike); q.pose.pose(TRY, 0.02, k > 0, false); q.flow.strike(q.pairs[0], q.pose.turns, q.pose.by, 0.02); q.flow.flow(0.01); yield; } q.pose.release(); q.pose.reset(); q.flow.clear(); free.push(q); // denenir: duruşun kodu ilk gelenler sürerken değil, burada ısınır
   }
   function slot() {
     const o = { quality: { ...quality, shadows: false }, game: true, shade: 3, lazy: true }, bike = createBike(DEFAULT_LOADOUT, o), rider = createRider(DEFAULT_LOADOUT, { ...o, shade: desk ? 3 : 0 }), vf = new THREE.Group(), body = new THREE.Group(); vf.add(bike.group); body.add(rider.group);
@@ -64,7 +68,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
 
   /* ---- Kim var ---- */
   function sync() {
-    dirty = waiting = false; let come = 0; const cast = from.near || from.riders; // kalabalık arkadaş odasında (100 kişi) yalnız yakındakiler
+    dirty = waiting = false; come = 0; const cast = from.near || from.riders; // kalabalık arkadaş odasında (100 kişi) yalnız yakındakiler
     for (let i = list.length - 1; i >= 0; i--) { const q = list[i]; if (cast.get(q.r.s) !== q.r) { let same = null; for (const r of cast.values()) if (r.id === q.r.id) same = r; if (same) { q.r = same; continue; } leave(q); list.splice(i, 1); } }
     for (const r of cast.values()) { let q = null; for (const p of list) if (p.r === r) q = p; if (q) { if (q.look !== r.look) dress(q); continue; } if (come === COME && !slept) { dirty = true; break; } /* yirmisi birden gelse de karelere bölünür */ q = free.pop(); if (!q) { dirty = waiting = true; break; } /* yeri birazdan kurulur (build) */ q.r = r; dress(q); q.a = q.vis = 0.001; come++; q.on = q.has = q.fine = false; q.at = null; q.rank = 1e9; q.kept = q.wait = 0.001; q.pose.reset(); q.flow.clear(); q.shape = shapeNow(q); if (!q.pairs[SHAPES[q.shape].form]) { pairOf(q); come = COME; } list.push(q); }
     for (const q of list) { tags.name(q.i, q.r.s % 16, q.r.name); q.tag.s = q.r.s % 16; q.mark.color = SEAT_COLOR[q.r.s % 16]; q.mark.name = q.r.name; }
@@ -127,20 +131,22 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
    */
   let tired = 0, late = 1, bad = 0.001, calmT = 0.001, tried = 1e3, patience = PATIENCE, sore = { x: 0.5, z: 0.5 };
   function feel(dt) {
-    late += (clamp(view.lag || 1, 0.5, 4) - late) * Math.min(1, dt * 0.7); tried += dt; const away = tired && Math.hypot(P.pos.x - sore.x, P.pos.z - sore.z) > FAR_OFF; if (away && patience > PATIENCE) patience = PATIENCE;
+    late += (clamp(view.lag || 1, 0.5, 4) - late) * Math.min(1, dt * 0.7); tried += dt; const away = tired && len(P.pos.x - sore.x, P.pos.z - sore.z) > FAR_OFF; if (away && patience > PATIENCE) patience = PATIENCE;
     if (late > 1.25) { calmT = 0; bad += dt; if (tired < LATE.length && bad > (tried < 30 ? 3 : LATE[tired])) { if (tried < 30) patience = Math.min(960, patience * 2); tired++; tried = 1e3; bad = 0.001; late = 1.1; sore.x = P.pos.x; sore.z = P.pos.z; } }
     else { bad = Math.max(0, bad - dt * 0.5); if (!tired || late > 1.1) calmT = Math.max(0, calmT - dt); else if ((calmT += dt) > (away ? 15 : patience)) { tired--; calmT = tried = 0.001; sore.x = P.pos.x; sore.z = P.pos.z; } }
   }
 
   /** Kamera ile oyuncunun arasına giren, oyuncunun içinden geçen ya da kameraya değen solar: arkadan gelen arkadaş yolu kapatmaz. */
   function clear(v) {
-    chest.set(v.x, v.y + 0.95, v.z); way.set(P.pos.x, P.pos.y + 0.95, P.pos.z).sub(eye); const l = way.length() || 1, t = clamp(chest.sub(eye).dot(way) / l, 0, l), off = Math.hypot(chest.x - way.x / l * t, chest.y - way.y / l * t, chest.z - way.z / l * t), close = chest.length(), on = Math.hypot(v.x - P.pos.x, v.y - P.pos.y, v.z - P.pos.z);
+    chest.set(v.x, v.y + 0.95, v.z); way.set(P.pos.x, P.pos.y + 0.95, P.pos.z).sub(eye); const l = way.length() || 1, t = clamp(chest.sub(eye).dot(way) / l, 0, l), off = len(chest.x - way.x / l * t, chest.y - way.y / l * t, chest.z - way.z / l * t), close = chest.length(), on = len(v.x - P.pos.x, v.y - P.pos.y, v.z - P.pos.z);
     return Math.min(t < l - 1.1 ? 0.22 + 0.78 * smooth(0.6, 1.15, off) : 1, 0.3 + 0.7 * smooth(0.5, 1, on), smooth(0.7, 1.7, close));
   }
 
   /** Başın tepesi, sürücünün yerinden yukarıda (m): çömelince, devrilince levha onunla iner. */
   function head(q, v) { return q.pose.doll || !q.at ? 1 : clamp(top.copy(q.at.rider.headPos).applyMatrix4(q.pose.body).y - v.y, 0.4, 2) + 0.3; }
 
+  /** Bankta oturan arkadaş alkışladı. */
+  function clapping(v) { const C = view.cues; if (C && C.n < C.list.length) { const s = C.list[C.n++]; s.name = 'alkis'; s.x = v.x; s.y = v.y + 1; s.z = v.z; s.g = 0.9; } }
   function place(q, v) { const m = q.mark; m.x = v.x; m.y = v.y; m.z = v.z; m.yaw = v.yaw; marks.push(m); }
   /** Menüde yalnız haritanın işaretleri akar. */
   function chart() { marks.length = 0; for (const q of list) { const t = q.r.track; if (t.n && !q.r.hidden && !t.view.hidden) place(q, t.view); } }
@@ -152,11 +158,11 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   let credit = 0.001; /** film: başlık filmi oynuyor, kamera oyuncunun değildir; sürücüler ve adları görünmez. */
   function update(dt, paused, film = false) {
     if (!from.room || !from.riders.size && !list.length) { if (list.length) { for (const q of list) leave(q); list.length = 0; } dirty = true; blank(); if (from.room) { open(); if (ready && !stocked()) build(BUSY, false); } return; }
-    open(); if (!ready) return; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || film || rest > REST; build(from.solo && film ? BUSY : paused || film || view.hurry ? STILL : calm ? CALM : BUSY * clamp(dt * 60, 0.6, 1), calm); /* rakipler başlık açılırken de kurulur, filmi titretmesin */ if (film) { for (const q of list) { hide(q); q.pose.away(); } blank(); } else if (paused) chart(); if (paused || film) return void (slept = true); if (slept) { slept = false; for (const q of list) { q.pose.reset(true); q.flow.clear(); } } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
+    open(); if (!ready) return; come = 0; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || film || rest > REST; if (!come || waiting || calm || film) build(from.solo && film ? BUSY : paused || film || view.hurry ? STILL : calm ? CALM : BUSY * clamp(dt * 60, 0.6, 1), calm); /* biri girdiği karede kurulum bekler: giriş, ilk duruş ve kurulum aynı kareye binmesin */ /* rakipler başlık açılırken de kurulur, filmi titretmesin */ if (film) { for (const q of list) { hide(q); q.pose.away(); } blank(); } else if (paused) chart(); if (paused || film) return void (slept = true); if (slept) { slept = false; for (const q of list) { q.pose.reset(true); q.flow.clear(); } } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
     feel(dt); camera.getWorldPosition(eye); box.setFromProjectionMatrix(sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); tags.begin(); crowd.begin(); shades.length = marks.length = 0; dolls = 0;
-    for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) / (view.zoom || 1) : 1e9; /* telefonun objektifi yaklaştırınca model de yakındaki gibi */ ball.center.set(v.x, v.y + 0.9, v.z); ball.radius = q.pose.doll ? 8 : 2.2; q.seen = box.intersectsSphere(ball); if (q.pose.doll) dolls++; } order(dt); claim(dt); deal(dt, calm);
+    for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? len(v.x - eye.x, v.y - eye.y, v.z - eye.z) / (view.zoom || 1) : 1e9; /* telefonun objektifi yaklaştırınca model de yakındaki gibi */ ball.center.set(v.x, v.y + 0.9, v.z); ball.radius = q.pose.doll ? 8 : 2.2; q.seen = box.intersectsSphere(ball); if (q.pose.doll) dolls++; } order(dt); claim(dt); deal(dt, calm);
     // Duruşlar: en öndekiler her karede, ötekiler sırayla (ekranda büyük görünen daha sık). Saniyede aynı sayıda: 144 Hz'de kare başına daha azdır
-    let front = tired ? 1 : FRONT[quality.level] || 3, extra = COME; for (const q of list) { q.due = (q.gap + dt) * clamp(480 / q.d, 5, 72); if (front && q.on && q.seen && !q.slot?.ready && q.d < MINE) { q.due = -1; front--; } }
+    let front = tired ? 1 : FRONT[quality.level] || 3, turns = dt < SKIP ? Math.ceil(front / 2) : front, extra = COME; for (const q of list) { q.due = (q.gap + dt) * clamp(480 / q.d, 5, 72); if (front && q.on && q.seen && !q.slot?.ready && q.d < MINE) { front--; q.due = turns && q.gap + dt > SKIP ? (turns--, -1) : 0; } }
     for (credit = Math.min(8, credit + dt * poses / (tired ? 2 : 1)); credit >= 1; credit--) { let best = null; for (const q of list) if (q.due >= 1 && q.seen && !q.slot?.ready && (q.on || q.vis > 0.001) && (!best || q.due > best.due)) best = q; if (!best) break; best.due = -1; }
     for (const q of list) {
       const { r, pose, tag, flow } = q, v = r.track.view, show = r.hidden || q.d > 1e8 ? 0 : r.track.shown; q.gap += dt; hide(q); if (!show) { pose.reset(); q.a = q.vis = 0.001; flow.clear(); settle(q); q.shown = ''; continue; }
@@ -164,7 +170,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
       const want = clear(v); q.a = v.fresh ? want : damp(q.a, want, 9, dt); const a = q.a * show * q.vis, model = q.vis > 0, full = model && q.slot?.ready, own = q.own?.done && !(pose.doll && q.at !== q.own.far) ? q.own.far : null, near = q.close && !!own, solid = full && (a > 0.985 || !own), kind = own ? 'own' : 'crowd', shape = pose.doll ? q.shape : shapeNow(q);
       if (model && (q.seen || full || pose.doll)) {
         if (full || pose.doll) { settle(q); q.shown = kind; } else if (kind !== q.shown || !own && shape !== q.shape) swap(q, kind, q.shape); q.shape = shape;
-        const pair = full ? q.slot : own || pairOf(q); if (pair !== q.at) { pose.use(pair); q.at = pair; flow.clear(); } pose.place(v, dt, full || near, full || own ? q.wear.bike : SHAPES[shape].wear.bike); if (full) { pose.pose(v, dt, true, dolls < DOLLS); q.gap = 0; flow.clear(); } else { const turn = q.due < 0 || pose.doll || !flow.posed && (q.has || extra-- > 0); if (turn) strike(q, v, near); else if (!q.has) { q.vis = 0.001; continue; } /* hiç duruşu yok, sırası gelince belirir: on kişi birden ilk duruşunu aynı karede almaz */ flow.flow(q.gap + dt); }
+        const pair = full ? q.slot : own || pairOf(q); if (pair !== q.at) { pose.use(pair); q.at = pair; flow.clear(); } pose.place(v, dt, full || near, full || own ? q.wear.bike : SHAPES[shape].wear.bike); if (full) { pose.pose(v, dt, true, dolls < DOLLS); if (pose.clap) clapping(v); q.gap = 0; flow.clear(); } else { const turn = q.due < 0 || pose.doll || !flow.posed && (q.has || extra-- > 0); if (turn) { strike(q, v, near); if (pose.clap) clapping(v); } else if (!q.has) { q.vis = 0.001; continue; } /* hiç duruşu yok, sırası gelince belirir: on kişi birden ilk duruşunu aynı karede almaz */ flow.flow(q.gap + dt); }
         if (solid) { const { vf, body } = q.slot; vf.matrix.copy(pose.vf); body.matrix.copy(pose.body); vf.matrixWorldNeedsUpdate = body.matrixWorldNeedsUpdate = true; vf.visible = !pose.bikeless; body.visible = true; }
         else if (a > 0.02) {
           const doll = pose.doll ? pose.at : null, k = a > 0.985 ? 1 : a, b = q.blend = Math.min(1, q.blend + dt / BLEND), into = k * Math.min(1, b * 2), out = k * Math.min(1, 2 - b * 2); if (own) { if (full) bonesOf(q.slot, flow.C); own.bones.set(flow.C); own.place(pose.vf, pose.body, pose.bikeless, doll); own.tiny(!q.fine || tired > 0); own.show(into); own.mesh.visible = true; } else crowd.put(flow.C, q.tones, pose.vf, pose.body, pose.bikeless, into, shape, q.small);

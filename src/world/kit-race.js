@@ -74,6 +74,7 @@ export function grandstand(S, K, { l = 9, rows = 3, colors: [a, b] = ['#173a6b',
   for (let i = 0; i < rows; i++) {
     const Y = y(i), Z = z(i); S.use('paint').brush(i % 2 ? b : a).rect(-l / 2, l / 2, i ? y(i - 1) : 0, Y, Z + 0.02); S.use('plank').brush('#f0dcb8').box(-l / 2, l / 2, Y - 0.04, Y, Z - D, Z + 0.06, 'kb'); K.solid(0, Z - D / 2 + 0.03, l, D + 0.06, 0, Y, 'wood');
     for (let k = 0; k < Math.floor(l / 0.66); k++) seats.push([-l / 2 + 0.45 + k * 0.66, Y, Z - 0.3]);
+    const n = Math.floor(l / 0.66); K.seat(-l / 2 + 0.45 + (n - 1) * 0.33, Y, Z - 0.18, { n, gap: 0.66, on: 0.24, tip: 'tribun' });
   }
   const Y = y(rows - 1), Z = z(rows - 1) - D, h = 1; S.use('wood').brush('#f6efe0'); for (let x = -l / 2; x <= l / 2 + 0.01; x += l / 4) S.box(x - 0.05, x + 0.05, 0, Y + h, Z - 0.1, Z, 'b'); S.brush(b).box(-l / 2 - 0.05, l / 2 + 0.05, Y + h - 0.05, Y + h + 0.05, Z - 0.12, Z + 0.02); K.solid(0, Z - 0.05, l + 0.1, 0.12, 0, Y + h, 'wood', 0, 0, true);
   S.use('paint').brush(a); for (const e of [1, -1]) for (let i = 0; i < rows; i++) { const x = e * l / 2, q = [[x, 0, z(i) + 0.02], [x, 0, z(i) - D], [x, y(i), z(i) - D], [x, y(i), z(i) + 0.02]]; S.quad(...(e > 0 ? q : q.reverse())); } // yan yüzler

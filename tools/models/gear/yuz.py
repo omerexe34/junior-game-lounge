@@ -14,7 +14,7 @@ iki = lambda g, k, w: {f'{g}/l-{k}': w, f'{g}/r-{k}': w}
 BICIM = {'head/head-age-decr': .30, 'head/head-oval': .25, 'head/head-scale-vert-decr': .22, 'chin/chin-height-decr': .16, 'chin/chin-bones-incr': .30, 'chin/chin-width-decr': .30, 'chin/chin-prominent-incr': .10, 'chin/chin-cleft-incr': .10,
          **iki('cheek', 'cheek-bones-incr', .40), **iki('cheek', 'cheek-inner-decr', .10), **iki('cheek', 'cheek-volume-decr', .12), **iki('eyes', 'eye-scale-incr', .55), **iki('eyes', 'eye-height2-incr', .38), **iki('eyes', 'eye-height1-incr', .16), **iki('eyes', 'eye-height3-incr', .22), **iki('eyes', 'eye-bag-decr', .5), **iki('eyes', 'eye-corner2-up', .15),
          'nose/nose-scale-vert-decr': .26, 'nose/nose-point-up': .20, 'nose/nose-scale-horiz-decr': .34, 'nose/nose-hump-decr': .20, 'nose/nose-volume-decr': .22, 'nose/nose-greek-decr': .15,
-         'mouth/mouth-upperlip-height-decr': .12, 'mouth/mouth-lowerlip-height-decr': .06, 'mouth/mouth-upperlip-volume-decr': .15, 'mouth/mouth-angles-up': .30, 'mouth/mouth-scale-horiz-incr': .10, 'mouth/mouth-cupidsbow-incr': .3, 'expression/units/caucasian/mouth-corner-puller': .34, 'eyebrows/eyebrows-trans-down': .15, 'forehead/forehead-nubian-decr': .1}
+         'mouth/mouth-upperlip-height-decr': .12, 'mouth/mouth-lowerlip-height-decr': .06, 'mouth/mouth-upperlip-volume-decr': .15, 'mouth/mouth-angles-up': .20, 'mouth/mouth-scale-horiz-incr': .02, 'mouth/mouth-cupidsbow-incr': .3, 'expression/units/caucasian/mouth-corner-puller': .18, 'eyebrows/eyebrows-trans-down': .15, 'forehead/forehead-nubian-decr': .1}
 
 
 # ---------------------------------------------------------------- biçim
@@ -30,10 +30,12 @@ def uret(src):
     d *= np.clip(sum(H.W[:, R(k)] for k in ('head', 'neck', 'lids')), 0, 1)[:, None]; e, r = np.array([.03035, 1.6408, .12144]), .01635; EB = np.where((H.region >= 250) & (np.abs(np.linalg.norm(H.V - e, axis=1) - r) < .0012))[0]
     e, r = goz_uydur(H.V + d, EB); i = np.where(np.abs(d).max(1) > 5e-6)[0]; from jf import cloth; c = H.V[H.F].mean(1); u = H.UV[H.FT]; m = (H.region[H.F].max(1) < 250) & (u > [.632, .140]).all((1, 2)) & (u[..., 1] < .828).all(1) & (c[:, 1] > 1.45); L = [l for l in cloth.loops(B.tri(H.F[m])) if np.abs(H.V[l].mean(0) - [0, 1.572, .138]).max() < .015]; np.savez_compressed(NPZ, i=i.astype(np.uint16), d=np.round(d[i] * 1e6 / 5).astype(np.int16), goz=np.r_[e, r], agiz=np.array(L[0], np.uint16)); print('yuz.npz', os.path.getsize(NPZ) // 1024, 'KB', 'köşe', len(i), 'göz', e.round(5), round(r, 5))
 def yukle(): D = np.load(NPZ); return D['i'].astype(int), D['d'].astype(float) * 5e-6, D['goz'][:3], float(D['goz'][3])
+def D_goz(): return yukle()[2:]
 def biciml(H):
     """Yüzü biçimlenmiş gövde kopyası: iskelet, uv, ağırlık aynı; yalnız başın köşeleri yer değiştirir. Küçük bir çarpıklık (bir kaş ve bir ağız köşesi biraz yukarıda) yüzü canlı gösterir."""
     i, d, _, _ = yukle(); Y = copy.copy(H); V = H.V.copy(); V[i] += d; g = lambda at, r: np.exp(-(((V - at) / r) ** 2).sum(1))[:, None]
-    V = V + g((.028, 1.664, .14), (.016, .010, .03)) * [0, .0010, 0] + g((.025, 1.571, .135), (.012, .010, .03)) * [.0006, .0012, -.0004]
+    V = V + g((.028, 1.664, .14), (.016, .010, .03)) * [0, .0010, 0] + g((.025, 1.571, .135), (.012, .010, .03)) * [.0006, .0003, -.0004]
+    E, RG = D_goz(); q = V - np.where(V[:, :1] > 0, 1, -1) * [1, 0, 0] * E - [0, 1, 1] * E; r = np.linalg.norm(q, axis=1); w = .115 * np.exp(-((q[:, 0] / .013) ** 2 + ((q[:, 1] - .0066) / .0036) ** 2 + ((r - RG) / .004) ** 2)) * (q[:, 2] > 0); c, s = np.cos(w), np.sin(w); V[:, 1:] += np.stack([q[:, 1] * c - q[:, 2] * s, q[:, 1] * s + q[:, 2] * c], 1) - q[:, 1:]  # üst kapak yuvarın üstünde biraz iner: bakış sabit ve şaşkın durmaz
     L = np.load(NPZ)['agiz'].astype(int); q = V[L]; k = len(L); a = q[:, 0].argmax(); o = np.roll(np.arange(k), -a); b = q[o][:, 0].argmin(); A, C = o[:b + 1], np.r_[o[b:], o[0]]; at = lambda z, x: np.stack([np.interp(x, q[z[::-1]][:, 0], q[z[::-1]][:, j]) for j in (1, 2)], 1) if q[z[0], 0] > q[z[-1], 0] else np.stack([np.interp(x, q[z][:, 0], q[z][:, j]) for j in (1, 2)], 1)
     go = np.zeros((k, 3)); go[:, 1:] = (at(A, q[:, 0]) + at(C, q[:, 0])) / 2 - q[:, 1:]; d_, j = cKDTree(q).query(V); V = V + go[j] * np.exp(-(d_ / .0024) ** 2)[:, None]  # dudaklar kapanır: yandan bakınca arası görünmez
     Y.V = V; Y.N = B.normals(V, B.tri(H.F)); k = np.exp(-(cKDTree(V[L]).query(V)[0] / .0014) ** 2)[:, None]; Y.N = B.unit(Y.N * (1 - .85 * k) + np.array([0, 0, .85]) * k); return Y  # dudakların iç kenarı öne bakar: aralarındaki çizgi parlamaz
@@ -81,9 +83,9 @@ def ornek(T, u):
 
 
 # Saçın alt sınırı (açı: 0 ön .. pi arka; yükseklik). Alında kaskın altından perçem, şakakta favori, kulağın arkasından enseye.
-SAC = ([0, .30, .50, .70, .84, .96, 1.08, 1.20, 1.32, 1.44, 1.62, 1.80, 1.96, 2.2, 2.7, 3.15], [1.7285, 1.7270, 1.7240, 1.7130, 1.6950, 1.6730, 1.6560, 1.6300, 1.6180, 1.6500, 1.6560, 1.6300, 1.6050, 1.5810, 1.5640, 1.5590])
+SAC = ([0, .28, .46, .62, .74, .86, .97, 1.08, 1.24, 1.42, 1.62, 1.80, 1.96, 2.2, 2.7, 3.15], [1.7285, 1.7270, 1.7240, 1.7130, 1.6950, 1.6730, 1.6560, 1.6300, 1.6180, 1.6500, 1.6560, 1.6300, 1.6050, 1.5810, 1.5640, 1.5590])
 def sac_alti(p): return p[:, 1] - np.interp(np.abs(np.arctan2(p[:, 0], p[:, 2] - .028)), *SAC)  # saç sınırına göre yükseklik (+ saçlı)
-KAS = np.array([(.0105, 1.6548, .0034), (.0145, 1.6553, .0050), (.0210, 1.6563, .0056), (.0290, 1.6578, .0054), (.0365, 1.6589, .0046), (.0435, 1.6581, .0034), (.0492, 1.6552, .0020), (.0535, 1.6522, .0008)])  # kaşın orta çizgisi ve yarı kalınlığı (sol; x, y, w)
+KAS = np.array([(.0125, 1.6548, .0024), (.0160, 1.6553, .0037), (.0218, 1.6563, .0042), (.0290, 1.6578, .0041), (.0360, 1.6587, .0035), (.0425, 1.6580, .0027), (.0478, 1.6554, .0017), (.0518, 1.6528, .0008)])  # kaşın orta çizgisi ve yarı kalınlığı (sol; x, y, w)
 def kas(a): t = np.linspace(0, 1, len(KAS)); return [PchipInterpolator(t, KAS[:, k])(a) for k in range(3)]
 
 
@@ -120,13 +122,13 @@ def boya(D, foto, ao, goz, tohum=4):
     p, n, sm = D.p, D.n, B.smooth; ax = np.abs(p[:, 0]); x, y, z = p.T; E, RG = goz; g = lambda at, r: np.exp(-(((np.c_[ax, y, z] - at) / r) ** 2).sum(1)); rng = np.random.default_rng(tohum)
     ince = np.clip(foto / np.maximum(np.stack([gaussian_filter(foto[..., k], 9, mode='nearest') for k in range(3)], -1), .02), .7, 1.3); t = ornek(ince, D.uv) ** 1.15  # gözenek ve kıl dibi
     kir = ornek(np.stack([gaussian_filter(foto[..., 0] - foto[..., 1], 1.6)] * 3, -1), D.uv)[:, 0]
-    C = np.tile([.835, .655, .525], (len(p), 1)).astype(float)
+    C = np.tile([.822, .660, .545], (len(p), 1)).astype(float)
     def carp(k, w): C[:] = C * lerp(1, np.array(k), np.clip(w, 0, 1)[:, None])
     # --- bölgelerin tonu: alın sarıya, yüzün ortası kırmızıya, çene griye çalar
     on = sm(-.02, .07, z); ben = .5 + .5 * gurultu(p, .011, 1); ben2 = .5 + .5 * gurultu(p, .0042, 2)
     carp((1.030, 1.028, 1.0), g((0, 1.708, .13), (.055, .022, .06)) * .9)
-    carp((1.045, .875, .835), (g((.046, 1.606, .118), (.021, .017, .035)) * 1.0 + g((0, 1.602, .163), (.014, .012, .02)) * .85 + g((0, 1.625, .155), (.012, .02, .03)) * .35) * (.62 + .5 * ben))
-    carp((1.03, .85, .82), sm(.0785, .088, ax) * sm(1.585, 1.60, y) * sm(1.70, 1.67, y) * .9)  # kulak
+    carp((1.045, .870, .830), (g((.046, 1.606, .118), (.021, .017, .035)) * 1.0 + g((0, 1.602, .163), (.014, .012, .02)) * .85 + g((0, 1.625, .155), (.012, .02, .03)) * .35) * (.62 + .5 * ben))
+    carp((1.04, .81, .77), sm(.0785, .088, ax) * sm(1.585, 1.60, y) * sm(1.70, 1.67, y) * .9)  # kulak
     carp((1.0, .92, .90), g((0, 1.538, .146), (.018, .012, .03)) * .6); carp((.985, .955, .93), sm(1.545, 1.50, y))
     carp((.92, .85, .86), g((E[0], E[1] + .0088, .14), (.0155, .0050, .03)) * .55); carp((.94, .85, .86), g((E[0] - .002, E[1] - .0125, .136), (.0135, .0042, .03)) * .42); carp((1.02, .80, .78), g((.0145, 1.6385, .135), (.004, .004, .012)) * .75)  # göz kapağı, altı, pınarı
     carp((1.05, 1.045, 1.03), g((.040, 1.624, .125), (.012, .005, .03)) * .55 + g((0, 1.640, .15), (.004, .02, .03)) * .4)  # elmacığın üstündeki ve burun sırtındaki aydınlık

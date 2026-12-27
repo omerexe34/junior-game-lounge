@@ -54,6 +54,12 @@ export function createCats({ ground, spots, D, mesh, sound, discs, sight, disc0 
     if (c.mode === 'run') { c.mode = 'sit'; c.timer = r.range(5, 14); } else if (c.mode === 'sit') { if (h > 1.2) { c.mode = 'walk'; c.timer = h / 0.7 + 2; } else { c.mode = 'sleep'; c.timer = r.range(25, 80); } }
     else if (c.mode === 'walk') { c.mode = 'sit'; c.timer = r.range(6, 16); } else { c.mode = r.chance(0.5) ? 'sit' : 'sleep'; c.timer = r.range(10, 40); }
   }
+  /** Bankta oturanın yanına yakındaki boş kedi gelir, oturur; kalkınca evine döner. */
+  let guest = null, hx = 0.5, hy = 0.5, hz = 0.5; const wall = {};
+  /** Kedinin yolu açık mı: duvar yok, yer kopmuyor. */
+  const open = (c, x, y, z, d) => { let h = c.y; for (let i = 1, n = Math.ceil(d / 0.35); i <= n; i++) { const a = c.x + (x - c.x) * i / n, b = c.z + (z - c.z) * i / n, g = ground.height(a, b, h + 0.3); if (Math.abs(g - h) > 0.25) return false; h = g; ground.collide(a, b, 0.14, h + 0.12, h + 0.4, wall); if (wall.hit) return false; } return true; };
+  kitty.visit = (x, y, z) => { kitty.leave(); let bd = 13; for (const c of cats) { const d = Math.hypot(c.x - x, c.z - z); if (d < bd && Math.abs(c.y - y) < 0.8 && (c.mode === 'sit' || c.mode === 'sleep') && !c.gone && open(c, x, y, z, d)) { bd = d; guest = c; } } if (!guest) return null; hx = guest.hx; hy = guest.hy; hz = guest.hz; guest.hx = x; guest.hy = y; guest.hz = z; guest.mode = 'walk'; guest.timer = bd / 0.7 + 4; return guest; };
+  kitty.leave = () => { if (guest) { guest.hx = hx; guest.hy = hy; guest.hz = hz; guest.timer = Math.min(guest.timer, 6); guest = null; } };
   kitty.update = (frameDt, P, cam) => {
     const vx = P.vel?.x || 0, vz = P.vel?.z || 0, sp = Math.sqrt(vx * vx + vz * vz);
     for (const c of cats) {
