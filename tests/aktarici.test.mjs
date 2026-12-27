@@ -60,7 +60,7 @@ test('aktarıcı tam sıkışmada yere ve lastiğe değmez, dişler makaranın o
 
 test('rengi değişen aynı ağdır; değişen takım ağı yeniler', () => {
   const b = build(byId.firtina, { mech: 'ak_saynt' }), g = () => b.group.children[0].geometry, wear = set => { b.apply({ ...DEFAULT_LOADOUT, ...FACTORY, bike: 'firtina', ...set }); return g(); }, first = g();
-  assert.equal(wear({ mech: 'ak_saynt_gumus' }), first); assert.equal(wear({ mech: 'ak_saynt', chain: 'zi_altin' }), first); assert.notEqual(wear({ mech: 'ak_xodh' }), first); assert.notEqual(wear({ mech: 'ak_saynt', chain: 'zi_petrol' }), first); b.dispose();
+  assert.equal(wear({ mech: 'ak_saynt', chain: 'zi_altin' }), first); assert.notEqual(wear({ mech: 'ak_saynt_gumus' }), first, 'koyu baskı'); const xo = wear({ mech: 'ak_xodh' }); assert.notEqual(xo, first); assert.equal(wear({ mech: 'ak_xodh_kirmizi' }), xo); assert.notEqual(wear({ mech: 'ak_saynt', chain: 'zi_petrol' }), first); b.dispose();
 });
 
 test('ses: kavramalı aktarıcı zinciri susturur, tek dişlide vites sesi yoktur', () => {
