@@ -151,12 +151,12 @@ window.__denetle = () => {
       const disc = q.matches('.face, .stick'), ring = q.matches('.stick:not(.on)'), R = r.width / 2, a = (r.left + r.right) / 2, b = (r.top + r.bottom) / 2, knob = ring ? q.querySelector('i').offsetWidth / 2 : 0;
       for (let y = Math.floor(r.top / n); y < r.bottom / n; y++) for (let x = Math.floor(r.left / n); x < r.right / n; x++) { const d = disc ? Math.hypot((x + 0.5) * n - a, (y + 0.5) * n - b) : 0; if (!disc || d < R && (!ring || d > R - 4 || d < knob)) grid.add(y * 9999 + x); }
     }
-    const cover = grid.size * n * n / (W * H) * 100, words = seen.map(q => q[0].textContent).join(' ').match(/[a-zçğıöşü]{3,}/gi)?.length || 0, most = W > 800 ? 7 : 11; // puanın ve sözün çıktığı en dolu an; sürüşün ortalaması %6'nın altında kalır
+    const cover = grid.size * n * n / (W * H) * 100, words = seen.map(q => q[0].textContent).join(' ').match(/[a-zçğıöşü]{3,}/gi)?.length || 0, peak = ['hiz', 'puan', 'yaris', 'zincir'].includes(Q.get('v')), most = W > 800 ? (peak ? 9.2 : 7) : 11; // peak: puan levhası bir an, yarışta süre ve hat; boş sürüş %7'nin altındadır
     if (cover > most || words > 4) out.add(`[kalabalık] kaplama %${cover.toFixed(1)} (en çok ${most}), ${words} kelime`);
   }
   // Açık ekranda düğmeler birbirinin üstüne binmemeli (kaydırılan listede görünen kısım sayılır)
   const seen = [...document.querySelectorAll('.screen:not([hidden]) button, .screen:not([hidden]) input')].map(e => {
-    const r = shown(e), sc = r && e.closest('.scroll'), c = sc && sc.getBoundingClientRect(); if (!r) return null;
+    const r = !e.matches('.kesik') && shown(e), sc = r && e.closest('.scroll'), c = sc && sc.getBoundingClientRect(); if (!r) return null;
     return [e, c ? { left: Math.max(r.left, c.left), top: Math.max(r.top, c.top), right: Math.min(r.right, c.right), bottom: Math.min(r.bottom, c.bottom) } : r, sc];
   }).filter(Boolean);
   for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) {

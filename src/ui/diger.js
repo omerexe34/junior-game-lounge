@@ -8,6 +8,7 @@ import { SWIPES } from './fingers.js';
 import { RIDER } from './icons.js';
 import { createUpdateRow } from './guncelleme.js';
 import { createGamepadPage } from './kol.js';
+import { sigdir } from './oge.js';
 import { createPads } from './pads.js';
 import { padLayout } from './padlayout.js';
 import { createChoices, ON, winds } from './secim.js';
@@ -114,7 +115,7 @@ export function createSettings(ctx) {
   const kol = createGamepadPage(ctx); panes.pad.append(kol.el); let page = 'game', kolla = !ctx.touch; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
   const pads1 = () => { kolla ||= [...navigator.getGamepads?.() || []].some(Boolean); names[2].hidden = !kolla && page !== 'pad'; }; addEventListener('gamepadconnected', pads1);
   function show(id) {
-    page = id; PAGES.forEach(([k], i) => { panes[k].hidden = k !== id; names[i].setAttribute('aria-selected', k === id); }); pads1();
+    page = id; PAGES.forEach(([k], i) => { panes[k].hidden = k !== id; names[i].setAttribute('aria-selected', k === id); }); pads1(); sigdir(...names.map(b => b.firstChild));
     clearInterval(timer); clearInterval(leaning); if (id === 'pad') kol.open(); else kol.close(); if (id !== 'ctl' || !ctx.touch) return; turn = 0; drawPads(); timer = setInterval(() => view(turn + 1), 2200);
     leaning = setInterval(() => { doll.style.transform = all().steerBy === 'egim' ? `rotate(${Math.round((ctx.tilt?.value(0.033, all().steerPower) || 0) * 28)}deg)` : ''; }, 33); // eğerek yönlenme burada hemen görülür
   }

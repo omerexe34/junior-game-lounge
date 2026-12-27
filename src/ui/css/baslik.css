@@ -80,8 +80,10 @@
 .ksoz { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: .75rem; font-weight: 700; line-height: 1.15; }
 .ksoz p + p { color: var(--hafif); }
 .ksoz p:empty, .kkumbara:empty { display: none; }
-/* Rakipsiz koşu: takoz bütün genişliği alır, süre onun içindedir; altında koşunun dökümü */
-.yersiz { --kes: calc(62% + var(--sl)); }
+/* Rakipsiz koşu: takoz bütün genişliği alır, süre onun içindedir; altında koşunun dökümü. Levha yazısı kadar uzar, altında koşulan yer görünür */
+.yersiz { --kes: calc(62% + var(--sl)); bottom: auto; max-height: 100%; }
+.yersiz .kkumbara { margin-top: .35rem; padding-top: .5rem; padding-bottom: .8rem; border-top: 1px solid var(--cizgi); }
+.yersiz .kkumbara:empty { display: block; border: 0; padding: 0 0 .5rem; }
 .yersiz .kbas { min-height: 0; padding: 1.5rem 2.5rem 1rem var(--sol); color: var(--ak); background: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 2.25rem) 100%, 0 100%); }
 .yersiz .kbas h2, .yersiz .kdeger { margin-left: 0; }
 .yersiz .ksoz p { color: var(--ak); }
