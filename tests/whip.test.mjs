@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Ground } from '../src/core/ground.js'; import { createBus } from '../src/core/events.js'; import { createPhysics, RULES } from '../src/game/physics.js'; import { createTricks, TRICKS } from '../src/game/tricks.js';
-import { PRO_LOADOUT, byId, deriveStats } from '../src/data/catalog.js'; import { createBike } from '../src/models/bike.js'; import { createRider } from '../src/models/rider.js'; import { B } from '../src/models/rider-rig.js';
+import { PRO_LOADOUT, byId, deriveStats } from '../src/data/catalog.js'; import { createBike } from '../src/models/bike.js'; import { createRider } from '../src/models/rider.js'; import { B, SIDE_N } from '../src/models/rider-rig.js';
 import { TURN, swingBar, swingCrank } from '../src/models/whip-shape.js'; import { SIZE, TRICKS as SENT, readState, writeState } from '../src/net/codec.js'; import { SWIPES, wayOf } from '../src/ui/fingers.js'; import TR from '../src/i18n/tr.js';
 
 const IN = o => ({ steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, ...o });
@@ -46,6 +46,8 @@ test('whip pozu: arka yanda ve yukarıda, bisiklet az yatık, sürücü gittiği
       const top = p[B.head].clone().sub(p[B.chest]).normalize(); assert.ok(top.y > 0.68, `gövde dik ${top.y.toFixed(2)}`); assert.ok(p[B.head].y > p[B.hips ?? 0].y + 0.4);
       for (let k = 0; k < 2; k++) { assert.ok(J.W[k].distanceTo(k ? P.gripR : P.gripL) < 0.11, `${bike} el`); assert.ok(J.A[k].distanceTo(k ? P.pedalR : P.pedalL) < 0.14, `${bike} ayak`); }
       const o = g > 0 ? 'pedalL' : 'pedalR', q = g > 0 ? 'pedalR' : 'pedalL', fwd = F.clone().sub(R).normalize(); assert.ok(P[o].y > P.bb.y + 0.1 && P[q].y < P.bb.y - 0.05, 'dıştaki pedal yukarıda'); assert.ok(P[o].clone().sub(P[q]).dot(fwd) < -0.1, 'dıştaki pedal arkada'); const kn = J.K[g > 0 ? 0 : 1]; assert.ok(kn.y < p[B.chest].y - 0.05, `diz göğse dayanmaz ${bike}`); assert.ok(P.pedalAngle > 0.3, 'burunlar aşağıda');
+      const i = g > 0 ? 1 : 0, E = J.E[i], W = J.W[i], far = (a, b, c, d) => { let m = 9; for (let n = 0; n <= 100; n++) m = Math.min(m, a.clone().lerp(b, n % 10 / 9).distanceTo(c.clone().lerp(d, Math.floor(n / 10) / 10))); return m; }, palm = p[B.f1a + (i ? SIDE_N : 0)].clone().sub(W);
+      assert.ok(E.z > p[B.chest].z - 0.07 && W.z > p[B.hips ?? 0].z - 0.04, `${bike} arkadaki kol gövdenin arkasına kaçmaz`); assert.ok(far(E, W, J.H[i], J.K[i]) > 0.11, `${bike} önkol uyluğa girmez`); assert.ok(palm.angleTo(W.clone().sub(E)) < 0.87, `${bike} bilek kırılmaz ${(palm.angleTo(W.clone().sub(E)) * 57.3).toFixed(0)}`);
       seen.push([p[B.head], p[B.chest], F, R].map(v => v.clone()));
     }
     seen[0].forEach((v, i) => { const w = seen[1][i]; assert.ok(Math.hypot(v.x + w.x, v.y - w.y, v.z - w.z) < 0.05, `${bike} ayna ${i}`); });
