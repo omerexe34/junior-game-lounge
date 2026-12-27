@@ -46,7 +46,7 @@ export function createCard(ctx) {
   ctx.bus.on('table', L => { if (r?.table?.friends) { r.table = L; ranks(L); crowd(); } }); // arkadaşlar birer birer iner
   function paint() {
     const race = r.kind === 'race', v = race ? r.time : r.score ?? null, m = r.fail ? null : r.medal, word = r.fail && v == null ? r.fail : null, g = r.gift; text(name, t(r.name));
-    text(value, word || (v == null ? t('Delivered') : race ? time(v) : show(v))); value.classList.toggle('uzun', !!word || v == null); text(note, record(race, v)); text(aim, r.aim ? t('{medal}: {value}', { medal: t(MEDAL_NAME[r.aim.medal]), value: race ? time(r.aim.at) : show(r.aim.at) }) : '');
+    text(value, word || (v == null ? t('Delivered') : race ? time(v) : show(v))); value.classList.toggle('uzun', !!word || v == null); const said = record(race, v); text(note, r.wet && said ? t('{text}, on a wet road', { text: said }) : said); text(aim, r.aim ? t('{medal}: {value}', { medal: t(MEDAL_NAME[r.aim.medal]), value: race ? time(r.aim.at) : show(r.aim.at) }) : '');
     teker.hidden = !r.wheelie; text(teker, r.wheelie ? t('Longest wheelie yet: {m} m', { m: num(r.wheelie) }) : '');
     seal.hidden = !m; seal.className = 'damga para var ' + m; text(seal, m ? upper(t(MEDAL_NAME[m])) : '');
     const T = !r.fail && r.table || null; board.hidden = !T; if (T) ranks(T);
@@ -71,8 +71,8 @@ export function createCard(ctx) {
       if (!result) { if (r) money(); return; } r = result; t0 = performance.now(); told = hit = false; open = true; shown = -1; warmThumbs(); paint(); money(); put(0); stage(0); ctx.buzz(12); if (reduced()) { tell(); finish(); }
     },
     update() {
-      if (!open) return; const s = (performance.now() - t0) / 1000, at = r.fail ? 0.15 : HIT[r.medal] ?? HIT.silver, dur = Math.min(COUNT[1], COUNT[0] + r.money / 4000), k = Math.min(1, Math.max(0, (s - at - 0.12) / dur));
-      if (!hit && s >= at) { hit = true; stage(1); if (!r.fail) ctx.buzz(r.medal === 'gold' ? 45 : 28); } if (k > 0 && !told) { tell(); stage(2); } put(Math.round(r.money * (1 - (1 - k) ** 3))); if (k >= 1) finish();
+      if (!open) return; const s = (performance.now() - t0) / 1000, at = r.fail ? 0.15 : HIT[r.medal] ?? HIT.silver, dur = Math.min(COUNT[1], COUNT[0] + r.money / 40), k = Math.min(1, Math.max(0, (s - at - 0.12) / dur));
+      if (!hit && s >= at) { hit = true; stage(1); if (!r.fail) ctx.buzz(r.medal === 'gold' ? 45 : 28); } if (k > 0 && !told) { tell(); stage(2); } put(Math.ceil(r.money * (1 - (1 - k) ** 3))); if (k >= 1) finish();
     },
   };
 }

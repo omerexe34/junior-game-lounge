@@ -11,6 +11,7 @@ import { clamp } from '../core/math.js';
 export const REACH = 62;    // çubukta tam kırma mesafesi: 45'te birkaç milimetrelik oynama savuruyordu
 export const MARGIN = 14;   // düğme çevresindeki görünmez pay
 export const TOP = 56;      // üstteki bu şerit göstergelerin ve duraklat düğmesinindir: oraya değen parmak zıplatmaz
+export const EYE = 0.42;    // ekranın üstten bu payı bakışındır: oraya inen parmak kamerayı çevirir (diskin üstü disktir, havada zıpla yarısı harekettir)
 
 const STICK = [112, 104, 46], KNOB = 20; // el rahat dururken başparmağın değdiği yer
 const ARROWS = { outer: [64, 72, 46], inner: [168, 72, 46] }, PEDAL = [116, 158, 36]; // pedal: okların üstünde, aynı başparmak iter
@@ -81,6 +82,7 @@ export function padLayout(o) {
   const between = acts => { let a = safe.l, b = w - safe.r; for (const p of [...steer, ...acts]) if (p.y + p.r > h - safe.b - 150) { if (p.x < w / 2) a = Math.max(a, p.x + p.r); else b = Math.min(b, p.x - p.r); } return b - a < 150 ? [w / 2 - 75, w / 2 + 75] : [a, b]; };
   return {
     w, h, safe, k, right, halves, tilt: steerBy === 'egim', strength, box, reach: REACH * k / strength, sets, stick, arrows, mid, gap: between([...sets.ride, ...sets.air]), gapWalk: between(sets.walk),
+    /** Bakış alanının alt sınırı: zıpla yanında ve yön yanında (oyuncunun yukarı taşıdığı çubuğa pay bırakır). */ eye: Math.round(h * EYE), eyeOwn: Math.round(Math.min(h * EYE, ...steer.map(p => p.y - p.r - 16))),
     zone: right ? { x0: 0, x1: wide, y0, y1: h } : { x0: w - wide, x1: w, y0, y1: h },
   };
 }

@@ -13,7 +13,7 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'; CAP = 200
 var = lambda n, w, wd, it=False: (f'fontsource-variable_{n}', f'{n}-latin-standard-{"italic" if it else "normal"}', {'wght': w, 'wdth': wd})
 fix = lambda n, w, s='normal': (f'fontsource_{n}', f'{n}-latin-{w}-{s}', None)
 FONT = {'dr': var('archivo', 800, 125), 'kubik': fix('unbounded', 700), 'ravine': fix('syncopate', 700), 'trax': var('saira', 900, 125), 'luz': fix('teko', 700), 'fe': fix('saira-stencil-one', 400), 'aspire': fix('outfit', 800),
-        'knott': var('saira', 900, 125, True), 'rox': var('archivo', 900, 125, True), 'rokko': fix('sora', 800), 'maxima': fix('kanit', 900, 'italic'), 'swift': fix('rubik', 900, 'italic'), 'exo': fix('exo-2', 900, 'italic'), 'mont': fix('montserrat', 900), 'cond': fix('barlow-condensed', 800, 'italic')}
+        'radion': var('saira', 900, 75), 'knott': var('saira', 900, 125, True), 'rox': var('archivo', 900, 125, True), 'rokko': fix('sora', 800), 'maxima': fix('kanit', 900, 'italic'), 'swift': fix('rubik', 900, 'italic'), 'exo': fix('exo-2', 900, 'italic'), 'mont': fix('montserrat', 900), 'cond': fix('barlow-condensed', 800, 'italic')}
 # anahtar: (yazı tipi, yazı, harf arası)
 WORDS = {
     'monday': ('dr', 'MONDAY', 2), 'ibex': ('dr', 'IBEX', 6), 'dirtcrush': ('dr', 'DIRT CRUSH', 2), 'kubik': ('kubik', 'KUBIK', 0), '220': ('kubik', '220', 0), 'scope': ('kubik', 'SCOPE', 0), 'ravine': ('ravine', 'RΛVINE', 10), 'newton': ('ravine', 'NEWTON', 10), 'zeno': ('ravine', 'ZENO', 10),
@@ -82,6 +82,11 @@ def dr():
 def shard():
     """ROX: yukarı ve ileri bakan üç yüzlü kaya kıymığı; yüzler ince boşluklarla ayrılır."""
     out = shapely.Polygon([(0, 58), (62, 128), (150, 200), (176, 104), (128, 0), (44, 6)]); c = (104, 92); cuts = [shapely.LineString([c, p]).buffer(5.5, cap_style='flat') for p in ((-10, 53), (156, 214), (133, -14))]; return out.difference(shapely.unary_union(cuts + [shapely.Point(c).buffer(5.5)]))
+
+
+def radion(text='RΛDION', lean=.36):
+    """RADION: dar ve ağır harfler öne yatık; A'nın kolu yoktur, sivri bir dağ gibi durur."""
+    return affinity.affine_transform(word('radion', text, 12), [1, lean, 0, 1, 0, 0])
 
 
 def knot():
@@ -168,8 +173,28 @@ def kare(text, W=118, gap=204, slant=0.0, w=30):
     return affinity.affine_transform(shapely.unary_union([affinity.translate(G[c](), x) for c, x in zip(text, np.cumsum([0] + [w + gap if c == 'I' else W + gap if c != ' ' else W * .45 for c in text])) if c != ' ']), [1, slant, 0, 1, 0, 0])
 
 
+def genis(text, W=176, w=54, gap=16, k=20, slant=0.0):
+    """Geniş, kalın, köşesi kırık harfler (SKOTT, ZERONE). Yan yana iki T tek çatının altındadır; küçük e büyük harf boyundadır."""
+    h, R, T, m = w / 2, W - w / 2, 200 - w / 2, 100; L = lambda *p: _c(*p, w=w); ring = [(h + k, h), (R - k, h), (R, h + k), (R, T - k), (R - k, T), (h + k, T), (h, T - k), (h, h + k), (h + k, h)]
+    halka = lambda: shapely.Polygon(ring).buffer(h, join_style='mitre').difference(shapely.Polygon(ring).buffer(-h, join_style='mitre'))
+    G = {'S': lambda: L((W, T), (h + k, T), (h, T - k), (h, m + k), (h + k, m), (R - k, m), (R, m - k), (R, h + k), (R - k, h), (0, h)), 'K': lambda: shapely.unary_union([L((h, 0), (h, 200)), shapely.Polygon([(w + 8, 100), (W - w * .92, 200), (W + w * .30, 200), (w * 1.55 + 26, 100), (W + w * .30, 0), (W - w * .92, 0)])]),
+         'e': lambda: L((h, m), (R, m), (R, T - k), (R - k, T), (h + k, T), (h, T - k), (h, h + k), (h + k, h), (R, h)),
+         'O': lambda: halka(), 'T': lambda: shapely.unary_union([shapely.box(0, 200 - w, W, 200), shapely.box(W / 2 - h, 0, W / 2 + h, 200)]),
+         'R': lambda: shapely.unary_union([L((h, 0), (h, 200)), L((h, T), (R - k, T), (R, T - k), (R, 88 + k), (R - k, 88), (h, 88)), shapely.Polygon([(W * .36, 88), (W * .36 + w * 1.1, 88), (W, 0), (W - w * 1.18, 0)])]), 'A': lambda: shapely.unary_union([L((h, 0), (h, T - k), (h + k, T), (R - k, T), (R, T - k), (R, 0)), L((h, 74), (R, 74))]),
+         'M': lambda: shapely.unary_union([shapely.box(0, 0, w, 200), shapely.box(W * 1.16 - w, 0, W * 1.16, 200), shapely.Polygon([(0, 200), (w, 200), (W * .58, 112), (W * 1.16 - w, 200), (W * 1.16, 200), (W * .58 + 18, 34), (W * .58 - 18, 34)])]), 'B': lambda: shapely.unary_union([L((h, h), (h, T), (R - k - 6, T), (R - 6, T - k), (R - 6, m + k), (R - k - 6, m), (h, m)), L((h, m), (R - k, m), (R, m - k), (R, h + k), (R - k, h), (0, h))]),
+         'L': lambda: L((h, 200), (h, h), (W * .92, h)), 'E': lambda: shapely.unary_union([shapely.box(0, y, W, y + w * .92) for y in (0, m - w * .46, 200 - w * .92)] + [shapely.box(0, 0, w, 200)]),
+         'Z': lambda: shapely.Polygon([(0, 200), (W, 200), (W, 200 - w * .92), (w * 1.36, w * .92), (W, w * .92), (W, 0), (0, 0), (0, w * .92), (W - w * 1.36, 200 - w * .92), (0, 200 - w * .92)]), 'N': lambda: shapely.unary_union([shapely.box(0, 0, w, 200), shapely.box(W - w, 0, W, 200), shapely.Polygon([(0, 200), (w * 1.05, 200), (W, 0), (W - w * 1.05, 0)])]),
+         'G': lambda: L((W, T), (h + k, T), (h, T - k), (h, h + k), (h + k, h), (R, h), (R, m), (W * .50, m)), '4': lambda: shapely.unary_union([shapely.box(W - w * 1.5, 0, W - w * .5, 200), L((W * .5, 200), (h, 78), (W, 78))]).intersection(shapely.box(-20, 0, W + 20, 200))}
+    out, x = [], 0
+    for i, c in enumerate(text):
+        g = G[c](); out.append(affinity.translate(g, x - g.bounds[0])); x += g.bounds[2] - g.bounds[0] + (-2 if text[i:i + 2] == 'TT' else gap)
+    return affinity.affine_transform(shapely.unary_union(out).buffer(-3, join_style='round').buffer(3), [1, slant, 0, 1, 0, 0])
+
+
 MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL', w=37), 'frx': lambda: kare('FRX', 130, 16, .22, 44), 'descender': lambda: kare('DESCENDER', 112, 14, .2, 38),
-         'swiftg': lambda: kare('SWIFT', 292, 34, 0, 50), 'tackyshan': lambda: kare('TACKY SHAN', 204, 26, 0, 46)}
+         'swiftg': lambda: kare('SWIFT', 292, 34, 0, 50), 'tackyshan': lambda: kare('TACKY SHAN', 204, 26, 0, 46),
+         'radion': radion, 'loop': lambda: radion('LOOP'), 'magicmolly': lambda: kare('MAGIC MOLLY', 204, 26, 0, 46),
+         'skott': lambda: genis('SKOTT'), 'rambler': lambda: genis('RAMBLER', 158, 46, 20), 'zerone': lambda: genis('ZeRONe', 196, 40, 22, 24), 'g4': lambda: genis('G4', 170, 44, 20, 22)}
 
 
 def path(g):

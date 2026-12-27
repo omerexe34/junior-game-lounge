@@ -21,7 +21,7 @@ export function createEye() {
     /** Çerçevenin en/boy oranı (yan sınır buna göre). */ aspect: 16 / 9, /** Yakınlığı izleyen kendisi ayarlasın mı: oyuncu iki parmakla dokununca bırakır. */ easy: true,
     get fov() { return E.self ? SELF : fovOf(E.zoom); },
     start(yaw, pitch = 0) { E.yaw = E.lookYaw = yaw; E.pitch = E.lookPitch = pitch; panY = panP = wY = wP = rate = rateP = 0; calm = 0; E.zoom = E.want = 1; E.easy = true; auto = grip = 1; },
-    /** Parmak: k ekran yüksekliğinin payı. Çerçevedeki nokta parmağın altında kalır: yakınken ince, uzakken geniş döner. */
+    /** Parmak (yumuşatması core/look.js'te): k ekran yüksekliğinin payı. Çerçevedeki nokta parmağın altında kalır: yakınken ince, uzakken geniş döner. */
     drag(kx, ky) { const f = E.fov; panY += kx * f; panP += ky * f; calm = 0; },
     pinch(k) { E.want = clamp(E.want * k, NEAR, FAR); E.easy = false; },
     pick(l) { E.want = l; E.easy = true; auto = 1; },
@@ -44,7 +44,7 @@ export function createEye() {
         const oY = wrap(a - E.yaw), oP = b - E.pitch, mY = wide * 0.72, mP = half * 0.5; if (grip < 1) grip = Math.abs(oY) < mY && Math.abs(oP) < mP ? Math.min(1, grip + dt * 4) : grip; if (grip === 1 && Math.abs(oY) > mY) E.yaw = wrap(E.yaw + (oY - Math.sign(oY) * mY) * (1 - Math.exp(-14 * dt))); if (grip === 1 && Math.abs(oP) > mP) E.pitch += (oP - Math.sign(oP) * mP) * (1 - Math.exp(-14 * dt));
         turning = Math.abs(wY) + Math.abs(wP); panY = panP = 0;
       } else { wY = damp(wY, 0, 9, dt); wP = damp(wP, 0, 9, dt); E.yaw = wrap(E.yaw + wY * dt); E.pitch += wP * dt; auto = damp(auto, 1, 3, dt); // bırakılan takip birden durmaz
-        const k = 1 - Math.exp(-24 * dt), qy = panY * k, qp = panP * k; panY -= qy; panP -= qp; E.yaw = wrap(E.yaw + qy); E.pitch += qp; turning = dt > 0 ? (Math.abs(qy) + Math.abs(qp)) / dt : 0; }
+        const k = 1 - Math.exp(-90 * dt), qy = panY * k, qp = panP * k; panY -= qy; panP -= qp; E.yaw = wrap(E.yaw + qy); E.pitch += qp; turning = dt > 0 ? (Math.abs(qy) + Math.abs(qp)) / dt : 0; }
       E.pitch = clamp(E.pitch, DOWN, UP); const z = E.want * (E.easy && t ? auto : 1); E.zoom = Math.abs(z / E.zoom - 1) < 1e-4 ? z : Math.exp(damp(Math.log(E.zoom), Math.log(z), 11, dt));
       // El: iki elle tutulan telefon hafifçe gezinir; kıpırdamadan durunca nefes kadar kalır, yürürken adımla sallanır
       calm = turning > 0.05 || walk > 0.2 ? Math.max(0, calm - dt * 3) : Math.min(1, calm + dt / 2.2); step += walk * dt * 4.2; const s = lerp(1, 0.3, smooth(0, 1, calm)) / Math.pow(Math.max(0.5, E.zoom), 0.55), w = sat(walk / 2.7) / Math.max(1, E.zoom * 0.6);

@@ -9,7 +9,7 @@ import { createOtherPose } from './other-pose.js';
  * Oda sayfasının fotoğrafları: sürücü kendi bisikleti ve giysisiyle, bekler hâlde, kâğıt rengi zeminin önünde (sayfanın kendisi kâğıttır, resmin kenarı görünmez).
  * Uzak model yeter: kart en çok 200 px boyundadır. Yalnız menüdeyken çekilir, modeli karelere yayılarak giydirilir, resmi saklanır. Sürüş başlarsa yarım kalan iş bırakılır, menüye dönünce baştan alınır.
  */
-const WIDE = 250, SIDE = 320, KEEP = 24, PAPER = '#fbf7ee', FOV = 17.5, EYE = [3.35, 1.55, 5.1], AIM = [0.02, 0.86, 0.04]; // px; saklanan resim; kamera
+const KEEP = 24, PAPER = '#fbf7ee', FOV = 17.5, EYE = [3.35, 1.55, 5.1], AIM = [0.02, 0.86, 0.04]; // saklanan resim; kamera
 /** Stüdyo: geceye, gölgeye ve oyuncunun yerine bakmaz. */
 const STUDIO = { map: WORLD.map, shadows: WORLD.shadows, fill(q) { q.add([0.95, 1, 1.08], 0.55, 1); q.add([1.15, 1.1, 1], 0.2, 1, 0, 1, 0, 0.8); q.beam([1, 0.95, 0.86], 1.7, 0.55, 0.62, 0.56); q.v[V.cross * 4 + 3] = 0.12; q.put(V.sun, 0.55, 0.62, 0.56, 0); q.put(V.fall, 0, 0, 0, 1); q.put(V.lift, 0, 0, 0); q.pixel(F.sun, 0.55, 0.62, 0.56, 1); q.pixel(F.light, 0, 0, 0, 0); q.pixel(F.rim, 0.62, 0.74, 0.86); } };
 const FLAT = { height: () => 0, cover: () => 0, normal: (x, z, y, n) => n?.set?.(0, 1, 0), collide: (x, z, r, a, b, o) => { o.hit = false; return o; }, inside: () => false };
@@ -17,6 +17,7 @@ const VIEW = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, lean: 0,
 
 /** stage: core/stage.js, çizip kopyasını verir; calm(): oyuncu menüde. */
 export function createPortraits({ stage, renderer, quality, calm }) {
+  const SIDE = quality.level === 'low' ? 320 : 512, WIDE = SIDE * 25 / 32; // px: kartta 200 CSS pikseline dek, 3x ekranda da keskin
   let far = null, pose = null, chain = Promise.resolve(); const scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.5, 20), pics = new Map(), sun = new DirectionalLight('#fff4e0', 3); scene.background = new Color(PAPER); sun.position.set(3, 5, 4); scene.add(new AmbientLight('#dfe8f2', 1.6), sun);
   const tick = (ms = 0) => new Promise(r => setTimeout(r, ms)), idle = async () => { while (!calm()) await tick(300); }, snap = () => { cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 2 * Math.atan(Math.tan(FOV * Math.PI / 360) / cam.aspect) * 180 / Math.PI : FOV; cam.position.set(...EYE); cam.lookAt(...AIM); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); renderer.render(scene, cam); };
   async function take(wear) {

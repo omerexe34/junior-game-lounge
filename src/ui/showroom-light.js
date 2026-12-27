@@ -64,8 +64,8 @@ export function roomLight(shade = null) {
   return light;
 }
 
-/** Ana lambanın gölgesi (yalnız mid): bisikletle sürücü her karede küçük bir derinlik dokusuna çizilir. Çizen programlar dünyadaki oyuncu gölgesininkilerdir. */
-export function createShade(renderer, size = 1024) {
+/** Ana lambanın gölgesi (yalnız mid; 1,9 mm'de bir nokta, kaskın gölgesi formada basamaklanmasın): bisikletle sürücü her karede küçük bir derinlik dokusuna çizilir. Çizen programlar dünyadaki oyuncu gölgesininkilerdir. */
+export function createShade(renderer, size = 2048) {
   const tex = new DepthTexture(size, size, UnsignedShortType); tex.compareFunction = LessEqualCompare; tex.minFilter = tex.magFilter = LinearFilter; const target = new WebGLRenderTarget(size, size, { format: RedFormat, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, generateMipmaps: false, stencilBuffer: false, depthTexture: tex });
   const stage = new Scene(), cam = new Camera(), at = new Matrix4(), rows = new Float32Array(12), dir = new Vector3(...KEY.from).sub(new Vector3(...KEY.to)).normalize(); lightWindow(dir, new Vector3(-0.35, 0.8, -0.1), 1.9, 3, at); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) rows[r * 4 + c] = at.elements[c * 4 + r];
   cam.projectionMatrix.set(2, 0, 0, -1, 0, 2, 0, -1, 0, 0, 2, -1, 0, 0, 0, 1).multiply(at); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); stage.matrixWorldAutoUpdate = cam.matrixAutoUpdate = cam.matrixWorldAutoUpdate = false; target.scissor.set(1, 1, size - 2, size - 2);
