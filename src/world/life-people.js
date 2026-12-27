@@ -15,7 +15,7 @@ const BALL = 0.15, HEEL = 0.055;
 /** held: [sol el, sağ el]. renk: ikinci gelişte giyilenler; yuvalar 1 üst, 2 alt, 3 ek (yelek, şapka), 4 saç. */
 export const TYPES = {
   firinci: { voice: 'esnaf', speed: 0.95, armUp: 1 },
-  teyze: { voice: 'teyze', speed: 0.95, held: ['file', null], skirt: 0.4, renk: [{ 1: '#c9d6cf', 2: '#7fa6c4', 3: '#f3e3ea' }] },
+  teyze: { voice: 'teyze', speed: 0.95, held: ['file', null], skirt: 0.4, renk: [{ 1: '#c9d6cf', 2: '#7fa6c4', 3: '#2f7d8a' }] },
   amca: { voice: 'amca', speed: 1.05, renk: [{ 1: '#b9cbd6', 2: '#3f4a57', 3: '#4b5a50', 4: '#6d6862' }] },
   cocuk: { voice: 'cocuk', speed: 1.65, held: ['top', null], renk: [{ 1: '#d6ecf4', 2: '#7a6a4c', 3: '#c8302a', 4: '#2e211a' }] },
   turist: { voice: 'turist', speed: 0.9, renk: [{ 1: '#cfe8ec', 2: '#8f9aa0', 3: '#c8302a', 4: '#8a5a34' }] },
@@ -82,7 +82,7 @@ export function posePerson(out, D, P) {
   const zc = duty * C * 0.5 * go, G0 = F.legs[0], LL = (G0.l1 + G0.l2) ** 2 * 0.992, low = Math.sqrt(Math.max(0.1, LL - (zc + Math.abs(G0.ankle[2] - G0.a[2])) ** 2)) + G0.ankle[1] - G0.a[1];
   for (let i = 0; i < 2; i++) {
     const G = F.legs[i], u = ((P.phase / 6.2832 + 0.5 * i) % 1 + 1) % 1, st = u < duty, p = st ? u / duty : (u - duty) / (1 - duty), e = p * p * (3 - 2 * p); let z = duty * C * (st ? 0.5 - p : e - 0.5), tip = st ? (p < 0.18 ? -0.32 * (1 - p / 0.18) : p > 0.62 ? 0.8 * ((p - 0.62) / 0.38) ** 1.5 : 0) : 0.8 + (-1.12) * e, up = st ? 0 : (0.030 + 0.10 * P.run) * Math.sin(p * PI) * K;
-    z *= go; tip *= go * (1 - 0.35 * D.skirt); up *= go; const sn = Math.sin(tip); fz[i] = z + (tip > 0 ? BALL * (1 - Math.cos(tip)) * K : 0) + G.ankle[2] + calm * (i ? -0.02 : 0.03) * K; fy[i] = G.ankle[1] + up + (tip > 0 ? BALL * sn : -HEEL * sn) * K; fa[i] = tip; fx[i] = Math.abs(G.a[0]) * (0.9 - 0.3 * w) * D.wide + 0.028 * calm * K;
+    z *= go; tip *= go * (1 - 0.35 * D.skirt); up *= go; const sn = Math.sin(tip); fz[i] = z + (tip > 0 ? BALL * (1 - Math.cos(tip)) * K : 0) + G.ankle[2] + calm * (i ? -0.02 : 0.03) * K; fy[i] = G.ankle[1] + up + (tip > 0 ? BALL * sn : -HEEL * sn) * K; fa[i] = tip; fx[i] = Math.abs(G.a[0]) * (0.9 - 0.16 * w) * D.wide + 0.028 * calm * K;
     const dz = fz[i] - G.a[2], reach = Math.sqrt(Math.max(0.1, LL - dz * dz)) + fy[i] - G.a[1]; if (reach < hip) hip = reach;
   }
   const soft = Math.min(hip, low + RISE * K * (0.5 - 0.5 * Math.cos(2 * P.phase - 0.63))); hip += (soft - hip) * go * (1 - P.run) - crouch;

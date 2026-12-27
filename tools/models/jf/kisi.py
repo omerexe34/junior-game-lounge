@@ -189,11 +189,11 @@ def bacak(S, g, satir, agiz=None, n=None, ic=0):
     return ids, V
 AYAK_SUT = 10
 def ayakkabi(S, g, taban=.024, boy=1., bilek=.105):
-    """Ayakkabı: taban dış çizgisi iki kez (yer ve tabanın üstü), sayanın omzu, bilek ağzı, içe kıvrım. Sütun 0 topukta (dikiş), 5 burunda."""
+    """Ayakkabı: taban dış çizgisi iki kez (yer ve tabanın üstü), sayanın omzu, bilek ağzı. Sütun 0 topukta (dikiş), 5 burunda. -> (ayakkabı, ağzını kapatan çorap rengi yelpaze)"""
     m = np.array([g, 1, 1.]); T = np.array  # şablonun sol ayağında (x, z): topuktan burna dış, burundan topuğa iç
     dis = [(.0835, -.040), (.0560, -.018), (.0545, .045), (.0560, .110), (.0660, .172), (.0960, .206), (.1320, .176), (.1420, .118), (.1240, .045), (.1130, -.018)]  # ayak dışa 0,1 rad dönük
     omuz = [(.0835, -.034, .062), (.0610, -.012, .066), (.0630, .048, .072), (.0680, .106, .056), (.0780, .152, .042), (.0980, .176, .036), (.1200, .153, .038), (.1290, .108, .047), (.1130, .046, .064), (.1080, -.012, .064)]
     agz = [(.0835, -.036, bilek), (.0600, -.018, bilek - .006), (.0560, .012, bilek - .008), (.0600, .040, bilek - .006), (.0700, .060, bilek - .010), (.0850, .068, bilek - .012), (.0990, .058, bilek - .010), (.1080, .036, bilek - .006), (.1120, .010, bilek - .008), (.1060, -.020, bilek - .006)]
     bag = S.yakin(np.array([.095, .03, .10]) * m, 'bacakL' if g > 0 else 'bacakR'); p0 = bag[2]; koy = lambda x, y, z: S.ekle(bag, d=tuple(T([x, y, z]) * m - p0), bolge=AYAK); r = [[koy(.0935 + (x - .0935) * .93, .0, z * .97) for x, z in dis], [koy(x, taban, z) for x, z in dis], [koy(x, y, z) for x, z, y in omuz], [koy(x, y, z) for x, z, y in agz]]
-    orta = koy(.0935, 0., .085); ids = [[orta] * 10] + r; ids.append([S.kopya(k, d=tuple(((T([.083, 0, .015]) - T([x, 0, z])) * .35 + T([0, -.012, 0])) * m)) for k, (x, z, y) in zip(r[3], agz)]); V = [0., .10, .30, .62, .97, 1.]
-    s = list(range(10)) + [0]; w = [i / 10 for i in range(11)]; s, w = (s[::-1], w[::-1]) if g > 0 else (s, w); return Izgara([[q[i] for i in s] for q in ids], [[(a, v) for a in w] for v in V], ayna=5)
+    orta = koy(.0935, 0., .085); ids = [[orta] * 10] + r; V = [0., .10, .30, .62, .97]; ic = koy(.083, float(np.mean([q[2] for q in agz])) - .010, .012)
+    s = list(range(10)) + [0]; w = [i / 10 for i in range(11)]; s, w = (s[::-1], w[::-1]) if g > 0 else (s, w); return Izgara([[q[i] for i in s] for q in ids], [[(a, v) for a in w] for v in V], ayna=5), Izgara([[r[3][i] for i in s], [ic] * 11], [[(.75, .5)] * 11] * 2, ayna=5)

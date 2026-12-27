@@ -48,7 +48,7 @@ class Sablon:
     def ekle(s, h, n=0., d=(0, 0, 0), bolge=GOVDE):
         t, w, _ = h; s.at.append(t); s.bar.append(w); s.n.append(n); s.d.append(d); s.bolge.append(bolge); return len(s.at) - 1
     def yer(s, k): return (s.X[s.T[s.at[k]]] * s.bar[k][:, None]).sum(0) + np.array(s.d[k])
-    def kopya(s, k, n=0., d=(0, 0, 0)): s.at.append(s.at[k]); s.bar.append(s.bar[k]); s.n.append(s.n[k] + n); s.d.append(tuple(np.array(s.d[k]) + d)); s.bolge.append(s.bolge[k]); return len(s.at) - 1
+    def kopya(s, k, n=0., d=(0, 0, 0)): s.at.append(s.at[k]); s.bar.append(s.bar[k]); s.n.append(s.n[k] + n); s.d.append(tuple(np.array(s.d[k]) + d)); s.bolge.append(s.bolge[k]); k in s.w and s.w.__setitem__(len(s.at) - 1, s.w[k]); return len(s.at) - 1  # elle verilen ağırlık da kopyalanır: astar kumaştan ayrılmaz
 
 
 class Izgara:

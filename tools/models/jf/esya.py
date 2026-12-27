@@ -95,6 +95,10 @@ def sirtcanta(I, renk='turuncu', renk2='lacivert', arka=-.062):
         g = Izgara([r + [r[0]] for r in ids[a:b]], [[f(i / n, j / 2) for i in range(n + 1)] for j in range(b - a)], ayna=0); K.ekle(g, [(None, None), (None, [0, 2, 4, 6, 8]), (None, [0, 2, 4, 6, 8]), None], '', parlak=.12)
     K.kutu(c + [0, -.075, -.078], (.090, .075, .022), renk2, parlak=.12, kad=2)
     for s in (1, -1): X = np.array([[s * .085, 1.41, arka + .01], [s * .092, 1.462, .012], [s * .095, 1.40, .108], [s * .108, 1.28, .150], [s * .140, 1.17, .115], [s * .150, 1.12, arka + .04]]); K.serit(X - [.019, 0, 0], X + [.019, 0, 0], renk2, kad=2)
+def dugum(I, yuva=3):
+    """Başörtüsünün çene altındaki düğümü ve iki ucu."""
+    K = _bas(I); K.torna([0, 1.508, .108], (0, 0, 1), [(.012, -.010), (.015, .004), (0, .012)], 6, 'kurdele', yuva, kad=((None, 1), (None, 2)))
+    for s in (1, -1): K.serit([[s * .003, 1.510, .112], [s * .010, 1.472, .124], [s * .020, 1.440, .134]], [[s * .014, 1.514, .106], [s * .036, 1.476, .116], [s * .050, 1.448, .124]], 'kurdele', yuva, kad=2)
 def kravat(I): K = _gogus(I); K.serit([[-.012, 1.43, .102], [-.024, 1.18, .158]], [[.012, 1.43, .102], [.024, 1.18, .158]], 'kirmizi', kad=2)
 def kart(I):
     """Boyun askılı görevli kartı."""
