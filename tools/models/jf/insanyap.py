@@ -7,7 +7,7 @@ import numpy as np
 import trimesh
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 from . import insan as B_, kisi as K, sac as SC, yuzboya as YB
-from .kisi import BS, tum
+from .kisi import BS, GS as GS_, tum
 from .mesh import unit
 from .orgu import Izgara, Oturt, Sablon, dikme
 
@@ -57,9 +57,13 @@ class Insan:
         if h and bl:
             f = lambda x: [SC.SATIR.index(a) for a in x]; s.P[-1].kad = [(f(q[0]), sorted({9 - i for i in q[1]} | {9 + i for i in q[1]}) if q[1] else None) if q else None for q in s.P[-1].kad]
         if h and bl:  # şapkanın altındaki saç başa yapışıktır
-            for r in ('orta', 'ust', 'tepe', 'tac'):
-                for i in set(s.sac_.id[SC.SATIR.index(r)].tolist()): S.n[i] = .002
+            for r in ('yan', 'orta', 'ust', 'tepe', 'tac'):
+                for i in set(s.sac_.id[SC.SATIR.index(r)].tolist()): S.n[i] = min(S.n[i], .004 if r == 'yan' else -.002)
         if h == 'topuz': s.ekle('topuz', SC.topuz(S), [(None, None), ([0, 1, 3, 4], [0, 2, 4, 6, 8]), ([0, 2, 4], [0, 2, 4, 6, 8]), None], 'sac', SAC, .22, sis=False, yon=orta)
+        ky = k.get('kuyruk')
+        for yol, yar in ([SC.ATKUYRUK] if ky == 'at' else [SC.CIFTKUYRUK(1), SC.CIFTKUYRUK(-1)] if ky == 'cift' else []): s.ekle('topuz', SC.kuyruk(S, yol, yar), [(None, None), ([0, 2, 3, 4], [0, 2, 4, 6]), ([0, 2, 4], [0, 2, 4, 6]), None], 'sac', SAC, .22, sis=False, yon=orta)
+        if k.get('kupe'):
+            for a in (1, -1): s.ekle('kupe', SC.kupe(S, a), [(None, None), None, None, None], 'altin', 0, .6, sis=False, yon=orta)
         if bl:
             s.ekle('baslik', s.bas2, [SC.kademe(q) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08)
             if 'siper' in b2: s.ekle('siper', SC.siper(S, s.bas2, b2), [SC.siper_kad(b2, q) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08, sis=False, yon=orta)
@@ -78,6 +82,8 @@ class Insan:
     def ust(s):
         S, u = s.S, {**dict(etek=.935, kol='kisa', yaka=0., genis=0., bol=0., band=.0), **s.kim.get('ust', {})}; b = u['bol']; n = [.021 + b, .018 + b * 1.2, .012 + b, .010 + b * .7, .008 + b * .4, .006 + b * .3, .006, .007]; g, ag = K.ust(S, u['etek'], n, u['yaka'], u['genis']); C = list(range(13))
         s.ekle('ust', g, [(None, None), ([1, 3, 5, 6, 8, 9], C), ([1, 3, 5, 7, 9], C), ([1, 5, 9], [0, 2, 3, 4, 6, 8, 9, 10, 12])], 'ust', u.get('yuva', UST), .06, at=lambda q: K.ust_at)
+        for g_, a in ((0, 3), (1, 5)):  # koltuk altı kolla biraz kalkar
+            i = g.id[GS_['r0']][9 if g_ == 0 else 3]; S.w[i] = (lambda a: lambda w: w * .68 + np.eye(13)[a] * .32)(a)
         for r, c in ((0, .30), (1, .30), (2, .60)):  # etek ucu kalçayla durur, oturunca bacakla kalkıp diş diş olmaz
             for i in set(g.id[r].tolist()): S.w[i] = kalcaya(c)
         # yaka: boyun çevresinde kalınlığı olan ince bant; her köşesi boynun eksenine doğru içeri ve biraz yukarıdadır
@@ -122,7 +128,7 @@ class Insan:
                     dal = 1 + .035 * t * np.cos(c * np.pi) * (0 < c < 6); p = np.array([g * rx * np.sin(a) * dal, y, zc + rz * np.cos(a) * dal]); b = S.yakin(p * [1, 1, 1] if abs(p[0]) > .02 else p + [.03 * g, 0, 0]); i = S.ekle(b, d=tuple(p - b[2])); k = 1. if t > .2 else .0; sol = .5 + .5 * np.clip(1.7 * np.sin(a), -1, 1) * g; w = np.zeros(13); w[0] = 1 - k; w[7] = k * sol; w[9] = k * (1 - sol); S.w[i] = w; q.append(i)
                 h.append(tuple(q) if c not in (0, 6) else (q[0],) * 2)
             ids.append(h); V.append(1 - .96 * j / 4)
-        ids.append([tuple(S.kopya(i, n=-.0, d=(0, .012, 0)) for i in q) for q in ids[-1]]); V.append(.0)
+        ids.append([tuple(S.kopya(i, n=-.0, d=(0, .012, 0)) for i in q) for q in ids[-1]]); V.append(.0); o = S.ekle(S.yakin([0, boy + .06, .016]), d=tuple(np.array([0, boy + .06, .016]) - S.yakin([0, boy + .06, .016])[2])); w = np.zeros(13); w[7] = w[9] = .5; S.w[o] = w; ids.append([(o, o)] * 7); V.append(.02)  # astar: eteğin ağzı kapalıdır, oturunca içi görünmez
         for h in ids: h[0], h[6] = (h[0][0],) * 2, (h[6][0],) * 2
         U = [0, .095, .175, .25, .325, .405, .5]; g = Izgara([K.cift(h) for h in ids], [[(.5 - U[c], v) for c in range(6, 0, -1)] + [(.5 + U[c], v) for c in range(7)] for v in V]); s.ekle('alt', g, [(None, None), ([1, 2, 4], tum([0, 1, 3, 5, 6], 6)), ([1, 4], tum([0, 2, 4, 6], 6)), ([1, 4], tum([0, 3, 6], 6))], 'alt', ALT, .06)
         for a in (1, -1): s.bacak(a, np.clip((.90 - boy) / .40 - .22, .3, 1.2))

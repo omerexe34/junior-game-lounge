@@ -9,7 +9,7 @@ from trimesh.ray.ray_pyembree import RayMeshIntersector
 from .mesh import unit
 from .orgu import BAS, smooth
 
-KIM = dict(ten='#d9a183', dudak='#b8665c', allik=.5, goz='#5b3a22', kas='#3a271b', kaskal=1., kasyay=1., kirpik=1., gulus=.5, yas=0., sakal=None, sakaltip='tam', golge=0., cil=0., disli=0., sac=None, sacdip=None, far=0., dudakkal=1.)
+KIM = dict(ten='#d9a183', dudak='#b8665c', allik=.5, goz='#5b3a22', kas='#3a271b', kaskal=1., kasyay=1., kirpik=1., gulus=.5, yas=0., sakal=None, sakaltip='tam', golge=0., cil=0., disli=0., sac=None, sacdip=None, far=0., dudakkal=1., gozkat=1.)
 hexs = lambda h: np.array([int(h[i:i + 2], 16) / 255. for i in (1, 3, 5)])
 def isaretler(S):
     """Yüzün ölçü noktaları (sol yarı): şablonda seçilir, her bedende kendi yerini bulur."""
@@ -65,6 +65,8 @@ def yuz(Y, O, isr, kim, kulak=None):
     if k['golge']: C = mul(C, [.80, .80, .84], k['golge'] * .55 * sakal[1])
     # --- biçim gölgesi: ayrıntılı gövdenin ışığı / sade ağın ışığı, kapalılık
     isk = lambda N: .56 + .44 * np.clip(N @ unit(np.array([0, .62, .78])), 0, 1); s = np.clip(isk(Y.Nh) / isk(Y.N), .72, 1.18); C *= (s ** .9)[:, None]; ao = np.clip(Y.ao / .80, 0, 1); g = 1 - ao; C *= np.stack([1 - .42 * g, 1 - .58 * g, 1 - .62 * g], 1)
+    # --- çene altı: yüz boyundan ayrılır
+    t = np.clip((L['cene'][2] - z) / (L['cene'][2] - L['sak'][2] + 1e-9), 0, 1); yj = L['cene'][1] - .010 + (L['kanat'][1] - .012 - L['cene'][1]) * t ** 1.6; d = yj - y; C = mul(C, [.70, .60, .57], .62 * smooth(-.002, .010, d) * (1 - .75 * smooth(.020, .085, d)) * smooth(L['sak'][2] - .045, L['sak'][2] + .012, z))
     # --- yaş çizgileri
     if k['yas']:
         a = k['yas'] * on; ciz = lambda d, w=.0009: _hat(d, w * .4, w); nl = X - (L['kanat'][0] + .001 + (L['kanat'][1] - y) * .42); m1 = ciz(nl, .0022) * smooth(by - .010, by + .004, y) * smooth(L['kanat'][1] + .004, L['kanat'][1] - .002, y); C = mul(C, [.72, .62, .58], a * .55 * m1)
@@ -95,7 +97,7 @@ def _sakal(X, y, z, L, k, B):
     return np.clip(tam, 0, 1) * .96, np.maximum(m, biy * .8)
 
 def _agiz(C, x, X, y, L, k, on, kar, mul):
-    kx, by, g = L['agiz'][0] * (1 + .10 * k['gulus']), L['orta'][1], k['gulus']; t = np.clip(X / kx, 0, 1.3); ym = by + (-.0004 + .0032 * g) * t ** 2.2 - .0010 * np.exp(-(t / .28) ** 2) * (1 - g * .5); d = k['dudakkal']; ust = ym + d * (L['ustd'][1] - by) * .90 * np.clip(1 - t ** 1.9, 0, 1) * (1 + .16 * np.exp(-((t - .30) / .18) ** 2) - .14 * np.exp(-(t / .13) ** 2)); alt = ym - d * (by - L['altd'][1]) * .88 * np.clip(1 - t ** 2.4, 0, 1) ** .8; ic = smooth(1.04, .96, t) * on; r = hexs(k['dudak'])
+    kx, by, g = L['agiz'][0] * (1 + .10 * k['gulus']), L['orta'][1], k['gulus']; t = np.clip(X / kx, 0, 1.3); ym = by + (-.0004 + .0052 * g) * t ** 2.0 - .0010 * np.exp(-(t / .28) ** 2) * (1 - g * .5); d = k['dudakkal']; ust = ym + d * (L['ustd'][1] - by) * .90 * np.clip(1 - t ** 1.9, 0, 1) * (1 + .16 * np.exp(-((t - .30) / .18) ** 2) - .14 * np.exp(-(t / .13) ** 2)); alt = ym - d * (by - L['altd'][1]) * .88 * np.clip(1 - t ** 2.4, 0, 1) ** .8; ic = smooth(1.04, .96, t) * on; r = hexs(k['dudak'])
     u = ic * smooth(ust + .0008, ust - .0008, y) * smooth(ym - .0005, ym + .0003, y); a = ic * smooth(alt - .0008, alt + .0010, y) * smooth(ym + .0005, ym - .0003, y); C = kar(C, r * .86, u * .85); C = kar(C, r * (1.0 + .16 * np.exp(-((y - (alt * .55 + ym * .45)) / .0022) ** 2) * np.exp(-(X / .011) ** 2))[:, None], a * .85)
     if k['disli']:  # açık gülüş: dişler tek beyaz kuşak, altında dudak
         ac = k['disli'] * .0085; da = ym - ac * np.clip(1 - (t / .92) ** 2.6, 0, 1); m = smooth(.95, .88, t) * on * smooth(da - .0006, da + .0006, y) * smooth(ym + .0006, ym - .0002, y); C = kar(C, [.30, .10, .10], m); dis = m * smooth(ym - ac * .72 - .0006, ym - ac * .72 + .0004, y) * smooth(.86, .74, t); C = kar(C, np.array([.95, .93, .88]) * (1 - .22 * t[:, None] ** 3), dis); al2 = smooth(da + .0005, da - .0003, y) * smooth(da - .0062 * np.clip(1 - t ** 2.2, 0, 1) - .0006, da - .0062 * np.clip(1 - t ** 2.2, 0, 1) + .0006, y) * ic; C = kar(C, r * 1.04, al2 * .9)
@@ -104,7 +106,7 @@ def _agiz(C, x, X, y, L, k, on, kar, mul):
 
 def _goz(C, x, X, y, L, k, on, kar, mul, olc):
     """Göz: kapaklar iki yay, içinde ak, iris, bebek, ışık; üst kirpik koyu kalın hat, alt kirpik ince."""
-    kx = 1.17; mx = (L['ic'][0] + L['dis'][0]) / 2; w = (L['dis'][0] - L['ic'][0]) / 2 * kx; t = (X - mx) / w; cy = (L['ic'][1] + L['dis'][1]) / 2 + (X - mx) * .055; bu, ba = .0072 * olc * (1 - .16 * k['yas']) * (1 - .10 * k['gulus']),   .0051 * olc * (1 - .10 * k['gulus']); a = np.clip(1 - np.abs(t) ** 2.15, 0, 1); yay = lambda p: a ** p; u = cy + bu * np.clip(1 - np.abs(t + .06 - .10 * t * t) ** 2.3, 0, 1) ** .72 * (np.abs(t) < 1.2); l = cy - ba * np.clip(1 - np.abs(t - .10) ** 2.1, 0, 1) ** .85; ic = smooth(1.02, .97, np.abs(t)) * on
+    gk = k['gozkat']; kx = 1.17 * gk; olc = olc * gk; mx = (L['ic'][0] + L['dis'][0]) / 2; w = (L['dis'][0] - L['ic'][0]) / 2 * kx; t = (X - mx) / w; cy = (L['ic'][1] + L['dis'][1]) / 2 + (X - mx) * .055; bu, ba = .0072 * olc * (1 - .16 * k['yas']) * (1 - .10 * k['gulus']),   .0051 * olc * (1 - .10 * k['gulus']); a = np.clip(1 - np.abs(t) ** 2.15, 0, 1); yay = lambda p: a ** p; u = cy + bu * np.clip(1 - np.abs(t + .06 - .10 * t * t) ** 2.3, 0, 1) ** .72 * (np.abs(t) < 1.2); l = cy - ba * np.clip(1 - np.abs(t - .10) ** 2.1, 0, 1) ** .85; ic = smooth(1.02, .97, np.abs(t)) * on
     kap = on * smooth(1.25, .9, np.abs(t)); C = mul(C, [.86, .76, .74] if not k['far'] else hexs(k['farrenk']) * 1.1, (.38 + .5 * k['far']) * kap * smooth(-.0002, .0008, y - u) * smooth(.0058, .0022, y - u)); C = mul(C, [.62, .50, .47], .60 * kap * _hat(y - u - .0030 * olc - .0004, .0003, .0009) * smooth(1.12, .8, np.abs(t)))  # kapağın üst kıvrımı
     m = ic * smooth(-.0004, .0004, u - y) * smooth(-.0004, .0004, y - l); ak = np.array([.925, .905, .880]) * (1 - .30 * np.exp(-np.clip(u - y, 0, 1) / .0016) - .20 * np.abs(np.clip(t, -1, 1)) ** 5)[:, None]; C = kar(C, ak, m); C = kar(C, [.80, .50, .46], m * _egri(t + .93, (y - cy) / .004, (.12, 1)) * .8)
     r = np.hypot(X - mx + .0002, y - (cy + .0008 * olc)); R = .0064 * olc; iris = hexs(k['goz']); f = np.clip(r / R, 0, 1); ang = np.arctan2(y - cy, X - mx); ir = iris * (.80 + .55 * np.clip((cy - y) / R + .15, 0, 1))[:, None] * (1 + .10 * np.sin(ang * 23))[:, None] * (1 - .60 * smooth(.72, 1., f))[:, None]; C = kar(C, np.clip(ir, 0, 1), m * smooth(R + .0004, R - .0004, r)); C = kar(C, [.025, .02, .02], m * smooth(R * .46 + .0004, R * .46 - .0004, r)); C = C * (1 - (m * smooth(R + .0004, R - .0004, r) * .45 * smooth(.0022, .0002, u - y))[:, None])
