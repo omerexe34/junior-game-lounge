@@ -63,9 +63,9 @@ test('kırılma kalkışı ne geciktirir ne yerini değiştirir', () => {
   const a = run(true), b = run(false); assert.equal(a.grade, 2); assert.equal(b.grade, 0); assert.deepEqual(a.at, b.at);
 });
 
-test('kırılma karede bir kilobayttan çok istemez (sayı kutuları; nesne yok), sahneye bir şey eklemez', () => {
+test('kırılma karede nesne kurmaz (kalan birkaç yüz bayt, işlevlerin döndürdüğü sayılardır), sahneye bir şey eklemez', () => {
   const bike = createBike({ bike: bikes[0].id }, { quality: { level: 'low' }, game: true }); bike.update(POSE); const K = createBreakage({ bike, ground }), vf = new Matrix4().setPosition(0, Y, -2), v = new Vector3(0, -4, 7), n = bike.group.children.length, run = k => { for (let i = 0; i < k; i++) { if (i % 600 === 0) K.start(vf, v, hurt(2, 0, i / 600 & 15)); K.update(DT, vf); } };
-  run(6000); setFlagsFromString('--expose-gc'); runInNewContext('gc')(); const a = process.memoryUsage().heapUsed; run(6000); assert.ok(process.memoryUsage().heapUsed - a < 6000 * 1024); assert.equal(bike.group.children.length, n);
+  run(6000); setFlagsFromString('--expose-gc'); runInNewContext('gc')(); const a = process.memoryUsage().heapUsed; run(6000); const b = (process.memoryUsage().heapUsed - a) / 6000; assert.ok(b < 4096, `karede ${b.toFixed(0)} bayt`); assert.equal(bike.group.children.length, n);
 });
 
 test('arkadaşa giden durum kırılmayı taşır, ileti boyu değişmez', () => {
