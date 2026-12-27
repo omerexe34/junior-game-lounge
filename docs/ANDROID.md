@@ -175,5 +175,6 @@ Bu ortamda telefon ya da emülatör yoktu. Kabuğun kodu Android 7, 10 ve 16'nı
 - [ ] 90/120 Hz ekranda akıcılık; on dakika sürüşte ısınma
 - [ ] Titreşimin şiddeti
 - [ ] Film: kask kamerasıyla ve telefonla çek, **Telefonuma kaydet**; telefonun galerisinde, WhatsApp'ta ve bilgisayarda açılıyor, sesi var, 1440p ya da 1080p ve 60 kare
-- [ ] Film hazırlanırken kaç dakika sürüyor, ısınma, başka uygulamaya geçip dönme, Vazgeç
+- [ ] Çevrilen filmin renkleri (oyun kapanıp açıldıktan sonra kaydedilen): galeride ve WhatsApp'ta oyundakiyle aynı parlaklıkta mı? `ffprobe` `yuvj420p` / `pc` diyorsa telefonun kaydedicisi tam aralık yazıyordur
+- [ ] Film hazırlanırken kaç dakika sürüyor, ekranda yazan süreye uyuyor mu, ısınma, başka uygulamaya geçip dönme, Vazgeç
 - [ ] Bluetooth oyun kolu
