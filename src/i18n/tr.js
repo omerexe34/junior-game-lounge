@@ -783,7 +783,7 @@ export default {
   'Spare tube, pump and lever': 'Yedek iç lastik, pompa, levye',
   'Small bag under the saddle': 'Selenin altında küçük çanta',
   'Bottle at the handlebar': 'Matara gidonun yanında',
-  'Bottle on the down tube': 'Matara alt boruda',
+  'Down tube, or bar if no room': 'Alt boruda, yer yoksa gidonda',
   'Standard lamps': 'Standart lambalar',
   'Small light front and rear': 'Önde ve arkada küçük ışık',
   'Finned body, front and rear': 'Kanatçıklı gövde, ön ve arka',
