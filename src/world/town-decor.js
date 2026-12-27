@@ -6,6 +6,7 @@ import { blocked, planGardens } from './town-houses.js';
 import { SACAK } from './town-masonry.js';
 import { dress, onMosaic, pave } from './town-dressing.js';
 import { race } from './town-race.js';
+import { bolge, pankartlar } from './reklam-plan.js';
 import { planMurals } from './mural-plan.js';
 import { overhead as yukari } from './town-overhead.js';
 import { offRoad, inPark } from './macka-plan.js';
@@ -39,6 +40,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
 
   pave({ batch, ground }); const yaris = race({ ground, kit, quality }, { near, take, free }, houses); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); seksek(); edges(); shore();
   dress({ batch, ground, kit }, { put, near, take }, houses); yukari({ ground, kit, quality }, houses);
+  yaris.bezler.push(...pankartlar({ ground, sec: bolge('sehir'), uygun: (x, z, r) => free(x, z, r, { lane: 0.1 }), al: take }).bezler); // pankartlar en son: yalnız boş kalan yere
   return { yards, ...yaris };
 
   // ---------------------------------------------------------------------------------------------- bahçeler

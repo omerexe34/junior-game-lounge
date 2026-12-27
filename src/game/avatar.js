@@ -13,6 +13,7 @@ import { swingBar, swingCrank } from '../models/whip-shape.js';
 import { accent } from './stair-beat.js';
 import { createWheels } from './wheels.js';
 
+const copy = l => JSON.parse(JSON.stringify(l));
 /** Yük altındaki lastiğin yere yayılan payı (m). */
 const SAG = 0.006, BASE = 0.58, TIRE = 0.028, HANDS = [B.hand, B.hand + SIDE_N];
 const LAG = 1 / 60; // sn: göz başın hızla bu kadar gerisindedir. Kare süresinden bağımsızdır: eskiden bir önceki karenin yeriydi, 20 karede bacakların içine giriyor, düzensiz karede ileri geri oynuyordu
@@ -29,7 +30,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
   const wheels = createWheels({ ground, player: P });
   let crank = 0, crankP = 0, coast = 0, pitchP = 0, landT = 0, toLand = 9, touchT = 0, edge = 9, lipT = 0.01; // görünen krank, fiziğinki, kaç sn'dir çevrilmiyor; taklanın hızı için önceki yunuslama; inişe ve kenara kalan süre
-  let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0, gaze = -0.12, gazeT = 0, gazeTo = -0.12, sway = 0; // gaze: sürücünün baktığı yerin eğimi (rad); sway: pedala asılırken bisikletin sağa sola yatması
+  let steerVis = 0, doll = false, worn = loadout, dressed = copy(loadout), rise = 0, step = 0, gaze = -0.12, gazeT = 0, gazeTo = -0.12, sway = 0; // gaze: sürücünün baktığı yerin eğimi (rad); sway: pedala asılırken bisikletin sağa sola yatması
   /** Ragdoll'un zemini: kaplamanın üstü. */
   const deck = { height: (x, z, y, out) => { const h = ground.height(x, z, y, out); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out) };
   /** Fizik zemini ile çizilen kaplama arasındaki pay: yolda teker ve ayak asfalta gömülmez. */
@@ -141,9 +142,10 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
 
   const A = {
     vf, bike, rider, lamps, crashView, /** Elindeki telefon: { f, mesh } (game/telefon.js). */ tel: null, wheels: wheels.out, settled: 0, /** Düşen sürücünün ne kadar doğrulduğu (0..1; 1 ayakta). */ risen: 0, endCrash, startCrash,
-    dress(l) { worn = l; bike.apply(l); rider.apply(l); },
+    /** Üstünde gerçekten duran donanımın kopyası (seçili olan daha giyilmemiş olabilir): film izi bununla yeniden çizilir. */ get dressed() { return dressed; },
+    dress(l) { worn = l; dressed = copy(l); bike.apply(l); rider.apply(l); },
     /** Aynısı, karelere yayılarak (core/slice.js). */
-    *dressing(l) { yield* bike.dressing(l); yield* rider.dressing(l); worn = l; },
+    *dressing(l) { const own = copy(l); yield* bike.dressing(l); yield* rider.dressing(l); worn = l; dressed = own; },
     pose(dt) {
       const walk = P.mode === 'walk', riding = P.mode === 'ride', hs = Math.abs(P.speed), T = P.trick;
       steerVis = P.mode === 'crash' ? damp(steerVis, clamp(P.lean / 1.2, -1, 1) * 0.45, 5, dt) : damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt); // devrilen bisikletin gidonu yere doğru döner
