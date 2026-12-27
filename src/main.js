@@ -291,10 +291,11 @@ async function boot() {
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); view.near = others?.list; audio.update(real, { player: P, view, paused, title: demo, lesson: demo ? null : lessons.now }); kutu.lap(6);
     if (asleep) { rest = true; return; } paint = drawWorld;
   }
-  const drawWorld = () => { lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff(); if (cam.chin && view.inside && !shots.busy) goz.draw(gozOf(kask.camera), stage.size.width, stage.size.height); };
+  const lens = () => (goz.on && cam.chin && view.inside && !shots.busy ? gozOf(kask.camera) : null); // aksiyon kamerasından bakılıyor
+  const drawWorld = () => { lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff(); const g = lens(), z = g && stage.size; if (g) goz.draw(g, z.width, z.height, z.full); };
   const drawRoom = () => { shopRoom.show?.render(); keepPrograms(renderer); }; // parça değişince atılan gölgelendirici yeniden derlenmesin
   /** İlerletilmiş kareyi çizer; çizilecek bir şey yoksa false. */
-  function draw() { if (!paint) { if (rest && ++turnNo % 2) stage.sharpen(camera, drawWorld); return false; } size(); stage.draw(paint); return true; }
+  function draw() { if (!paint) { if (rest && !lens() && ++turnNo % 2) stage.sharpen(camera, drawWorld); /* mercek resmin bütününü büker, karo karo çizilmez */ return false; } size(); stage.draw(paint); return true; }
   /** Araçlar ve denemeler için: tek kare, baştan sona. */
   const frame = real => { update(real); draw(); stage.show(); };
   /** Dükkânın odası yalnız dükkân ya da garaj açıkken kurulur; o sırada dünyanın son karesi ekranda durur, menü çalışır. */
