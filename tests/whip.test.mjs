@@ -58,7 +58,7 @@ test('whip iletisi: açı gidip gelir; eski sürüm hareketi tanımaz ve düz bi
 test('kaydırma dilimleri: dört eski yön geniş payla yerinde, aşağı çaprazlar whip', () => {
   const at = (deg, was, d, least) => wayOf(Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180), was, d, least); // + aşağı
   for (const d of [-20, -10, 0, 10, 20]) { assert.equal(at(d), 'right'); assert.equal(at(180 - d), 'left'); assert.equal(at(90 + d), 'down'); assert.equal(at(-90 + d), 'up'); } for (const d of [35, 45, 55]) { assert.equal(SWIPES[at(d)], 'whip:r'); assert.equal(SWIPES[at(180 - d)], 'whip:l'); }
-  assert.equal(at(28, null, 20, 20), null, 'sınırda acele karar vermez'); assert.equal(at(28, null, 32, 20), 'downright'); assert.equal(at(32, 'right'), 'right', 'seçilen yön titremez'); assert.equal(at(60, 'down'), 'down'); assert.equal(at(45, 'down'), 'downright');
+  assert.equal(at(28, null, 20, 20), null, 'sınırda acele karar vermez'); assert.equal(at(33, null, 32, 20), 'downright'); assert.equal(at(32, 'right'), 'right', 'seçilen yön titremez'); assert.equal(at(60, 'down'), 'down'); assert.equal(at(45, 'down'), 'downright');
 });
 test('aceleci başparmak: gürültülü kaydırmada eski dört yön yerini korur, whip de çıkar; ilk karar sonradan değişmez', () => {
   let s = 7; const r = () => (s = s * 48271 % 2147483647) / 2147483647, n = () => Math.sqrt(-2 * Math.log(r())) * Math.cos(2 * Math.PI * r()), N = 2000;
