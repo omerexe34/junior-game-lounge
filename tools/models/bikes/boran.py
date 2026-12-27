@@ -8,7 +8,7 @@ from jf.enduro import Enduro
 from jf.karbon import gland, occluders, part, slab
 
 LIBS = ('jf/enduro.py',)
-ID = 'boran'; o = F.load(ID); b, h = o.b, o.h; P1, P2, P3, P4, P5, P6 = o.P1, o.P2, o.P3, o.P4, o.P5, o.P6; L = o.head; ax = o.axR; E = Enduro(o, .60); HR0, HR1 = E.r0, E.r1
+ID = 'boran'; o = F.load(ID); b, h = o.b, o.h; P1, P2, P3, P4, P5, P6 = o.P1, o.P2, o.P3, o.P4, o.P5, o.P6; L = o.head; ax = o.axR; E = Enduro(o, .60, STAY_C=[(-.60, .0797), (-.338, .0797), (-.304, .0792), (-.268, .0650), (-.228, .0512), (-.178, .0454), (-.118, .0450), (.05, .0450)]); HR0, HR1 = E.r0, E.r1
 f_ = lambda x, y: b((565 - y) * .0016, (x - 515.5) * .0016)
 F_ = lambda s: [f_(*map(float, q.split(','))) for q in s.split()]
 
@@ -51,7 +51,7 @@ def arm():
 
 
 E_ = lambda s: K.poly(*F_(s), r=.0015)
-def stay(): """Üst maşa: köprüsüz iki uzun, yatık kol; ucu salıncağı dıştan örter."""; return E.stay(STAY)[0]
+def stay(): """Üst maşa: köprüsüz iki uzun, yatık kol; ucu salıncağı dıştan örter. Kaliperin yanında dışarıda kalır (yuva dış yüzü delmesin), fren kulakları sırtından kalkar."""; return E.stay(STAY, post=[b(.0480, -.3920, .0775), b(.0590, -.3480, .0770)])[0]
 
 
 ROCK = K.soft(K.join(E_('541,424 540,414 545,408 552,406 559,406 580,413.5 600,419.5 618,425.5 624.5,430 626.5,437 624,443.5 617,447.5 609,446.5 590,440.5 560,432 547,430.5'), K.disc(P5, .0112)), .0020)
