@@ -1,10 +1,10 @@
 # Hafıza: bu projede bildiğim her şey
 
-27 Aralık 2026, 17:30 UTC. **Süren işlerin en yeni hâli `docs/DEVIR.md` bölüm 00'dadır.** Bu dosya başka bir oturumdaki Claude içindir. Oyuncu "bildiğin her şeyi GitHub'a yaz, öteki oradan okusun" dedi. Ayrıntı `docs/DEVIR.md`, mimari `docs/MIMARI.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir.
+27 Aralık 2026, akşam (üçüncü devir). **Süren işlerin en yeni hâli `docs/DEVIR.md` bölüm 00'dadır.** Bu dosya başka bir oturumdaki Claude içindir. Oyuncu "bildiğin her şeyi GitHub'a yaz, öteki oradan okusun" dedi. Ayrıntı `docs/DEVIR.md`, mimari `docs/MIMARI.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir.
 
 **Hangi iş için geldin?**
-- Google Play'e koymak için geldiysen: `docs/PLAY-GOREV.md` dosyasını oku ve onu yap. Oyunun koduna dokunma.
-- Oyunu sürdürmek için geldiysen: `docs/DEVIR.md` bölüm 00. Eski oturumun ekipleri 27 Aralık akşamı durduruldu.
+- Google Play'e koyma işi bitti: 2.15.0 kapalı testte yayında. Yalnız oyuncu isterse `docs/PLAY-GOREV.md`.
+- Oyunu sürdürmek için geldiysen: `docs/DEVIR.md` bölüm 00. Mac'teki oturumun ekipleri de durunca iş yalnız yeni oturumdadır.
 
 ## Oyuncu
 - Türkçe konuşur, teknik değildir, telefondan yazar. Kısa, sade Türkçe yaz. Soru sorma, mantıklı olanı seç, sonra bildir.
@@ -26,7 +26,7 @@ Bu dalda (`claude/happy-cori-yyjnyj`) duran ve oyuncuda olan son sürüm **2.15.
 | Odalar | 5 kişiye kadar bedava. 12, 30, 100 kişi: 29,99 / 59,99 / 129,99 TL, 30 gün, kendiliğinden yenilenmez, yalnız oda sahibi öder. Açık şehir bedava, 300 kişi |
 | Yaş | 13+. Açık şehirde sesli konuşma yok |
 | Hava ve saat | Yalnız oda sahibi seçer |
-| Pankart | Yalnız yazı: FREERIDERX APP, freeriderx.com. **Logo yok.** Depoda geçebilen tek gerçek ad budur; öteki marka adları uydurmadır |
+| Pankart | Yalnız yazı: FREERIDERX APP, freeriderx.com. **Pankartta logo yok.** Depoda geçebilen tek gerçek ad budur; öteki marka adları uydurmadır |
 | Seslendirme | Kapalı |
 | Ekran renkleri | **Mor ve pembe yok** (hiçbir ekranda, hiçbir sezon ayında) |
 | Parçalar | Bir parça aynı anda tek bisiklette; ikincisi ayrıca alınır |
@@ -35,6 +35,8 @@ Bu dalda (`claude/happy-cori-yyjnyj`) duran ve oyuncuda olan son sürüm **2.15.
 | Maçka | 3-2-3; üçlüler zor, zıplama basılı tutulur |
 | Şehirdeki insanlar | Över, kızar, takılır ama az konuşur; yalnız balon, küfür yok |
 | BMX | Sarı, frensiz, ayakla durur: "ZOIK Dee-Zee", fiyatı kurala göre 500 Coin |
+| Uygulama simgesi | 13 numara: oyundan bir kare (devir zip'inde `simge/`). Yapay çizim istemedi |
+| Apple | Mağaza sayfası taslak hâlinde hazır, gönderme **durdu**: oyuncu "devam" demeden dokunulmaz |
 | Düğmeler | Köşeli çizim (B) seçildi |
 | Deneme sürümü | Sınırsız para açık. **Mağaza sürümünde kapalı** (`--magaza`) |
 | Yanıtsız kalanlar | Haftalık skate yarışması: yapılmaz. Kolay ayarda sert hatada düşme: değiştirilmez |
@@ -47,7 +49,7 @@ Bu dalda (`claude/happy-cori-yyjnyj`) duran ve oyuncuda olan son sürüm **2.15.
 **Bilinen açıklar:** liman kalabalıkta ağır; gerçek satın alma hiç denenmedi; telefonda kare ölçümü yok; saat kulesinin arkasında kamera duvara giriyor; benzetilmiş adlarda marka itirazı olabilir.
 
 ## Güvenlik
-- Depo herkese açıktır. İmza anahtarı, parola, sunucunun adresi, oyuncunun fotoğrafları ve e-postası buraya **konmaz**. Anahtar ve adres oyuncunun `stepdown-devir-2a.zip` dosyasındadır.
+- Depo herkese açıktır. İmza anahtarı, parola, sunucunun adresi, oyuncunun fotoğrafları ve e-postası buraya **konmaz**. Anahtar ve adres oyuncunun `stepdown-devir-3a.zip` dosyasındadır.
 - Anahtar kaybolursa yeni APK eskisinin üstüne kurulmaz.
 - Oyuncudan parola isteme, sohbete anahtar yapıştırtma.
 - Cloudflare hesabında oyuncunun iki eski sitesi daha var: dokunma.

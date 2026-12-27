@@ -1,5 +1,7 @@
 # Görev: Stepdown'u Google Play kapalı testine koy
 
+> **Yapıldı (27 Aralık 2026):** 2.15.0 kapalı testte yayında, 12 kişinin 14 gün kalması bekleniyor. Yeni AAB aynı kanala güncelleme olarak yüklenir. Aşağısı kayıt için duruyor.
+
 Sen oyuncunun Mac'indeki Claude'sun. Chrome'da oyuncunun açık Google hesabıyla Play Console'u (play.google.com/console) **sen kullanırsın**; oyuncu yalnız giriş yapar ve onay verir. Kısa ve sade Türkçe konuş.
 
 ## Neden acele

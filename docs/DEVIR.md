@@ -2,58 +2,66 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
-## 00. En yeni durum (27 Aralık 2026, 17:30 UTC)
+## 00. En yeni durum (27 Aralık 2026, akşam, üçüncü devir)
 
-Bu bölüm en yenidir; aşağıdakilerle ya da `HAFIZA.md` ile çelişirse bu geçerlidir. Kararların tamamı `docs/HAFIZA.md`, Google Play işi `docs/PLAY-GOREV.md`.
+Bu bölüm en yenidir; aşağıdakilerle ya da `HAFIZA.md` ile çelişirse bu geçerlidir. Kararların tamamı `docs/HAFIZA.md`.
 
-Oyuncu işi yeni bir oturumda sürdürüyor. Eski oturumun ekipleri durduruldu; yarım işleri dallara kaydedildi ve oyuncunun **`stepdown-devir-2a.zip`** ve **`stepdown-devir-2b.zip`** dosyalarındadır (imza anahtarı da orada, depoya konmaz).
+İş 27 Aralık akşamı oyuncunun Mac'inde sürdü, şimdi yeniden bulut oturumuna geçiyor. Yarım dallar oyuncunun **`stepdown-devir-3a.zip`** ve **`stepdown-devir-3b.zip`** dosyalarındadır (imza anahtarı da orada, depoya konmaz). 2a ve 2b eskidir, kullanma.
 
 ### İlk on dakika
-1. Oyuncudan zip'i al, `OKU-BENI.txt`'i oku. Anahtarı `~/.junior-freeride/debug.keystore` yerine koy.
-2. `claude/happy-cori-yyjnyj` dalına geç, `npm ci`.
-3. Yarım dallar: önce depo sığsa `git fetch --unshallow`, sonra `git fetch <2b zip>/dallar.bundle 'refs/heads/yeni/*:refs/heads/yeni/*'`. Her dal için ayrı `git worktree`; `node_modules` bağlantısı ve `.preview` klasörü aç.
-4. Zip'teki `ekip/ORTAK.md` (ekip kuralları) ve `ekip/PLAN27.md` (oyuncunun sözleri, birleştirme notları) baştan sona okunur. `ekip/bulgular/<iş>.json` o işin ekiplerinin bütün raporları ve sınayanların bulgularıdır; `ekip/wf-*.js` görev metinleridir (yollar eski bilgisayarındır, değiştir).
+1. Oyuncunun eklediği iki zip'i aç, `OKU-BENI.txt`'i, sonra `YAPILACAK.md`'yi oku.
+2. Bu dalda, depo klasöründe `bash <3a>/stepdown-devir-3/ekip/kur.sh <3b>/stepdown-devir-3/dallar.bundle` çalıştır: anahtarı yerine koyar, dalları açar, her iş için çalışma kopyası kurar, yolları bu bilgisayara çevirir.
+3. `DURUM.md` her dalın o anki hâlini, `ekip/bulgular/` ekiplerin raporlarını ve son sözlerini tutar. `ekip/NOT.md` ekiplerin ortak kuralıdır, her ajana okutulur.
+4. `ekip/wf-bitir.js` bütün yarım işleri bitirir, ayrı ajanlara sınatır, düzeltir ve sırayla birleştirir. Ajan sayısı oradan ayarlanır.
 
 ### Oyuncunun son sözleri (hepsi geçerli)
-- **"Herşey bitmeden verme"**: APK ya da AAB tek tek verilmez. Hepsi bitince tek APK (2.16.0) ile yeni AAB birlikte verilir. 2.15.1 AAB'yi yok say.
-- **"Mor renk pembe vs kullanma ux ui de"**: hiçbir ekranda, hiçbir ayda mor, pembe, eflatun yok (ton 250-345). Dükkândaki pembe ve mor ürünler kalabilir.
-- **Bir parça aynı anda TEK bisiklette durur.** Başka bisiklete takılınca öbüründen sökülür: ona kendi fabrika parçası döner, yalnız kadroysa yuvası "Eksik" kalır. İkisinde de isteyen ikincisini alır. Takmadan önce sorar. Boya renkleri hepsinde açık kalır.
+- **Belgelerin dediğinden başka iş yapma**, ya da ona sor. Soru sormadan, durmadan çalış; çok ajan açabilirsin.
+- **"Herşey bitmeden verme"**: hepsi bitince tek APK (2.16.0) ile yeni AAB birlikte verilir. Arada dosya verilmez.
+- **Mor ve pembe yok**: hiçbir ekranda, hiçbir ayda (ton 250-345). Dükkândaki pembe ve mor ürünler kalabilir.
+- **Bir parça aynı anda TEK bisiklette durur.** Başkasına takılınca öbüründen sökülür: ona fabrika parçası döner, yalnız kadroysa yuvası "Eksik" kalır. İkisinde de isteyen ikincisini alır. Takmadan önce sorar. Boya renkleri hepsinde açık kalır.
 - Fizik: merdivende arka teker kayabilsin, kayıp düşülebilsin; stoppie, bunny hop, sürücünün bedeni iyi hissettirsin. Kolay ayara yeni düşme eklenmez.
 - Kız ve erkek karakter seçimi, kambur durmasınlar, yüzler güzel olsun; ilk kurulumda Pro, yardım kapalı, botlar kapalı.
 - Ödül yolu ekranı çok iyi olsun, oyuncu ödüllerin ne olduğunu görsün. Bilet 99,99 TL.
 - Fiyatlar yükselsin (kamera, forma, parça, bisiklet ucuz kalıyordu).
-- İnsanlar över, kızar, takılır ama **az** konuşur. Video yapılmaz, **resim** gönderilir. Logoyu oyuncu ChatGPT'ye yaptıracak, gelince temizlenip konur.
-- Oyuncuya soru sorulmaz; kısa, sade Türkçe yazılır.
+- İnsanlar över, kızar, takılır ama **az** konuşur. Video yapılmaz, **resim** gönderilir.
+- **Uygulama simgesi seçildi:** 13 numara, oyundan bir kare (zip'te `simge/`). Android ve iPhone simgesi bununla değişir.
+- Apple'a gönderme işi **durdu**; oyuncu "devam" diyene dek dokunma.
 
 ### Bu dalda bitmiş olanlar
-Ekranların yeni görünümü, simgeler ve tuşlar, 1/3 şahıs göz düğmesi, ücretli oda, beceriler, whip ve table top, pankartlar, film indirme, kırılan bisiklet, aktarıcılar, göbek sesleri, yeni ekipman ve kameralar, bankta oturma, insanların bedeni ve yüzü, Maçka 3-2-3 (donma düzeldi), **kendi bisikletini toplama** (kayıt sürümü 6), **19 bisiklet gerçek ölçüyle** (Recess çift taçlı, Newton tek taçlı), öteki sohbetin iki kamera düzeltmesi.
-Son birleşmeden sonra koşulan yakın sınamaların hepsi yeşil (bike 23, topla 17, stoppie 34, zipla 7, binis 13, rakip 11…). Bütün takım 2.15.0'dan beri koşulmadı. Bilinen kırmızılar: `gobek` 2, `oturma` 1 (kahve sandalyesi 38.4 74.6 -102.7), `ui-cizim` 1 (`tools/arayuz/pafta.mjs` ile üretilecek), `ui-yardimci` 1 (`tools/models/kart.mjs` ile kartlar pişecek), `sayfa` 1 (sayfa 230.260 bayt, sınır 230.000: sınır ya da sayfa ayarlanacak).
+Ekranların yeni görünümü, simgeler ve tuşlar, 1/3 şahıs göz düğmesi, ücretli oda, beceriler, whip ve table top, pankartlar, film indirme, kırılan bisiklet, aktarıcılar, göbek sesleri, yeni ekipman ve kameralar, bankta oturma, insanların bedeni ve yüzü, Maçka 3-2-3 (donma düzeldi), **kendi bisikletini toplama** (kayıt sürümü 6), **19 bisiklet gerçek ölçüyle**, öteki sohbetin iki kamera düzeltmesi. Bundan sonra birleşen dallar `git log`'da "Birleştirme" diye görünür.
+Bütün takım 2.15.0'dan beri koşulmadı. Bilinen kırmızılar: `gobek` 2, `oturma` 1 (kahve sandalyesi 38.4 74.6 -102.7), `ui-cizim` 1 (`tools/arayuz/pafta.mjs` ile üretilecek), `ui-yardimci` 1 (`tools/models/kart.mjs` ile kartlar pişecek), `sayfa` 1 (sayfa 230.260 bayt, sınır 230.000).
 
 ### Yarım dallar, birleştirme sırasıyla
-Hepsi temiz kaydedildi. Son iletisi "Yarım:" olan dalların son kaydı sınanmamıştır. `laf`, `hesap`, `fiyat`, `oda-resim`, `tek-parca`, `bmx`, `kiz-erkek` ana dalın güncel hâlini almıştır; `masa2`, `gogus`, `his`, `sezon` ile birleşirken çakışma çıkar (en çok `sezon`, 13 dosya).
+Hangisinin nerede durduğu zip'teki `DURUM.md`'dedir. "Yarım" kaydı sınanmamıştır.
 
-| Dal | Ne | Durduğu yer |
+| Sıra | Dal | Ne |
 |---|---|---|
-| `yeni/laf` | İnsanların sözleri | Sınandı, son düzeltmedeydi |
-| `yeni/masa2` | Fox 36 ve ZEB tarzı maşalar, sonra ailelerin kalanı | Sınandı, son düzeltmedeydi |
-| `yeni/gogus` | Göğüs korumaları (dört fotoğraf) | Sınandı, son düzeltmedeydi |
-| `yeni/hesap` | Google ve Apple ile giriş, hesap, profil resmi (kayıt 8, şema 7) | Sınandı, son düzeltmedeydi. `src/ui/cerceve.js` `s1` çerçevesindeki mor ve pembe değişecek |
-| `yeni/fiyat` | Yeni fiyatlar (`src/data/fiyat.js`) | İki sınaması da bitti, son düzeltme yeni başlıyordu |
-| `yeni/oda-resim` | Oda ekranında gerçek modelle çizilen sürücü ve bisiklet | Sınandı, son düzeltmedeydi |
-| `yeni/tek-parca` | Bir parça tek bisiklette | Kurulum bitmek üzereydi, sonra sınama ve düzeltme |
-| `yeni/bmx`, `yeni/bmx-fren` | Sarı frensiz BMX (`zoik`), ayakla durma | İki dal ve ana dal `yeni/bmx` içinde birleşti, oyunda resmi çekiliyordu; sınama ve düzeltme kaldı |
-| `yeni/harita` (har-a…d) | Büyük harita: skate park, havuz, bisiklet yolu, bisiklet parkı ve teleferik, müze, kale, liman | Dört parça `yeni/harita` içinde birleşti, ana dal da alındı ama sınanmadı; sınama ve düzeltme kaldı |
-| `yeni/canli`, `yeni/ruh` | Canlı renkler; yarış havası, seyirci, bayrak, toz | Renk ve ruh bitti, `yeni/canli` içinde birleşti; sınama ve düzeltme kaldı. **Liman zemini mavi, başlangıç terası turuncu duruyor: taş gibi olacak** |
-| `yeni/sezon` | Aylık sezon bileti (kayıt 7, şema 8) | Kurallar, kıyafetler ve boyalar bitti. Ekranın yeni tasarımı seçildi, daha KURULMADI: `ekip/wf-sezon2.js` tam bu iş içindir (mor ve pembesiz) |
-| `yeni/kiz-erkek` | Kız ve erkek, duruş, yüzler, ilk kurulum | Duruş, seçim ekranı, beden ve yüzler bitti; ana dalla birleşmesi kaydedildi ama sınanmadı; sınama ve düzeltme kaldı |
-| `yeni/his` | Fizik: kayma, stoppie, bunny, beden | Ölçüm bitti; kayma, hareketler ve beden kurulumlarının üçü de sona yakındı; sınama ve düzeltme kaldı |
-| `yeni/mod-b` | Araba, tekne, hayvan modelleri | Yalnız bunlar alınacak |
-| `origin/yeni/sinav` | Öteki sohbetin işi: sınama, hata avı, hız | `67952b8`'e kadar alındı. `5bdaaaf` (işçiler ayrı dosyada) Android kabuğunda denenip alınacak. Orada çalışan oturum var, o dala yazma |
+| 1 | `yeni/laf` | İnsanların sözleri |
+| 2 | `yeni/masa2` | Fox 36 ve ZEB tarzı maşalar, sonra ailelerin kalanı |
+| 3 | `yeni/gogus` | Göğüs korumaları |
+| 4 | `yeni/hesap` | Google ve Apple ile giriş, hesap, profil resmi |
+| 5 | `yeni/fiyat` | Yeni fiyatlar (`src/data/fiyat.js`) |
+| 6 | `yeni/oda-resim` | Oda ekranında gerçek modelle çizilen sürücü ve bisiklet |
+| 7 | `yeni/tek-parca` | Bir parça tek bisiklette |
+| 8 | `yeni/bmx` | Sarı frensiz BMX (`zoik`), ayakla durma |
+| 9 | `yeni/harita` | Büyük harita: skate park, havuz, bisiklet yolu, bisiklet parkı ve teleferik, müze, kale, liman |
+| 10 | `yeni/canli` | Canlı renkler, yarış havası. **Liman zemini ve başlangıç terası taş gibi olacak** |
+| 11 | `yeni/sezon` | Aylık sezon bileti ve yeni ekranı |
+| 12 | `yeni/kiz-erkek` | Kız ve erkek, duruş, yüzler, ilk kurulum |
+| 13 | `yeni/his` | Fizik: kayma, stoppie, bunny, beden |
+| 14 | `yeni/mod-b` | Yalnız araba, tekne ve hayvan modelleri alınacak |
+| 15 | `origin/yeni/sinav` | Öteki sohbetin işi: `67952b8`'e kadar alındı. `5bdaaaf` (işçiler ayrı dosyada) Android kabuğunda denenip alınacak. O dala yazma |
 
-Kayıt sürümü sırası: 5 Maçka, 6 toplama ve tek parça, 7 sezon, 8 hesap. Sunucu şeması: 6 oda, 7 hesap, 8 sezon. Her birleşmede yakın sınamalar koşulur, gizli bilgi taranır, bu dala gönderilir ve oyuncuya **resmi** atılır.
+Kayıt sürümü: 5 Maçka, 6 toplama ve tek parça, 7 sezon, 8 hesap, 9 yeni fiyatlarda cüzdanın bir kez çevrilmesi. Sunucu şeması: 6 oda, 7 hesap, 8 sezon. Her birleşmede yakın sınamalar koşulur, gizli bilgi taranır, bu dala gönderilir ve oyuncuya **resmi** atılır.
 
 ### Birleşmeler bitince
-Kartlar ve `gear.diz`, dünya paketleri, harita çizimi, `yaris.bin` ve rakip kayıtları, mağaza ve görev resimleri yeniden üretilir. Pankart yerleri (zipper 0,6 m yukarı, saat direkten uzağa), sandalye, `tr.js` yinelenen anahtarlar, Maçka pro ayarında üçlünün biraz zorlaşması. Bütün merdivenler gerçek sayfada sürülür (`dev/cizim-tara.mjs`). Hız turu (liman, 144 kare), hata avı, bütün takım, belgeler. Oyuncuya öteki sohbete "yeniden tara" yazması söylenir. En son 2.16.0 APK ve AAB birlikte. Oyuncuya söylenen gün 29 Aralık.
+1. Kartlar ve `gear.diz`, dünya paketleri, harita çizimi, `yaris.bin` ve rakip kayıtları, mağaza ve görev resimleri yeniden üretilir.
+2. Pankart yerleri (zipper 0,6 m yukarı, saat direkten uzağa), sandalye, `tr.js` yinelenen anahtarlar (Tan, Raw, Gum), Maçka pro ayarında üçlünün biraz zorlaşması.
+3. Uygulama simgesi 13 numara olur (Android ve iPhone).
+4. Bütün merdivenler gerçek sayfada sürülür (`dev/cizim-tara.mjs`). Hız turu (liman, 144 kare), hata avı, bütün takım, belgeler.
+5. Oyuncuya öteki sohbete "yeniden tara" yazması söylenir.
+6. En son 2.16.0 APK ve AAB birlikte.
+
 Oyuncuya söz verilen resimler: BMX oyunda, karakterler, sezon ekranı, son harita, insanların sözleri, yeni fiyatlar, kayma ve düşme ile stoppie ve bunny kareleri, tek parça sorusu.
 
 ### Oyuncunun açık onayı olmadan yapılmaz
