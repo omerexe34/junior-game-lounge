@@ -250,7 +250,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     // Savruk iniş: hız bir karede değil, bisiklet toparlanırken gider (scrub)
     if (info.quality === 'sketchy') { const k = (1 - 0.16 * soft) * (1 - 0.6 * wide); P.vel.multiplyScalar(1 - 0.08 * k); scrub = 0.4 * k; P.wobble = 0.5 * k; } /* usta savruk inişte hızının çoğunu tutar */ else if (info.quality === 'perfect') { const k = Math.min(1.08, (hs + 0.9 * (1 - smooth(8.5, 11.5, hs))) / Math.max(hs, 1)); P.vel.x *= k; P.vel.z *= k; } // ödül hızı: zaten hızlı gelen almaz, yoksa art arda inişler bisikleti durdurulmaz kılar
     // Basamağın üstü düzdür: düşüşün hızı taşa gider, bayır inişindeki gibi ileri hıza dönmez
-    if (P.overStairs || hf.solid?.kind === 2 || hr.solid?.kind === 2) { const c = Math.cos(slope), sn = Math.sin(slope), more = Math.hypot(P.vel.x, P.vel.z) * (c - 1 / c) + P.vel.y * sn; if (more > 0) { P.vel.x -= f.x * c * more; P.vel.y -= sn * more; P.vel.z -= f.z * c * more; } }
+    if (P.overStairs || hf.solid?.kind === 2 || hr.solid?.kind === 2) { const c = Math.cos(slope), sn = Math.sin(slope), more = Math.hypot(P.vel.x, P.vel.z) * (c - 1 / c) + P.vel.y * sn; if (more > 0) { const m = more * (1 - 0.5 * wide); P.vel.x -= f.x * c * m; P.vel.y -= sn * m; P.vel.z -= f.z * c * m; } /* usta inişte taşa daha az hız verir */ }
     if (!fakie) wheelie.land(wrap(P.pitch - slope), slope, tail); else wheelie.end('down'); info.tail = T1.on; if (fresh > 0 && !T1.on && !fakie && !spun && slope > STEEP && rel > -0.75 && rel < 0.12 && yawErr < 0.5 && hs > MIN_SPEED * 0.8 && !P.overStairs) nosed = clamp(-rel, 0.06, 0.6); P.landInfo = info; pitchRate = spinRate = noseRate = 0; P.landing = null;
   }
 
