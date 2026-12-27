@@ -9,16 +9,18 @@ export const LOOKS = [
   { body: 's_ergen', act: 'yasla', own: 'yasla' }, { body: 's_dayi', act: 'can', own: 'can' }, { body: 's_anne', act: 'film', own: 'film' }, { body: 's_ergenK', act: 'kollar', own: 'siper' },
   { body: 'delikanli', act: 'kollar', own: 'rahat', renk: { 1: '#1747a6', 2: '#c9b48a', 4: '#8a5a30' } }, { body: 'gencK2', act: 'alkis', own: 'bel', renk: { 1: '#ff8a3c', 2: '#f0e8da', 4: '#1d1512' } },
   { body: 'cocuk', act: 'zipla', own: 'rahat', renk: { 1: '#d6ecf4', 2: '#7a6a4c', 3: '#c8302a', 4: '#2e211a' } }, { body: 'gencK', act: 'film', own: 'film', renk: { 1: '#8a2637', 2: '#2c3036', 4: '#5a3a26' } },
-  { body: 's_genc', act: 'kollar', own: 'siper', renk: { 1: '#d8352f', 2: '#e0d3b4' } }, { body: 'kiz', act: 'zipla', own: 'rahat', renk: { 1: '#e58aa6', 4: '#2b1c14', 3: '#1f8a83' } },
-  { body: 's_kizil', act: 'alkis', own: 'rahat', renk: { 1: '#ffb21c', 2: '#2f3b4c', 4: '#e0b96a' } }, { body: 's_ergen', act: 'alkis', own: 'bel', renk: { 1: '#f4f1e8', 2: '#5b6b4a', 3: '#12898a', 4: '#5a3a22' } },
+  { body: 'kayikci', act: 'kollar', own: 'siper' }, { body: 'kiz', act: 'zipla', own: 'rahat', renk: { 1: '#e58aa6', 4: '#2b1c14', 3: '#1f8a83' } },
+  { body: 'komsu', act: 'alkis', own: 'rahat' }, { body: 'uzunboy', act: 'alkis', own: 'bel' },
   // parktakiler (Maçka): yarış hattında durmaz
   { body: 'amca', act: 'oku', renk: { 1: '#8fb0c4', 2: '#5a5244' } }, { body: 'gencK', act: 'telefonla' }, { body: 'delikanli', act: 'saril', renk: { 1: '#5c7a5a', 2: '#3a3f4a' } }, { body: 'gencK2', act: 'yaslan', renk: { 1: '#e9c46a', 2: '#4a6a8c' } },
-  { body: 'turist', act: 'sohbet' }, { body: 'gencK', act: 'sohbetS', renk: { 1: '#c8553d', 2: '#e6dcc4', 4: '#1f1713' } }, { body: 'bey', act: 'arkalan', renk: { 1: '#6a5a48', 2: '#8a7a62' } },
+  { body: 'turist', act: 'sohbet' }, { body: 'gencK', act: 'sohbetS', renk: { 1: '#c8553d', 2: '#e6dcc4', 4: '#1f1713' } }, { body: 'bey', act: 'arkalan' },
   { body: 'amca', act: 'trompet', renk: { 1: '#2b2e35', 2: '#23262b', 3: '#1b1c20' } }, { body: 'bey', act: 'saks' }, { body: 'delikanli', act: 'gitar', renk: { 1: '#30343c', 2: '#23262b' } }, { body: 'gencK', act: 'puset', renk: { 1: '#f0e8da', 2: '#6a4a5a', 4: '#5a3a26' } },
+  // görevliler: turuncu yelekli, yolun başında durur, elinde bayrak ya da telsiz
+  { body: 'gorevliK', act: 'flama', own: 'flama' }, { body: 'gorevli', act: 'bel', own: 'bel' },
 ];
-const YARISTA = 16;
+const YARISTA = 16, GOREV = LOOKS.findIndex(l => l.body === 'gorevliK');
 /** Üst giysi boyaları: çoğu sakin, birkaçı canlı. Aynı görünümden iki kişi aynı renkle durmasın diye yerleştirilen her kişi dört takımdan birini giyer; ilki kendi rengidir (OZ: modelin rengi, tests/kisiler.test.mjs bakar). */
-export const BOYA = ['#4a6f96', '#c9785a', '#e6dfcf', '#5f7f62', '#d6a848', '#3b434f', '#a9b7a0', '#b5525a', '#7da3b8', '#cfa9a4', '#8a6f8e', '#efece4', '#2f6f70', '#a89a84'], OZ = { s_genc: '#ffb21c', s_kizil: '#1f8a83', s_baba: '#d8352f', s_nine: '#e86aa6', s_ergen: '#7fb4d8', s_dayi: '#ff8f6b', s_anne: '#fbf7ee', s_ergenK: '#fbf7ee', gencK: '#f0c23a', turist: '#fbf3dc', s_foto: '#5a6470' };
+export const BOYA = ['#4a6f96', '#c9785a', '#e6dfcf', '#5f7f62', '#d6a848', '#3b434f', '#a9b7a0', '#b5525a', '#7da3b8', '#cfa9a4', '#8a6f8e', '#efece4', '#2f6f70', '#a89a84'], OZ = { s_genc: '#ffb21c', s_kizil: '#1f8a83', s_baba: '#d8352f', s_nine: '#e86aa6', s_ergen: '#7fb4d8', s_dayi: '#ff8f6b', s_anne: '#fbf7ee', s_ergenK: '#fbf7ee', gencK: '#f0c23a', turist: '#fbf3dc', kayikci: '#f4efe2', komsu: '#ffe9b8', uzunboy: '#eef3f4' };
 export const OWN_DYE = OZ;
 /** Yerleştirilen kişinin üst giysisi. o: { x, z, tip, c: verilmiş renk }. Donmuşu (kit.fan) ve canlısı (life-fans.js) aynı rengi buradan alır. */
 export function dyeOf({ x, z, tip, c }) {
@@ -34,10 +36,12 @@ export const POSES = [
 export const PHOTO = { body: 's_foto', act: 'diz' };
 const yarista = f => POSES.flatMap(([l, a], i) => (l < YARISTA && f(a) ? [i] : []));
 export const SEATED = yarista(a => a.startsWith('otur')), STANDING = yarista(a => !a.startsWith('otur'));
+/** Yarış görevlilerinin biçimleri: gözcüler (mountain-crowd.js) ve kavşaktakiler (town-race.js). Boya verilmez, yelekleri kendi rengindedir. */
+export const GOREVLI = POSES.flatMap(([l], i) => (l >= GOREV ? [i] : []));
 /** Şeride ya da bariyere yaslanan poz: yalnız ön sırada durur. */
 export const LEANS = a => a === 'yasla';
 /** Parktakiler: tavır -> POSES sırası. kit.fan({ x, y, z, yaw, s, tip: PARK.oku }) kişiyi elindekiyle koyar; dönen sayıyla birlikte world.seyirci'ye yazılan kişi yaklaşınca canlanır. Oturanda y = oturağın üstü - OTURAK. */
-export const PARK = Object.fromEntries(POSES.flatMap(([l, a], i) => (l >= YARISTA ? [[a, i]] : []))), OTURAK = 0.42;
+export const PARK = Object.fromEntries(POSES.flatMap(([l, a], i) => (l >= YARISTA && l < GOREV ? [[a, i]] : []))), OTURAK = 0.42;
 /** Elindeki eşya kitte ayrı parçadır (kit-people.js). */
 const ELDE = { oku: 'kitap', trompet: 'trompet', saks: 'saksofon', gitar: 'gitar', puset: 'puset' };
 /** Eşyayı tutanların ölçüsü (crowd-pose.js figure: omuz ortası y ve z, el erimi, boy oranı). Beden değişince tests/kisiler.test.mjs söyler. */

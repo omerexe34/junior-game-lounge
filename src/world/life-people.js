@@ -4,7 +4,7 @@ import { people } from './life-pack.js';
 import { ROOT, root, skeleton, solve } from './life-rig.js';
 import { figure, hands, plant } from './crowd-pose.js';
 /**
- * Kasabalılar: on altı ayrı kişi, hazır modellerden (life-pack.js). Modeller +z'ye bakar, +x soldadır; dinlenme pozunda kollar yanda, tabanlar yerde düzdür.
+ * Kasabalılar: yirmi iki ayrı kişi, hazır modellerden (life-pack.js). Modeller +z'ye bakar, +x soldadır; dinlenme pozunda kollar yanda, tabanlar yerde düzdür.
  * Kalabalık ayarda aynı kişi ikinci kez gelirse başka renk giyinir.
  */
 export const BONES = 13;
@@ -30,8 +30,14 @@ export const TYPES = {
   gencK2: { voice: 'genc', speed: 1.35 },
   bey: { voice: 'amca', speed: 1.1 },
   memur: { voice: 'teyze', speed: 1.2, held: [null, 'canta'], skirt: 1 },
+  satici: { voice: 'esnaf', speed: 1.05 },
+  kayikci: { voice: 'amca', speed: 1.1 },
+  yerel: { voice: 'amca', speed: 1.0 },
+  yerelK: { voice: 'teyze', speed: 0.95, skirt: 0.6 },
+  uzunboy: { voice: 'genc', speed: 1.25 },
+  komsu: { voice: 'teyze', speed: 0.95, skirt: 0.7 },
 };
-export const CAST = ['firinci', 'teyze', 'amca', 'cocuk', 'turist', 'gencK', 'dede', 'garson', 'hanim', 'kiz', 'delikanli', 'balikci', 'turistK', 'bey', 'memur', 'gencK2', 'amca', 'teyze', 'cocuk', 'gencK', 'delikanli', 'hanim', 'turist', 'dede', 'turistK', 'kiz'];
+export const CAST = ['firinci', 'teyze', 'amca', 'cocuk', 'turist', 'gencK', 'dede', 'garson', 'hanim', 'kiz', 'yerelK', 'balikci', 'turistK', 'bey', 'satici', 'uzunboy', 'yerel', 'komsu', 'delikanli', 'memur', 'gencK2', 'kayikci', 'cocuk', 'turist', 'hanim', 'gencK'];
 
 const _c = new Color(), rgb = hex => (_c.set(hex), [_c.r, _c.g, _c.b]);
 /** Giysi dokuda ve köşede boyasızdır, rengi yuvasından gelir: kişinin giydiği, yoksa modelin kendi rengi. */
@@ -39,7 +45,7 @@ const dye = (M, wear) => (q, s) => (s ? rgb(wear[s] || M.renk[s] || '#ffffff') :
 /** Yarış seyircisi (life-fans.js): look, crowd-looks.js LOOKS satırı. kid: omzundaki çocuk. */
 export function buildFan(R, { body, renk = {}, kid }, look = 0) {
   const M = people()[body], b = R.alloc(BONES), child = !kid && /cocuk|kiz|bebe/.test(body);
-  return { type: body, look, id: R.ready(b, M.kad, dye(M, renk), 1), base: b, fig: figure(M.piv, M.boy), scale: M.boy / 1.75, armUp: 0, voice: child ? 'cocuk' : /nine|anne/.test(body) ? 'teyze' : /dayi|baba/.test(body) ? 'amca' : 'genc', kid: kid ? buildFan(R, { body: kid }) : null };
+  return { type: body, look, id: R.ready(b, M.kad, dye(M, renk), 1), base: b, fig: figure(M.piv, M.boy), scale: M.boy / 1.75, armUp: 0, voice: child ? 'cocuk' : /nine|anne|komsu/.test(body) ? 'teyze' : /dayi|baba|bey|kayikci/.test(body) ? 'amca' : 'genc', kid: kid ? buildFan(R, { body: kid }) : null };
 }
 /** Bir kişiyi iskelete ekler. */
 export function buildPerson(R, type, seed) {

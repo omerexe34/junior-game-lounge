@@ -1,8 +1,7 @@
-"""Kediler ve martı: uzaklık alanından yontulur, tüy deseni boyanır; halk.py kişilerle aynı atlasa pişirir. Kemikler src/world/life-animals.js ile aynıdır.
+"""Kediler ve martı: uzaklık alanından yontulur, tüy deseni boyanır; hayvan_pisir.py pişirir, halk.py kişilerin yanına koyar. Kemikler src/world/life-animals.js ile aynıdır.
 Eksenler: +z ön, +y yukarı, +x sol. Birim metre."""
 import numpy as np
-from halk import kati, tek, kem, hexc, smooth, Yuksek
-from halk_esya import gurultu
+from hayvan_pisir import gurultu, hexc, kati, kem, smooth, tek, Yuksek
 from jf import sdf as S
 from jf.insan import unit
 
