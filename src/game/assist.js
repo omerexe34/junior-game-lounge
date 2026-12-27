@@ -137,7 +137,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     const d0 = o.b + HB + 0.4, d1 = Math.max(d0, len) + 1.2; for (let d = d0; d < d1; d += 0.4) if (wet(d, 0)) return true; return wet(d1, 0.8) || wet(d1, -0.8); // iskelenin kenarı boyunca da atlanmaz
   }
   /** Dudağa az kala basılan Zıpla dudağa saklanır: hemen zıplasa rampayı aşar, dudağın ardındaki boşluğa kısa düşerdi. Parmak kalksa da geçerlidir. */
-  let pressed = false, saved = false, waited = 0, twice = false, buffer = 0, owed = 0; // buffer: inmeden az önce basıldı (physics.js POP), owed: istenen kalkışı fizik henüz yapmadı (yerine yeni konan bisiklet bir an zıplamaz)
+  let sprung = 9, pressed = false, saved = false, waited = 0, twice = false, buffer = 0, owed = 0; // buffer: inmeden az önce basıldı (physics.js POP), owed: istenen kalkışı fizik henüz yapmadı (yerine yeni konan bisiklet bir an zıplamaz)
   /** Marifet isteyen dudağa (macka-data.js feat) hızla koşan, kolayda da öteki düzeylerdeki gibi zıplar: basılı tutan kurulur, düğme dolar, bırakınca kalkar. */
   const winding = v => v > RUNUP[0] && lines.transfers.some(({ t, lipX, lipZ, dirX, dirZ }) => { if (!t.feat) return false; const dx = lipX - P.pos.x, dz = lipZ - P.pos.z, d = dx * dirX + dz * dirZ; return d > -1 && d < v * RUNUP[1] && Math.abs(dx * dirZ - dz * dirX) < t.from.w / 2 && Math.sin(P.yaw) * dirX + Math.cos(P.yaw) * dirZ > 0.7; });
   function early(input, dt) {
@@ -299,7 +299,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       out.hop = out.leap = out.push = out.pivot = 0; out.rescue = out.loft = out.brace = out.wind = false; cruise = level === 'pro' ? 99 : clamp(P.vmax * CRUISE[0], CRUISE[1], CRUISE[2]);
       if (out.undo) { buffer = owed = 0; saved = false; } // parmak bakışa döndü: bekletilen basış da düşer
       if (P.mode !== 'crash') keys = bits(input); if (P.mode !== 'ride') { was = parked = twice = false; return out; }
-      if (P.airborne) { rules.pop = basinca; if (P.lift.t < 0.2) owed = 0; /* zıplama oldu: ağır telefonda bir sonraki kare zaten havadadır, alacak inişe kalmasın */ buffer = input.jump && !pressed ? 0.15 : buffer - dt; pressed = !!input.jump; saved = false; if (level !== 'pro') airborne(input, dt); else { if (!was && flight.low()) flight.begin(0.4, 0); was = true; flight.update(dt); } if (input.auto && !input.brake) out.pedal = false; } else { grounded(input, dt); curb(dt); }
+      if (P.airborne) { rules.pop = basinca; if (P.lift.t < 0.2) owed = 0; /* zıplama oldu: ağır telefonda bir sonraki kare zaten havadadır, alacak inişe kalmasın */ buffer = input.jump && !pressed ? 0.15 : buffer - dt; pressed = !!input.jump; saved = false; const late = P.lift.t < sprung; /* dudağı aşarken geç bırakan havada zıplar */ if (level !== 'pro') { const re = was && late; airborne(input, dt); if (re && flight.atFeat()) flight.begin(L.fly, L.lift); } else { if ((!was || late) && flight.low()) flight.begin(1, 0); was = true; flight.update(dt); } sprung = P.lift.t; if (input.auto && !input.brake) out.pedal = false; } else { grounded(input, dt); curb(dt); }
       if (P.stoppie?.on) { out.steer = clamp(input.steer, -1, 1); out.pivot = 0; } if (out.nose && missions?.pace && missions.pace(P) < 0.1) out.nose = 0; // ön tekerin üstünde yön oyuncunundur; kapıda kalkılmaz
       return out;
     },

@@ -18,7 +18,7 @@ const EN = { m1: [3, 3], m2: [3, 4], m3: [3, 3] }, GIR = 5.5, CIK = 2.4;
  * AYAR: atlayışların bütün ölçüleri buradadır; fizik değişince yalnız bu satırlar oynar, sonra dev/harita/macka.mjs insan.
  * m1, m2, m3: kollardaki basamak sayıları, ara: üçlülerin, ara2: ikilinin sahanlığı, ötekiler de öyle: [boy, iniş] (m), son: her topluluğun dibindeki iniş yokuşu.
  */
-export const AYAR = { m1: [7, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.5, 0.04], ara2: [2, 0.05], kapi: [24, 5], meydan: [38, 5.1], son: [7, 1.4], son2: [7, 2.2], teras1: [29, 0.9], teras2: [35, 3.95], yol: 35 };
+export const AYAR = { m1: [7, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.5, 0.04], ara2: [2, 0.05], kapi: [24, 5], meydan: [38, 5], son: [7, 1.4], son2: [7, 1.4], teras1: [29, 0.6], teras2: [35, 4.8], yol: 35 };
 const STREET_Y = 38, YOL_Y = 4.2;
 /** Kapının önünden geçen sokak, şehrin bulvarının taş ocağına giden ucudur (layout.js GATES.parkRoad). */
 export const STREET = { x0: 119, x1: 149, z0: -51, z1: -40, y: STREET_Y, axis: -45 };
@@ -43,6 +43,8 @@ export const TAILS = parts.filter(p => p.id.endsWith('son')).map(p => ({ ...p, i
 export const MACKA_HOUSES = []; { let x = 120; for (const [w, floors, wall, trim, shop] of [[12.4, 6, '#d8b093', '#eee3d2', 'BAKERY'], [13.6, 5, '#fbf9f4', '#dedace', 'CAFE']]) { MACKA_HOUSES.push({ x: x + w / 2, z: STREET.z0 - 5.4, w, d: 10.4, floors, wall, trim, shop }); x += w + 0.4; } }
 /** Üçlüsü ve ikilisi marifet olan merdivenler (macka-data.js feat): kolay sürüşün yardımı son kolun en dibine nişan almaz, orası sürücünün kendi işidir. */
 export const FEAT = ['m1', 'm2', 'm3'];
+/** Marifet isteyen atlayışta (macka-data.js feat) Zıpla'nın en az dolusu (0..1), aşılan kol sayısına göre: ikili yarım, üçlü tam basış ister. Kısa basan son kola iner, atlayış sayılmaz (assist-fly.js low, missions.js). */
+export const TUTUS = [0, 0, 0.5, 0.8];
 /** Bütün merdivenler: kasabanınkiler ve Maçka. Yardım, zincir ve harita bunu okur; ev ve sokak düzeni yalnız kasabanınkini. */
 export const ALL_STAIRS = [...STAIRS, ...MACKA_STAIRS];
 

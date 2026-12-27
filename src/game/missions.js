@@ -14,6 +14,7 @@ import { createStairChain } from './zincir.js';
 import { byId } from '../data/catalog.js';
 import { wrap } from '../core/math.js';
 import { mark, t } from '../i18n/index.js';
+import { TUTUS } from '../world/macka-plan.js';
 
 const RUNS = { race: raceRun, zone: zoneRun, delivery: deliveryRun, transfer: transferRun, mile: mileRun };
 const off = () => {};
@@ -155,7 +156,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if (e.quality === 'crash' || (player && player.mode === 'walk')) return;
     store.stat('air', e.airTime || 0, 'max'); if (e.airTime > 0.3) store.stat('drop', Math.max(0, e.drop || 0), 'max'); if (e.quality === 'perfect') store.stat('perfect', 1); store.stat('tricks', e.tricks?.length || 0);
     if (!run || run.free) ride.land(time, e); if (!e.from || !(e.airTime > 0.22)) return;
-    let hit = null; for (const t of W.transfers) if ((inBox(t.from, e.from) && inBox(t.to, e.pos, 0.9, 1.4) || D.settings.assist === 'kolay' && nearly(t, e)) && (!hit || transferBase(t) > transferBase(hit))) hit = t;
+    let hit = null; for (const t of W.transfers) if ((inBox(t.from, e.from) && inBox(t.to, e.pos, 0.9, 1.4) || D.settings.assist === 'kolay' && nearly(t, e)) && !(t.feat && player?.lift?.k < TUTUS[t.size]) && (!hit || transferBase(t) > transferBase(hit))) hit = t;
     const link = chain.land(e); if (hit) award(hit, link); // merdivene inen transferin sesi ve sözü zincirindir
   }
   /** Kolayda boşluğu gerçekten geçen sayılır: kutunun biraz dışına inmek ya da dudaktan bir adım önce zıplamak ödülü yakmaz (early: merdivenden kırılan kalkışta basamaklardan uçmak da sayılır, o kadar m daha geriden). */
