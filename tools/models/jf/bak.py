@@ -8,7 +8,7 @@ from .insan import oku
 from .mesh import unit
 
 GUNES = unit(np.array([-.55, .72, .62]))
-def resimle(L, kam, boy=(480, 640), zemin=True, aa=2):
+def resimle(L, kam, boy=(480, 640), zemin=True, aa=2, golge=True):
     V, N, T, no, k = [], [], [], [], 0
     for i, m in enumerate(L): V.append(m['V']); N.append(m['N']); T.append(m['T'] + k); no.append(np.full(len(m['T']), i)); k += len(m['V'])
     V, N, T, no = map(np.concatenate, (V, N, T, no)); I = RayMeshIntersector(trimesh.Trimesh(V, T, process=False)); g, h, aci = kam; g, h = np.array(g, float), np.array(h, float); w, b = boy[0] * aa, boy[1] * aa
@@ -21,5 +21,5 @@ def resimle(L, kam, boy=(480, 640), zemin=True, aa=2):
         s = no[tri] == i; t3 = T[tri[s]] - k; k += len(m['V'])
         if m.get('img') is not None: c = oku(m['img'], (m['uv'][t3] * B[s][..., None]).sum(1))[:, :3] ** 2.2; C[s] = c * (m['renk'][t3] * B[s][..., None]).sum(1) if m.get('renk') is not None else c
         else: C[s] = (m['renk'][t3] * B[s][..., None]).sum(1)
-    isik = np.clip((n * GUNES).sum(1), 0, 1) * ~I.intersects_any(P + gn * 2e-3, np.tile(GUNES, (len(P), 1))); C = C * (1 - .45 * ters[:, None]); out[ry] = C * (isik[:, None] * np.array([1.75, 1.55, 1.25]) + (.5 + .5 * n[:, 1:2]) * np.array([.55, .62, .72]) + (.5 - .5 * n[:, 1:2]) * np.array([.32, .27, .2]))
+    isik = np.clip((n * GUNES).sum(1), 0, 1) * (~I.intersects_any(P + gn * 2e-3, np.tile(GUNES, (len(P), 1))) if golge else 1); C = C * (1 - .45 * ters[:, None]); out[ry] = C * (isik[:, None] * np.array([1.75, 1.55, 1.25]) + (.5 + .5 * n[:, 1:2]) * np.array([.55, .62, .72]) + (.5 - .5 * n[:, 1:2]) * np.array([.32, .27, .2]))
     out = out.reshape(b, w, 3).reshape(b // aa, aa, w // aa, aa, 3).mean((1, 3)); return np.clip(out / (1 + .18 * out), 0, 1) ** (1 / 2.2)

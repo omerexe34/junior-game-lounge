@@ -30,38 +30,53 @@ export const ACTS = {
   rahat(s, t) { stand(s, t); arm(s, 0, 0.235, -0.585, 0.06, 0.5, 0, -1, -1, 0, 0.1); arm(s, 1, 0.23, -0.58, 0.075, 0.5, 0, -1, -1, 0, 0.1); },
   bel(s, t) { stand(s, t); arm(s, 0, 0.20, -0.36, 0.055, 1, 0.1, -0.35, -0.5, -0.8, 0.3); arm(s, 1, 0.20, -0.36, 0.055, 1, 0.1, -0.35, -0.5, -0.8, 0.3); },
   siper(s, t) { stand(s, t); arm(s, 0, 0.20, -0.36, 0.055, 1, 0.1, -0.35, -0.5, -0.8, 0.3); arm(s, 1, 0.085, 0.215, 0.20, 0.9, -0.5, 0.2, 0.05, -0.8, -0.3); s[7] = -0.02; },
-  alkis(s, t, q) { stand(s, t, 0.6); const c = 0.5 + 0.5 * Math.sin(t * 15), d = 0.022 + c * c * (0.07 + 0.05 * q), y = -0.17 + 0.17 * q + 0.012 * c; arm(s, 0, d, y, 0.31, 0.6, -1, -0.1, -1, 0.15, 0.1); arm(s, 1, d, y + 0.012, 0.32, 0.6, -1, -0.1, -1, 0.15, 0.1); s[4] += 0.05 * q; s[7] -= 0.05 * q; if (q > 0.5) s[1] += 0.012 * Math.sin(t * 6); },
-  kollar(s, t, q) { stand(s, t, 0.5); const p = hop(s, t, 0.03 + 0.10 * q, 7.2), w = Math.sin(t * 7.2 + 0.6) * 0.05; arm(s, 0, 0.27 + w, 0.47 + 0.05 * p, 0.10, 0.9, -0.2, -0.45, -0.4, 0.1, 1); arm(s, 1, 0.24 - w * 0.6, 0.50 + 0.04 * p, 0.07, 0.9, -0.2, -0.45, -0.4, 0.1, 1); s[4] = -0.07; s[7] = -0.08; },
+  alkis(s, t, q) { stand(s, t, 0.6); const c = 0.5 + 0.5 * Math.sin(t * 15), d = 0.030 + c * c * (0.065 + 0.05 * q), y = -0.17 + 0.17 * q + 0.012 * c; arm(s, 0, d, y, 0.31, 0.6, -1, -0.1, -1, 0.15, 0.1); arm(s, 1, d, y + 0.012, 0.32, 0.6, -1, -0.1, -1, 0.15, 0.1); s[4] += 0.05 * q; s[7] -= 0.05 * q; if (q > 0.5) s[1] += 0.012 * Math.sin(t * 6); },
+  kollar(s, t, q) { stand(s, t, 0.5); const p = hop(s, t, 0.03 + 0.10 * q, 7.2), w = Math.sin(t * 7.2 + 0.6) * 0.05; arm(s, 0, 0.31 + w, 0.40 + 0.06 * p, 0.12, 0.9, -0.35, -0.35, -0.25, 0.1, 1); arm(s, 1, 0.28 - w * 0.6, 0.43 + 0.05 * p, 0.09, 0.9, -0.35, -0.35, -0.25, 0.1, 1); s[4] = -0.07; s[7] = -0.08; },
   zipla(s, t, q) { ACTS.kollar(s, t, 0.5 + 0.5 * q); const w = Math.sin(t * 9) * 0.06; arm(s, 0, 0.22, 0.30 + w, 0.22, 0.9, -0.6, -0.1, -0.7, 0, 0.7); arm(s, 1, 0.20, 0.32 - w, 0.22, 0.9, -0.6, -0.1, -0.7, 0, 0.7); },
   film(s, t) { stand(s, t, 0.5); const w = Math.sin(t * 0.8) * 0.006; arm(s, 1, 0.045, 0.085 + w, 0.37, 0.8, -1, 0, 0.15, 0.1, -1); arm(s, 0, 0.05, 0.03 + w, 0.36, 0.8, -1, 0, -0.75, 0.2, -0.6); s[7] = 0.03; },
   can(s, t, q) { stand(s, t); const w = Math.sin(t * 15) * (0.03 + 0.05 * q); arm(s, 0, 0.20, -0.36, 0.055, 1, 0.1, -0.35, -0.5, -0.8, 0.3); arm(s, 1, 0.23 + w, 0.10 + 0.18 * q + Math.abs(w) * 0.4, 0.33, 0.9, -0.8, -0.2, -1, 0.05, 0.1); s[6] -= 0.05; },
-  flama(s, t, q) { stand(s, t); const w = Math.sin(t * 5); arm(s, 0, 0.23, -0.57, 0.07, 0.5, 0, -1, -1, 0, 0.1); arm(s, 1, 0.24 + 0.12 * w, 0.24 + 0.10 * q - 0.03 * w * w, 0.32, 0.9, -0.7, -0.3, -1, 0.05, 0.15 + 0.3 * w); s[5] += 0.06 * w; s[6] -= 0.04; },
+  flama(s, t, q) { stand(s, t); const w = Math.sin(t * 5); arm(s, 0, 0.23, -0.57, 0.07, 0.5, 0, -1, -1, 0, 0.1); arm(s, 1, 0.31 + 0.07 * w, 0.24 + 0.10 * q - 0.03 * w * w, 0.26, 0.9, -0.7, -0.3, -1, 0.05, 0.15 + 0.3 * w); s[5] += 0.06 * w; s[6] -= 0.04; },
   yasla(s, t) { stand(s, t, 0.4); s[2] = -0.20; s[1] = -0.035; s[4] = 0.50; s[7] = -0.42; foot(s, 0, 0.12, -0.03); foot(s, 1, 0.10, -0.25, 0, 0.35); arm(s, 0, 0.10, -0.42, 0.29, 1, 0.05, -0.5, -0.3, -1, 0); arm(s, 1, 0.13, -0.41, 0.27, 1, 0.05, -0.5, -0.3, -1, 0); },
   tasi(s, t, q) { stand(s, t, 0.4); s[1] += 0.008 * q * Math.sin(t * 6); s[4] = 0.10; s[7] = 0.06; arm(s, 0, 0.115, -0.13, 0.17, 1, -0.7, 0.1, -0.6, 0, -0.8); arm(s, 1, 0.115, -0.13, 0.17, 1, -0.7, 0.1, -0.6, 0, -0.8); },
   /** Omuzdaki çocuk: bacaklar babanın göğsüne iner, kollar havadadır. */
   omuz(s, t, q) { s.fill(0); const w = Math.sin(t * 6.5) * 0.07; arm(s, 0, 0.25 + w * 0.5, 0.36 + w * q, 0.12, 0.9, -0.4, -0.3, -0.6, 0, 0.7); arm(s, 1, 0.25, 0.36 - w * q, 0.12, 0.9, -0.4, -0.3, -0.6, 0, 0.7); s[4] = 0.05; s[7] = 0.05; },
-  otur(s, t, q) { seat(s, t); const c = 0.5 + 0.5 * Math.sin(t * 14), d = 0.022 + c * c * 0.08; arm(s, 0, d, -0.14 + 0.1 * q, 0.31, 0.6, -1, -0.1, -1, 0.15, 0.1); arm(s, 1, d, -0.13 + 0.1 * q, 0.32, 0.6, -1, -0.1, -1, 0.15, 0.1); },
-  otur2(s, t, q) { seat(s, t); s[4] = -0.03; const w = Math.sin(t * 6) * 0.04; arm(s, 0, 0.26 + w, 0.46, 0.10, 0.9, -0.2, -0.45, -0.4, 0.1, 1); arm(s, 1, 0.24 - w, 0.49 + 0.03 * q, 0.08, 0.9, -0.2, -0.45, -0.4, 0.1, 1); },
+  otur(s, t, q) { seat(s, t); const c = 0.5 + 0.5 * Math.sin(t * 14), d = 0.030 + c * c * 0.075; arm(s, 0, d, -0.14 + 0.1 * q, 0.31, 0.6, -1, -0.1, -1, 0.15, 0.1); arm(s, 1, d, -0.13 + 0.1 * q, 0.32, 0.6, -1, -0.1, -1, 0.15, 0.1); },
+  otur2(s, t, q) { seat(s, t); s[4] = -0.03; const w = Math.sin(t * 6) * 0.04; arm(s, 0, 0.30 + w, 0.40, 0.12, 0.9, -0.35, -0.35, -0.25, 0.1, 1); arm(s, 1, 0.28 - w, 0.43 + 0.03 * q, 0.10, 0.9, -0.35, -0.35, -0.25, 0.1, 1); },
   otur3(s, t) { seat(s, t); s[4] = 0.42; s[7] = -0.34; arm(s, 0, 0.045, -0.35, 0.40, 1, -0.2, -0.2, -0.8, 0, -0.5); arm(s, 1, 0.045, -0.36, 0.41, 1, -0.2, -0.2, -0.8, 0, -0.5); },
   // ---- parkta oturanlar ve sokak çalgıcıları (crowd-looks.js PARK). Oturağın üstü yerden 0,42 m; eşya kitte ayrı durur (kit-people.js), eller onun yerindedir
   oku(s, t) { seat(s, t); cross(s); s[4] = 0.04; s[7] = 0.34; s[8] = 0.05 * Math.sin(t * 0.5); arm(s, 0, 0.115, -0.32, 0.30, 0.9, -0.5, -0.4, -0.5, 0.5, -0.5); arm(s, 1, 0.115, -0.32, 0.30, 0.9, -0.5, -0.4, -0.5, 0.5, -0.5); },
-  telefonla(s, t) { seat(s, t); s[4] = 0.16; s[6] = -0.05; s[7] = 0.30; s[8] = -0.10; arm(s, 1, 0.045, -0.235, 0.31, 0.7, -1, -0.1, 0.1, 0.55, -0.8); arm(s, 0, 0.12, -0.415, 0.16, 0.9, 0.1, -0.7, 0, -1, 0.1); foot(s, 0, 0.12, 0.34, 0, 0, 0.2); foot(s, 1, 0.14, 0.16, 0.01, 0.12, 0.1); },
+  telefonla(s, t) { seat(s, t); s[4] = 0.16; s[6] = -0.05; s[7] = 0.30; s[8] = -0.10; arm(s, 1, 0.045, -0.235, 0.31, 0.7, -1, -0.1, 0.1, 0.55, -0.8); arm(s, 0, 0.115, -0.365, 0.25, 0.9, 0.1, -0.7, 0, -1, 0.1); foot(s, 0, 0.12, 0.34, 0, 0, 0.2); foot(s, 1, 0.14, 0.16, 0.01, 0.12, 0.1); },
   /** Yanındakine (solunda, +x) dönmüş konuşur; sağ eli anlatır. */
-  sohbet(s, t) { seat(s, t); const a = Math.sin(t * 2.1) * (0.6 + 0.4 * Math.sin(t * 0.47)), b = Math.sin(t * 3.3 + 1); s[3] = 0.10; s[5] = 0.26; s[4] = 0.06; s[8] = 0.42 + 0.04 * Math.sin(t * 0.8); s[9] = 0.04 * Math.sin(t * 1.1); arm(s, 1, 0.10 + 0.05 * a, -0.18 + 0.04 * b, 0.33 + 0.02 * a, 0.9, -0.8, -0.1, -0.5, 0.75, 0.2); arm(s, 0, 0.14, -0.415, 0.17, 0.9, 0.1, -0.7, 0, -1, 0.1); foot(s, 0, 0.17, 0.30, 0, 0, 0.35); foot(s, 1, 0.10, 0.24, 0, 0, 0.02); },
+  sohbet(s, t) { seat(s, t); const a = Math.sin(t * 2.1) * (0.6 + 0.4 * Math.sin(t * 0.47)), b = Math.sin(t * 3.3 + 1); s[3] = 0.10; s[5] = 0.26; s[4] = 0.06; s[8] = 0.42 + 0.04 * Math.sin(t * 0.8); s[9] = 0.04 * Math.sin(t * 1.1); arm(s, 1, 0.10 + 0.05 * a, -0.18 + 0.04 * b, 0.33 + 0.02 * a, 0.9, -0.8, -0.1, -0.5, 0.75, 0.2); arm(s, 0, 0.13, -0.365, 0.25, 0.9, 0.1, -0.7, 0, -1, 0.1); foot(s, 0, 0.17, 0.30, 0, 0, 0.35); foot(s, 1, 0.10, 0.24, 0, 0, 0.02); },
   sohbetS(s, t) { ACTS.sohbet(s, t + 1.6); flip(s); },
   /** Sarılan, kolu solundakinin omzunda. */
-  saril(s, t) { seat(s, t); cross(s); s[4] = -0.02; s[6] = -0.05; s[8] = 0.34; s[9] = -0.10; arm(s, 0, 0.555, -0.035, -0.02, 0.4, -0.5, -1, 0.2, -1, 0.3); arm(s, 1, 0.12, -0.40, 0.20, 0.9, 0.1, -0.6, 0, -1, 0.1); },
+  saril(s, t) { seat(s, t); cross(s); s[4] = -0.02; s[6] = -0.05; s[8] = 0.34; s[9] = -0.10; arm(s, 0, 0.555, -0.035, -0.02, 0.4, -0.5, -1, 0.2, -1, 0.3); arm(s, 1, 0.12, -0.375, 0.21, 0.9, 0.1, -0.6, 0, -1, 0.1); },
   /** Başı sağındakinin omzunda. */
   yaslan(s, t) { seat(s, t); s[4] = 0.0; s[6] = 0.13; s[8] = -0.10; s[9] = 0.22; s[7] = 0.04; arm(s, 1, 0.02, -0.39, 0.23, 0.9, 0, -0.5, -0.3, -1, 0); arm(s, 0, 0.03, -0.375, 0.24, 0.9, 0, -0.5, -0.3, -1, 0); foot(s, 0, 0.045, 0.27, 0, 0, -0.12); foot(s, 1, 0.10, 0.30, 0, 0, 0.22); },
   /** Arkasına yaslanmış, bir kolu sırtlıkta, bacakları uzatmış. */
-  arkalan(s, t) { seat(s, t); s[4] = -0.13; s[7] = 0.06; s[8] = 0.12 * Math.sin(t * 0.3); arm(s, 0, 0.47, -0.10, -0.12, 0.3, -0.7, -0.8, 0.1, -1, 0.2); arm(s, 1, 0.13, -0.40, 0.14, 0.9, 0.1, -0.7, 0, -1, 0.1); foot(s, 0, 0.10, 0.52, 0.02, -0.25, 0.25); foot(s, 1, 0.06, 0.56, 0.07, -0.25, 0.2); },
+  arkalan(s, t) { seat(s, t); s[4] = -0.13; s[7] = 0.06; s[8] = 0.12 * Math.sin(t * 0.3); arm(s, 0, 0.47, -0.10, -0.12, 0.3, -0.7, -0.8, 0.1, -1, 0.2); arm(s, 1, 0.13, -0.38, 0.15, 0.9, 0.1, -0.7, 0, -1, 0.1); foot(s, 0, 0.10, 0.52, 0.02, -0.25, 0.25); foot(s, 1, 0.06, 0.56, 0.07, -0.25, 0.2); },
   trompet(s, t) { still(s, t); const w = Math.sin(t * 2.6) * 0.004; s[4] = -0.05; s[7] = 0.05; arm(s, 0, 0.018, 0.115 + w, 0.335, 1, -0.75, 0, -1, 0.1, 0); arm(s, 1, 0.010, 0.155 + w, 0.365, 1, -0.75, 0, -0.6, -0.5, -0.3); },
   saks(s, t) { still(s, t); s[4] = 0.03; s[7] = 0.10; arm(s, 0, 0.012, -0.045, 0.265, 0.9, -0.7, -0.1, -0.6, 0, -0.7); arm(s, 1, 0.075, -0.27, 0.245, 0.9, -0.3, -0.6, -0.6, 0.1, -0.7); },
   gitar(s, t) { still(s, t); const w = Math.sin(t * 9) * 0.045; s[7] = 0.16; s[8] = 0.28; arm(s, 0, 0.44 + 0.03 * Math.sin(t * 0.9), -0.180, 0.240, 0.6, -1, -0.2, -0.3, 0.6, -0.8); arm(s, 1, 0.07, -0.285 + w, 0.285, 1, 0.1, -0.5, 0.1, -0.1, -1); },
   /** Çocuk arabasının kolunda. */
   puset(s, t) { still(s, t); s[4] = 0.07; s[7] = 0.12; arm(s, 0, 0.17, -0.375, 0.36, 0.8, -0.4, -0.8, -0.1, -1, 0.3); arm(s, 1, 0.17, -0.375, 0.36, 0.8, -0.4, -0.8, -0.1, -1, 0.3); },
   /** Tek dizinin üstünde fotoğrafçı: mercek başa bağlıdır, sol el alttan tutar. */
-  diz(s, t) { s.fill(0); s[1] = -0.43; s[2] = -0.05; s[4] = 0.10; s[5] = 0.12; s[7] = 0.0; foot(s, 0, 0.13, 0.27, 0, 0, 0.1); foot(s, 1, 0.10, -0.42, 0.055, 1.15, 0.05); arm(s, 0, 0.0, 0.10, 0.36, 0.5, -1, 0, -0.2, 1, 0); arm(s, 1, 0.075, 0.13, 0.19, 0.9, -0.8, 0, 0.6, 0.1, 0.6); },
+  diz(s, t) { s.fill(0); s[1] = -0.43; s[2] = -0.05; s[4] = 0.10; s[5] = 0.12; s[7] = 0.0; foot(s, 0, 0.13, 0.27, 0, 0, 0.1); foot(s, 1, 0.10, -0.42, 0.055, 1.15, 0.05); arm(s, 0, 0.0, 0.155, 0.40, 0.5, -1, 0, -0.2, 1, 0); arm(s, 1, 0.095, 0.215, 0.20, 0.9, -0.8, 0, -1, 0.1, 0.1); },
+  // ---- yürüyenlerin el duruşları (life-people.js hands ile yalnız kollarını okur)
+  /** Kollar göğüste kavuşuk. */
+  kavus(s, t) { stand(s, t); arm(s, 0, -0.105, -0.235, 0.215, 0.8, -0.8, 0.1, -0.2, 0.1, -1); arm(s, 1, -0.115, -0.275, 0.185, 0.8, -0.8, 0.1, -0.2, 0.1, -1); },
+  /** Eller cepte. */
+  cep(s, t) { stand(s, t); arm(s, 0, 0.175, -0.505, 0.075, 0.9, 0, -0.6, -1, 0, 0.05); arm(s, 1, 0.170, -0.500, 0.080, 0.9, 0, -0.6, -1, 0, 0.05); },
+  /** Eller arkada kenetli. */
+  arka(s, t) { stand(s, t); arm(s, 0, 0.035, -0.475, -0.150, 0.9, 0, -0.45, -0.4, 0, -1); arm(s, 1, 0.020, -0.455, -0.175, 0.9, 0, -0.45, -0.4, 0, -1); },
+  /** Ürkünce: bir el göğse gider, öteki öne açılır. */
+  gogus(s, t) { stand(s, t); const w = Math.sin(t * 7) * 0.008; arm(s, 1, 0.005, -0.115 + w, 0.175, 0.8, -0.9, -0.1, -0.35, 0.1, -1); arm(s, 0, 0.175, -0.215, 0.335, 0.9, -0.7, -0.3, -0.2, -0.35, 1); },
+  /** Eli dolu olanın sevinci: boş eli yumruk gibi iki kez kalkar. */
+  yumruk(s, t) { stand(s, t); const p = Math.abs(Math.sin(t * 6.2)) * 0.10; for (const i of [0, 1]) arm(s, i, 0.235, 0.10 + p, 0.20, 0.8, -1, -0.2, -0.9, 0.05, 0.35); },
+  /** El sallar: önkol dik, avuç karşıdakine bakar. */
+  salla(s, t) { stand(s, t); const w = Math.sin(t * 8.5) * 0.055; for (const i of [0, 1]) arm(s, i, 0.245 + w, 0.175 - w * w * 6, 0.215, 0.9, -0.9, -0.15, 0, 0.05, 1); },
+  /** Eliyle "yavaş" der: açık avuç aşağı iner kalkar. */
+  isaret(s, t) { stand(s, t); const w = Math.sin(t * 9) * 0.045; for (const i of [0, 1]) arm(s, i, 0.13, -0.075 + w, 0.475, 0.7, -0.9, -0.1, -0.1, -0.75, 0.55); },
   /** Kaza: gövde irkilir, eller başa gider. */
   irkil(s, t) { stand(s, t, 0.3); s[1] = -0.05; s[2] = -0.04; s[4] = 0.20; s[7] = -0.06; const w = Math.sin(t * 3) * 0.01; arm(s, 0, 0.10, 0.29 + w, 0.06, 1, -0.1, 0.3, -0.95, -0.2, -0.2); arm(s, 1, 0.10, 0.29 + w, 0.06, 1, -0.1, 0.3, -0.95, -0.2, -0.2); },
 };
@@ -96,7 +111,7 @@ function twist(sg, ax, ay, az) {
   const hx = -sg * V[0], hy = -sg * V[3], hz = -sg * V[6], [x, y, z] = u2; let c = ax * x + ay * y + az * z; ax -= c * x; ay -= c * y; az -= c * z; let s = (y * hz - z * hy) * ax + (z * hx - x * hz) * ay + (x * hy - y * hx) * az; c = hx * ax + hy * ay + hz * az; let a = Math.atan2(s, c); a = Math.max(-1.9, Math.min(1.9, a)); s = Math.sin(a); c = Math.cos(a);
   for (let k = 0; k < 3; k++) { const p = V[k], q = V[3 + k], r = V[6 + k], w = (x * p + y * q + z * r) * (1 - c); V[k] = p * c + (y * r - z * q) * s + x * w; V[3 + k] = q * c + (z * p - x * r) * s + y * w; V[6 + k] = r * c + (x * q - y * p) * s + z * w; }
 }
-const smooth = x => x * x * (3 - 2 * x);
+const smooth = x => x * x * (3 - 2 * x), LIFT = [0, 0];
 /**
  * P: { x, y, z, yaw, t, q (coşku), a, b (tavır adları), mix (0: a, 1: b), look, nod (başın bakışı) }. D: figure(). Kemikler out'a base'ten başlayarak yazılır.
  * seat: omuzda taşıyanın { data, base, D }'si; verilirse kişi onun boynuna oturur.
@@ -109,17 +124,28 @@ export function poseFan(out, base, D, P, seat = null) {
   } else { ROOT[0] = P.x + (s[0] * cs + s[2] * sn) * K * z; ROOT[1] = P.y + s[1] * K * z; ROOT[2] = P.z + (s[2] * cs - s[0] * sn) * K * z; ROOT[3] = P.yaw + s[3]; }
   root(out, base * 16); ANG[3] = s[4]; ANG[4] = s[5]; ANG[5] = s[6]; const look = P.look || 0; ANG[4] += look * 0.25; ANG[6] = s[7] + (P.nod || 0) - s[4] * 0.35; ANG[7] = s[8] + look * 0.75 - s[5]; ANG[8] = s[9] - s[6] * 0.5;
   for (let i = 0; i < 2; i++) {
-    const o = 10 + i * 9, L = D.arms[i], r = D.reach; T[0] = s[o] * r; T[1] = D.mid[1] + s[o + 1] * r; T[2] = D.mid[2] + s[o + 2] * r; limb(L, s[o + 3], s[o + 4], s[o + 5], -1); twist(i ? -1 : 1, s[o + 6], s[o + 7], s[o + 8]); angles(ARM[i], U); back(W, U, V); angles(FORE[i], W);
+    const o = 10 + i * 9, L = D.arms[i], r = D.reach; T[0] = s[o] * r; T[1] = D.mid[1] + s[o + 1] * r; T[2] = D.mid[2] + s[o + 2] * r; limb(L, s[o + 3], s[o + 4], s[o + 5], -1); LIFT[i] = 0.045 * smooth(Math.max(0, Math.min(1, (u1[1] + 0.25) / 1.1))); twist(i ? -1 : 1, s[o + 6], s[o + 7], s[o + 8]); angles(ARM[i], U); back(W, U, V); angles(FORE[i], W);
     const G = D.legs[i], f = 28 + i * 5; if (seat) { ANG[THIGH[i] * 3] = -1.32; ANG[THIGH[i] * 3 + 1] = i ? -0.32 : 0.32; ANG[THIGH[i] * 3 + 2] = 0; ANG[SHIN[i] * 3] = 1.42 + Math.sin(P.t * 5 + i * 2) * 0.06; ANG[SHIN[i] * 3 + 1] = ANG[SHIN[i] * 3 + 2] = 0; ANG[FOOT[i] * 3] = 0.25; ANG[FOOT[i] * 3 + 1] = ANG[FOOT[i] * 3 + 2] = 0; continue; }
     const c = Math.cos(s[3]), e = Math.sin(s[3]), tip = s[f + 3], fx = s[f] * K - s[0] * K, fz = s[f + 1] * K - s[2] * K - Math.sin(tip) * 0.02 * K, st = Math.sin(tip), ct = Math.cos(tip); // bilek: burun aşağı dönünce parmak kökü yerde kalır
     const up = Math.max(0, 0.13 * K * st + G.ankle[1] * (ct - 1)); T[0] = fx * c - fz * e; T[1] = G.ankle[1] + (s[f + 2] - s[1]) * K + up; T[2] = fx * e + fz * c + 0.13 * K * (1 - ct) + G.ankle[2]; const w = s[f + 4]; limb(G, Math.sin(w) * 0.6, 0, 1, 1); angles(THIGH[i], U); back(W, U, V); angles(SHIN[i], W);
     const y = w - s[3], a = Math.cos(y), b = Math.sin(y); U[0] = a; U[1] = b * st; U[2] = b * ct; U[3] = 0; U[4] = ct; U[5] = -st; U[6] = -b; U[7] = a * st; U[8] = a * ct; back(W, V, U); angles(FOOT[i], W);
   }
   solve(out, base, D.bones, ANG);
+  for (let i = 0; i < 2; i++) { // kol omuzdan yukarı kalkınca köprücük de kalkar, omuz başı boyna yanaşır: yoksa deltoit çöker, kol gövdeye sonradan takılmış gibi durur
+    const h = LIFT[i] * K; if (h <= 0) continue; const c = (base + 1) * 16, x = (i ? 0.45 : -0.45) * h, y = h; for (let k = 0; k < 3; k++) { const v = out[c + k] * x + out[c + 4 + k] * y; out[(base + ARM[i]) * 16 + 12 + k] += v; out[(base + FORE[i]) * 16 + 12 + k] += v; }
+  }
 }
 /** Yürüyen kişinin bacağı (life-people.js): bileği (x, y, z)'ye götürür. tip: burnun aşağı dönüşü, yaw: ayağın yönü, turn: kalçanınki. k: eski açının payı (sıçrama). Kalça çerçevesinde, modelin ölçüsüyle. */
 export function plant(ang, D, i, x, y, z, tip, yaw, turn, k = 0) {
   const G = D.legs[i], c = Math.cos(turn), e = Math.sin(turn), st = Math.sin(tip), ct = Math.cos(tip); T[0] = x * c - z * e; T[1] = y; T[2] = x * e + z * c; limb(G, Math.sin(yaw) * 0.6, 0, 1, 1); angles(THIGH[i], U); back(W, U, V); angles(SHIN[i], W);
   const w = yaw - turn, a = Math.cos(w), b = Math.sin(w); U[0] = a; U[1] = b * st; U[2] = b * ct; U[3] = 0; U[4] = ct; U[5] = -st; U[6] = -b; U[7] = a * st; U[8] = a * ct; back(W, V, U); angles(FOOT[i], W);
   for (let n = 0; n < 9; n++) { const j = (n < 3 ? THIGH : n < 6 ? SHIN : FOOT)[i] * 3 + n % 3; ang[j] = ang[j] * k + ANG[j] * (1 - k); }
+}
+/** Yürüyen kişinin kollarını bir tavra (ACTS) götürür: k payı kadar karışır. L, R: sol, sağ kol bu tavırda mı. */
+const S2 = new Float64Array(N);
+export function hands(ang, D, act, t, q, k, L, R) {
+  ACTS[act](S2, t, q); for (let i = 0; i < 2; i++) {
+    if (!(i ? R : L)) continue; const o = 10 + i * 9, r = D.reach; T[0] = S2[o] * r; T[1] = D.mid[1] + S2[o + 1] * r; T[2] = D.mid[2] + S2[o + 2] * r; limb(D.arms[i], S2[o + 3], S2[o + 4], S2[o + 5], -1); twist(i ? -1 : 1, S2[o + 6], S2[o + 7], S2[o + 8]); angles(ARM[i], U); back(W, U, V); angles(FORE[i], W);
+    for (let n = 0; n < 6; n++) { const j = (n < 3 ? ARM : FORE)[i] * 3 + n % 3; let d = ANG[j] - ang[j]; d -= Math.round(d / 6.283185) * 6.283185; ang[j] += d * k; }
+  }
 }
