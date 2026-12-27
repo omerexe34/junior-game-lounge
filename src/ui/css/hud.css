@@ -35,7 +35,7 @@
 @keyframes yer { 12%, 80% { opacity: 1; } }
 .kose1 { display: flex; align-items: flex-start; }
 .mini { display: block; width: min(8.25rem, var(--harita, 99rem)); aspect-ratio: 1; overflow: hidden; pointer-events: auto; }
-.cluster:has(.objective:not([hidden])) .mini { width: min(8.25rem, max(4.5rem, var(--harita, 99rem) - 2.9rem)); } /* üstünde hedef yazarken */
+.objective:not([hidden]) ~ .kose1 .mini { width: min(8.25rem, max(4.5rem, var(--harita, 99rem) - 2.9rem)); } /* üstünde hedef yazarken */
 .mini canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; }
 .line { max-width: 19rem; padding: .4rem 1.1rem .35rem .8rem; background: var(--zemin); clip-path: polygon(0 0, 100% 0, calc(100% - .6rem) 100%, 0 100%); }
 .line b { display: block; font: 700 var(--d1)/1.05 var(--iri); }
