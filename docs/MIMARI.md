@@ -277,10 +277,10 @@ Duran sürücü telefonunu çıkarır (gösterge düğmesi, duraklatma ekranı, 
 ## Oturma ve izleme (`game/oturma.js`, `game/oturak.js`, `models/sit.js`, `ui/oturma.js`)
 Yaya (ya da duracak kadar yavaş süren) bir oturağın yanına gelince öneri düğmesi "Sit" olur: son adımları atar, döner, oturur; bisiklet bırakıldığı yerde kalır. Çubuk, aynı düğme ya da geri tuşu kaldırır.
 - **Kayıt tek yerdedir: `kit.seat({ x, y, z, yaw, n, gap, on, back, tip })`.** (x, y, z) kalçanın değdiği nokta, `yaw` bakılan yön, `n` yan yana kişi, `on` kalçadan ön kenara. `kit.bench`, `chair`, `cafeTable`, `hay`, tribün, çeşme çanağı, alçak duvar ve taş korkuluk kendini yazar; yeni bir oturak çizen de bunu çağırır, oturma koduna yer adı yazılmaz. Liste `world.oturaklar` olarak pişmiş dünyada da durur.
-- **Uygunluk** (`oturak.js`) oyuncu yanına ilk geldiğinde bir kez ölçülür: yükseklik 0,33 ile 0,64 m arası, önü düz ve açık, seyircisi yok. Yolu, dolu yeri (kasabalı, arkadaş) her öneride bakılır; bankın boş yarısı önerilir.
+- **Uygunluk** (`oturak.js`) oyuncu yanına ilk geldiğinde bir kez ölçülür: yükseklik 0,33 ile 0,64 m arası, önü düz ve açık, seyircisi yok. Yolu, dolu yeri (kasabalı, arkadaş) her öneride bakılır; bankın boş yarısı önerilir. Bir taramada en çok bir yeni yer ölçülür; görevde ve yarışta öneri çıkmaz.
 - **Duruş** `models/sit.js`: `ACTS` sırası ağa gider (yayanda kullanılmayan `crouch` dört biti, `1 + sıra`). Sona ekle, sırayı değiştirme. Eski sürüm yayanın bu bitlerine bakmaz, ayakta görür.
 - **Kamera**: fizik yerine `seat.step`, `cam.update`ten sonra `seat.look`. Omuz üstünden serbest dönüş; 1,3 kattan çok yaklaştırınca ya da "Watch" ile oturanın gözü. Hareketi `telefon-goz.js` hesaplar.
-- **Watch**: önce oda arkadaşı ve rakip, kimse yoksa dublör en yakın görünen transferi atlar (`tel.show`, kimse yerinden oynamaz), o da yoksa kasabalı. Yana kaydırınca sıradaki. Otururken `env.pace` güneşi 5 kat yürütür (odada değil), yakındaki kedi gelir (`cats.visit`). Ödül yoktur.
+- **Watch**: önce oda arkadaşı ve rakip, kimse yoksa dublör görünen en yakın transferi atlar (`tel.show`, kimse yerinden oynamaz; iki ucu görünen yoksa uçuşu ya da inişi görünen seçilir), o da yoksa kasabalı. Yana kaydırınca sıradaki. Otururken `env.pace` güneşi 5 kat yürütür (odada değil), yakındaki kedi gelir (`cats.visit`). Ödül yoktur.
 - Sınama: `tests/oturma.test.mjs` dünyanın her oturağında robotla oturur, 18 yöne bakar, kalkar.
 
 ## Tek teker (`game/wheelie.js`, `ui/denge.js`)
