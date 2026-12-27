@@ -30,7 +30,7 @@ export const SKILLS = [
   { id: 'wheelie', name: mark('Wheelie'), unit: 'm', most: 250, need: [250, 1000, 2800, 6000, 12000], next: mark('Balance zone {n} wider'), learn: mark('Ride on the back wheel'), hint: mark('Lift the front, then keep pedalling') },
   { id: 'stoppie', name: mark('Stoppie'), unit: 'm', most: 25, need: [40, 150, 420, 900, 1800], next: mark('Rolls {n} further'), learn: mark('Ride on the front wheel'), hint: mark('Pull back twice and hold') },
   { id: 'hop', name: mark('Bunny hop'), most: 1, need: [200, 600, 1600, 3200, 6400], next: mark('Hops {n} higher'), learn: mark('Hop and land it'), hint: mark('Hold hop for the full height') },
-  { id: 'transfer', name: mark('Transfers'), most: 1, need: [40, 120, 320, 640, 1280], next: mark('{n} higher off a fast edge'), learn: mark('Jump from stair to stair'), hint: mark('Hop at the edge of the stairs') },
+  { id: 'transfer', name: mark('Transfers'), most: 1, need: [40, 120, 320, 640, 1280], next: mark('{n} higher off a fast edge'), learn: mark('Jump from stair to stair'), hint: mark('Come in fast, hop right at the edge') },
   { id: 'tricks', name: mark('Tricks'), most: 1, need: [150, 500, 1300, 2600, 5200], next: mark('Tricks {n} faster'), learn: mark('Land your tricks'), hint: mark('Hold a trick in the air') },
   { id: 'landing', name: mark('Landing'), most: 1, need: [120, 400, 1000, 2000, 4000], next: mark('Takes drops {n} higher'), learn: mark('Land perfectly'), hint: mark('Level the bike before you land') },
 ];
