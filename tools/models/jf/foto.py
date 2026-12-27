@@ -185,13 +185,13 @@ def delik(d, r):
 TAC_KOL = (30, 18, 9, 4)
 
 
-def tac(p, d, R, y1, base, keys, section, low=-0.0294, k=0.0045, bevel=(), smooth=(), hubtop=0.0, cuts=(), bore=0.0143, lip=0.0, extra=()):
-    """Dövme tek taç: ölçülen kol (şerit), torna yatak tablası ve boru yuvaları, aralarında kavis. section(a): kolun kesiti (serit.arm), y1: yuvanın üstü, base: tablanın yarıçapı."""
+def tac(p, d, R, y1, base, keys, section, low=-0.0294, k=0.0045, bevel=(), smooth=(), hubtop=0.0, cuts=(), bore=0.0143, lip=0.0, extra=(), oval=0.0010):
+    """Dövme tek taç: ölçülen kol (şerit), torna yatak tablası ve boru yuvaları, aralarında kavis. section(a): kolun kesiti (serit.arm), y1: yuvanın üstü, base: tablanın yarıçapı, oval: yuvanın alt kenarının yuvarlağı."""
     X, Z, b, c, y0 = d.X, d.Z, base, (d.X, 0, d.Z), d.low
     q = serit.arm(keys, section, 0.0035)
     if smooth:
         q.smooth = list(smooth)
-    sock = [(d.r + 0.0002, y0 + 0.0014), (d.r + 0.0008, y0), (R + lip - 0.0010, y0), (R + lip, y0 + 0.0010)] + ([(R + lip, y0 + 0.0052), (R, y0 + 0.0064)] if lip else []) + [(R, y1 - 0.0030), (R - 0.0009, y1 - 0.0010), (R - 0.0026, y1), (0, y1)]
+    sock = [(d.r + 0.0002, y0 + 0.0014), (d.r + 0.0008, y0), *([(R + lip - 0.0010, y0), (R + lip, y0 + 0.0010)] if oval <= 0.0010 else [(R + lip - oval * (1 - np.sin(t)), y0 + oval * (1 - np.cos(t))) for t in np.radians([0, 22, 45, 68, 90])])] + ([(R + lip, y0 + 0.0052), (R, y0 + 0.0064)] if lip else []) + [(R, y1 - 0.0030), (R - 0.0009, y1 - 0.0010), (R - 0.0026, y1), (0, y1)]
     hub = [(bore - 0.0006, low + 0.0010), (bore, low), (b - 0.0056, low), (b - 0.0022, low + 0.0030), (b - 0.0012, low + 0.0080), (b - 0.0012, -0.0180), (b, -0.0150), (b, -0.0092), (b - 0.0010, -0.0080), (b - 0.0024, -0.0078), (0, -0.0078)]
     for L, keep in enumerate(LEVEL):
         p.ready += [(m, a, keep) for m, a in q.mesh(TAC_KOL[L], list(bevel) if L < 3 else False)]

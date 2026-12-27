@@ -9,7 +9,7 @@ from . import serit
 from .dokum import Cast, LEVEL
 from .foto import *
 
-TAKOZ = 0.0130  # alttaki kulakla kaliper arasındaki siyah ara parçanın boyu (203 mm disk için, gerçek çatallardaki gibi)
+TAKOZ = 0.0180  # alttaki kulakla kaliper arasındaki siyah ara parçanın boyu (203 mm disk için, gerçek çatallardaki gibi)
 
 
 def yay(d, q, section, soft=0.0050, bevel=0.0009, **k):
@@ -30,7 +30,7 @@ def iki(f):
     return S.S(lambda v: f(v * [-1, 1, 1]), [-f.hi[0], f.lo[1], f.lo[2]], [-f.lo[0], f.hi[1], f.hi[2]])
 
 
-def ayak(d, x0, x1, r=0.0158, low=(-0.0040, 0.006, 0.0115), high=(0.0400, 0.006, 0.0095), edge=0.0030, soft=0.016, kulak=None):
+def ayak(d, x0, x1, r=0.0158, low=(-0.0040, 0.006, 0.0115), high=(0.0480, 0.0010, 0.0095), edge=0.0034, soft=0.018, kulak=None):
     """Bir bacağın ayağı: dingil yuvası ve bacağa çıkan perde. low, high: perdenin iki merkezi (y, bacak ekseninden z, yarıçap); kulak: alttaki sıkma çenesinin boyu."""
     f = boot((0, d.rake, r), (low[0], d.Z + low[1], low[2]), (high[0], d.Z + high[1], high[2]), x0, x1, edge, soft)
     if kulak:
@@ -44,7 +44,8 @@ def kulak(d, r=0.0078, leg=(0.0030, 0.0040, 0.0092), up=(-0.0040, 0.0040, 0.0108
     out = []
     for e, w, deep in ((1, leg, TAKOZ + 0.0040), (-1, up, 0.0105)):
         a = d.post(e, deep - 0.0040)
-        out.append(prism(F.hull2([(a, r - 0.0004), ((0, a[1] + w[0], w[1]), w[2])]), x - r + 0.0010, d.X - 0.004, 'x', 0.0026))
+        kok = [((0, a[1] + w[0], w[1]), w[2])] + ([((0, a[1] + 0.0200, w[1]), 0.0060)] if e > 0 else [])  # alttaki kökü yukarı doğru dolgun: bacaktan tek parça çıkar
+        out.append(prism(F.hull2([(a, r - 0.0004), *kok]), x - r + 0.0010, d.X - 0.004, 'x', 0.0026))
         out.append(S.cyl(d.post(e, deep + 0.0020), d.post(e, TAKOZ if e > 0 else 0), r, round_=0.0009))
     flat = S.box((x - 0.0070 + 0.05, 0.05, 0), (0.05, 0.2, 0.2))  # diske bakan yan düz: dönen perçinlere 1.3 mm kalır
     return S.inter(S.union(*out, k=0.004), flat, k=0.0008), [S.cyl(d.post(-1, 0.014), d.post(-1, -0.01), 0.0026)]
