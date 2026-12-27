@@ -591,7 +591,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     step(dt, input, camYaw = 0) {
       if (input.rescue && P.mode === 'ride') respawn(1); if (input.jump && !jumpWas) { popT = POP; held = 0; } else popT -= dt; if (input.jump || input.hold) held += dt; jumpWas = !!input.jump; const k = Math.max(1, Math.ceil(dt * 120)), h = dt / k;
       if (input.undo) takeBack();
-      for (let i = 0; i < k; i++) { if (P.mode === 'ride') ride(h, input); else if (P.mode === 'crash') tumble(h); else walkStep(h, input, camYaw); }
+      if (dt > 0) for (let i = 0; i < k; i++) { if (P.mode === 'ride') ride(h, input); else if (P.mode === 'crash') tumble(h); else walkStep(h, input, camYaw); }
     },
   };
 }

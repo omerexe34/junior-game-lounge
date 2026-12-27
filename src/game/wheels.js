@@ -23,6 +23,8 @@ const TURNS = 50, STONES = Float32Array.from({ length: TURNS * 40 }, (_, i) => {
 const stony = turn => STONES[Math.floor((turn < 0 ? turn + TURNS : turn) * 40) % STONES.length];
 /** Tek tekerde dingil yerden bir yarıçap yukarıda kalır: araç çizgisi arka tekerin değdiği yerde döndüğü için bisiklet o kadar kaldırılır (m, çizgiye dik). */
 export const raise = rel => R / Math.cos(clamp(rel, 0, 1.15)) - R;
+/** Basamak burnundan e uzaktaki tekerin burun çizgisinin altına indiği pay. Teker yarıçapından uzaktaki burun artık değmez: basamak ne kadar uzun olursa olsun sonuç sayıdır (Maçka'nın eski kapısında 0,46 m'ydi, kök eksiye düşüyor, bisiklet çizilemiyordu). */
+const dip = e => (e < R ? R - Math.sqrt(R * R - e * e) : R);
 
 /** Sönümlü yay, küçük alt adımlarla. s: [yer, hız] */
 function ring(s, w, z, dt) { const n = Math.max(1, Math.ceil(dt * w * 3)), h = dt / n; for (let i = 0; i < n; i++) { s[1] -= (s[0] * w * w + 2 * z * w * s[1]) * h; s[0] += s[1] * h; } return s[0]; }
@@ -37,7 +39,7 @@ export function createWheels({ ground, player: P }) {
   function under(x, z, y, sy, cy, fall, v) {
     const h = ground.height(x, z, y, hit), q = hit.solid; if (!q || q.kind !== 2) { const s = (ground.height(x + sy * 0.2, z + cy * 0.2, h + 0.3) - h) / 0.2; tilt = Math.abs(s) < 0.65 ? Math.atan(s) : 9; return h + (ground.cover ? ground.cover(x, z, h) : 0); }
     const u = clamp((x - q.x) * q.s + (z - q.z) * q.c + q.hd, 0, 2 * q.hd) / q.run, k = Math.floor(u), p = u - k; if (k >= q.steps - 1) { tilt = 0; return h; } tilt = Math.atan(q.rise / q.run * (sy * q.s + cy * q.c));
-    const e = Math.min(p, 1 - p) * q.L, half = q.L / 2, t = half / Math.max(v, 1), deep = R - Math.sqrt(R * R - half * half); return h + (R - Math.sqrt(R * R - e * e)) * (1 - Math.min(1, 0.5 * fall * t * t / deep));
+    const t = q.L / 2 / Math.max(v, 1), line = q.yLow + q.rise * (1 + u); return h + Math.max(0, line - h) * (1 - Math.min(1, 0.5 * fall * t * t / dip(q.L / 2)));
   }
 
   /** Tekerin aştığı kenar (son basamağın burnu, kaldırım, duvarın üstü): teker ondan yuvarlanarak iner, içinden geçmez. */
@@ -97,9 +99,12 @@ export function createWheels({ ground, player: P }) {
     let cF = (wF - uF) / trF, cR = 0; if (cF > 1) { uF = wF - trF; cF = 1; } else if (cF < 0) { if (on && !free) uF = Math.max(-0.05, Math.min(uF, wF + 0.012)); cF = 0; eF = Math.max(eF, uF); }
     let sRear = sR; if (hard) { eR = Math.max(eR, on ? -0.05 : 0); slow = on ? damp(slow, eR, 9, dt) : eR; sRear = slow; uR = eR - squash + (on ? clamp(ringR[0], 0, 0.04) : 0); }
     else { cR = (wR - uR) / trR; if (cR > 1) { uR = wR - trR; cR = 1; } else if (cR < 0) { if (on && !freeR) uR = Math.max(-0.05, Math.min(uR, wR + 0.012)); cR = 0; eR = Math.max(eR, uR); } }
-    out.compF = cF; out.compR = cR; out.shake = (uF - uR) / wb; out.heave = (uF + uR) / 2 + hang + hangF; out.fastS = out.shake - (sF - sRear) / wb + jogS; out.fastH = out.heave - hang - hangF - (sF + sRear) / 2 + jogH; out.pitch = calm; return out;
+    out.compF = cF; out.compR = cR; out.shake = (uF - uR) / wb; out.heave = (uF + uR) / 2 + hang + hangF; out.fastS = out.shake - (sF - sRear) / wb + jogS; out.fastH = out.heave - hang - hangF - (sF + sRear) / 2 + jogH; out.pitch = calm;
+    if (!Number.isFinite(out.compF + out.compR + out.shake + out.heave + out.fastS + out.fastH + out.roll + out.bar + out.hit + out.accel + out.pitch)) heal(); return out; // bozuk tek sayı bütün çizimi durdurur
+
   }
   /** Işınlanınca yaylar durur, eski kenarlar ve eski eğim unutulur. */
   const reset = () => { for (const s of [sinkF, sinkR, ringF, ringR, rollS, barS]) s[0] = s[1] = 0.0001; for (const E of edges) { E.on = false; E.py = -1e3; } eF = eR = slow = 0.026; slams = P.slam ? P.slam.n : 0; vWas = P.speed; acc = 0.0001; calm = P.pitch; posS = P.pos.y; velS = P.vel.y; live = false; };
+  function heal() { reset(); squash = rough = 0.0001; jig = 0.5; note = 42.5; frameT = 1 / 60; calm = calm || 0; velS = velS || 0; posS = posS || 0; vWas = vWas || 0; for (const k in out) out[k] = 0; out.pitch = calm; }
   return { out, update, reset };
 }
