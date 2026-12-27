@@ -1,6 +1,6 @@
 // iPhone kabuğu Mac olmadan denetlenir: proje dosyası, bildirimler, dosya türleri, köprünün iki yakası, sayfadaki yarısının davranışı. Swift'in kendisine tools/ios/denetle.mjs bakar.
 import test from 'node:test'; import assert from 'node:assert/strict'; import vm from 'node:vm'; import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { PACKS, STARTER } from '../src/data/market.js';
+import { PACKS, ROOMS, STARTER } from '../src/data/market.js';
 import { LANGS } from '../src/i18n/index.js';
 import { createFiles } from '../src/core/native.js';
 import { project } from '../tools/ios/proje.mjs';
@@ -93,7 +93,7 @@ test('mikrofon: istenirken ses türü değişir, bırakılınca ve izin alınmay
 test('satış: durum yazı olarak okunur, biten pencere bir kez; ürün adları oyununkidir', () => {
   const { N, sent } = page(); N.set({ shop: { prices: { coins_s: '₺29,99' }, owned: [{ id: 'coins_s', token: 'a.b.c', paid: true, done: false }], ended: { id: 'coins_s', how: 'ok', token: 'a.b.c' } } }); assert.equal(JSON.parse(N.shopRead()).ended.how, 'ok'); assert.equal(JSON.parse(N.shopRead()).ended, undefined);
   assert.equal(N.shop(), true); N.shopOpen('coins_s,starter'); N.shopBuy('coins_s', '12'); N.shopDone('a.b.c', false); assert.deepEqual(sent.slice(1), [['shopOpen', 'coins_s,starter'], ['shopBuy', 'coins_s'], ['shopDone', 'a.b.c']]);
-  assert.match(swift['Shop.swift'], new RegExp(`once = "${STARTER.id}"`)); const guide = read('docs/IOS.md'); for (const p of [...PACKS, STARTER]) assert.ok(guide.includes('`' + p.id + '`'), p.id + ' docs/IOS.md içinde yok');
+  assert.match(swift['Shop.swift'], new RegExp(`once = "${STARTER.id}"`)); const guide = read('docs/IOS.md'); for (const p of [...PACKS, STARTER, ...ROOMS]) assert.ok(guide.includes('`' + p.id + '`'), p.id + ' docs/IOS.md içinde yok');
 });
 test('GitHub işi yalnız elle başlar, sırlar dosyada durmaz', () => {
   const w = read('.github/workflows/ios.yml'), on = /^on:\n((?: .*\n|\n)+)/m.exec(w)[1]; assert.match(on, /workflow_dispatch/); assert.doesNotMatch(on, /pull_request|branches|schedule/); assert.match(on, /tags: \['ios-\*'\]/); assert.doesNotMatch(w, /BEGIN (EC )?PRIVATE KEY|wss?:\/\/\w/); assert.match(w, /permissions:\n  contents: read/);

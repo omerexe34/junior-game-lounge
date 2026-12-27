@@ -27,7 +27,7 @@ attack('taşkın: büyük ileti, ileti yağmuru, derin ve dev JSON', async s => 
 });
 attack('fırtına: yüzlerce kez bağlanıp kopan telefonlar geriye oda bırakmaz', async s => {
   const users = await Promise.all(Array.from({ length: 24 }, async () => (await s.app.accounts.guest()))); await Promise.all(users.map(async (user, i) => { for (let k = 0; k < 8; k++) { const p = await s.phone({ user, back: k % 3 > 0, hello: false }); if (!p.closed) { p.send({ t: 'hello', v: PROTOCOL, map: 'm' + i % 3, token: user.token, back: k % 3 > 0, city: i % 2 === 0 }); p.send({ t: r.pick(['quick', 'create']) }); if (r.chance(0.6)) await sleep(r() * 30); } if (r.chance(0.5)) p.drop(); else p.ws.close(); } }));
-  await until(async () => (await s.app.rooms.live()) === 2, 'kopan bağlantılar açık kaldı'); for (const u of users) await s.app.rooms.gone((await s.app.accounts.who(u.token)).id, 'idle'); assert.deepEqual([(await s.app.rooms.stats()), (await s.people()).length], [{ riders: 2, rooms: 1, city: 300 }, 2]);
+  await until(async () => (await s.app.rooms.live()) === 2, 'kopan bağlantılar açık kaldı'); for (const u of users) await s.app.rooms.gone((await s.app.accounts.who(u.token)).id, 'idle'); assert.deepEqual([(await s.app.rooms.stats()), (await s.people()).length], [{ riders: 2, rooms: 1, city: 300, room: 5 }, 2]);
 });
 attack('HTTP: çöp satırlar, dev başlıklar, yol ve başlık oyunları, SQL', async s => {
   const raw = (text, wait = 400) => new Promise(ok => { let out = ''; const c = connect(s.port, '127.0.0.1', () => c.write(text)); c.on('data', d => { out += d; }).on('error', () => {}).on('close', () => ok(out)); setTimeout(() => { c.destroy(); ok(out); }, wait); }), H = 'Host: x\r\n', first = async t => (await raw(t)).split('\r\n')[0];

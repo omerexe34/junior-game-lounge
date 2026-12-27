@@ -48,9 +48,9 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
 
   /* ---- Kim var ---- */
   function sync() {
-    dirty = false; let born = false;
-    for (let i = list.length - 1; i >= 0; i--) { const q = list[i]; if (from.riders.get(q.r.s) !== q.r) { let same = null; for (const r of from.riders.values()) if (r.id === q.r.id) same = r; if (same) { q.r = same; continue; } leave(q); list.splice(i, 1); } }
-    for (const r of from.riders.values()) if (!list.some(q => q.r === r)) {
+    dirty = false; let born = false; const cast = from.near || from.riders; // kalabalık arkadaş odasında yalnız yakındakiler
+    for (let i = list.length - 1; i >= 0; i--) { const q = list[i]; if (cast.get(q.r.s) !== q.r) { let same = null; for (const r of cast.values()) if (r.id === q.r.id) same = r; if (same) { q.r = same; continue; } leave(q); list.splice(i, 1); } }
+    for (const r of cast.values()) if (!list.some(q => q.r === r)) {
       let k = free.findIndex(q => q.worn && q.worn === r.look); if (k < 0) k = free.length - 1; if (k < 0 && born) { dirty = true; break; } let q; if (k >= 0) [q] = free.splice(k, 1); else { born = true; q = person(list.length); } // az önce giden aynı kişiyse giysisi üstündedir. Kare başına bir yeni kişi: yirmi kişi birden gelince kare düşmez
       q.r = r; q.ok = !!q.worn && q.worn === r.look; q.look = q.ok ? r.look : ''; q.a = 0.001; q.vis = 0; q.on = false; q.rank = 1e9; q.pose.reset(); list.push(q);
     }
