@@ -5,6 +5,7 @@ import numpy as np
 import shapely
 from jf import mesh as M, frame as F, kalip as K, sdf as S
 from jf.enduro import Enduro
+from jf.hidro import dik
 from jf.karbon import gland, occluders, part, slab
 
 LIBS = ('jf/enduro.py',)
@@ -25,7 +26,7 @@ YELKEN = K.poly(b(.4060, st(.406)), b(.4040, st(.404) + .0165), b(.3720, -.0290)
 HEAD = K.poly(h(-.001, -.028), h(-.001, .0272), h(L + .001, .0232), h(L + .001, -.022))
 KOPRU = K.band([b(.1560, .0040), P4 + [0, -.0020, -.006], b(.1300, .1240), b(.1240, .1700)], [(0, .0165), (.3, .0180), (.7, .0185), (1, .0230)])
 EAR = K.fill(K.hull((P6, .0140), (b(.3700, .3020), .006), (b(.3140, .2720), .008)), .008)
-BODY = K.fill(K.fill(K.join(TT, DT, MAST, HEAD, K.disc(o.bb, .0300), K.hull((P1, .0205), (b(.030, .004), .026))), .014).union(YELKEN).union(KOPRU), .009).union(EAR); BODY = K.fill(BODY, .005)
+BODY = K.fill(K.fill(K.join(TT, DT, MAST, HEAD, K.disc(o.bb, .0300), K.hull((P1, .0205), (b(.030, .004), .026))), .0085).union(YELKEN).union(KOPRU), .009).union(EAR); BODY = K.fill(BODY, .005)
 
 W = K.widest(K.ridge([h(.055, .0), *DT_AX[1:]], [(0, .0290), (.12, .0285), (.45, .0270), (.7, .0290), (.85, .0350), (1, .0378)], [(0, .52), (.7, .52), (.86, .24), (1, .12)], [(0, .42), (.7, .42), (1, .12)], .0018),
              K.ridge([h(.092, .0), *TT_AX[1:]], [(0, .0272), (.2, .0215), (.6, .0175), (1, .0180)], .34, .34, .0020),
@@ -34,7 +35,7 @@ W = K.widest(K.ridge([h(.055, .0), *DT_AX[1:]], [(0, .0290), (.12, .0285), (.45,
 
 # ---------------------------------------------------------------- arka üçgen
 CS = K.fill(K.join(K.poly(b(.0035, -.3930), b(.0085, -.3000), b(.0115, -.2350), b(.0125, -.1270), b(.0140, -.0850), b(.0350, -.0520), b(.0520, -.0300), b(.0200, -.0180), b(-.0180, -.0480), b(-.0270, -.0690), b(-.0290, -.1290), b(-.0306, -.2400), b(-.0290, -.3000), b(-.0270, -.3950), r=.005), K.hull((P1, .0186), (b(.0330, -.0330), .0190)), K.disc(P2, .0150)), .016)
-SS = K.band([b(.2010, -.0420), b(.1880, -.0720), b(.1630, -.1230), b(.1110, -.2345), b(.0580, -.3500), b(.0300, -.4080), b(.0150, -.4380)], [(0, .0190), (.12, .0190), (.3, .0172), (.7, .0168), (.88, .0170), (1, .0175)])
+SS = K.band([b(.2010, -.0420), b(.1880, -.0720), b(.1630, -.1230), b(.1110, -.2345), b(.0580, -.3500), b(.0300, -.4080), b(.0150, -.4380)], [(0, .0190), (.12, .0190), (.3, .0192), (.5, .0212), (.72, .0190), (.88, .0176), (1, .0175)])
 STAY = K.soft(K.fill(K.join(SS, K.hull((P5, .0128), (P3, .0138)), K.hull((ax, .0190), (b(.0300, -.4080), .0165)), K.hull((ax, .0170), (P2 + [0, .0120, -.010], .0120))), .030), .003)
 PORT = h(.066, -.030, .0245); DIR = M.unit(np.array([.42, .10, .90]))
 
@@ -43,6 +44,8 @@ def frame():
     """Ana kadro."""
     f = part('frame', 1.0); core = E.shell(BODY, W, TOP, UPST, [(P4, .0165, .0398), (P1, .0200, .0272)], (EAR, .0232), slot_up=.03)
     f.add(M.solid(core, .0016, half=True), 'paint')
+    # ince, iki geçişli dikiş: borular kafa ile sele borusuna burada kavuşur
+    dik(f, [(core, S.cyl(h(-.010), h(L + .010), HR0 + .0060, HR1 + .0060), {'lod': 1, 'minlen': .05}), (core, S.cyl(b(.2750, -.0250), TOP, .0232), {'lod': 1, 'keep': lambda c: c[1] > o.bb[1] + .285 and c[2] > np.interp(c[1] - o.bb[1], [.28, .42], [-.010, -.056]) + o.bb[2]})], r=.0017, pitch=.0024)
     E.armour(f, core, E.zone((-.05, -.020), (-.012, .010), (-.004, .050), (.020, .090), (.056, .124), (.112, .148), (.124, .262), (.02, .24), (-.07, .10)), [b(-.026, .010), b(-.010, .070), b(.036, .130), b(.118, .196)], pitch=9, thick=.0030)
     f.add(M.bolt(b(.0940, .1720, .0300), (1, 0, 0), .0042, h=.0022, kind='dome', seg=14), 'steel', 1); f.add(M.bolt(b(.0940, .1720, -.0300), (-1, 0, 0), .0042, h=.0022, kind='dome', seg=14), 'steel', 1)
     n = M.unit(np.array([0, -.86, .51])); E.bosses(f, BODY, [(b(.4340, .1980), n), (b(.4720, .2530), n)])
@@ -76,9 +79,9 @@ def rock():
 
 SA = M.unit(P6 - P5); NA = np.array([0, SA[2], -SA[1]]); YL = .0730; sa = lambda t, n=0.0: P5 + SA * t + NA * n
 def yoke():
-    """Amortisör çatalı: maşanın ucundan sele borusunu iki yandan sarar, önde amortisörün gözünü tutar."""
-    shape = K.fill(K.join(K.hull((P5, .0132), (sa(.030, .001), .0112)), K.hull((sa(.030, .001), .0112), (sa(YL), .0112))), .02); x = F.lerp_z([(P5[2] - .02, .0258), (P5[2] + .034, .0258), (P5[2] + .056, .0236), (P5[2] + .10, .0236)])
-    y = _plate(shape, x, .0042, [(P5, .0130), (sa(YL), .0110)], 'yoke', 1.2, pockets=[K.hull((sa(.022, .001), .0048), (sa(.052, .001), .0050))]); e_ = sa(YL)
+    """Dövme amortisör çatalı: iki kolun arasında yuvarlak uçlu pencere; maşanın ucundan sele borusunu iki yandan sarar, önde amortisörün gözünü tutar."""
+    shape = K.fill(K.join(K.hull((P5, .0148), (sa(.030), .0150)), K.hull((sa(.030), .0150), (sa(YL - .006), .0138), (sa(YL), .0122))), .02); x = F.lerp_z([(P5[2] - .02, .0258), (P5[2] + .034, .0258), (P5[2] + .056, .0236), (P5[2] + .10, .0236)])
+    y = _plate(shape, x, .0042, [(P5, .0130), (sa(YL), .0110)], 'yoke', 1.2, cuts=[slab(K.hull((sa(.0400), .0058), (sa(.0555), .0062)), -.06, .06)]); e_ = sa(YL)
     for e in (1, -1): y.add(M.bolt(X(e_, e * .0282), (e, 0, 0), .0082, h=.0022, kind='dome', seg=16), 'shockC', 1); y.add(M.rod(X(e_, e * .0150), X(e_, e * .0198), .0082, seg=16), 'ano', 3)
     y.add(M.rod(X(e_, -.0220), X(e_, .0220), .0049, seg=14), 'steel', 1); return y
 
