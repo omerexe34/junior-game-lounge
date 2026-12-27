@@ -12,7 +12,7 @@ Reklam ağı, araya giren reklam ve reklam kimliği yok. Ama oyunun şehrinde se
 
 **App Store Connect'te bak:** yaş derecelendirmesindeki reklam sorusu ile gizlilik bölümündeki "Üçüncü taraf reklamı / geliştiricinin kendi reklamı" amaçları. Pankart için hiçbir veri toplanmaz, bu yüzden gizlilik cevapları değişmez; yaş sorusunu pankartları düşünerek cevapla.
 
-Mağaza yazısındaki başlık bu yüzden "Reklam yok" değil, "Araya giren reklam yok".
+Mağaza yazısındaki başlık bu yüzden "Reklam yok" değil, "Araya giren reklam yok". Gizlilik metni de aynısını söyler: reklam ağı ve araya giren reklam yok, şehirde kendi uygulamamızın durağan pankartları var.
 
 ## Uygulama erişimi
 Bütün özellikler kısıtlamasız açık. Giriş gerekmez, birlikte sürmek için de misafir kimliği kendiliğinden açılır.

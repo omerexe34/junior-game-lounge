@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { ground, okunur, world } from './reklam-dunya.mjs'; import { BEZ, RENK, YAZI, bez, reklamCells } from '../src/world/reklam.js'; import { YERLER } from '../src/world/reklam-plan.js';
+import { ground, okunur, world } from './reklam-dunya.mjs'; import { BEZ, RENK, YAZI, YELKEN_EN, YELKEN_ORTA, bez, reklamCells } from '../src/world/reklam.js'; import { YERLER } from '../src/world/reklam-plan.js';
 import { corridors } from '../src/world/town-houses.js'; import { roadDist } from '../src/world/town-plan.js'; import { LINES } from '../src/world/mountain-lines.js'; import { PARK } from '../src/world/mountain-park-plan.js'; import { AXIS, edges } from '../src/world/macka-plan.js';
-import { clothAtlas } from '../src/game/markers-art.js'; import { raceCloth } from '../src/game/race-cloth.js';
+import { clothAtlas } from '../src/game/markers-art.js'; import { feather, Soup } from '../src/game/cloth.js'; import { raceCloth } from '../src/game/race-cloth.js';
 // Oyunun sahibinin kendi uygulamasının pankartları: yalnız yazı, yolun dışında, iki yüzü de okunur, ek çizim yok
 const list = world.bezler.filter(b => String(b.c || '').startsWith('rk:')), orta = b => (b.a ? [0, 1, 2].map(i => (b.a[i] + b.b[i]) / 2) : b.at);
 /** Pankartın yerdeki noktaları, yarım metrede bir. */
@@ -46,4 +46,9 @@ test('iki yüzü de soldan sağa okunur; hepsi yarışın tek ağındadır ve bi
 test('hücreler atlasın içinde ve birbirinin üstünde değil', () => {
   const Q = Object.entries(BEZ); for (const [k, [x, y, w, h]] of Q) { assert.ok(x >= 0 && x + w <= 1024, k); for (const [m, [a, b, c, d]] of Q) assert.ok(m === k || x + w <= a || a + c <= x || y + h <= b || b + d <= y, `${k} ${m}`); }
   assert.equal(Object.keys(reklamCells(null, 0, () => [0, 0, 1, 1])).length, Q.length);
+});
+test('yelken bayrakta yazı bezin düz yerindedir: harf boyu baştan sona aynı', () => {
+  const S = new Soup(); feather(S, [0, 0, 0, 0], [0, 0, 1, 1], 0, 0, 0, 0, { h: 4.6, seg: 6, side: 4, ns: 2, nt: 7 }); const g = S.geometry(), { position: P, uv: U, normal: N } = g.attributes, I = S.i;
+  const x = (u, v) => { for (let k = 0; k < I.length; k += 3) { const [a, b, c] = I.slice(k, k + 3), D = (U.getY(b) - U.getY(c)) * (U.getX(a) - U.getX(c)) + (U.getX(c) - U.getX(b)) * (U.getY(a) - U.getY(c)); if (N.getZ(a) < 0.9 || Math.abs(D) < 1e-9) continue; const p = ((U.getY(b) - U.getY(c)) * (u - U.getX(c)) + (U.getX(c) - U.getX(b)) * (v - U.getY(c))) / D, q = ((U.getY(c) - U.getY(a)) * (u - U.getX(c)) + (U.getX(a) - U.getX(c)) * (v - U.getY(c))) / D; if (p > -1e-6 && q > -1e-6 && p + q < 1 + 1e-6) return P.getX(a) * p + P.getX(b) * q + P.getX(c) * (1 - p - q); } };
+  const boy = [-0.5, -0.45, -0.25, 0, 0.25, 0.5].map(k => { const v = 1 - YELKEN_ORTA + YELKEN_EN * k; return x(0.56, v) - x(0.32, v); }), en = Math.max(...boy); assert.ok(en > 0.2 && boy.every(b => b > en * 0.97), boy.map(b => b.toFixed(3)).join());
 });
