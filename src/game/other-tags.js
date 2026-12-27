@@ -4,7 +4,7 @@ import { drawCall } from '../ui/calls-art.js';
 
 /**
  * Öteki sürücülerin adları, uzaktakilerin işaretleri ve hazır sözlerin çizimleri: tek ağ, tek doku, tek çizim. Hep en üstte çizilir: köşeyi dönen arkadaş gözden yitmez.
- * Yer ekranda hesaplanır: levhalar birbirinin üstüne binmez, öndeki yerinde kalır, arkadaki yukarı çıkar. Levha kasabanın emaye tabelalarındandır; rengi yerin (seat) rengidir, haritalarda da odur.
+ * Yer ekranda hesaplanır: levhalar birbirinin üstüne binmez, öndeki yerinde kalır, arkadaki yukarı çıkar. Rengi yerin (seat) rengidir, haritalarda da odur.
  */
 export const SEAT_COLOR = ['#1747a6', '#c22a2a', '#1f7d45', '#d96a0b', '#7440a8', '#0c8288', '#cc3f86', '#7b4b26', '#2f86cc', '#8d7a08', '#94243f', '#4b7a1c', '#3c4a5c', '#b0527a', '#5a55c9', '#a5512b'];
 const W = 1024, H = 384, CW = 340, CH = 52, ICON = 84, PIN = 48, ROW1 = 5 * CH, TALK = 6 * ICON + 8 * PIN + 8, MAX = 40, CELLS = 15, SLOW = 0.4, NAMED = 60, CROWD = 8, THRONG = 5; // hücreler (px): adlar 3 x 5, sözler, işaretler. NAMED: adın okunduğu en uzak yer (m); CROWD: aynı anda ekranda duran ad, ötesi iğne kalır (on beş ad yolu kapatır); on beşten çok kişi varken THRONG. CELLS: yazılı duran ad; kalabalıkta en uzun süredir görünmeyenin hücresi yenisine geçer, SLOW sn'de bir hepsi birden (her yazış dokuyu yeniden yollar), o ana dek iğnesi durur

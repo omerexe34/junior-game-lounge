@@ -28,15 +28,15 @@ export const LINES = {
 export const lineCount = () => Object.values(LINES).reduce((n, g) => n + Object.values(g).reduce((m, l) => m + l.length, 0), 0);
 
 const W = 512, H = 144, FONT = "700 52px 'Sofia','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif";
-/** n adet balon (her biri 1 çizim, yalnız görünürken). Emaye tabela dilinde: krem zemin, mavi kontur. */
+/** n adet balon (her biri 1 çizim, yalnız görünürken). Ekranların levhasıyla aynı: düz beyaz, köşeli, mürekkep yazı. */
 export function createTalk({ scene, n = 3 }) {
   let turn = 0; const r = rng(909), recent = [], slots = Array.from({ length: n }, () => {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false })); s.center.set(0.5, 0); s.visible = false; s.renderOrder = 20; s.name = 'balon'; scene.add(s); return { cv, g: cv.getContext('2d'), tex, s, t: 0, max: 0, who: null, w: 1, dy: 2, lift: 0, n: 0 };
   });
   function paint(b, text) {
-    const g = b.g; g.clearRect(0, 0, W, H); g.font = FONT; let f = 1; const tw = g.measureText(text).width; if (tw > W - 64) { f = (W - 64) / tw; g.font = FONT.replace('52px', Math.floor(52 * f) + 'px'); } const w = Math.min(tw * f, W - 64) + 48, x = (W - w) / 2, y = 6, h = 92, R = 20;
-    g.beginPath(); g.moveTo(x + R, y); g.arcTo(x + w, y, x + w, y + h, R); g.arcTo(x + w, y + h, x, y + h, R); g.lineTo(W / 2 + 20, y + h); g.lineTo(W / 2 - 4, H - 6); g.lineTo(W / 2 - 14, y + h); g.arcTo(x, y + h, x, y, R); g.arcTo(x, y, x + w, y, R); g.closePath(); g.fillStyle = '#fbf7ee'; g.fill(); g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = '#1747a6'; g.stroke();
+    const g = b.g; g.clearRect(0, 0, W, H); g.font = FONT; let f = 1; const tw = g.measureText(text).width; if (tw > W - 64) { f = (W - 64) / tw; g.font = FONT.replace('52px', Math.floor(52 * f) + 'px'); } const w = Math.min(tw * f, W - 64) + 48, x = (W - w) / 2, y = 6, h = 92;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h); g.lineTo(W / 2 + 18, y + h); g.lineTo(W / 2 - 12, H - 6); g.lineTo(W / 2 - 12, y + h); g.lineTo(x, y + h); g.fillStyle = '#fff'; g.fill();
     g.fillStyle = '#14202b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, y + h / 2 + 3); b.w = w / W; b.tex.needsUpdate = true;
   }
   return {
