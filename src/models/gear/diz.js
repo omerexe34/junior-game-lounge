@@ -11,6 +11,9 @@ function onArm(x, y, z, o) {
   const S = BIND.shoulder, E = BIND.elbow, up = (x - S.x) * BIND.armDir.x + (y - S.y) * BIND.armDir.y + (z - S.z) * BIND.armDir.z, D = up < L.upper ? BIND.armDir : BIND.foreDir, C = up < L.upper ? S : E, t = up < L.upper ? up : Math.max(0, (x - E.x) * D.x + (y - E.y) * D.y + (z - E.z) * D.z);
   o.s = up < L.upper ? up : L.upper + t; o.c = [C.x + D.x * t, C.y + D.y * t, C.z + D.z * t]; const q = [x - o.c[0], y - o.c[1], z - o.c[2]]; o.r = Math.hypot(...q); o.a = (Math.atan2(q[2], -q[0] * D.y + q[1] * D.x) / (2 * Math.PI) + 1) * NA % NA; return o;
 }
+const hid = {};
+/** Kolluğun altında kalan kumaş ve ten çizilmez: kol bükülünce içinden çıkıyordu. (rider-build.js keep) */
+export const bare = (x, y, z) => { if (x > -0.28 && x < 0.28) return true; onArm(Math.abs(x), y, z, hid); return hid.s < T0 + 0.016 || hid.s > T1 - 0.016 || hid.r > 0.12; };
 let table = null;
 /** Uzun kolun dirseklik altında ezilmesi: kumaş kolluğun içinde kalır, iki ucunda yeniden bollaşır. p bağlama uzayında bir nokta, yerinde değişir (rider-build.js fit.pull). */
 export function cuff() {
