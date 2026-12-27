@@ -5,6 +5,7 @@ import { createBike } from '../models/bike.js';
 import { createHeadlamp } from '../models/headlamp.js';
 import { MUD } from '../models/mud-map.js';
 import { hold } from '../models/phone.js';
+import { act, createBottle, holdBottle } from '../models/sit.js';
 import { createRider } from '../models/rider.js';
 import { B, SIDE_N } from '../models/rider-rig.js';
 import { layBar } from '../models/trick-shape.js';
@@ -126,8 +127,10 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     } return gaze = damp(gaze, gazeTo, 7, dt);
   }
 
+  const browse = { k: 0.001, low: 0, self: 0, pitch: -0.75, in: 0 }; let bottle = null; // bankta telefonuna bakan; elindeki matara
   const A = {
-    vf, bike, rider, lamps, crashView, /** Elindeki telefon: { f, mesh } (game/telefon.js). */ tel: null, wheels: wheels.out, settled: 0, /** Düşen sürücünün ne kadar doğrulduğu (0..1; 1 ayakta). */ risen: 0, endCrash, startCrash, broken, /** Dağılırken ağırlaşan zaman (kirik.js). */ heavy, /** Ayar: sert düşüşte bisiklet kırılsın mı. */ fragile: true, /** Kırılan parçaların sesi: (ad, güç, x, y, z). */ clatter: null,
+    /** Matara telefonun malzemesiyle çizilir: yeni gölgelendirici yok. */ carry(material) { rider.group.add(bottle = createBottle(material)); },
+    vf, bike, rider, lamps, crashView, /** Elindeki telefon: { f, mesh } (game/telefon.js). */ tel: null, /** Oturuş (models/sit.js); game/oturma.js kurar. */ sit: null, wheels: wheels.out, settled: 0, /** Düşen sürücünün ne kadar doğrulduğu (0..1; 1 ayakta). */ risen: 0, endCrash, startCrash, broken, /** Dağılırken ağırlaşan zaman (kirik.js). */ heavy, /** Ayar: sert düşüşte bisiklet kırılsın mı. */ fragile: true, /** Kırılan parçaların sesi: (ad, güç, x, y, z). */ clatter: null,
     /** Üstünde gerçekten duran donanımın kopyası (seçili olan daha giyilmemiş olabilir): film izi bununla yeniden çizilir. */ get dressed() { return dressed; },
     dress(l) { worn = l; dressed = copy(l); bike.apply(l); rider.apply(l); },
     /** Aynısı, karelere yayılarak (core/slice.js). */
@@ -146,7 +149,8 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       rp.crouch = P.crouch; rp.manual = P.manual; rp.nose = P.stoppie.k; rp.wheelie = P.wheelie; rp.trick = T; rp.impact = P.impact; rp.flipRate = P.airborne && dt > 0 ? wrap(P.pitch - pitchP) / dt * smooth(0.7, 1.2, Math.abs(P.flip)) : 0; pitchP = P.pitch; // inişten önce burnunu düzelten bisiklet takla atmıyor
       const S = P.slam, Y = P.ahead; rp.slams = S ? S.n : 0; rp.slamV = S && S.air ? S.v : 0; rp.lift = P.lift ? P.lift.t : 9; rp.turn = riding ? P.steer : 0; rp.stairs = riding && P.stair ? P.stair.k : 0; if (riding) rp.gaze = watch(dt, hs);
       rp.pedaling = pedaling; rp.sprint = pedaling && hs < 7; rp.brake = P.brake; rp.look = clamp(wrap(cam.yaw - P.yaw) * 0.5 + (Y && Y.w > 0 ? clamp(wrap(Y.yaw - P.yaw), -0.7, 0.7) * 0.4 * Y.w : 0), -0.8, 0.8); rp.idle = riding && hs < 0.3 && P.grounded;
-      const H = A.tel, up = H && H.f.k > 0.002 && walk; rp.phone = up ? H.f : null; rider.update(rp); if (riding) balance(dt, T); if (up) hold(H.mesh, rider.rig, HANDS, H.f); else if (H) H.mesh.visible = false;
+      const H = A.tel, up = H && H.f.k > 0.002 && walk; const Z = A.sit, sits = walk && Z && Z.k > 0, reads = sits && !up && Z.hand === act.phone && Z.w > 0.02; rp.sit = sits ? Z : null; rp.phone = up ? H.f : null; rider.update(rp); if (riding) balance(dt, T); if (reads) browse.k = Z.w; if (up || H && reads) hold(H.mesh, rider.rig, HANDS, up ? H.f : browse); else if (H) H.mesh.visible = false;
+      if (bottle) { bottle.visible = !!sits && Z.hand === act.drink && Z.w > 0.25; if (bottle.visible) holdBottle(bottle, rider.rig, HANDS[1], Z); }
     },
     /** Kask kamerası için baş konumu (dünya) ya da null; bar: gidonun elcikleri arası, gaze: bakışın eğimi. */
     headWorld() { if (!rider.headPos || P.mode !== 'ride') return null; head.gaze = gaze; head.copy(rider.headPos); if (rider.group.parent !== vf) { head.bar = null; return head; } vf.updateWorldMatrix(false, false); head.bar = grip.addVectors(bike.points.gripL, bike.points.gripR).multiplyScalar(0.5).applyMatrix4(vf.matrixWorld); head.applyMatrix4(vf.matrixWorld); head.bar.addScaledVector(P.vel, -LAG); return head.addScaledVector(P.vel, -LAG); },

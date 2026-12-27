@@ -53,6 +53,12 @@ export function createCats({ ground, spots, D, mesh, sound, discs, sight, disc0 
     if (c.mode === 'run') { c.mode = 'sit'; c.timer = r.range(5, 14); } else if (c.mode === 'sit') { if (h > 1.2) { c.mode = 'walk'; c.timer = h / 0.7 + 2; } else { c.mode = 'sleep'; c.timer = r.range(25, 80); } }
     else if (c.mode === 'walk') { c.mode = 'sit'; c.timer = r.range(6, 16); } else { c.mode = r.chance(0.5) ? 'sit' : 'sleep'; c.timer = r.range(10, 40); }
   }
+  /** Bankta oturanın yanına yakındaki boş kedi gelir, oturur; kalkınca evine döner. */
+  let guest = null, hx = 0.5, hy = 0.5, hz = 0.5; const wall = {};
+  /** Kedinin yolu açık mı: duvar yok, yer kopmuyor. */
+  const open = (c, x, y, z, d) => { let h = c.y; for (let i = 1, n = Math.ceil(d / 0.35); i <= n; i++) { const a = c.x + (x - c.x) * i / n, b = c.z + (z - c.z) * i / n, g = ground.height(a, b, h + 0.3); if (Math.abs(g - h) > 0.25) return false; h = g; ground.collide(a, b, 0.14, h + 0.12, h + 0.4, wall); if (wall.hit) return false; } return true; };
+  kitty.visit = (x, y, z) => { kitty.leave(); let bd = 13; for (const c of cats) { const d = Math.hypot(c.x - x, c.z - z); if (d < bd && Math.abs(c.y - y) < 0.8 && (c.mode === 'sit' || c.mode === 'sleep') && !c.gone && open(c, x, y, z, d)) { bd = d; guest = c; } } if (!guest) return null; hx = guest.hx; hy = guest.hy; hz = guest.hz; guest.hx = x; guest.hy = y; guest.hz = z; guest.mode = 'walk'; guest.timer = bd / 0.7 + 4; return guest; };
+  kitty.leave = () => { if (guest) { guest.hx = hx; guest.hy = hy; guest.hz = hz; guest.timer = Math.min(guest.timer, 6); guest = null; } };
   kitty.update = (frameDt, P, cam) => {
     const vx = P.vel?.x || 0, vz = P.vel?.z || 0, sp = Math.sqrt(vx * vx + vz * vz);
     for (const c of cats) {
@@ -106,7 +112,7 @@ export function createGulls({ ground, D, mesh, sound, center = { x: -10, y: 14, 
   flock.update = (frameDt, P, cam, t) => {
     const far = Math.sqrt((cam.x - center.x) ** 2 + (cam.z - center.z) ** 2), seen = far < 210, vx = P.vel?.x || 0, vz = P.vel?.z || 0, flee = 5.5 + Math.sqrt(vx * vx + vz * vz) * 0.5;
     for (const g of G) {
-      if (!seen || g.id >= flock.limit) { show(g, 0); continue; } g.wait += frameDt; if (g.wait < (far > 90 ? 0.045 : far > 40 ? 0.02 : 0)) continue; const dt = g.wait; g.wait = 0; g.t += dt; show(g, far > 60 ? 3 : 1); mesh.touch();
+      if (!seen || g.id >= flock.limit) { show(g, 0); continue; } g.wait += frameDt; if (g.wait < (far > 90 ? 0.045 : far > 40 ? 0.02 : 0)) continue; const dt = g.wait; g.wait = 0; g.t += dt; { const d = Math.hypot(cam.x - g.x, cam.y - g.y, cam.z - g.z); show(g, d > (g.lod > 2 ? 40 : 44) ? 3 : d > (g.lod > 1 ? 15 : 17) ? 2 : 1); } mesh.touch();
       if (g.perch && !g.air && (P.pos.x - g.x) ** 2 + (P.pos.z - g.z) ** 2 < flee * flee) { g.air = 0.001; g.back = r.range(18, 40); g.a = Math.atan2(g.x - center.x, g.z - center.z); sound('kanat', g.x, g.y, g.z, 1); }
       if (g.air) { g.back -= dt; fly(g, dt, t); continue; }
       if (Math.sin(g.t * 0.6) > 0.7) g.yaw += Math.sin(g.t * 3) * dt * 0.8; poseGull(mesh.boneData, g.d, g, 0.173, 0, 1);

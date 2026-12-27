@@ -238,6 +238,12 @@
 .vizor .vizle.bas { color: var(--ink); background: var(--ak); }
 .vizle .ic { width: 1.2rem; height: 1.2rem; }
 .vsoz { position: absolute; left: 50%; bottom: 84px; max-width: 80%; padding: .35rem .9rem .45rem; font: 700 var(--y2)/1.2 var(--yazi); text-align: center; background: var(--ink); transform: translateX(-50%); }
+/* Bankta oturan (ui/oturma.js): telefonun camıyla aynı işaretler, ekranın kenarlarında; el dinlenince solar */
+.kalk { left: calc(24px + var(--sl)); bottom: calc(20px + var(--sb)); }
+.seyret { left: 50%; bottom: calc(20px + var(--sb)); transform: translateX(-50%); }
+.vyan { position: absolute; right: calc(22px + var(--sr)); bottom: calc(18px + var(--sb)); display: flex; flex-direction: column; gap: 12px; }
+.dingin button { opacity: .5; }
+.vsoz.ust { top: calc(14px + var(--st)); bottom: auto; }
 .vsimsek { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .vsimsek.go { animation: vsimsek .32s ease-out; }
 @keyframes vsimsek { from { opacity: 1; } }

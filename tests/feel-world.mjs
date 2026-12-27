@@ -1,6 +1,6 @@
 // Sürüş hissi testlerinin ortak kurulumu: kasaba + dağ, gerçek çarpışma, tarayıcısız. Sıra world/index.js ile aynıdır.
 import { Ground } from '../src/core/ground.js'; import { createBus } from '../src/core/events.js'; import { Batch } from '../src/world/batch.js';
-import { BOUNDS, baseHeight } from '../src/world/layout.js'; import * as town from '../src/world/town.js'; import * as mountain from '../src/world/mountain.js'; import * as macka from '../src/world/macka.js'; import { createKit } from '../src/world/kit.js';
+import { BOUNDS, baseHeight } from '../src/world/layout.js'; import * as town from '../src/world/town.js'; import * as mountain from '../src/world/mountain.js'; import * as macka from '../src/world/macka.js'; import { bushesNear, createKit } from '../src/world/kit.js';
 import { createPhysics } from '../src/game/physics.js'; import { deriveStats, DEFAULT_LOADOUT, PRO_LOADOUT, byId } from '../src/data/catalog.js'; import { rng, wrap, clamp } from '../src/core/math.js';
 import * as THREE from 'three';
 export { DEFAULT_LOADOUT, PRO_LOADOUT, wrap, clamp, rng };
@@ -11,8 +11,8 @@ export function makeWorld() {
   ground.setHeightmap({ x0: BOUNDS.x0, z0: BOUNDS.z0, cell: CELL, nx, nz, data }, (x, z) => { for (const p of plans) for (const s of p.surfaces) if (inB(s.bounds, x, z)) { const m = s.fn(x, z); if (m) return m; } return 'grass'; });
   const batch = new Batch(), scene = new THREE.Scene(), quality = { level: 'high', foliage: 1, shadows: false }, kit = createKit({ scene, batch, ground, quality, mats: {} }), ctx = { scene, batch, ground, quality, mats: {}, kit, plans };
   const a = town.build(ctx), m = macka.build(ctx), b = mountain.build(ctx), world = { spawn: a.spawn, places: { ...b.places, ...m.places, ...a.places } };
-  for (const k of ['transfers', 'races', 'scoreZones', 'miles', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'shuttleStops', 'yards', 'seyirci']) world[k] = [...(a[k] || []), ...(b[k] || []), ...(m[k] || [])];
-  return { ground, world };
+  for (const k of ['transfers', 'races', 'scoreZones', 'miles', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'shuttleStops', 'yards', 'bezler', 'seyirci']) world[k] = [...(a[k] || []), ...(b[k] || []), ...(m[k] || [])];
+  world.oturaklar = kit.seats; world.calilar = bushesNear(kit.seats, kit.bushes); return { ground, world };
 }
 export const IN = o => ({ steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, ...o });
 /** Oyuncu + olay kaydı. run(sn, girdi|fn(P,t)) 60 Hz adımlar; durdurma için fn false döndürür. */

@@ -35,12 +35,13 @@ function bikeShot(l, dir) { const b = createBike({ ...DEFAULT_LOADOUT, ...l }, {
 function plainBack(m) { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.fragmentShader = s.fragmentShader.replace('vec4 a = textureGrad(uArt, vArt, dx, dy);', 'vec4 a = textureGrad(uArt, vArt, dx, dy); if (!gl_FrontFacing) a.a = 0.;'); }; }
 
 /** Sürücüden yalnız istenen yuvalar. place: kemiği yeni yerine koyan matris (null: gizle); apart: iki yanı ayıran pay. */
-function gearShot(l, dir, only, { bind = false, place = null, apart = 0 } = {}) {
+function gearShot(l, dir, only, { bind = false, place = null, apart = 0, arms = null } = {}) {
   const r = createRider({ ...DEFAULT_LOADOUT, helmet: 'he_sapka', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', gloves: 'gl_yok', ...l }, { quality: { level: 'high' }, only });
   for (let i = 0; i < 90; i++) r.update({ dt: 1 / 60, mode: 'walk', walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, speed: 0, look: 0, grounded: true, trick: null, crouch: 0, fore: 0, lean: 0, steer: 0, impact: 0, idle: true });
   const R = r.rig, S = R.skeleton.boneMatrices; if (bind) for (let k = 0; k < R.pos.length; k++) R.set(k, R.bindPos[k], R.bindQ[k]);
   if (place) for (let i = 0; i < R.pos.length; i++) { const m = place(i); if (m) m.toArray(S, i * 16); else S.fill(0, i * 16, i * 16 + 16); }
   if (apart) for (let i = B.clav; i < R.pos.length; i++) S[i * 16 + 12] += i < B.clav + SIDE_N ? apart : -apart;
+  if (arms) for (let i = B.arm; i <= B.twist; i++) for (const e of [0, SIDE_N]) { const m = (i + e) * 16; S[m + 12] += e ? -arms[0] : arms[0]; S[m + 13] += arms[1]; S[m + 14] += arms[2]; }
   if (R.skeleton.boneTexture) R.skeleton.boneTexture.needsUpdate = true; r.group.traverse(o => { if (o.isMesh) { o.material.side = THREE.DoubleSide; o.frustumCulled = false; plainBack(o.material); } });
   return { group: r.group, dir, dispose: () => r.dispose() };
 }
@@ -70,7 +71,12 @@ function lightRoom() {
   g.setAttribute('color', new THREE.BufferAttribute(C, 3)); const s = new THREE.Scene(); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false }))); return s;
 }
 const has = (...s) => (slot, name) => s.includes(slot) && !/^corap/.test(name);
+/** Kadronun ön üçgeni: çıkartmanın kartı. */
+const EK_DIR = { plate: [0.28, 0.12, 1], fender: [0.75, 0.42, 0.62], carry: [0.92, 0.30, 0.42], light: [0.55, 0.22, 0.85], bell: [0.55, 0.45, 0.75] }, extra = i => ({ ...partShot({ ...i, bike: i.model === 'kafes' ? 'marti' : 'kaya' }, EK_DIR[i.slot], (s, m, [, , z]) => s === i.slot && (i.slot !== 'light' || z > 0.2), { bring: i.model?.endsWith('+') ? (s, m, [, , z]) => (z < 0 ? [0, -0.06, 0.52] : null) : null }), env: i.krom ? 1.6 : 0 });
 const SHOT = {
+  plate: extra, fender: extra, carry: extra, light: extra, bell: extra, sticker: i => ({ ...partShot({ ...i, bike: 'marti' }, [1, 0.16, 0.10], (s, m) => s === 'frame' && !/hose|kablo/.test(m)), crop: [0.50, -0.20, 0.17] }), // üst boruya yakın kare: kenarları söner
+  neck: i => gearShot({ neck: i.id }, [0.35, 0.40, 0.90], slot => slot === 'boyun'), bag: i => gearShot({ bag: i.id }, i.style === 'bel' ? [-0.35, 0.22, -0.92] : [-0.45, 0.10, -0.88], slot => slot === 'canta'),
+  socks: i => gearShot({ socks: i.id, pants: 'pt_sort' }, [0.12, 0.10, 1], slot => slot === 'corap', { bind: true, place: shoes() }),
   bike: i => bikeShot({ bike: i.id }, [-1, 0.10, 0.30]),
   fork: i => partShot(i, [-0.72, 0.1, 0.7], s => s === 'fork', { roll: -0.62 }),
   shock: i => partShot(i.kind === 'air' && i.fits.includes('dh') ? { bike: 'kackar', ...i } : i, [1, 0.1, 0.2], s => s === 'shock', { roll: (o, { shock: m = {} }) => { const e = m.body === 'P5' ? 1 : -1, y = e * (o.P6[0] - o.P5[0]), z = e * (o.P6[1] - o.P5[1]); return Math.atan2(y, -z) - 0.5 + (y * (m.pig || 1) < 0 ? Math.PI : 0); } }), // gövdedeki yazı düz okunur (bike-build.js)
@@ -91,11 +97,11 @@ const SHOT = {
   camera: i => gearShot({ helmet: 'he_transit', camera: i.id }, [0.42, 0.10, 0.90], slot => slot === 'aksiyon'),
   goggles: i => gearShot({ helmet: 'he_bere', goggles: i.id }, [0.42, 0.10, 0.90], (slot, name) => slot === 'gozluk' || name.endsWith('.kayis')),
   armor: i => gearShot({ armor: i.id }, [0.40, 0.10, 0.92], has('koruma')),
-  pads: i => gearShot({ pads: i.id, pants: 'pt_sort' }, [0.45, 0.08, 0.90], has('diz'), { apart: 0.03 }),
+  pads: i => gearShot({ pads: i.id, pants: 'pt_sort' }, [0.45, 0.08, 0.90], has('diz'), { apart: 0.03, arms: i.elbow ? [0.03, -0.66, 0] : null }), // dirseklik dizliğin yanına iner
   jersey: i => gearShot({ jersey: i.id }, [0.10, 0.06, 1], has('forma')),
   pants: i => gearShot({ pants: i.id }, [0.35, 0.05, 0.94], has('pantolon')),
   gloves: i => gearShot({ gloves: i.id }, [0, 0.06, 1], has('eldiven'), { bind: true, place: gloves(i) }),
-  shoes: i => gearShot({ shoes: i.id, pants: 'pt_sort' }, [0.12, 0.34, 1], (slot, name) => slot === 'ayak' && !name.startsWith('corap'), { bind: true, place: shoes() }),
+  shoes: i => gearShot({ shoes: i.id, pants: 'pt_sort' }, [0.12, 0.34, 1], (slot) => slot === 'ayak', { bind: true, place: shoes() }),
 };
 
 /** Fabrika parçasının resmi ('ma_orj.rox40', bike-kit.js pictureOf) o modeli taşıyan ilk bisikletten çekilir. */
@@ -117,8 +123,10 @@ export async function shoot(list, ss = 3) {
       renderer.setPixelRatio(1); renderer.setSize(P[0], P[1], false); renderer.setClearColor(0, 0); renderer.render(scene, cam); gl.readPixels(0, 0, P[0], P[1], gl.RGBA, gl.UNSIGNED_BYTE, px); let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (let y = 0; y < P[1]; y++) for (let x = 0; x < P[0]; x++) if (px[(y * P[0] + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (x1 < 0) { console.warn('boş kart', id); break; }
       const o = cam.view?.enabled ? cam.view : { fullWidth: P[0], fullHeight: P[1], offsetX: 0, offsetY: 0, width: P[0], height: P[1] }, kx = o.width / P[0], m = 1.10; let bw = (x1 - x0 + 1) * m, bh = (y1 - y0 + 1) * m; const mx = (x0 + x1 + 1) / 2, my = P[1] - (y0 + y1 + 1) / 2; if (bw / bh > w / h) bh = bw * h / w; else bw = bh * w / h; cam.setViewOffset(o.fullWidth, o.fullHeight, o.offsetX + (mx - bw / 2) * kx, o.offsetY + (my - bh / 2) * kx, bw * kx, bh * kx);
     }
+    if (s.crop) { const [k, x, y] = s.crop, v = cam.view; cam.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX + v.width * (0.5 + x - k / 2), v.offsetY + v.height * (0.5 - y - k / 2), v.width * k, v.height * k); }
     renderer.setSize(w * ss, h * ss, false); renderer.render(scene, cam); g.clearRect(0, 0, w, h); g.imageSmoothingQuality = 'high';
     g.save(); g.filter = 'brightness(0) opacity(.34) blur(6px)'; g.drawImage(renderer.domElement, 0, 7, w, h); g.restore(); g.drawImage(renderer.domElement, 0, 0, w, h);
+    if (s.crop) { g.globalCompositeOperation = 'destination-in'; for (const [x1, y1] of [[1, 0], [0, 1]]) { const f = g.createLinearGradient(0, 0, w * x1, h * y1); for (const [p, a] of [[0, 0], [0.14, 1], [0.86, 1], [1, 0]]) f.addColorStop(p, `rgba(0,0,0,${a})`); g.fillStyle = f; g.fillRect(0, 0, w, h); } g.globalCompositeOperation = 'source-over'; }
     out[id] = cv.toDataURL('image/png'); scene.remove(s.group); s.dispose();
   }
   return out;

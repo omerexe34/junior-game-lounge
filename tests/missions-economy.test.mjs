@@ -59,7 +59,7 @@ test('sıradan oyuncu: ilk bisiklet, freeride bisikleti, en pahalısı ve dükk�
   const { at, lv, src, sum, all } = simulate();
   console.log('# alım (dk):', JSON.stringify(Object.fromEntries(PLAN.map(id => [id, at[id]]))), 'hepsi', (all / 60).toFixed(1), 'sa'); console.log('# seviye (dk):', JSON.stringify(lv)); console.log('# kaynaklar (Coin):', JSON.stringify(src)); console.log('# ilk saat', sum[60], 'Coin');
   assert.ok(sum[60] >= 330 && sum[60] <= 500, 'ilk saat ' + sum[60]); assert.ok(at[FIRST] >= 5 && at[FIRST] <= 10, 'ilk bisiklet ' + at[FIRST]); assert.ok(at.he_ff <= 30, 'tam yüz kask ' + at.he_ff);
-  assert.ok(at[FREERIDE] >= 480 && at[FREERIDE] <= 660, 'freeride bisikleti ' + at[FREERIDE]); assert.ok(at[LAST] >= 60 * 60 && at[LAST] <= 80 * 60, 'en pahalı bisiklet ' + at[LAST]); assert.ok(all >= 450 * 60 && all <= 650 * 60, 'bütün dükkân ' + all); assert.equal(LAST, 'kackar'); // dükkân oyuncunun istediği parçalarla büyür; üst sınır yalnız kaçak fiyatı yakalar
+  assert.ok(at[FREERIDE] >= 480 && at[FREERIDE] <= 660, 'freeride bisikleti ' + at[FREERIDE]); assert.ok(at[LAST] >= 60 * 60 && at[LAST] <= 80 * 60, 'en pahalı bisiklet ' + at[LAST]); assert.ok(all >= 450 * 60 && all <= 700 * 60, 'bütün dükkân ' + all); assert.equal(LAST, 'kackar'); // dükkân oyuncunun istediği parçalarla büyür; üst sınır yalnız kaçak fiyatı yakalar
   const lock = id => byId[id].level || 1; for (const id of [FIRST, FREERIDE, LAST]) assert.ok(lock(id) < 2 || lv[lock(id)] <= at[id], `${id} kilidi paradan önce açılmalı`);
   const tot = Object.values(src).reduce((a, b) => a + b); for (const k in src) assert.ok(src[k] / tot < 0.6, 'tek kaynak baskın: ' + k);
 });
