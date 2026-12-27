@@ -4,7 +4,7 @@ import { BIND, L } from './rider-rig.js';
 
 /**
  * Düşen sürücünün yerden kalkışı. Ragdoll'un 16 noktasını (rider-ragdoll.js) yattığı yerden üç duruşa götürür: ellerle itip dört ayak (sırtüstü düşen: oturup dizleri çeker),
- * tek diz üstü, ayakta. Uzuv boyları iki kemikli çözümden gelir, el ve ayak bastığı yerin zeminini sorar: merdivende de basamağa basar. Düşüşten kalan hız kısa sürede söner, beden kayarken de doğrulabilir.
+ * tek diz üstü (oturan çömelir), ayakta. Uzuv boyları iki kemikli çözümden gelir, el ve ayak bastığı yerin zeminini sorar: merdivende de basamağa basar. Düşüşten kalan hız kısa sürede söner, beden kayarken de doğrulabilir.
  */
 const NECK = 0, HEAD = 1, S = 2, E = 4, W = 6, H = 8, K = 10, A = 12, T = 14, COUNT = 16, V = () => new Vector3();
 const SH = BIND.shoulder.clone().setX(0), HP = BIND.hip.clone().setX(0).sub(BIND.pelvis), SPINE = SH.clone().sub(BIND.pelvis), NK = BIND.neck.clone().sub(SH), SK = BIND.skull.clone().sub(BIND.neck), TOE = new Vector3(0, -0.05, 0.13);
@@ -14,6 +14,8 @@ const SH = BIND.shoulder.clone().setX(0), HP = BIND.hip.clone().setX(0).sub(BIND
 const ALL4 = { p: [0.45, -0.3, 1.02], c: 1.22, h: 0.55, w: 0, hand: [[0.23, 0.045, 0.2], [0.23, 0.045, 0.16]], foot: [[0.13, 0.085, -0.66, 0.9], [0.15, 0.085, -0.62, 0.9]], ew: [0.8, 0.1, -0.6], kn: [0.12, -0.5, 1] };
 const SIT = { p: [0.13, -0.2, -0.12], c: 0.42, h: 0.2, w: 0.2, hand: [[0.2, 0.42, 0.2], [0.36, 0.045, -0.36]], foot: [[0.14, 0.09, 0.4, 0], [0.13, 0.09, 0.24, 0]], ew: [0.7, -0.1, -0.7], kn: [0.25, 0.7, 0.7] };
 const KNEEL = { p: [0.5, -0.1, 0.3], c: 0.62, h: 0.18, w: -0.12, hand: [[0.17, 0.57, 0.3], [0.33, 0.3, 0.2]], foot: [[0.13, 0.09, 0.27, 0], [0.12, 0.1, -0.44, 1]], ew: [0.8, -0.1, -0.6], kn: [0.12, 0.1, 1] };
+/** Oturan, ayaklarını kaydırmadan çömelip doğrulur. */
+const SQUAT = { p: [0.4, -0.02, 0.62], c: 0.78, h: 0.15, w: 0.1, hand: [[0.2, 0.5, 0.42], [0.4, 0.06, -0.12]], foot: [[0.14, 0.09, 0.3, 0], [0.13, 0.09, 0.14, 0]], ew: [0.8, -0.1, -0.6], kn: [0.3, 0.35, 0.9] };
 const STAND = { p: [0.93, 0.13, 0.04], c: 0.14, h: 0.02, w: 0, hand: [[0.31, 0.93, 0.2], [0.32, 0.92, 0.17]], foot: [[0.13, 0.09, 0.23, 0], [0.13, 0.09, 0.03, 0]], ew: [0.4, -0.2, -1], kn: [0.15, 0, 1] };
 const AT = [0, 0.36, 0.66, 1], num = (f, k, u) => { // eğrinin duruşlardan durmadan geçmesi için aradaki eğim komşularınkidir
   const i = u < AT[1] ? 1 : u < AT[2] ? 1 : 2, a = f(k[i]), b = f(k[i + 1]), d = AT[i + 1] - AT[i], x = clamp((u - AT[i]) / d, 0, 1), mid = (f(k[3]) - f(k[1])) / (AT[3] - AT[1]) * d, m0 = i > 1 ? mid : 0, m1 = i > 1 ? 0 : mid, x2 = x * x, x3 = x2 * x;
@@ -25,7 +27,7 @@ export class GetUp {
   constructor(rig, p, v, front, dur) {
     this.rig = rig; this.t = 0; this.dur = dur; this.from = p.map(q => q.clone()); this.v = v.clone().setY(0).clampLength(0, 3.5); this.off = V(); this.at = V().copy(p[H]).add(p[H + 1]).multiplyScalar(0.5); this.floor = null; this.base = this.at.y; this.g = {};
     const up = V().copy(p[S]).add(p[S + 1]).multiplyScalar(0.5).sub(this.at), back = front.y > 0.3; if (back) up.negate(); if (Math.hypot(up.x, up.z) < 0.1) up.copy(front).setY(0); this.yaw = Math.atan2(up.x, up.z); // sırtüstü yatan ayaklarına doğru, yüzükoyun yatan başına doğru kalkar
-    this.k = [null, back ? SIT : ALL4, KNEEL, STAND]; this.a = V(); this.b = V(); this.c = V(); this.m = V(); this.q = new Quaternion(); this.q2 = new Quaternion(); this.X = new Vector3(1, 0, 0); this.Y = new Vector3(0, 1, 0); this.to = Array.from({ length: COUNT }, V); this.hq = [new Quaternion(), new Quaternion()];
+    this.k = [null, back ? SIT : ALL4, back ? SQUAT : KNEEL, STAND]; this.a = V(); this.b = V(); this.c = V(); this.m = V(); this.q = new Quaternion(); this.q2 = new Quaternion(); this.X = new Vector3(1, 0, 0); this.Y = new Vector3(0, 1, 0); this.to = Array.from({ length: COUNT }, V); this.hq = [new Quaternion(), new Quaternion()];
   }
   get k01() { return clamp(this.t / this.dur, 0, 1); }
   ground(x, z, y) { return this.floor ? this.floor.height(x, z, y, this.g) : 0; }
