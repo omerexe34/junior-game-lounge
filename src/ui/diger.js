@@ -45,7 +45,7 @@ export function createSettings(ctx) {
   const C = createChoices(ctx), { all, row } = C, basics = createBasics(ctx, C);
 
   // --- Kontroller ---
-  const pads = createPads(), half = h('i.phalf'), doll = h('span.prider', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` }), scene = h('div.pscreen', null, half, doll, pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, h('i.sahne', { svg: STAIRS }), scene);
+  const pads = createPads(), half = h('i.phalf'), doll = h('span.prider', { svg: `<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${RIDER}"/></svg>` }), scene = h('div.pscreen', null, half, doll, pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, h('i.sahne', { svg: STAIRS }), scene);
   const when = h('b'), legend = h('p'), preview = h('div.onizle', null, phone, when, legend, ctx.btn('btn', t('Move the buttons'), () => ctx.open('arrange'))); let L = null, turn = 0, timer = 0, leaning = 0;
   function drawPads() {
     const box = phone.clientWidth; if (!box) return; const s = all(), w = Math.max(innerWidth, innerHeight), hgt = Math.min(innerWidth, innerHeight), k = box / w;

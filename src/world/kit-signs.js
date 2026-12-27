@@ -1,3 +1,4 @@
+import { RIDER } from '../ui/icons.js';
 import * as THREE from 'three';
 import { onceTexture } from '../core/release.js';
 import { t, upper } from '../i18n/index.js';
@@ -99,9 +100,7 @@ const DRAW = {
   flat(g, w, h, s) { g.fillStyle = s.bg || '#14202b'; g.fillRect(0, 0, w, h); g.fillStyle = s.fg || '#fff'; fit(g, s.text, w / 2, h * 0.54, w - 12, 22); },
 };
 function lines(g, text, w) { g.font = `900 32px ${FONT}`; const out = []; let cur = ''; for (const q of text.split(' ')) { const n = cur ? cur + ' ' + q : q; if (cur && g.measureText(n).width > w) { out.push(cur); cur = q; } else cur = n; } out.push(cur); return out.slice(0, 4); }
-/** Havada bisikletçi silüeti. */
+/** Havada bisikletçi: düğmelerdeki binicinin aynısı, ortası (x, y)'de, burnu yukarıda. */
 function bikeArt(g, x, y, s, col) {
-  g.save(); g.translate(x, y); g.scale(s, s); g.rotate(-0.3); g.strokeStyle = g.fillStyle = col; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 5; for (const X of [-28, 28]) { g.beginPath(); g.arc(X, 22, 16, 0, 7); g.stroke(); }
-  g.lineWidth = 4; g.beginPath(); g.moveTo(-28, 22); g.lineTo(-4, 24); g.lineTo(20, 2); g.lineTo(28, 22); g.moveTo(-4, 24); g.lineTo(-10, 4); g.lineTo(20, 2); g.lineTo(18, -8); g.lineTo(26, -10); g.stroke();
-  g.lineWidth = 9; g.beginPath(); g.moveTo(-22, -14); g.lineTo(-2, -28); g.lineTo(8, -14); g.lineTo(20, -9); g.moveTo(-22, -14); g.lineTo(-4, -2); g.lineTo(-6, 20); g.stroke(); g.beginPath(); g.arc(8, -38, 10, 0, 7); g.fill(); g.fillRect(8, -44, 16, 5); g.restore();
+  g.save(); g.translate(x, y); g.scale(s, s); g.rotate(-0.3); g.fillStyle = col; g.translate(-49, -53); g.fill(new Path2D(RIDER), 'evenodd'); g.restore();
 }

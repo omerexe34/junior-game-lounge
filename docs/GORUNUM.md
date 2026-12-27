@@ -4,7 +4,7 @@ Oyuncunun onayladığı tasarım: tek fikir adın kendisidir, **basamak**. Kalı
 
 ## Dosyalar
 `src/ui/css/` bu sırayla birleşir (`tools/stil.mjs` `stil()`; derleme, sınama ve araçlar oradan okur):
-`temel` (boyalar, sıfırlama, ortak parçalar), `baslik` (başlık, yükleme, mola, sonuç, coin, güncelleme, iki kayıt), `garaj`, `online` (oda, hesap, telefon, galeri, dereceler), `hud` (sürüş, diskler, ipuçları), `harita` (harita, görevler, Yukarı çık, ayarlar, dil).
+`temel` (boyalar, sıfırlama, ortak parçalar), `baslik` (başlık, yükleme, mola, sonuç, coin, güncelleme, iki kayıt), `garaj`, `online` (oda, hesap, telefon, galeri, dereceler), `hud` (sürüş, düğmeler, ipuçları), `harita` (harita, görevler, Yukarı çık, ayarlar, dil).
 Ortak parçanın görünüşü yalnız `temel.css`'te değişir; ekran dosyası yerini ve boyunu verir. Dik telefon ve alçak ekran kuralları her dosyanın sonundadır. Tek başına yazılan bir sınıf (`.ad { }`) yalnız bir ekran dosyasında durur: iki ekranda aynı ad biri ötekini ezer, `tests/ui-cizim.test.mjs` yakalar.
 
 ## Boya
@@ -61,7 +61,7 @@ Hâller: basılı `.bas` (`ui.js` koyar; yazılı olan ters döner, resimli olan
 Kaydırma: yalnız `.scroll` kayar. `#app` `overflow: clip`tir; ekran içinde `scrollIntoView` yerine şeridin kendi `scrollLeft`i verilir. Uzayabilen liste (`.sduraklar`) `align-content: safe center` ile ortalanır, sığmayınca baştan başlar.
 
 ## Yasak
-- Yuvarlak köşe (yalnız başparmak diskleri, derece ve kayıt noktası yuvarlaktır), gölge, ışıma, bulanıklık, cam, renk geçişi, çift çerçeve.
+- Yuvarlak köşe (yalnız başparmak çubuğu, derece ve kayıt noktası yuvarlaktır), gölge, ışıma, bulanıklık, cam, renk geçişi, çift çerçeve.
 - Kâğıt, kontur çizgisi, tahta, etiket, ok biçimli tabela, mavi levha; anlamı olmayan süs.
 - Hap rozet, emoji, her satıra simge, resmin üstünde zeminsiz yazı, kimsenin okumadığı açıklama.
 - Her şeyi ortalamak: yazı sola yaslanır, sayı sağa.
@@ -69,4 +69,4 @@ Kaydırma: yalnız `.scroll` kayar. `#app` `overflow: clip`tir; ekran içinde `s
 
 **Harita** (`ui/pafta.js`): zemin gri tonları, basamak koyu, hat mürekkep, seçili hat ve oyuncu sarı; işaret yatık levhada beyaz çizim. Sürüşte köşedeki harita aynı çizimin koyu boyasıdır (`koyu`).
 
-Kuralları `tests/ui-cizim.test.mjs` denetler. Ad ve simge: `tools/arayuz/logo.svg` → `node tools/arayuz/logo.mjs`; `tools/android/icon.svg` → `node tools/android/icons.mjs`. Yalnız dolgu, yazı öğesi yok.
+Kuralları `tests/ui-cizim.test.mjs` denetler. Ad ve simge: `tools/arayuz/logo.svg` → `node tools/arayuz/logo.mjs`; `tools/android/icon.svg` → `node tools/android/icons.mjs`. Yalnız dolgu, yazı öğesi yok. Simgeler `src/ui/icons.js`: iki kutu (100 büyük resimler, 24 küçükler), çizgi ucu düz, parçalar arasında tek genişlikte boşluk, tek renk (`currentColor`). Sürüş düğmesi eğik, iki köşesi kesik levhadır; sarı zıpla ve takla, kırmızı fren, ötekiler koyu. Basılı düğme beyaz dolar, kurulan zıplama basamak basamak dolar. Olağan boyda resim ile levhanın kenarı arasında 3 px kadar ya da daha çok pay kalır; en küçük düğme boyunda pay 2 px'e iner. Her hareket en okunur anında çizilir, `dev/poz.mjs` duruşundan: barspin yandan (gidon çapraz, teker maşanın arasında), table top önden (gidon, maşa ve ön teker tek yatay çizgi), whip arkadan (arka teker savrulan yanda), tailwhip önden. Şekillerin hepsi bizimdir, hazır simge takımından alınan yoktur.

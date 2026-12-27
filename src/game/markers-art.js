@@ -1,3 +1,4 @@
+import { TEKER } from '../ui/icons.js';
 import * as THREE from 'three';
 import { rng } from '../core/math.js';
 import { upper } from '../i18n/index.js';
@@ -75,11 +76,9 @@ export function clothAtlas(banners) {
   return { tex, cells, aspect: 512 / ch };
 }
 
-/** Tek teker yapan sürücü, 72 birim en: yer boyasında ve tabelada aynı çizim (ui/icons.js TEKER'in kardeşi). */
-function wheelie(g, x, y, k, color, floor = true) {
-  g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = g.fillStyle = color; g.lineCap = g.lineJoin = 'round'; if (floor) { g.lineWidth = 5; g.beginPath(); g.moveTo(-8, 73.5); g.lineTo(66, 73.5); g.stroke(); }
-  g.translate(17, 58); g.rotate(-0.77); g.translate(-17, -58); const go = (w, d) => { g.lineWidth = w; g.stroke(new Path2D(d)); }; for (const c of [17, 69]) { g.lineWidth = 4.6; g.beginPath(); g.arc(c, 58, 12.5, 0, 7); g.stroke(); }
-  go(4.8, 'M17 58 33 44 57 40.5 41 59zM33 44l8 15M69 58 59 33.5M52.5 32.5 62 31'); go(7.5, 'M41 59 48.5 45 29 34'); go(9.5, 'M29 33.5 45 18'); go(5.8, 'M45.5 19.5 47 31.5 57.5 31.5'); g.beginPath(); g.arc(55, 8, 8.4, 0, 7); g.fill(); g.restore();
+/** Tek teker yapan sürücü, 72 birim en: yer boyasında ve tabelada düğmenin resmi (ui/icons.js TEKER). */
+function wheelie(g, x, y, k, color) {
+  g.save(); g.translate(x - 8 * k, y); g.scale(k * 0.74, k * 0.74); g.fillStyle = color; g.fill(new Path2D(TEKER), 'evenodd'); g.fillRect(0, 99, 100, 6); g.restore();
 }
 /** Tek teker yolunun tabelaları: mavi boyalı tahta, sayıların tek tek kesiti (sayı köşelerden dizilir: rekor değişince doku çizilmez) ve başlangıç levhası. */
 function mileCells(g, y, cells, cell, r) {

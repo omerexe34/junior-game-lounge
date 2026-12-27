@@ -43,7 +43,7 @@ export function createHud(ctx) {
   const left = h('b'), setLeft = writer(left, minutes), trial = h('div.trial', { hidden: true }, t('Test ride'), left, tap('tend', t('End|test ride'), () => ctx.act('endTry'), t('End the test ride')));
   const plate = h('div.plate', null, lvl, moneyB, delta), showPlate = shower(plate), showTrial = shower(trial);
   const line = h('b'), setLine = writer(line), more = h('span'), setMore = writer(more), showMore = shower(more), lineBox = h('div.line', { 'aria-live': 'polite', hidden: true }, line, more), showLine = shower(lineBox);
-  const liftTo = h('small'), setLiftTo = writer(liftTo), lift = tap('short.cik', [icon('up'), h('b', null, t('To the top')), liftTo], () => (ctx.has('lift') ? ctx.act('lift') : ctx.open('quick')), t('To the top')), showLift = shower(lift);
+  const liftTo = h('small'), setLiftTo = writer(liftTo), lift = tap('short.cik', [icon('yon'), h('b', null, t('To the top')), liftTo], () => (ctx.has('lift') ? ctx.act('lift') : ctx.open('quick')), t('To the top')), showLift = shower(lift);
   const garage = tap('short.garaja', h('b', null, t('Garage')), () => (ctx.has('garage') ? ctx.act('garage') : ctx.open('garage')), t('Garage')), showGarage = shower(garage);
   const phone = tap('short.cep', [icon('telefon'), h('b', null, t('Phone'))], () => ctx.tel?.open(), t('Take out your phone')), showPhone = shower(phone);
   // Kaskın kamerası (game/kask-kayit.js): düğme yalnız kamera takılıyken durur, çekerken lamba yanar ve süre yazar

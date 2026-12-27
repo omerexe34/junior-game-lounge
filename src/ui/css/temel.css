@@ -34,8 +34,7 @@ button:disabled { cursor: default; }
 .ui [hidden] { display: none !important; }
 .ui :focus { outline: none; }
 .ui :focus-visible { outline: 3px solid var(--sari); outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--ink); } /* iki renk: her zeminde görünür; içeride: basamak kesiği yemez */
-.ic { width: 1.5em; height: 1.5em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: butt; stroke-linejoin: miter; }
-.ic .f { fill: currentColor; stroke: none; }
+.ic { width: 1.5em; height: 1.5em; flex: none; fill: currentColor; }
 kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .92em/1.2 var(--yazi); text-align: center; color: var(--ink); background: var(--ak); }
 .scroll {
   overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
@@ -95,7 +94,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .9
 .ust { display: flex; align-items: flex-start; gap: 1rem; min-width: 0; }
 .geri { flex: none; max-width: 100%; height: calc(var(--ust) + var(--st)); padding: var(--st) 1.5rem 0 var(--sol); clip-path: polygon(0 0, 100% 0, calc(100% - .8rem) 100%, 0 100%); }
 .geri span { display: flex; align-items: center; gap: .6rem; height: 100%; padding-top: .1rem; font: 700 var(--d3)/.9 var(--iri); white-space: nowrap; }
-.geri span::before { content: ''; flex: none; width: .72rem; height: .72rem; margin: -.1rem 0 0 .35rem; border: solid; border-width: 0 0 .15rem .15rem; transform: rotate(45deg); }
+.geri span::before { content: ''; flex: none; width: .82rem; height: .82rem; margin: -.1rem 0 0 .35rem; border: solid; border-width: 0 0 .27rem .27rem; transform: rotate(45deg); }
 .kose { position: absolute; right: 0; top: 0; display: flex; padding: var(--st) calc(var(--sag) - 1rem) 0 .75rem; clip-path: polygon(.8rem 0, 100% 0, 100% 100%, 0 100%); }
 .simge { display: grid; place-items: center; width: max(48px, 3.25rem); height: var(--ust); }
 .kose > .btn { min-height: var(--ust); padding: 0 1rem; background: none; }

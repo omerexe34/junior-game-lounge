@@ -1,10 +1,12 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync, statSync } from 'node:fs'; import { transformSync } from 'esbuild';
 import { HERO, JUMPS } from '../src/game/cinema.js'; import { text } from '../tools/arayuz/pafta.mjs'; import { makeWorld } from './feel-world.mjs'; import { ITEMS } from '../src/data/catalog.js';
-import { hasPhoto } from '../src/ui/foto.js'; import { stil } from '../tools/stil.mjs'; import { lineLength, profile } from '../src/ui/pafta.js';
+import { ICON_NAMES, iconSVG } from '../src/ui/icons.js'; import { hasPhoto } from '../src/ui/foto.js'; import { stil } from '../tools/stil.mjs'; import { lineLength, profile } from '../src/ui/pafta.js';
 
 const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8'), css = stil().replace(/\/\*[\s\S]*?\*\//g, ''), { world, ground } = makeWorld();
 const ui = readdirSync(new URL('src/ui/', root)).filter(f => f.endsWith('.js')), sources = [...ui.map(f => 'src/ui/' + f), 'src/index.html', 'src/main.js'].map(read).join('\n');
 
+test('yükleme ekranındaki binici logonun binicisidir, tek dolu parçadır; simgelerde yuvarlak uç ve çizgi yoktur', () => { assert.match(read('src/index.html'), /id="load-bar"><svg viewBox="0 0 100 100"[^>]*><g><path fill="currentColor" fill-rule="evenodd" d="M[^"]{900,}"\/><\/g><\/svg>/); for (const n of ICON_NAMES) assert.doesNotMatch(iconSVG(n), /stroke|undefined|NaN/, n); });
+test('ekranların andığı her simge listede vardır', () => { const at = [...sources.matchAll(/\b(?:icon|iconSVG)\('([^']+)'\)|\bcorner\(ctx, '([^']+)'/g)].map(m => m[1] || m[2]); assert.ok(at.length > 12); assert.deepEqual(at.filter(n => !ICON_NAMES.includes(n)), []); });
 test('harita, kasaba planıyla aynı', () => assert.ok(text === read('src/ui/pafta-veri.js'), 'plan değişti: node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs'));
 test('her hattın kesiti ve fotoğrafı, her meydanın fotoğrafı var; hepsi 1,9 MB içinde', () => {
   for (const r of world.races) { assert.ok(hasPhoto(r.id), r.id); assert.ok(lineLength(r.id) > 100, r.id); assert.doesNotMatch(profile(r.id, 200, 40), /NaN|undefined/, r.id); } for (const z of world.scoreZones) assert.ok(hasPhoto('m_' + z.id), z.id); for (const m of world.miles) assert.ok(hasPhoto(m.id), m.id);

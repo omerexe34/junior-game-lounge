@@ -8,6 +8,7 @@ import { makeSpec } from '../models/bike-spec.js';
 import { TUBE } from '../models/paint.js';
 import { createSkillShelf } from './beceri.js';
 import { h, text, cls, replay, reduced } from './dom.js';
+import { iconSVG } from './icons.js';
 import { ilerle, sayi } from './oge.js';
 import { MUD } from '../models/mud-map.js';
 import { thumb, warmThumbs } from './thumbs.js';
@@ -18,7 +19,7 @@ const VERB = { bike: t('Ride this'), paint: t('Paint it'), paint2: t('Paint it')
 /** Künyedeki sayılar: [ad, sürüş istatistiğinden değer]. Bisiklet beşini de gösterir, parça en çok değiştirdiği ikisini. */
 const STAIRS = [t('Stairs'), s => s.susp + s.calm * 12], JUMPS = [t('Jumps'), s => s.jump], CLIMB = [t('Climbing'), s => s.accel], SPEED = [t('Speed'), s => s.speed], TRICKS = [t('Tricks'), s => (s.air + s.agility) / 2], GUARD = [t('Protection'), s => s.guard], GRIP = [t('Grip'), s => s.grip];
 const RIDE = [STAIRS, JUMPS, CLIMB, SPEED, TRICKS], FEEL = [STAIRS, JUMPS, CLIMB, SPEED, [t('Tricks'), s => s.air], [t('Turning'), s => s.agility], [t('Braking'), s => s.brake], GRIP, GUARD];
-const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>';
+const TICK = iconSVG('tamam');
 const isPart = slot => slot in FACTORY && !/^paint/.test(slot), bikeOf = l => worn(l, 'bike');
 
 /** Yuvada seçilebilecekler: bisiklete uyanlar, fabrikanınki başta, ötekiler ucuzdan pahalıya. Giysilerde takılmamış hâl (…_yok) listede yoktur. */

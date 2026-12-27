@@ -9,7 +9,7 @@ const TAP = 10, QUICK = 280, FLICK = 60, REST = 3500, ZOOMS = [1, 2, 4]; // px, 
 
 export function createSeatView(ctx) {
   const seat = () => ctx.seat, tap = (sel, label, fn, name, sfx) => quickTap(ctx.btn(sel, label, fn, { 'aria-label': name, tabindex: -1, 'data-sfx': sfx }));
-  const glass = h('div.vdokun'), up = tap('vizle.kalk', [icon('up'), h('span', null, t('Stand up'))], () => seat().stand(), t('Stand up'));
+  const glass = h('div.vdokun'), up = tap('vizle.kalk', [icon('yon'), h('span', null, t('Stand up'))], () => seat().stand(), t('Stand up'));
   const said = h('span'), setSaid = writer(said), main = tap('vizle.seyret', said, () => seat().watch(), null), setHot = toggler(main, 'on');
   const clap = tap('vdug', icon('alkis'), () => { seat().clap(); ctx.buzz(14); }, t('Applaud'), 'none'), phone = tap('vdug', icon('telefon'), () => ctx.tel.open(), t('Take out your phone')), zoomT = h('b'), setZoom = writer(zoomT, v => num(v / 10, 1) + 'x'), zoom = tap('vdug', zoomT, () => { const E = seat().eye, i = ZOOMS.findIndex(z => z > E.want * 1.15); E.pick(ZOOMS[i < 0 ? 0 : i]); }, t('Zoom'));
   const who = h('span'), setWho = writer(who), tag = h('b.vad', { hidden: true }, who), showTag = shower(tag), moveTag = mover(tag), hint = h('div.vsoz', { 'aria-live': 'polite', hidden: true }), setHint = writer(hint), showHint = shower(hint);
