@@ -3,7 +3,7 @@ import { dark, inkOn, light, line, lum, mix, word } from './boya.js';
 
 export default {
   pack: 'diz', box: [0, 0, 0.5, 0.25],
-  parts: (i, g) => ({ soft: [['yumusak', g?.pants.style === 'short' ? 'sort' : null]], hard: [['sert']] })[i.style] || [], // şortun altında üst kenar içeri çekilir
+  parts: (i, g) => ({ soft: [['yumusak', g?.pants.style === 'short' ? 'sort' : null]], hard: [['sert'], ...(i.elbow && g?.jersey.sleeve === 'short' && g.armor.style !== 'suit' ? [['dirsek']] : [])] })[i.style] || [], // şortun altında üst kenar içeri çekilir; dirseklik uzun kollunun altında kalır
   mats: i => {
     const [a, b] = i.colors || ['#1a1c1f', '#4d535a'], k = lum(a) < 0.25 ? light(a, 0.05) : '#26292e';
     return {

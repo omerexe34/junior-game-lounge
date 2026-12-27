@@ -1,6 +1,6 @@
 /**
  * Forma boyası. Kılavuz çizgileri META'dadır (tools/models/gear/forma.py, raylar): k0, orta, k1 = [ölçü, u, v] dizileri; ölçü gövdede yükseklik, kolda omuzdan uzaklıktır (m).
- * Desen her panoda aynı ölçüden geçer, bu yüzden yan dikişte ve kol altında buluşur. e0, e1: kol evi yayı (ölçü koltuk altına uzaklık). Desenler: plain, raglan, stripe, fade, block, logo.
+ * Desen her panoda aynı ölçüden geçer, bu yüzden yan dikişte ve kol altında buluşur. e0, e1: kol evi yayı (ölçü koltuk altına uzaklık). Desenler: plain, raglan, stripe, fade, block, logo, atak, cevron.
  */
 import { rng } from '../../core/math.js';
 import { dark, grain, inkOn, line, mix, poly, word } from './boya.js';
@@ -85,8 +85,19 @@ export function paintJersey(g, item, W, H, P) {
     torso(p => side(p, [p.edge[0] - 0.02, 0.95, 1.02, 1.1, 1.18, 1.24, 1.3], w)); sleeve(p => { const L = p.end; side(p, [L * 0.6, L * 0.5, L * 0.4, L * 0.3, 0.12, 0.085], 0.034); strip(p, L * 0.5, L * 0.54, b); strip(p, L * 0.58, L + 0.05, b); });
     torso((p, front) => { if (front) local(p, () => { word(g, print('STEPDOWN')[0], 0, 0.115, 0.056, { skew: 0.16, fill: ink, max: 0.255 }); g.fillStyle = '#d9532c'; g.fillRect(-0.1, 0.15, 0.2, 0.0065); word(g, 'FREERIDE', 0, 0.173, 0.02, { fill: ink, set: 'text', max: 0.18 }); }); });
   }
+  else if (pat === 'atak') { // yarış takımı: omuzdan bele inen üç eğik kama, yanlarda petek dokusu, kolda çift kuşak
+    const c = item.accent || mix(b, a, 0.35), wedge = (x0, x1, w, col) => poly(g, [[x0, -0.12], [x0 + w, -0.12], [x1 + w, 0.7], [x1, 0.7]], col);
+    torso((p, front) => local(p, L => { const s = front ? 1 : -1; for (const e of [1, -1]) { wedge(e * 0.155 * 1 - (e < 0 ? 0.3 : 0), e * 0.085 - (e < 0 ? 0.3 : 0), 0.3, b); wedge(e * 0.143 - 0.004, e * 0.073 - 0.004, 0.008, c); }
+      g.save(); g.globalAlpha = 0.5; g.strokeStyle = mix(b, inkOn(b), 0.28); g.lineWidth = 0.0016; for (let r = 0; r < 34; r++) for (const e of [1, -1]) for (let k = 0; k < 5; k++) { const y = 0.02 + r * 0.0165, x = e * (0.172 - y * 0.085 + k * 0.019 + (r % 2) * 0.0095); g.beginPath(); for (let q = 0; q < 7; q++) g.lineTo(x + Math.sin(q * 1.0472) * 0.0092, y + Math.cos(q * 1.0472) * 0.0092); g.stroke(); } g.restore();
+      poly(g, [[-0.3, L - 0.115 - s * 0.02], [0.3, L - 0.115 + s * 0.02], [0.3, L - 0.085 + s * 0.02], [-0.3, L - 0.085 - s * 0.02]], c); if (front) { word(g, print('ROX')[0], 0, 0.118, 0.060, { skew: 0.16, fill: ink, max: 0.20 }); word(g, 'ATTACK', 0, 0.166, 0.017, { fill: ink, set: 'text', max: 0.16 }); } }));
+    sleeve(p => { const L = p.end; strip(p, L * 0.40, L + 0.05, b); strip(p, L * 0.33, L * 0.375, c); strip(p, -0.3, 0.035, b); strip(p, L * 0.72, L * 0.745, c); });
+  } else if (pat === 'cevron') { // göğsü ve sırtı kesen kalın V, altı ince V'lerle söner
+    const vee = (y, w, col, al = 1) => { g.globalAlpha = al; poly(g, [[-0.34, y - 0.10], [0, y + 0.06], [0.34, y - 0.10], [0.34, y - 0.10 + w], [0, y + 0.06 + w], [-0.34, y - 0.10 + w]], col); g.globalAlpha = 1; };
+    torso((p, front) => local(p, () => { const y = front ? 0.215 : 0.40; vee(y, 0.8, b); vee(y - 0.026, 0.013, paper); for (let i = 0; i < 7; i++) vee(y + 0.045 + i * 0.034, 0.020 - i * 0.0024, a, 0.95 - i * 0.12); if (front) word(g, print('99%')[0], 0, 0.120, 0.064, { skew: 0.14, fill: ink, max: 0.2 }); }));
+    sleeve(p => { const L = p.end; strip(p, [L * 0.50, L * 0.62, L * 0.50], L + 0.05, b); strip(p, [L * 0.455, L * 0.575, L * 0.455], [L * 0.475, L * 0.595, L * 0.475], paper); for (let i = 0; i < 3; i++) strip(p, [L * (0.56 + i * 0.06), L * (0.68 + i * 0.06), L * (0.56 + i * 0.06)], [L * (0.585 + i * 0.056), L * (0.705 + i * 0.056), L * (0.585 + i * 0.056)], a); });
+  }
   if (pat !== 'plain' && pat !== 'stripe') torso((p, front) => { // sırt: isim ve numara
-    if (front) return; const two = pat === 'raglan', under = pat === 'fade' ? b : pat === 'block' ? '#17181a' : two ? paper : a, f = pat === 'logo' ? ink : two ? b : paper, n = print('STEPDOWN')[0]; local(p, () => { word(g, n === 'KOR' ? 'STEPDOWN' : n, 0, 0.115, 0.046, { skew: 0.16, fill: f, stroke: under, lw: 0.008, max: 0.27 }); word(g, no, 0, 0.29, 0.205, { skew: 0.08, fill: f, stroke: under, lw: 0.014, max: 0.3 }); });
+    if (front) return; const two = pat === 'raglan', under = pat === 'atak' || pat === 'cevron' ? mix(a, inkOn(ink), 0.7) : pat === 'fade' ? b : pat === 'block' ? '#17181a' : two ? paper : a, f = pat === 'logo' || pat === 'atak' || pat === 'cevron' ? ink : two ? b : paper, n = print('STEPDOWN')[0]; local(p, () => { word(g, n === 'KOR' ? 'STEPDOWN' : n, 0, 0.115, 0.046, { skew: 0.16, fill: f, stroke: under, lw: 0.008, max: 0.27 }); word(g, no, 0, 0.29, 0.205, { skew: 0.08, fill: f, stroke: under, lw: 0.014, max: 0.3 }); });
   });
   // manşet, dikiş izleri, fitilli yaka şeridi
   const shade = dark(a, 0.55), join = (p, i, top) => [...p.k[i].filter(q => q[0] < top).map(q => q.slice(1)), ...p.e[i].map(q => q.slice(1)), ...p.k[i].filter(q => q[0] > 1.4).map(q => q.slice(1))];

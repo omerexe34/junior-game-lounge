@@ -1,4 +1,4 @@
-"""Dizlikler. sert: diz kapağı + kaval plakası + kayışlar; yumusak: örgü kılıf + köpük petekler. Pantolonun (alt 'diz') ya da çıplak bacağın üstüne giyilir.
+"""Dizlikler. sert: diz kapağı + kaval plakası + kayışlar; yumusak: örgü kılıf + köpük petekler; dirsek: takımın dirsekliği. Pantolonun (alt 'diz') ya da çıplak bacağın üstüne giyilir.
 Bacak yüzeyi (y, θ) ızgarasında yarıçap olarak okunur (θ = 0 ön, + dış yan); her parça bu düzlemde çokgen olarak çizilip yüzeyin üstüne kaldırılır. Kapak 'knee', plaka 'shin' kemiğiyle taşınır.
 Kare (0..1): sol yarı diz kapağı (u ±75 mm, y .43...58), sağ yarı kaval plakası (u ±60 mm, y .17...45). JS: src/models/gear/diz.js."""
 import numpy as np
@@ -69,7 +69,25 @@ def yumusak(H):
     return p
 
 
-PARTS = {'sert': sert, 'yumusak': yumusak}
+def dirsek(H):
+    """Dirseklik (kısa kollu formayla çıplak kolda görünür): örgü kolluk, dirsek ucunda bombeli kapak, altında kısa önkol plakası, iki kayış. Kol haritası korumanınkidir (koruma.py Kol)."""
+    from gear.koruma import Kol, RA, levha; from gear.eldiven import near_w
+    A = Kol(H); R = H.rig; p = SPart('dirsek', R); p.opt = {'scale': [2.2, 2.2, 1.5, 1.4], 'floor': .18, 'alone': True}; q90 = np.pi / 2 * RA; one = lambda *n: (lambda w: [w.__setitem__(R(a, 0), k) for a, k in n] and w)(np.zeros(R.n))
+    def add(m, mat, w, keep=0, uv=None, both=True): w = np.tile(w, (len(m[0]), 1)) if w.ndim == 1 else w; p.both(m, mat, keep, w=w, uv=uvK(np.full(len(m[0]), .071), np.full(len(m[0]), .500)) if uv is None else uv)
+    def tup(ts, outs, mat, keep=0, n=28, w=None):
+        th = np.arange(n) / n * 2 * np.pi - np.pi; G = np.array([A.P(th * RA, np.full(n, t), o) for t, o in zip(ts, outs)]); m = len(ts); I = np.arange(m * n).reshape(m, n); J = np.roll(I, -1, 1); F = np.concatenate([np.stack([I[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([I[:-1], J[1:], I[1:]], -1).reshape(-1, 3)]); v = G.reshape(-1, 3); c = np.repeat(np.array([A.frame(np.array([t]))[0][0] for t in ts]), n, 0); g = np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]); bad = (g * (v[F] - c[F]).mean(1)).sum(1) < 0; F[bad] = F[bad][:, ::-1]
+        add((v, B.normals(v, F), F), mat, near_w(H, v, 5) if w is None else w, keep, np.stack([np.tile(th * RA, m), np.repeat(ts, n)], 1))
+    tup(np.linspace(.196, .392, 11), [.0036, *[.0042 + .0010 * np.exp(-((t - .29) / .04) ** 2) for t in np.linspace(.2156, .3724, 9)], .0036], 'knit'); tup([.1900, .1905, .2100, .2105], [.0020, .0058, .0058, .0036], 'knitB'); tup([.3810, .3815, .4000, .4005], [.0036, .0056, .0056, .0020], 'knitB')
+    band = lambda u0, pts, n=60: shapely.Polygon(S.curve([(u0 + u, t, 0) for u, t in pts], n, True)[:-1, :2]).buffer(0); E, F_ = one(('elbow', .5), ('fore', .25), ('arm', .25)), one(('fore', .8), ('elbow', .2))
+    kap = lambda u, t: .0088 + .0105 * np.exp(-(((u - q90) / .030) ** 2 + ((t - .287) / .034) ** 2)); on = lambda u, t: .0082 + .0034 * np.exp(-((u - q90 * .9) / .010) ** 2)
+    P1, P2 = band(q90, [(-.039, .285), (-.031, .250), (0, .237), (.031, .250), (.039, .285), (.032, .322), (0, .334), (-.032, .322)]), band(q90 * .9, [(-.027, .346), (0, .338), (.027, .346), (.026, .366), (.018, .384), (0, .389), (-.018, .384), (-.026, .366)])
+    for P, f, w in ((P1, kap, E), (P2, on, F_)): D = fast.flat(P, .0012, .02); h = lambda u, t, f=f, D=D: f(u, t) + .0022 * sm(-D(u, t) / .007); levha(add, A, P, h, .0032, 'plate', w, .0062, 3, (.0022, .0048, .0076), both=True, back='pad'); levha(add, A, P.buffer(.0042), lambda u, t, f=f: f(u, t) - .0038, .0050, 'pad', w, .0100, 3, both=True, back='pad')
+    levha(add, A, band(q90, [(-.018, .285), (-.013, .267), (0, .261), (.013, .267), (.018, .285), (.013, .304), (0, .310), (-.013, .304)]), lambda u, t: kap(u, t) + .0042, .0022, 'plateB', E, .0060, 3, both=True, kaldir=.0014)
+    for t, o in ((.226, .0066), (.352, .0066)): tup([t - .0100, t - .0094, t, t + .0094, t + .0100], [o - .0020, o, o + .0005, o, o - .0020], 'strap')
+    return p
+
+
+PARTS = {'sert': sert, 'yumusak': yumusak, 'dirsek': dirsek}
 def META(P): return {'kapak': KAPAK, 'kaval': KAVAL}
 WITH = {'gear.pantolon': ['dh']}
 VIEWS = {'on': ((.35, .20, .85), (.14, .42, .03), 26, ('knee', 0)), 'yan': ((.85, .15, .20), (.14, .42, .02), 26, ('knee', 0)), 'arka': ((.45, .15, -.75), (.14, .42, .02), 26, ('knee', 0))}

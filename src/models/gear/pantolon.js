@@ -70,5 +70,24 @@ const STYLE = {
     });
     c.fillStyle = rib; c.fillRect(0, H * 0.978, W, H * 0.022); c.fillStyle = light(rib, 0.18); for (let x = 0; x < W; x += W / 230) c.fillRect(x, H * 0.978, W / 520, H * 0.022);
   },
+  /** Yarış takımı (dh kalıbı): yanda kalçadan bileğe kırık şerit, dizde esnek panel, baldırda dikey yazı. */
+  atak(c, item, W, H, M) {
+    const [a, b] = item.colors, k = item.accent || mix(b, a, 0.35), ink = inkOn(a), rib = lum(a) < 0.2 ? '#0d0e10' : '#1b1d20', low = lum(a) < 0.2 ? light(a, 0.07) : dark(a, 0.16), st = lum(a) < 0.3 ? light(a, 0.32) : dark(a, 0.35), said = item.print || ['ROX', 'ATTACK']; c.fillStyle = a; c.fillRect(0, 0, W, H); grain(c, 0, 0, W, H, { a: 0.3 });
+    for (const key of ['onL', 'onR', 'arL', 'arR']) panel(c, M[key], W, H, p => {
+      const m = p.m, front = key[0] === 'o', s = p.side, sw = Math.max(1.1, m * 0.0012), dash = DASH(m), X = (y, t) => { const d = at(p.dis, y), i = at(p.ic, y); return [d[0] + (i[0] - d[0]) * t, d[1] + (i[1] - d[1]) * t]; }, way = (o, w, col) => { const L = [[0.97, 0.16], [0.80, 0.30], [0.66, 0.14], [0.52, 0.10], [0.40, 0.24], [0.10, 0.10]]; poly(c, [...L.map(([y, t]) => X(y, t + o + w)), ...L.map(([y, t]) => X(y, w < 1 && o ? t + o : -0.1)).reverse()], col); };
+      way(0, 0, b); way(0.035, 0.05, k);
+      if (front) {
+        poly(c, [X(0.62, 1.1), X(0.58, 0.62), X(0.40, 0.70), X(0.12, 0.66), X(0.12, 1.1)], low);
+        p.frame(0.505, () => { c.beginPath(); c.roundRect(-0.058, -0.082, 0.116, 0.164, 0.02); c.fillStyle = rib; c.fill(); c.strokeStyle = st; c.lineWidth = 0.0014; c.setLineDash([0.0034, 0.0022]); c.stroke(); c.setLineDash([]); c.fillStyle = light(rib, 0.16); for (let y = -0.072; y < 0.076; y += 0.0092) { c.beginPath(); c.moveTo(-0.050, y + 0.004); c.lineTo(0, y - 0.004); c.lineTo(0.050, y + 0.004); c.lineTo(0.050, y + 0.0075); c.lineTo(0, y); c.lineTo(-0.050, y + 0.0075); c.fill(); } });
+        p.frame(0.275, () => { c.rotate(s * Math.PI / 2); word(c, said[key === 'onL' ? 0 : 1], 0, 0.006, 0.040, { fill: ink, max: 0.19, skew: 0.16 }); }); p.frame(0.745, () => { c.rotate(-s * 0.2); word(c, said[0], -s * 0.026, 0, 0.024, { fill: ink, skew: 0.16, max: 0.07 }); });
+        line(c, p.cep, m * 0.005, '#0d0e10', { a: 0.85 }); if (p.fly) line(c, p.fly, sw, st, { dash, a: 0.7 });
+      } else {
+        poly(c, [X(0.96, 1.1), X(0.95, 0.40), X(0.80, 0.42), X(0.70, 0.66), X(0.66, 1.1)], low); line(c, [X(0.95, 0.40), X(0.80, 0.42), X(0.70, 0.66), X(0.66, 1.0)], sw, st, { dash });
+        p.frame(0.90, () => { c.fillStyle = rib; c.fillRect(-0.075, -0.030, 0.15, 0.034); c.fillStyle = light(rib, 0.16); for (let y = -0.027; y < 0.002; y += 0.0078) c.fillRect(-0.070, y, 0.14, 0.0034); }); p.frame(0.30, () => { c.rotate(-s * Math.PI / 2); word(c, said[0], 0, 0.012, 0.036, { fill: ink, max: 0.16, skew: 0.16 }); });
+      }
+      for (const e of [1, -1]) { line(c, p.edge(e, 0.003), m * 0.005, '#000000', { a: 0.32 }); line(c, p.edge(e, 0.0075), sw, st, { dash, a: 0.75 }); }
+    });
+    c.fillStyle = rib; c.fillRect(0, H * 0.978, W, H * 0.022); c.fillStyle = light(rib, 0.18); for (let x = 0; x < W; x += W / 230) c.fillRect(x, H * 0.978, W / 520, H * 0.022);
+  },
 };
-export default { pack: 'pantolon', paint(c, item, W, H, meta) { (STYLE[item.style] || STYLE.jean)(c, item, W, H, meta); } };
+export default { pack: 'pantolon', paint(c, item, W, H, meta) { (STYLE[item.cut] || STYLE[item.style] || STYLE.jean)(c, item, W, H, meta); } };

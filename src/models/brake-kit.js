@@ -19,6 +19,12 @@ export const BRAKE = {
   m7_g: { pack: 'fren_magma', use: { body: 'm7' }, tint: ['brakeC'], look: { lever: ayna, brake: ipek, brakeC: [null, 0.42, 0.4], brakeL: koyu } },
   saynt_g: { pack: 'fren_shimada', use: { body: 'saynt' }, tint: ['brakeC'], look: { lever: ayna, brake: ipek, brakeC: [null, 0.3, 0.8, 0.3], brakeL: koyu } },
   guild_g: { pack: 'fren_stram', use: { body: 'guild' }, kal: ['brakes', 'cal_h4'], tint: [], look: { lever: ayna, brake: ipek, brakeC: ['#2a2c30', 0.36, 0.8], brakeL: koyu } },
+  // Faith V4: siyah, parlatılmış ve baştan sona eloksal renkli (v4_t) sürümler. Cora: gövde bir renk, hazne kapağı ve kaliperin dış yarısı öteki renk
+  v4: { pack: 'fren_ek', tint: ['brakeC'], look: { lever: ['#24262a', 0.26, 0.85], brake: ['#1a1b1e', 0.36, 0.6], brakeC: [null, 0.24, 0.72], brakeL: beyaz } },
+  v4_g: { pack: 'fren_ek', use: { body: 'v4' }, tint: ['brakeC'], look: { lever: ayna, brake: ipek, brakeC: [null, 0.24, 0.72], brakeL: koyu } },
+  v4_t: { pack: 'fren_ek', use: { body: 'v4' }, tint: ['brake', 'lever'], look: { lever: [null, 0.21, 0.76], brake: [null, 0.25, 0.72], brakeC: ['#cfd3d6', 0.2, 0.96], brakeL: ['#f1f1ee', 0.5, 0] } },
+  cora: { pack: 'fren_ek', tint: ['brakeC'], look: { lever: ['#1a1b1e', 0.3, 0.7], brake: ['#17181b', 0.32, 0.5, 0.3], brakeC: [null, 0.3, 0.35, 0.6], brakeL: ['#f1f1ee', 0.5, 0] } },
+  cora_g: { pack: 'fren_ek', use: { body: 'cora' }, tint: ['brakeC'], look: { lever: ayna, brake: ipek, brakeC: [null, 0.28, 0.5, 0.5], brakeL: ['#f1f1ee', 0.5, 0] } },
 };
 /** Tablodaki ortak malzemeler: { paketteki ad: ortak ad } (builder.js part swap). */
 export const shared = look => Object.fromEntries(Object.entries(look || {}).filter(([, v]) => typeof v === 'string'));

@@ -156,9 +156,15 @@ export const PARTS = [
   brake('br_magma_gumus', 'Magma M7 Pro', 'Silver', 5800, { desc: 'Bites hard, stops short', stop: 94, model: 'm7_g', rotor: 0.203, color: '#17181b', hose: '#b4b8bc' }, 6),
   brake('br_m7r', 'Magma M7 Raceline', 'Neon', 6200, { desc: 'The race team colour', stop: 95, model: 'm7r', rotor: 0.203, color: '#d6e200' }, 7),
   brake('br_gustaf', 'Magma Gustaf Pro', 'Black', 6900, { desc: 'Huge caliper, never fades', stop: 98, model: 'gustaf', rotor: 0.22, color: '#d4ec1c' }, 7),
-  brake('br_pro', 'Faith Tech 4', 'Red', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#c9352b' }, 7),
-  brake('br_pro_gumus', 'Faith Tech 4', 'Silver', 7400, { desc: 'Polished, purple screws', stop: 96, model: 'hyd4', rotor: 0.203, color: '#a32a9e', calC: '#c9ccd0' }, 7),
-  brake('br_pro_mor', 'Faith Tech 4', 'Purple', 7800, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#6f42b5' }, 8),
+  brake('br_cora', 'Formela Cora 4', 'Black and red', 3900, { desc: 'Two colours, soft lever feel', stop: 87, model: 'cora', rotor: 0.203, color: '#c4161f' }, 5),
+  brake('br_cora_altin', 'Formela Cora 4', 'Black and gold', 3900, { desc: 'Two colours, soft lever feel', stop: 87, model: 'cora', rotor: 0.203, color: '#c99a2e' }, 5),
+  brake('br_cora_gumus', 'Formela Cora 4', 'Silver and red', 4100, { desc: 'Two colours, soft lever feel', stop: 87, model: 'cora_g', rotor: 0.203, color: '#c4161f', hose: '#b4b8bc' }, 5),
+  brake('br_pro', 'Faith Tech 4', 'Red', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4', rotor: 0.22, color: '#c9352b' }, 7),
+  brake('br_pro_gumus', 'Faith Tech 4', 'Silver', 7400, { desc: 'Polished, purple screws', stop: 96, model: 'v4_g', rotor: 0.203, color: '#7d2aa0', hose: '#b4b8bc' }, 7),
+  brake('br_pro_mor', 'Faith Tech 4', 'Purple', 7800, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4_t', rotor: 0.22, color: '#6f42b5' }, 8),
+  brake('br_pro_mavi', 'Faith Tech 4', 'Blue', 7800, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4_t', rotor: 0.22, color: '#1f62d8' }, 8),
+  brake('br_pro_kor', 'Faith Tech 4', 'Orange', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4', rotor: 0.22, color: '#f2621a' }, 7),
+  brake('br_pro_limon', 'Faith Tech 4', 'Lime', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4', rotor: 0.22, color: '#a6d81c' }, 7),
 
   // Fren diski. model: deseni (tools/models/parts/disk.py), color: göbeğinin eloksalı. Çapı bisikletin sınıfından gelir (models/disc-kit.js)
   disc('di_orj', 'Factory discs', null, 0, { desc: 'Came with the bike', model: 'factory' }),
