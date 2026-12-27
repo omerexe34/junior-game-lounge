@@ -68,7 +68,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
 
   function* parts(lv) {
     const put = (p, name, opt) => p.has(name) ? b.part(p, name, lv, opt) : miss(name);
-    b.of('frame'); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
+    b.of('frame'); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) { put(F, n, { bone: BONE[n], ...side }); yield; } if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
     b.of('fork');
     // Çatal; kadronun kendi tamponu ile çamurluğu yalnız fabrika çatalına oturur
     if (F.has('fender') && o.fork === FORKS[forkBody(o.id)] && !set.fender?.model) { if (F.has('bumper')) put(F, 'bumper', { bone: BONE.steer }); put(F, 'fender', { bone: BONE.lowers }); }

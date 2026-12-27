@@ -6,7 +6,7 @@
 export const markFrames = () => {
   const R = __game.renderer, render = R.render, M = performance; let n = 0;
   R.render = (...a) => { M.mark('jf:d0'); render.apply(R, a); M.mark('jf:d1'); };
-  window.__kare = fn => { if (++n % 200 === 0) M.clearMarks(); M.mark('jf:f0'); const v = fn(); M.mark('jf:f1'); return v; };
+  window.__kare = fn => { if (++n % 100 === 0) M.clearMarks(); M.mark('jf:f0'); const v = fn(); M.mark('jf:f1'); return v; };
 };
 
 /**
@@ -28,11 +28,13 @@ export async function traced(page, fn, arg, { stacks = false } = {}) {
 /** İz olaylarını karelere dizer. */
 export function toFrames(ev) {
   const own = ev.find(e => e.name === 'jf:f0'), out = []; if (!own) return out;
-  const L = ev.filter(e => e.pid === own.pid && e.tid === own.tid).sort((a, b) => a.ts - b.ts); let f = null, d0 = 0;
+  const L = ev.filter(e => e.pid === own.pid && e.tid === own.tid).sort((a, b) => a.ts - b.ts); let f = null, d0 = 0, o0 = 0, a0 = 0;
   for (const e of L) {
-    if (e.name === 'jf:f0') f = { js: 0, draw: 0, gc: 0, wall: 0, a: e.tts, ts: e.ts };
+    if (e.name === 'jf:f0') f = { js: 0, draw: 0, oteki: 0, ag: 0, gc: 0, wall: 0, a: e.tts, ts: e.ts };
     else if (!f) continue;
     else if (e.name === 'jf:d0') d0 = e.tts; else if (e.name === 'jf:d1') f.draw += (e.tts - d0) / 1000;
+    else if (e.name === 'jf:a0') a0 = e.tts; else if (e.name === 'jf:a1') f.ag += (e.tts - a0) / 1000;
+    else if (e.name === 'jf:o0') o0 = e.tts; else if (e.name === 'jf:o1') f.oteki += (e.tts - o0) / 1000;
     else if (e.name === 'jf:f1') { f.end = e.ts; f.wall = (e.ts - f.ts) / 1000; f.js = (e.tts - f.a) / 1000 - f.draw; out.push(f); f = null; }
     else f.gc += (e.tdur ?? e.dur ?? 0) / 1000;
   }
@@ -42,7 +44,8 @@ export function toFrames(ev) {
 /** Örnekleyicinin yığınlarını karelere dağıtır: her karede sürenin yarısından çoğunu taşıyan zincir izlenir. */
 function addPaths(frames, prof, ev) {
   const own = ev.find(e => e.name === 'jf:f0'), nodes = new Map(), S = []; let t = 0;
-  for (const e of prof.filter(p => p.pid === own?.pid).sort((a, b) => a.ts - b.ts)) {
+  const mine = new Set(prof.filter(p => p.name === 'Profile' && p.pid === own?.pid && p.tid === own.tid).map(p => p.id)); // işçilerin örnekleri de aynı süreçtedir, düğüm numaraları çakışır
+  for (const e of prof.filter(p => p.pid === own?.pid && mine.has(p.id)).sort((a, b) => a.ts - b.ts)) {
     const d = e.args.data || {}, c = d.cpuProfile || {}; if (d.startTime) t = d.startTime;
     for (const n of c.nodes || []) nodes.set(n.id, { name: n.callFrame.functionName || '(adsız)', up: n.parent });
     (c.samples || []).forEach((id, i) => { t += d.timeDeltas[i]; S.push([t, id]); });
