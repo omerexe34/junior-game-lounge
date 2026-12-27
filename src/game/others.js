@@ -33,6 +33,8 @@ const LATE = [2, 20, 6, 6], CUT = 4, PATIENCE = 60, FAR_OFF = 120; // LATE: sn, 
 const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken (144 Hz'de onda altısı), dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır; oyuncu bu kadar durunca başlanır
 const N = FAR_BONES * 12, TURN = 0.5; // sn: bundan uzun duruşsuz kalanın yayları eskiyi hatırlamaz
 
+/** Math.hypot her çağrıda çöp bırakır, bunlar karede yetmiş kez sorulur. */
+const len = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 /** Isınma duruşu (raise). Sayılar kesirlidir: alanlar baştan kesirli sayı olarak yer tutar. */
 const TRY = { mode: 'ride', x: 0.5, y: 0.5, z: 0.5, vx: 0.5, vy: 0.5, vz: 6.5, yaw: 0.5, pitch: 0.1, lean: 0.1, steer: 0.1, crouch: 0.2, manual: 0.001, trick: null, k: 0.001, spin: 0.001, compF: 0.2, compR: 0.2, air: false, pedal: true, brake: false, stairs: false, skid: false, still: false, speed: 6.5, fresh: false, hidden: false };
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
@@ -127,14 +129,14 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
    */
   let tired = 0, late = 1, bad = 0.001, calmT = 0.001, tried = 1e3, patience = PATIENCE, sore = { x: 0.5, z: 0.5 };
   function feel(dt) {
-    late += (clamp(view.lag || 1, 0.5, 4) - late) * Math.min(1, dt * 0.7); tried += dt; const away = tired && Math.hypot(P.pos.x - sore.x, P.pos.z - sore.z) > FAR_OFF; if (away && patience > PATIENCE) patience = PATIENCE;
+    late += (clamp(view.lag || 1, 0.5, 4) - late) * Math.min(1, dt * 0.7); tried += dt; const away = tired && len(P.pos.x - sore.x, P.pos.z - sore.z) > FAR_OFF; if (away && patience > PATIENCE) patience = PATIENCE;
     if (late > 1.25) { calmT = 0; bad += dt; if (tired < LATE.length && bad > (tried < 30 ? 3 : LATE[tired])) { if (tried < 30) patience = Math.min(960, patience * 2); tired++; tried = 1e3; bad = 0.001; late = 1.1; sore.x = P.pos.x; sore.z = P.pos.z; } }
     else { bad = Math.max(0, bad - dt * 0.5); if (!tired || late > 1.1) calmT = Math.max(0, calmT - dt); else if ((calmT += dt) > (away ? 15 : patience)) { tired--; calmT = tried = 0.001; sore.x = P.pos.x; sore.z = P.pos.z; } }
   }
 
   /** Kamera ile oyuncunun arasına giren, oyuncunun içinden geçen ya da kameraya değen solar: arkadan gelen arkadaş yolu kapatmaz. */
   function clear(v) {
-    chest.set(v.x, v.y + 0.95, v.z); way.set(P.pos.x, P.pos.y + 0.95, P.pos.z).sub(eye); const l = way.length() || 1, t = clamp(chest.sub(eye).dot(way) / l, 0, l), off = Math.hypot(chest.x - way.x / l * t, chest.y - way.y / l * t, chest.z - way.z / l * t), close = chest.length(), on = Math.hypot(v.x - P.pos.x, v.y - P.pos.y, v.z - P.pos.z);
+    chest.set(v.x, v.y + 0.95, v.z); way.set(P.pos.x, P.pos.y + 0.95, P.pos.z).sub(eye); const l = way.length() || 1, t = clamp(chest.sub(eye).dot(way) / l, 0, l), off = len(chest.x - way.x / l * t, chest.y - way.y / l * t, chest.z - way.z / l * t), close = chest.length(), on = len(v.x - P.pos.x, v.y - P.pos.y, v.z - P.pos.z);
     return Math.min(t < l - 1.1 ? 0.22 + 0.78 * smooth(0.6, 1.15, off) : 1, 0.3 + 0.7 * smooth(0.5, 1, on), smooth(0.7, 1.7, close));
   }
 
@@ -154,7 +156,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
     if (!from.room || !from.riders.size && !list.length) { if (list.length) { for (const q of list) leave(q); list.length = 0; } dirty = true; blank(); if (from.room) { open(); if (ready && !stocked()) build(BUSY, false); } return; }
     open(); if (!ready) return; come = 0; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || film || rest > REST; if (!come || waiting || calm || film) build(from.solo && film ? BUSY : paused || film || view.hurry ? STILL : calm ? CALM : BUSY * clamp(dt * 60, 0.6, 1), calm); /* biri girdiği karede kurulum bekler: giriş, ilk duruş ve kurulum aynı kareye binmesin */ /* rakipler başlık açılırken de kurulur, filmi titretmesin */ if (film) { for (const q of list) { hide(q); q.pose.away(); } blank(); } else if (paused) chart(); if (paused || film) return void (slept = true); if (slept) { slept = false; for (const q of list) { q.pose.reset(true); q.flow.clear(); } } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
     feel(dt); camera.getWorldPosition(eye); box.setFromProjectionMatrix(sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); tags.begin(); crowd.begin(); shades.length = marks.length = 0; dolls = 0;
-    for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) / (view.zoom || 1) : 1e9; /* telefonun objektifi yaklaştırınca model de yakındaki gibi */ ball.center.set(v.x, v.y + 0.9, v.z); ball.radius = q.pose.doll ? 8 : 2.2; q.seen = box.intersectsSphere(ball); if (q.pose.doll) dolls++; } order(dt); claim(dt); deal(dt, calm);
+    for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? len(v.x - eye.x, v.y - eye.y, v.z - eye.z) / (view.zoom || 1) : 1e9; /* telefonun objektifi yaklaştırınca model de yakındaki gibi */ ball.center.set(v.x, v.y + 0.9, v.z); ball.radius = q.pose.doll ? 8 : 2.2; q.seen = box.intersectsSphere(ball); if (q.pose.doll) dolls++; } order(dt); claim(dt); deal(dt, calm);
     // Duruşlar: en öndekiler her karede, ötekiler sırayla (ekranda büyük görünen daha sık). Saniyede aynı sayıda: 144 Hz'de kare başına daha azdır
     let front = tired ? 1 : FRONT[quality.level] || 3, turns = dt < SKIP ? Math.ceil(front / 2) : front, extra = COME; for (const q of list) { q.due = (q.gap + dt) * clamp(480 / q.d, 5, 72); if (front && q.on && q.seen && !q.slot?.ready && q.d < MINE) { front--; q.due = turns && q.gap + dt > SKIP ? (turns--, -1) : 0; } }
     for (credit = Math.min(8, credit + dt * poses / (tired ? 2 : 1)); credit >= 1; credit--) { let best = null; for (const q of list) if (q.due >= 1 && q.seen && !q.slot?.ready && (q.on || q.vis > 0.001) && (!best || q.due > best.due)) best = q; if (!best) break; best.due = -1; }
