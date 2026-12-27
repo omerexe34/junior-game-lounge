@@ -52,12 +52,12 @@ chain_stay = lambda path: K.Facet(path, [(0, CS_W), (180, CS_W), (90, CS_B), (-9
 
 def arm():
     """Alt kol: ana milde çift yataklı ağız, arkada Horst mafsalı; sağ kolun üstünde zincir şaklamasına karşı siyah lastik."""
-    a = M.Part('arm'); CS = chain_stay(CS_PATH); eye1 = S.cyl(X(P1, 0.0272), X(P1, 0.0410), 0.0190, round_=0.0014); eye2 = S.cyl(X(P2, 0.0762), X(P2, 0.0893), 0.0155, round_=0.0012)
+    a = M.Part('arm'); CS = chain_stay(CS_PATH); eye1 = S.cyl(X(P1, 0.0272), X(P1, 0.0410), 0.0190, round_=0.0014); eye2 = S.cyl(X(P2, 0.0762), X(P2, 0.0908), 0.0177, round_=0.0014)  # ucu borunun boyunda yuvarlak biter
     yoke = S.inter(S.slab(F.soften(shapely.Polygon([(o.bb[1] + y, o.bb[2] + z) for y, z in ((.047, -.036), (.040, -.066), (.006, -.074), (-.012, -.060), (-.006, -.036), (.016, -.030))]), .006), -0.045, 0.045, 0.004), S.box(b(.017, -.052), (.0445, .05, .05), None, .008))
-    body = S.union(S.union(CS, eye1, k=0.012), S.union(CS, eye2, k=0.008), S.cut(yoke, S.box(b(0.018, -0.054), (0.021, 0.012, 0.05), None, 0.005), k=0.002), k=0.012)
-    fork = S.box(X(P2, 0.0827), (0.0046, 0.024, 0.0235), None, 0.001)  # dropout kulağının girdiği yarık
+    body = S.union(S.union(CS, eye1, k=0.012), S.union(CS, eye2, k=0.003), S.cut(yoke, S.box(b(0.018, -0.054), (0.021, 0.012, 0.05), None, 0.005), k=0.002), k=0.012)
+    fork = S.box(X(P2, 0.0827) - [0, 0, .0030], (0.0046, 0.024, 0.0205), None, 0.001)  # dropout kulağının girdiği yarık
     body = S.cut(body, S.cyl(X(P1, 0.0), X(P1, .06), 0.0118), S.cyl(X(P2, .06), X(P2, .10), 0.0070), fork, k=0.0006); a.add(M.solid(body.mirror(), 0.0016, half=True), 'paint')
-    K.cap(a, P1, 0.0408, 0.0132); K.cap(a, P2, 0.0891, 0.0104, t=0.0022); F.bearing(a, P1, 0.0266, 0.0276, 0.0135)
+    K.cap(a, P1, 0.0408, 0.0132); K.cap(a, P2, 0.0909, 0.0108, t=0.0022); F.bearing(a, P1, 0.0266, 0.0276, 0.0135)
     right = chain_stay([X(p, -p[0]) for p in CS_PATH]); a.add(M.solid(F.strip(right, 0.22, 0.84, -172, -34, 0.0028), 0.0015), 'rubber'); return a
 
 
