@@ -1,5 +1,5 @@
 """Rockraider Street: sahibinin sokak için topladığı küçük kadrolu, 26 tekerli mat siyah hardtail. Boruları yuvarlağa yakın hidroform alüminyumdur, dikişleri açıkta durur:
-kalın alt boru kafanın altında boynunu öne kırar, üst maşalar yay çizip sele borusuna üst borunun bir karış altından bağlanır. Arka fren hortumu alt borunun karnında üç
+kalın alt boru kafanın altında boynunu öne kırar, üst maşalar uzun bir yay çizip sele borusuna üst borunun bir karış altından bağlanır. Arka fren hortumu alt borunun karnında üç
 kelepçeyle dışarıdan gider. Sahibinin ekledikleri de modeldendir: sağ alt maşaya sarılı kırmızı bant, kırmızı sele kelepçesi, mavi alt yatak halkası, kafadaki çıkartmalar,
 boğazın önünde altı gözlü far, gidonun yazısı, selenin çizgisi. Ölçüler fotoğraftan çözülmüştür."""
 import numpy as np
@@ -14,13 +14,13 @@ from jf.kabartma import CODE  # 9-12: ağ o düzey için kurulmuştur, sadeleşt
 from parts import shocks_ortak  # noqa: F401 ('dar' harfleri)
 
 ID = 'kaya'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR; CX = o.chainX
-HR0, HR1 = .0275, .0245; ST0, ST1 = b(0, .004), b(.362, -.1425); DIR = M.unit(ST1 - ST0); st = lambda s: ST0 + DIR * s; STR = .0162; SU = float(np.linalg.norm(ST1 - ST0))
+HR0, HR1 = .0275, .0245; ST0, ST1 = b(0, .004), b(.368, -.1205); DIR = M.unit(ST1 - ST0); st = lambda s: ST0 + DIR * s; STR = .0162; SU = float(np.linalg.norm(ST1 - ST0))
 dr = lambda y, z, x=0.0: ax + V(x, y, z)  # dingile göre nokta
 
 # ---------------------------------------------------------------- ön üçgen (noktalar göbeğe göre [y, z])
 KAFA, KAFAT = kafa(o, HR0, HR1, (.0255, .0238, .0232), .0125, .0110)
-ALT = Hidro(bukum([h(.046, .004), b(.5180, .3330), b(.4520, .2795), b(.0060, .0165)], [.055, .085], 160), [(0, .046), (.12, .050), (.30, .056), (.85, .057), (1, .064)], [(0, .0275), (.14, .0312), (.35, .0316), (1, .0305)], eu=2.7, tap=-.05, kir=1.62, n=160)  # kafadan göbeğe
-UST = Hidro([h(.0925, -.004), b(.5000, .1920), b(.4300, .0660), b(.3300, -.1130)], [(0, .0400), (.35, .0365), (1, .0320)], [(0, .0200), (.35, .0185), (1, .0170)], eu=2.9, kir=1.60, n=120)  # kafadan sele borusuna, sırtı düz
+ALT = Hidro(bukum([h(.043, .0), b(.5180, .3230), b(.4640, .2695), b(.0170, .0010)], [.050, .080], 160), [(0, .043), (.12, .046), (.30, .048), (.85, .048), (1, .056)], [(0, .0262), (.14, .0262), (.30, .0246), (.85, .0246), (1, .0255)], eu=2.7, tap=-.05, kir=1.62, n=160)  # kafadan göbeğe
+UST = Hidro([h(.0770, -.004), b(.4985, .2120), b(.4213, .0620), b(.3430, -.0880), b(.3316, -.1100)], [(0, .0375), (.35, .0345), (1, .0318)], [(0, .0187), (.35, .0168), (1, .0158)], eu=2.9, kir=1.60, n=120)  # kafadan sele borusuna, sırtı düz
 SELE = S.union(S.cyl(st(.010), st(SU), STR, round_=.0004), S.cyl(st(.0), st(.120), .0185, STR), k=.004)
 GOBEK = S.cyl(X(o.bb, -HALF), X(o.bb, HALF), .0235, round_=.0014)
 LASTIK = S.cyl(X(ax, -.0350), X(ax, .0350), o.Rr + .0060, round_=.020)
@@ -31,13 +31,13 @@ def cift(pts, *a, **k):
     s = Hidro([b(y, z, x) for y, z, x in pts], *a, flat=False, **k); g = S.S(lambda p: s.fn(p * [-1, 1, 1]), s.lo * [0, 1, 1] - [s.hi[0], 0, 0], s.hi * [0, 1, 1] - [s.lo[0], 0, 0]); return s, g
 
 
-SS = [(.294, -.120, .0120), (.291, -.140, .0225), (.279, -.166, .0400), (.262, -.194, .0475), (.226, -.243, .0510), (.175, -.300, .0545), (.115, -.362, .0605), (.058, -.415, .0690), (.036, -.434, .0715)]
+SS = [(.300, -.100, .0120), (.296, -.120, .0225), (.285, -.155, .0400), (.268, -.190, .0475), (.236, -.243, .0510), (.189, -.305, .0545), (.139, -.365, .0605), (.086, -.415, .0690), (.054, -.436, .0715)]
 CS = [(.004, -.020, .0330), (.005, -.055, .0405), (.0055, -.105, .0438), (.0055, -.180, .0490), (.0050, -.270, .0590), (.0040, -.345, .0680), (.0035, -.398, .0710)]
 SSL, SSR = cift(SS, [(0, .0150), (.18, .0170), (1, .0150)], [(0, .0100), (.2, .0112), (.8, .0108), (1, .0100)], eu=2.6, kir=1.66, n=90)
 CSL, CSR = cift(CS, [(0, .0170), (.20, .0125), (.42, .0140), (1, .0140)], [(0, .0150), (.25, .0130), (.6, .0108), (1, .0105)], eu=2.6, n=80)
 XI, XD = .0742, .0815  # kulağın iç ve dış yüzü
 _dr = lambda y, z, r: (ax[1] + y, ax[2] + z, r)
-KULAK = yumusat(shapely.unary_union([K.hull(_dr(0, 0, .0165), _dr(.0300, .0010, .0112)), K.hull(_dr(.0300, .0010, .0112), _dr(.0430, .0110, .0095)), K.hull(_dr(0, .002, .0158), _dr(.0020, .0400, .0112)), K.hull(_dr(.036, .006, .006), _dr(.0030, .0400, .006)).intersection(K.hull(_dr(.014, .014, .012)))]), .010, .0010)
+KULAK = yumusat(shapely.unary_union([K.hull(_dr(0, 0, .0165), _dr(.0300, -.0015, .0118)), K.hull(_dr(.0300, -.0015, .0118), _dr(.0560, .0010, .0098)), K.hull(_dr(0, .002, .0158), _dr(.0020, .0400, .0112)), K.hull(_dr(.036, .006, .006), _dr(.0030, .0400, .006)).intersection(K.hull(_dr(.014, .014, .012)))]), .010, .0010)
 KAL = .52  # arka kaliper iki maşanın arasında
 
 
@@ -57,7 +57,7 @@ def arka(f):
         f.add(M.ring(X(ax, e * XD), X(ax, e * (XD + .0006)), .0135, .0062, 32, .0002), 'alloy', 1)
     f.add(kati(S.cut(S.cyl(b(.2745, -.1740, -.040), b(.2745, -.1740, .040), .0072), LASTIK), .0012), 'paint'); kop = S.slab(yumusat(shapely.Polygon([b(y, z)[1:] for y, z in ((.012, -.018), (.0125, -.070), (-.0060, -.070), (-.0075, -.018))]), .003, .003), -.041, .041, .002)
     f.add(kati(S.cut(kop, LASTIK, S.cyl(X(o.bb, -.06), X(o.bb, .06), .0190), k=.003), .0016), 'paint')
-    f.add(kati(F.post_mount(o, KAL, [X(dr(.0480, .034), .0700), X(dr(.0030, .068), .0690)]), .0013), 'paint'); kulak_yuzu(f, o, KAL)
+    f.add(kati(F.post_mount(o, KAL, [X(dr(.0440, .012), .0715), X(dr(.0030, .068), .0690)]), .0013), 'paint'); kulak_yuzu(f, o, KAL)
 
 
 def dikis(f):
@@ -93,13 +93,13 @@ def bant(f):
 
 
 # Arka frenin hortumu: ilk kelepçeden göbeğin altına, oradan sol maşanın içinden kalipere
-TK = (.235, .500, .765); _t = np.linspace(.20, .90, 9); HAT = hat(ALT, [(t, 90) for t in _t], .0075)
+TK = (.235, .500, .765); _t = np.linspace(.20, .90, 9); HAT = hat(ALT, [(t, 90) for t in _t], .0095)
 _altta = [b(-.0290, .0100, .008), b(-.0290, -.014, .018), b(-.0175, -.060, .0355), b(-.0140, -.120, .0410), b(-.0130, -.200, .0480)]; HOR = S.curve(HAT + _altta, 70)
 
 
 def kelepce(f, t):
     """Hortumu borudan bir parmak açıkta tutan kelepçe: borudaki göz, vidalı plastik ayak."""
-    p = ALT.surf(t, np.pi / 2); n = M.unit(S.grad(ALT, p[None])[0]); T = ALT.at(t)[1]; T = M.unit(T - (T @ n) * n); c = p + n * .0075
+    p = ALT.surf(t, np.pi / 2); n = M.unit(S.grad(ALT, p[None])[0]); T = ALT.at(t)[1]; T = M.unit(T - (T @ n) * n); c = p + n * .0095
     f.add(M.rod(p - n * .002, p + n * .0022, .0056, seg=18, chamfer=.0005), 'paint', 1); f.add(kati(S.union(S.cyl(c - T * .0062, c + T * .0062, .0044, round_=.0010), S.box(p + n * .0030, (.0062, .0050, .0024), np.stack([V(1, 0, 0), T, n]), .0010), k=.002), .0008), 'ano')
 
 
