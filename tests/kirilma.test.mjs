@@ -41,6 +41,7 @@ test('her bisiklet her yanından kırılır, parçalar yere iner, kalkınca büt
       else {
         assert.ok(off.length >= 2 && K.lead.disc, name); assert.equal(K.lead.name, part === PART.tail ? 'wheelR' : 'wheelF'); assert.ok(far > 4, `${name} teker merdivenden yuvarlanmadı ${far.toFixed(1)}`); assert.equal(mesh.frustumCulled, false);
         for (const q of off) { assert.ok(q.pos.y > floor(q.pos.z) - 0.12, `${name} ${q.name} yere gömüldü ${(q.pos.y - floor(q.pos.z)).toFixed(2)}`); assert.ok(q.v.length() < 25 && q.pos.y < Y + 4, name + ' fırladı'); }
+        for (const q of off) if (q.name === 'fork' || q.name === 'front') assert.ok(q.pos.distanceTo(p.set(0, bike.spec.head1[0], bike.spec.head1[1]).applyMatrix4(vf)) < 1.05, `${name} ${q.name} hortumundan koptu`);
         for (const q of off) { p.copy(q.com).applyMatrix4(M.multiplyMatrices(vf, bike.bones[q.bones[0]])); assert.ok(p.distanceTo(q.pos) < 1e-3, `${name} ${q.name} kemiği cisimle gitmedi`); }
       }
       K.end(); bike.update(POSE); bike.bones.forEach((b, i) => b.elements.forEach((v, k) => assert.ok(Math.abs(v - whole[i].elements[k]) < 1e-9, `${name} kemik ${i} yerine dönmedi`))); assert.ok(Object.values(bike.hurt).every(v => !v)); assert.equal(mesh.frustumCulled, true); assert.equal(K.grade, 0);
