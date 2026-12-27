@@ -284,9 +284,9 @@
 /* Dar ekran: üst şeritte ekranın adı yerine yalnız geri çengeli, hesabın adı yerine simgesi */
 @media (max-width: 660px) and (min-aspect-ratio: 1/1) {
   .salon { grid-template-columns: minmax(0, 1fr) calc(14.5rem + var(--sr)); }
-  .zeminli .geri { display: flex; align-items: center; padding-right: 1.7rem; }
-  .zeminli .geri::before { content: ''; width: .8rem; height: .8rem; border: solid; border-width: 0 0 .15rem .15rem; transform: rotate(45deg); }
-  .zeminli .geri span { width: 0; overflow: hidden; }
+  .zeminli:not(.gok) .geri { display: flex; align-items: center; padding-right: 1.7rem; }
+  .zeminli:not(.gok) .geri::before { content: ''; width: .8rem; height: .8rem; border: solid; border-width: 0 0 .15rem .15rem; transform: rotate(45deg); }
+  .zeminli:not(.gok) .geri span { width: 0; overflow: hidden; }
   .dar .ic { display: block; }
   .dar span { display: none; }
   .odaplaka b { font-size: 2.6rem; }

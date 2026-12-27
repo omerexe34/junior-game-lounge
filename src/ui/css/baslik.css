@@ -180,6 +180,7 @@
 .paket + .paket { border-left: 1px solid var(--cizgi); }
 .paket.ilk { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; padding: .4rem var(--sag) .4rem .75rem; }
 .paket.ilk + .paket, .paket.ilk + .paket + .paket + .paket, .paket:first-child:not(.ilk) + .paket + .paket { border-left: 0; }
+.ui .paket:not(.ilk):nth-last-child(odd) { padding-right: var(--sag); } /* sağ sütunun fiyatı üsttekinin hizasında */
 .paket b { font: 700 var(--d3)/.9 var(--iri); white-space: nowrap; }
 .paket small { grid-column: 1; font-size: var(--y1); line-height: 1.15; color: var(--hafif); }
 .paket strong { grid-area: 1 / 2 / 3 / 3; padding: .6rem .7rem; font: 800 var(--y3)/1 var(--yazi); color: var(--ak); background: var(--ink); }
