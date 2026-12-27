@@ -9,9 +9,9 @@ Görev: `docs/devir/gorev-sinav.md`. Başlangıç: `2685857` (2.15.0). Her düze
 
 İlk tam tarama (2.15.0, orta kalite) bitti: **6.514 yerin 6.514'ü sürüldü.** Sayfa hatası, donma, bozuk sayı, ekran kartı hatası ve sürüşün ortasında derlenen gölgelendirici çıkmadı; Maçka'nın her basamağı içinde.
 
-İkinci tarama (yüksek kalite, düzeltmelerden sonraki derleme, keskinleşen ölçütler): ilk yarı, 3.217 yer, bitti; oyunda kusur yok. İkinci yarı sürüyor.
+İkinci tarama (yüksek kalite, ayarlar düzeltmesinden önceki derleme, keskinleşen ölçütler) bitti: **6.434 yerin 6.434'ü sürüldü.** (Duvarın içine düşen 80 başlangıç noktası çıkarıldı.) Donma, bozuk sayı, ekran kartı hatası yok; tek gerçek bulgu aşağıda, merdivenin yanından sarkan sürücü.
 
-Rastgele robot (`dev/maymun.mjs`, düşük kalite): 201-205 tohumlarının her biri 7 dakika, 850-900 adım; menüler, garaj, harita, görevler, online ekranı, dil değiştirme, telefonu çevirme. Hata yok. Bellekte birikme yok: doku 48 → 50-52, ağ 79 → 81-82, program 46 → 49.
+Rastgele robot (`dev/maymun.mjs`, düşük kalite): 201-208 tohumlarının her biri 7 dakika, 846-928 adım; menüler, garaj, harita, görevler, online ekranı, dil değiştirme, telefonu çevirme. Hata yok. Bellekte birikme yok: doku 48 → 50-66, ağ 79 → 81-100, program 46 → 49. Başka ayarlar: 301 (orta, 915x412) ve 302 (yüksek, 844x390) hatasız.
 
 ## 2. Bulunan hatalar
 
@@ -31,7 +31,13 @@ Bakıldı, hata değil:
 | Düşen sürücü iki yerde "yerin 1,1 m altında" | başının üstündeki tente ve pazar masası yer sanıldı; sürücü hiçbir katının içinde değil. Ölçüt düzeltildi |
 | Bank ve masa yanında sıkışma | araç bisikleti oturağın içine bırakıyordu. Yine de sıkışanı yardım 5. saniyede yerine, 10. saniyede başka yola koyuyor; ustada kurtarma düğmesi 1,2 saniyede çıkıyor |
 
-Başka ekiplerin dosyalarında, küçük: `src/i18n/tr.js` 1520 ve 1614-1624'te on bir söz ikinci kez yazılmış; üçünün çevirisi değişik (`Tan`: Bej / Taba, `Raw`: Ham / Ham metal, `Gum`: Sakız / Kauçuk), sonuncusu geçerli oluyor.
+Başka ekibin dosyasında, düzeltilmedi:
+
+| Hata | Nerede | Nasıl oluyor | Çare önerisi |
+|---|---|---|---|
+| Merdivenin açık yanından aşağı sarkan sürücü kalkarken bir anda 2,6 m yukarı, merdivenin üstüne sıçrıyor (19,54'ten 22,17'ye, 0,3 saniyede) | `src/models/rider-ragdoll.js` `getUp`, `src/models/rider-getup.js` | tarama, `YER='merdiven:95,95.7,16.3/yan' IZ=1`: bisiklet basamağa yandan girip düşüyor, beden kenarda 92.5, 96.4'te sallanırken kalkış başlıyor; ayakların zemini üstteki basamaktan okunuyor. İki koşuda da çıktı. Benzeri `merdiven:-18.8,118,9.8/yan`, bir kez, yalnız 0,3 m | kalkış, leğen altındaki yerden yarım metreden çok yüksekteyken ya da basılacak yer leğenden bir metre yukarıdayken beklemeli (denenmedi) |
+
+Küçükler: `src/i18n/tr.js` 1520 ve 1614-1624'te on bir söz ikinci kez yazılmış; üçünün çevirisi değişik (`Tan`: Bej / Taba, `Raw`: Ham / Ham metal, `Gum`: Sakız / Kauçuk), sonuncusu geçerli oluyor.
 `tools/android/webview.mjs acilis` içinde iki beklenti eskimiş, oyunda kusur yok: yazı tipi artık üç değil dört (satır 157); telefon ters çevrilince kenar payı 28/56 oluyor, sınama 44 fark bekliyor (satır 170).
 
 ## 3. Başlangıçta kırmızı olan sınamalar (1294'te 7)
