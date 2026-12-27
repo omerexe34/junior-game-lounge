@@ -36,7 +36,7 @@ const RADION = 0.222 / 0.056 * CAP / MARK.radion[0];
 const ART = {
   /** DR Monday: tertemiz kırık beyaz; kafanın yanında siyah amblem, zincir kolunda küçük, açık aralıklı ad. */
   firtina(s, dt, tt, ss, b, cs) {
-    s.along('dr', tt, 0.468, 0.0300, { off: -0.0060, ch: '#f00' }); s.along('monday core', cs, 0.090, 0.0085, { ch: '#f00' });
+    s.along('dr', tt, 0.468, 0.0300, { off: -0.0060, ch: '#f00' }); s.along('monday core', cs, 0.082, 0.0080, { off: -0.0075, ch: '#f00' });
   },
   /** Kubik 220: baştan sona parlak koyu petrol; alt borunun alt yarısını dolduran gümüş ad, gerisi boyanın bir ton açığıyla fısıldar. */
   ida(s, dt, tt, ss) {
@@ -96,8 +96,10 @@ const ART = {
   },
   /** DR Dirt Crush: parlak siyahta alt boruyu boydan boya dolduran, öne yatık ad; üst yarısı sarı, alt yarısı turuncu, ikisinin arasından ince siyah bir çizgi geçer. */
   taklaci(s, dt, tt) {
-    const yaz = o => s.along('dirtcrush', dt, 0.232, 0.0370, { stretch: 1.22, slant: 0.22, ...o }), L = dt.len;
-    s.within([dt.at(-0.02, 0.0012), dt.at(L * 0.33, 0.0012), dt.at(L * 0.66, 0.0012), dt.at(L + 0.02, 0.0012), dt.at(L + 0.02, 0.05), dt.at(L * 0.66, 0.05), dt.at(L * 0.33, 0.05), dt.at(-0.02, 0.05)], () => yaz()); s.within([dt.at(-0.02, -0.0012), dt.at(L * 0.33, -0.0012), dt.at(L * 0.66, -0.0012), dt.at(L + 0.02, -0.0012), dt.at(L + 0.02, -0.05), dt.at(L * 0.66, -0.05), dt.at(L * 0.33, -0.05), dt.at(-0.02, -0.05)], () => yaz({ ch: '#f00' }));
+    // ad borudan kısadır, iki uçta boya kalır; bölme çizgisi borunun kıvrımını sık noktayla izler, harf yarım kalmaz
+    const yaz = o => s.along('dirtcrush', dt, 0.246, 0.0350, { stretch: 1.04, slant: 0.22, ...o }), L = dt.len, N = 20;
+    const yari = k => [...Array(N + 1).keys()].map(i => dt.at(-0.02 + (L + 0.04) * i / N, 0.0012 * k)).concat([...Array(N + 1).keys()].map(i => dt.at(L + 0.02 - (L + 0.04) * i / N, 0.034 * k)));
+    s.within(yari(1), () => yaz()); s.within(yari(-1), () => yaz({ ch: '#f00' }));
     s.along('dr', tt, 0.320, 0.0150, { off: 0.004, ch: '#f00' });
   },
   /** Kubik Scope: alt boruda boyanın koyu tonunda sakin marka, üst boruda küçük beyaz model adı. */
@@ -110,7 +112,7 @@ const ART = {
   },
   /** Rockraider Street: mat siyahın üstünde gri, dar harfli marka alt boruyu göbekten boynuna dek doldurur; boyunda küçük beyaz künye. */
   kaya(s, dt) {
-    s.along('ROCKRAIDER', dt, 0.178, 0.0290, { stretch: 1.46 }); s.along('STREET 26', dt, 0.428, 0.0090, { off: -0.010 });
+    s.along('ROCKRAIDER', dt, 0.2060, 0.0280, { stretch: 1.21 }); s.along('STREET 26', dt, 0.428, 0.0090, { off: -0.010 });
   },
   /** Dartmoon Wasp: çıplak gri metalde yandan yazı görünmez (dev ad alt borunun karnındadır, kadro modelinde); sele borusunun dibinde küçük siyah künye. */
   ari(s) {
