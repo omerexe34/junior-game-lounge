@@ -88,6 +88,6 @@ test('vites sesi seyrektir: dalgalanan hızda susar, hızlanırken birkaç dişl
 });
 
 test('kayıt ve internet: takılan aktarıcı saklanır, uymayan düşer, odadakilere gider', () => {
-  const save = (bike, mech) => repairSave({ v: 4, owned: [bike, mech, 'zi_altin'], loadout: { bike }, builds: { [bike]: { mech, chain: 'zi_altin' } } }).loadout; assert.equal(save('kartal', 'ak_saynt').mech, 'ak_saynt'); assert.equal(save('kartal', 'ak_saynt').chain, 'zi_altin'); assert.equal(save('kartal', 'ak_xxo').mech, 'ak_orj', 'on iki vites DH göbeğine girmez'); assert.equal(repairSave({ v: 4, owned: ['kartal'], loadout: { bike: 'kartal' } }).loadout.mech, 'ak_orj', 'eski kayıt');
+  const save = (bike, mech) => repairSave({ v: 4, owned: [bike, mech, 'zi_altin'], loadout: { bike }, builds: { [bike]: { mech, chain: 'zi_altin' } } }).loadout; assert.equal(save('kartal', 'ak_saynt').mech, 'ak_saynt'); assert.equal(save('kartal', 'ak_saynt').chain, 'zi_altin'); assert.equal(save('sahin', 'ak_xxo').mech, 'ak_orj', 'on iki vites DH göbeğine girmez'); assert.equal(repairSave({ v: 4, owned: ['kartal'], loadout: { bike: 'kartal' } }).loadout.mech, 'ak_orj', 'eski kayıt');
   const w = wearOf({ loadout: { ...DEFAULT_LOADOUT, bike: 'poyraz', mech: 'ak_xxo_altin', chain: 'zi_petrol' } }); assert.equal(w.mech, 'ak_xxo_altin'); if (readWear) assert.deepEqual(readWear(w).mech, w.mech); assert.equal(worn({ ...DEFAULT_LOADOUT, ...w }, 'mech').id, 'ak_xxo_altin'); assert.ok(!fits(byId.ak_xxo, byId.keci));
 });
