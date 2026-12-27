@@ -50,7 +50,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   // Madalya eşikleri yardım düzeyine göre yumuşar. Arayüz de aynı nesneleri okur: gösterilen hedef gerçek hedeftir.
   const base = new Map(); for (const r of W.races) base.set(r, r.times0 ||= { ...r.times }); for (const z of W.zones) base.set(z, z.target0 ||= { ...z.target });
   function ease() {
-    const E = EASE[D.settings.assist] || EASE.pro; for (const r of W.races) { r.times = {}; for (const m of MEDALS) if (m) r.times[m] = base.get(r)[m] * E.race[m]; }
+    const E = EASE[D.settings.assist] || EASE.pro; for (const r of W.races) { r.times = {}; for (const m of MEDALS) if (m) r.times[m] = Math.round(base.get(r)[m] * E.race[m]); } // tam saniye: çizelgede okunur
     for (const z of W.zones) { z.target = {}; for (const m of MEDALS) if (m) z.target[m] = Math.round(base.get(z)[m] * E.zone[m] / 50) * 50; }
     for (const m of W.miles) { m.target = MILE_AIM[D.settings.assist] || MILE_AIM.pro; markers.mile?.(m.id, D.best[m.id] || 0); }
   }

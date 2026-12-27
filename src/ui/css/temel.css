@@ -24,7 +24,7 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 h1, h2, h3, b, strong { font-weight: 800; }
 button { margin: 0; padding: 0; border: 0; border-radius: 0; font: inherit; color: inherit; background: none; cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }
-#app { position: fixed; inset: 0; overflow: hidden; }
+#app { position: fixed; inset: 0; overflow: hidden; overflow: clip; } /* clip: ekranın altına taşan bir parça (dersin parmağı) varken bile sayfa kaydırılamaz */
 #app > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
 #ui, .ui, .layer { position: absolute; inset: 0; pointer-events: none; }
 .ui {
@@ -113,7 +113,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .9
 .rad[aria-selected=true] { font-weight: 800; color: var(--ink); background: var(--ak); clip-path: polygon(.8rem 0, 100% 0, calc(100% - .8rem) 100%, 0 100%); }
 .gsol { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max(48px, 3rem); align-content: start; min-height: 0; margin-left: calc(var(--sol) * -1); }
 .gad { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 0; padding: .1rem 1rem 0 var(--sol); text-align: left; }
-.gad b { flex: 0 1 auto; min-width: 0; font: 700 1.5625rem/.9 var(--iri); }
+.gad b { flex: 0 1 auto; min-width: 0; font: 700 1.5625rem/.9 var(--iri); white-space: nowrap; } /* tek satır: uzunu sigdir() küçültür */
 .gad span { font-size: var(--y1); font-weight: 700; color: var(--hafif); }
 .gad[aria-selected=true] { color: var(--ink); background: var(--ak); }
 .gad[aria-selected=true] b { font-size: var(--d3); }

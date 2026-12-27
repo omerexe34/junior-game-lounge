@@ -42,8 +42,8 @@ export function createHud(ctx) {
   const left = h('b'), setLeft = writer(left, minutes), trial = h('div.trial', { hidden: true }, t('Test ride'), left, tap('tend', t('End|test ride'), () => ctx.act('endTry'), t('End the test ride')));
   const plate = h('div.plate', null, lvl, moneyB, delta), showPlate = shower(plate), showTrial = shower(trial);
   const line = h('b'), setLine = writer(line), more = h('span'), setMore = writer(more), showMore = shower(more), lineBox = h('div.line', { 'aria-live': 'polite', hidden: true }, line, more), showLine = shower(lineBox);
-  const liftTo = h('small'), setLiftTo = writer(liftTo), lift = tap('short', [h('b', null, t('To the top')), liftTo], () => (ctx.has('lift') ? ctx.act('lift') : ctx.open('quick')), t('To the top')), showLift = shower(lift);
-  const garage = tap('short', h('b', null, t('Garage')), () => (ctx.has('garage') ? ctx.act('garage') : ctx.open('garage')), t('Garage')), showGarage = shower(garage);
+  const liftTo = h('small'), setLiftTo = writer(liftTo), lift = tap('short.cik', [icon('up'), h('b', null, t('To the top')), liftTo], () => (ctx.has('lift') ? ctx.act('lift') : ctx.open('quick')), t('To the top')), showLift = shower(lift);
+  const garage = tap('short.garaja', h('b', null, t('Garage')), () => (ctx.has('garage') ? ctx.act('garage') : ctx.open('garage')), t('Garage')), showGarage = shower(garage);
   const phone = tap('short.cep', [icon('telefon'), h('b', null, t('Phone'))], () => ctx.tel?.open(), t('Take out your phone')), showPhone = shower(phone);
   // Kaskın kamerası (game/kask-kayit.js): düğme yalnız kamera takılıyken durur, çekerken lamba yanar ve süre yazar
   const kask = ctx.kask, filmT = h('b'), setFilmT = writer(filmT, s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`), showFilmT = shower(filmT), film = tap('mini-btn.cek', [h('i'), filmT], () => kask.toggle(), t('Film the ride'), 'none'), showFilm = shower(film), setFilming = toggler(film, 'cekiyor'), moment = tap('short.an', h('b', null, t('Keep this moment')), () => kask.take(), t('Keep this moment')), showMoment = shower(moment);

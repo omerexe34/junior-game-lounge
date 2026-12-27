@@ -9,7 +9,7 @@ import { coin, MEDAL, MEDAL_NAME } from './worldinfo.js';
 export function createQuick(ctx) {
   const next = h('div.hbuyuk'), rest = h('div.hkucuk.scroll'), el = ctx.page('yukari', t('To the top'), h('div.hler', null, rest, next)), up = l => () => ctx.ride(() => ctx.act('lift', l.id));
   /** Hattın vaadi: hiç inilmemişte ödül, sonra alınmamış bir üst madalyanın süresi. */
-  const promise = l => { const m = MEDAL[l.item.medal + 1]; return !ctx.missions?.rides?.(l.id) ? t('First ride down: {money}', { money: coins(l.item.reward) }) : m ? t('{medal}: {value}', { medal: t(MEDAL_NAME[m]), value: time(l.item.src.times[m]) }) : t('Beat your best'); };
+  const promise = l => { const m = MEDAL[l.item.medal + 1]; return !ctx.missions?.rides?.(l.id) ? t('First ride down: {money}', { money: coins(l.item.reward) }) : m ? t('{medal}: {value}', { medal: t(MEDAL_NAME[m]), value: time(l.item.src.times[m], 0) }) : t('Beat your best'); };
   function open() {
     const M = ctx.missions, first = M?.nextLine?.()?.id, L = [...(M?.lines || [])].sort((a, b) => (b.id === first) - (a.id === first)), n = L[0]; if (!n) return;
     const pic = photo(n.id); pic.addEventListener('click', up(n));

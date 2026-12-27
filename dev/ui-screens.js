@@ -49,6 +49,8 @@ const VIEWS = {
   pause: e => { e.hud.marker = { x: 30, z: 0 }; e.ui.open('pause'); },
   quick: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.ui.open('quick'); },
   stops: e => { Object.assign(e.hud.player, { x: 26, z: 24 }); e.ui.open('stops'); },
+  // Büyük haritanın on beş durağı; dersin parmağı ekrandayken moladan açılan görevler (sayfa yukarı kaymamalı)
+  duraklar: e => { const L = window.__dunya.shuttleStops; while (L.length < 15) L.push({ ...L[L.length % 9], id: 'ek' + L.length, y: 90 - L.length * 5 }); Object.assign(e.hud.player, { x: 26, z: 24 }); e.ui.open('stops'); }, dersgorev: async e => { e.hud.lesson = 'steer'; await e.run(20); e.ui.open('pause'); await e.run(4); [...document.querySelectorAll('.mola .levha')].find(b => b.firstChild.textContent === t('Challenges')).click(); }, sinirsiz: e => { e.store.setting('bol', 'acik'); e.ui.open('pause'); },
   settings: e => e.ui.open('settings'), ses: e => e.ui.open('settings', 'sound'), kol: e => e.ui.open('settings', 'pad'), kalite: e => { e.ui.open('settings'); click('.gad:nth-child(6)'); click('.gliste > div:not([hidden]) .seg:nth-child(2)'); },
   ctl: e => e.ui.open('settings', 'ctl'), cam: e => e.ui.open('settings', 'cam'), flow: e => e.ui.open('settings', 'flow'), save: e => { e.ui.open('settings', 'save'); [...document.querySelectorAll('.diger .btn')].find(b => b.textContent === t('Delete')).click(); },
   tasi: e => { e.ui.open('settings', 'save'); [...document.querySelectorAll('.diger .btn')].find(b => b.textContent === t('Paste')).click(); },
@@ -125,13 +127,15 @@ async function start() {
 
 /** Taşan, kırpılan, küçük kalan ve üst üste binen parçalar. */
 window.__denetle = () => {
-  const W = innerWidth, H = innerHeight, out = new Set(), shown = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e), k = e.closest('.sees'); return r.width && r.height && s.visibility !== 'hidden' && +s.opacity > 0 && (!k || +getComputedStyle(k).opacity > 0) && r; };
+  const app = document.querySelector('#app'), W = innerWidth, H = innerHeight, out = new Set(); if (app.scrollTop || app.scrollLeft) out.add(`[kaydı] sayfa ${app.scrollTop} px yukarıda`); app.scrollTop = 40; if (app.scrollTop) out.add(`[kayar] sayfa ${app.scrollTop} px kaydırılabiliyor`); app.scrollTop = 0;
+  const shown = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e), k = e.closest('.sees'); return r.width && r.height && s.visibility !== 'hidden' && +s.opacity > 0 && (!k || +getComputedStyle(k).opacity > 0) && r; };
   for (const e of document.querySelectorAll('.ui *')) {
     if (e.closest('svg,.pscreen,.namesign') || e.tagName === 'CANVAS') continue; const r = shown(e); if (!r) continue; const cs = getComputedStyle(e), sc = e.closest('.scroll'), id = `${e.className || e.tagName} "${e.textContent.trim().slice(0, 26)}"`;
     const own = [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()); if (!own && e.tagName !== 'BUTTON') continue; if (cs.position === 'absolute' && r.width <= 1.5) continue;
     if (!sc && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)) out.add(`[taşma] ${id} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
     if (sc && sc.scrollWidth <= sc.clientWidth + 1 && r.right > sc.getBoundingClientRect().right + 2) out.add(`[yan taşma] ${id}`);
     const wide = getComputedStyle(e, '::after'); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && cs.display !== 'inline' && own && wide.position !== 'absolute') out.add(`[kırpık] ${id} ${e.scrollWidth}>${e.clientWidth}`);
+    const box = e.closest('button')?.getBoundingClientRect(), txt = own && box && (() => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); })(); if (txt && (txt.top < box.top - parseFloat(cs.fontSize) * 0.18 || txt.bottom > box.bottom + parseFloat(cs.fontSize) * 0.18)) out.add(`[boydan taşma] ${id} yazı ${Math.round(txt.top)}..${Math.round(txt.bottom)}, düğme ${Math.round(box.top)}..${Math.round(box.bottom)}`);
     if (own && parseFloat(cs.fontSize) < 13) out.add(`[küçük yazı] ${id} ${cs.fontSize}`);
     if (e.tagName === 'BUTTON' && touch) { const a = getComputedStyle(e, '::after'), p = a.content !== 'none' && a.position === 'absolute' ? [-parseFloat(a.left) - parseFloat(a.right) || 0, -parseFloat(a.top) - parseFloat(a.bottom) || 0] : [0, 0]; const w = r.width + Math.max(0, p[0]), h = r.height + Math.max(0, p[1]); if (Math.min(w, h) < 43.5) out.add(`[küçük hedef] ${id} ${w.toFixed(0)}x${h.toFixed(0)}`); }
   }
