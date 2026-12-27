@@ -8,7 +8,7 @@ import { createBike } from '../src/models/bike.js';
 import { SCALE } from '../src/models/builder.js';
 import { DRIVES, STOCK_DRIVE, driveSound, mechPackName } from '../src/models/drive-kit.js';
 import { stockName } from '../src/models/bike-kit.js';
-import { ChainPath } from '../src/models/flex.js';
+import { ChainPath, jockeys, swingAt, swingOf } from '../src/models/flex.js';
 import { MATS } from '../src/models/lite-model.js';
 import { FLEX } from '../src/models/model-material.js';
 import { pack } from '../src/models/packs.js';
@@ -24,7 +24,7 @@ function* corners(b, bones) {
 
 test('takımların ölçüsü paketle birdir, her parçanın dört düzeyi vardır ve uzakta hafiftir', () => {
   const P = pack('aktarici'); for (const [id, d] of Object.entries(DRIVES)) {
-    if (d.mech && mechPackName(d.mech) === 'aktarici') { assert.deepEqual(P.meta[d.mech].jock, d.jock, id); assert.deepEqual(P.meta[d.mech].teeth, d.teeth, id); }
+    if (d.mech && mechPackName(d.mech) === 'aktarici') { assert.deepEqual(P.meta[d.mech].jock, d.jock, id); assert.deepEqual(P.meta[d.mech].teeth, d.teeth, id); assert.deepEqual(P.meta[d.mech].pivot, d.pivot, id); }
     const parts = [...(d.mech ? [[pack(mechPackName(d.mech)), d.mech + '.body'], [pack(mechPackName(d.mech)), d.mech + '.cage']] : []), [pack('drive').has(d.cass) ? pack('drive') : P, d.cass], ...(d.pod ? [[P, 'pod']] : [])];
     for (const [q, n] of parts) { assert.ok(q.has(n), `${n} yok`); const T = [0, 1, 2, 3].map(L => q.get(n, L).idx.length / 3); show(n.padEnd(14), T.join(' ')); assert.ok(T[0] >= T[1] && T[1] >= T[2] && T[2] >= T[3] && T[3] > 0, `${n} ${T}`); if (q === P) assert.ok(T[1] <= 6500 && T[2] <= 1600 && T[3] <= 420, `${n} ${T}`); }
   }
@@ -40,9 +40,13 @@ test('uyum: DH göbeğine on iki vites, dirt kadroya aktarıcı girmez; dişli k
 test('zincir her takımda bütün yol boyunca dişlere oturur: adım 12,7 mm, bakla sayısı çift', () => {
   let lo = 9, hi = 0; for (const i of bikes) for (const m of choices(i, 'mech').filter((m, k, l) => l.findIndex(j => j.model === m.model) === k)) {
     const b = build(i, { mech: m.id }), o = b.spec, C = new ChainPath(o), s = makeLinkState(), from = o.fs ? 10 : 0; assert.equal(C.N % 2, 0);
-    for (let k = 0; k <= from; k++) { const cR = from ? k / from : 0, ax = o.fs ? (solveLink(o, cR, s), s.axle) : o.axleR; let J, Kj; if (o.jock0) { const a = cR * 0.42, c = Math.cos(a), n = Math.sin(a), y = o.jock1[0] - o.jock0[0], z = o.jock1[1] - o.jock0[1], dy = ax[0] - o.axleR[0], dz = ax[1] - o.axleR[1]; J = [o.jock0[0] + dy, o.jock0[1] + dz]; Kj = [J[0] + c * y - n * z, J[1] + n * y + c * z]; } C.update(k, ax, J, Kj); const q = C.info[1] / PITCH; lo = Math.min(lo, q); hi = Math.max(hi, q); assert.ok(q > 0.93 && q < 1.07, `${i.id} ${m.id} ${cR}: ${q.toFixed(3)}`); }
+    for (let k = 0; k <= from; k++) { const cR = from ? k / from : 0, ax = o.fs ? (solveLink(o, cR, s), s.axle) : o.axleR; let J, Kj; if (o.jock0) { J = [0, 0]; Kj = [0, 0]; jockeys(o, s, swingAt(swingOf(o), cR), J, Kj); } C.update(k, ax, J, Kj); const q = C.info[1] / PITCH; lo = Math.min(lo, q); hi = Math.max(hi, q); assert.ok(q > 0.985 && q < 1.015, `${i.id} ${m.id} ${cR}: ${q.toFixed(3)}`); }
     b.dispose();
   } show('zincir adımı', lo.toFixed(3), hi.toFixed(3));
+});
+
+test('teker yukarı çıkarken zincir uzamaz: kafes öne açılır, geriye katlanmaz', () => {
+  for (const b of bikes) { const S = swingOf(makeSpec(b)); show(b.id, [...S].map(a => (a * 57.3).toFixed(0)).join(' ')); for (let i = 1; i < S.length; i++) assert.ok(S[i] < 0.01 && S[i] > -1.09, `${b.id} ${i}: ${S[i]}`); }
 });
 
 test('aktarıcı tam sıkışmada yere ve lastiğe değmez, dişler makaranın ortasındadır, malzemeler palete sığar', () => {

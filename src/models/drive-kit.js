@@ -16,15 +16,15 @@ export const DRIVES = {
 /** Bisikletin fabrikadan gelen aktarıcısı (Rein'inki ve tek dişliler kendi takımındadır: bike-kit.js). kaya: vitesi yoktur, kısa DH aktarıcısı yalnız zinciri gerer. */
 export const STOCK_DRIVE = { firtina: 'gxdh', ida: 'saynt', kartal: 'saynt', kasirga: 'gxdh', sahin: 'gxdh', lodos: 'saynt', yaman: 'saynt', kaya: 'saynt', poyraz: 'eagle', boran: 'eagle', kackar: 'deora', marti: 'deora', yoruk: 'deora', devran: 'telsiz' };
 /** Aktarıcının ağı hangi pakettedir. */
-export const mechPackName = mech => (mech?.endsWith('_tel') ? 'telsiz' : /^(mech_|crank_)/.test(mech || '') ? 'drive' : 'aktarici');
+export const mechPackName = mech => (mech === 'crank_tel' ? 'telsiz' : /^(mech_|crank_)/.test(mech || '') ? 'drive' : 'aktarici');
 /** Fabrika aktarıcısının renkleri: paketteki malzeme -> bisikletin paletinde zaten duran malzeme. */
 export const STOCK_SKIN = { crank: 'ano', post: 'ano', lever: 'steel' };
-/** Dükkândan takılanınkiler: gövde ve vurgu kendi rengindedir (models/paint.js mech, mechC); karbon kafes sele borusunun parlak siyahıdır (yeni malzeme eklemez). */
-export const SKIN = item => ({ crank: 'mech', lever: 'mechC', ...(!item.karbon && { post: 'ano' }) });
+/** Dükkândan takılanınkiler: gövde ve vurgu kendi rengindedir (models/paint.js mech, mechC); karbon kafes sele borusunun parlak siyahıdır (yeni malzeme eklemez), kafes: true ise kafes de vurgu rengindedir. */
+export const SKIN = item => ({ crank: 'mech', lever: 'mechC', ...(!item.karbon && { post: item.kafes ? 'mechC' : 'ano' }) });
 /** Dükkândan takılan aktarıcının ruble malzemeleri: hepsi rublenin renginde ya da büyük dişlisi siyah. Tek dişlinin ara halkaları vurgu rengindedir. */
 export const cogSkin = item => (DRIVES[item.model].cogs.length === 1 ? { ano: 'mechC' } : item.dolu ? { ano: 'cassette' } : null);
 /** Sürüş sesi (audio/ride.js): hush zincirin sessizliği, gears vites sayısı. */
 const VOICES = new Map();
 export function driveSound(bike, mech) { const k = mech.model ? mech.id : bike.id; let v = VOICES.get(k); if (!v) { const d = DRIVES[mech.model || (bike.id === 'kaya' ? 'gergi' : STOCK_DRIVE[bike.id] || (bike.id === 'ari' ? 'saynt' : 'tek14'))]; VOICES.set(k, v = { hush: mech.hush ?? 0, gears: d.bare ? 1 : d.cogs.length }); } return v; }
 /** Garajdaki ve testlerdeki kimlik: aynı ağ mı? */
-export const driveKey = (mech, chain) => [mech?.model, mech?.print, mech?.karbon && 'k', mech?.dolu && 'd', chain?.inner && 'i'].filter(Boolean).join('+');
+export const driveKey = (mech, chain) => [mech?.model, mech?.print, mech?.karbon && 'k', mech?.kafes && 'v', mech?.dolu && 'd', chain?.inner && 'i'].filter(Boolean).join('+');

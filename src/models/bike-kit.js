@@ -8,7 +8,7 @@ const TRAIL = { stem: 'stem_trail', grip: 'grip_lock', saddle: 'saddle_trail', t
 const DIRT = { stem: 'stem_dj', grip: 'grip_dj', saddle: 'saddle_dj', tilt: 0.24, crank: 'crank_dj', pedal: 'pedal_comp', hubR: 'hubR_135' };
 export const KIT = {
   firtina: DH, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.17 }, kasirga: { ...DH, tilt: 0.25, short: 0.92, crank: 'crank_dolu', ring: 'ring_dolu', guide: 'guide_dolu' },
-  sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: { ...TRAIL, spacer: 0.010, silver: { ano: 'cassette' } }, boran: { ...TRAIL, spacer: 0.010, crank: 'crank_dolu' }, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
+  sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: { ...TRAIL, spacer: 0.010, silver: { ano: 'cassette' } }, boran: { ...TRAIL, spacer: 0.010, crank: 'crank_dolu' }, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'trans', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   lodos: { ...DH, tilt: 0.24 },
   sis: { ...DH, tilt: 0.32, guide: null, mech: null, ring: 'ring_sis', cass: 'cog_sis' }, // aynası ve tek arka dişlisi kendi paketindedir; vites göbekteki kutunun içinde, aktarıcı yoktur
   yaman: { ...DH, tilt: 0.28, crank: 'crank_dolu' },
@@ -19,7 +19,7 @@ export const KIT = {
 };
 /** Kuşanılan elcik, sele ve pedalın modeli bisikletin kendi takımınınkinin yerine geçer. */
 export const kitOf = (item, { grips, saddle, pedals, mech } = {}) => {
-  const k = KIT[item.id] || KIT.marti, d = DRIVES[mech?.model], own = STOCK_DRIVE[item.id], drive = d ? { mech: d.mech || null, cass: d.cass, silver: cogSkin(mech), skin: SKIN(mech), print: mech.print, pod: d.pod, swapped: true } : { mech: own ? DRIVES[own].mech : k.mech, skin: k.mech === 'mech_tel' ? null : STOCK_SKIN, pod: own && DRIVES[own].pod };
+  const k = KIT[item.id] || KIT.marti, d = DRIVES[mech?.model], own = STOCK_DRIVE[item.id], drive = d ? { mech: d.mech || null, cass: d.cass, silver: cogSkin(mech), skin: SKIN(mech), print: mech.print, pod: d.pod, swapped: true } : { mech: own ? DRIVES[own].mech : k.mech, skin: k.crank === 'crank_tel' ? { ...STOCK_SKIN, crank: null } : STOCK_SKIN, pod: own && DRIVES[own].pod };
   return { ...k, ...drive, grip: grips?.shape || k.grip, saddle: saddle?.shape || k.saddle, pedal: pedals?.shape || k.pedal };
 };
 /** Fabrikadan gelen parçaların adı, modelden: dükkândakinin sade sürümü. Garajdaki etikette, kısası çatalın bacağında yazar. */
