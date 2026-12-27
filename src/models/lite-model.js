@@ -17,7 +17,7 @@ import { FLAP, LENS } from './rider-material.js';
 import { SKIN_COUNT } from './rider-rig.js';
 import { GLSL_MUD_F, GLSL_MUD_V, mudMap } from './mud-map.js';
 import { STRIP } from './livery.js';
-import { SLICES, SPOKE, treadMap } from './wheel.js';
+import { SLICES, SPOKE, WEAR, treadMap } from './wheel.js';
 
 const DESK = /[?&]gpu=0/.test(globalThis.location?.search || ''); // ?gpu=0: kıyas için masaüstü yolu (world/materials.js ile aynı)
 /** Bu ayarda ışık yolu mu çizer? level: 'low' | 'mid' | 'high'. */
@@ -143,7 +143,7 @@ void main() {
   vec3 base = vC.rgb; float bump = 0., gl = 1.; // gl: boyanın fırça gölgesi (livery.js shade), vernikle parıltıyı da söndürür
   if (vC.a > 3.5) base = mix(vT.rgb, vC3, clamp((texture(uLiv, vUv.xy).g - .5) * vD.y + .5, 0., 1.) * vT.a);
   else if (vC.a > 2.5) base *= mix(1., turned(vUv.xy, vD.x), vM.x * vM.x);
-  else if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv.xy, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = (t.rg * 2. - 1.) * uSpin.yz; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
+  else if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv.xy, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = (t.rg * 2. - 1.) * uSpin.yz; base *= (${WEAR.join(' + ')} * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
   else if (vC.a > .5) { vec4 L = texture(uLiv, vec2(vUv.x + vC2.a, vUv.y)); vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x) * L.a; gl = L.a; }
   if (uF[${F.shine}].w > 0.) { float k = muddy(base, texture(uMud, vUv.zw), vO.w); dull -= k; gl = mix(gl, 1., k); }
   o = vec4(pkOut(lit(base, normalize(vN), bump) * (.4 + .6 * gl)), 1.);
@@ -216,7 +216,7 @@ const LAYERS = new Map();
 /** Lastik sırtı (wheel.js treadMap) ve karbon örgü tek dizide, iki kat: bisiklet ikisini tek okumayla alır. */
 export function bikePatterns(knob) {
   const { data, width: w, height: h } = treadMap(knob).image; let t = LAYERS.get(data); if (t) return t; const n = w * h * 4, d = new Uint8Array(n * 2); d.set(data);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = n + (j * w + i) * 4; d[k] = d[k + 1] = 128; d[k + 2] = d[k + 3] = Math.max(0, Math.min(1, (twill(i / w * 4, j / h * 12) - 0.34) / 0.96)) * 255; }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = n + (j * w + i) * 4; d[k] = d[k + 1] = 128; d[k + 2] = d[k + 3] = Math.max(0, Math.min(1, (twill(i / w * 4, j / h * 12) - WEAR[0]) / WEAR[1])) * 255; }
   t = tiled(new DataArrayTexture(d, w, h, 2)); LAYERS.set(data, t); return t;
 }
 

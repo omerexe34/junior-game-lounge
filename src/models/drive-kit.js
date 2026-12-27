@@ -16,7 +16,7 @@ export const DRIVES = {
   tek14: tek(14), tek13: tek(13), tek11: tek(11),
 };
 /** Bisikletin fabrikadan gelen aktarıcısı (Rein'inki ve tek dişliler kendi takımındadır: bike-kit.js). kaya: vitesi yoktur, kısa DH aktarıcısı yalnız zinciri gerer. */
-export const STOCK_DRIVE = { firtina: 'gxdh', ida: 'gxdh', kartal: 'saynt', kasirga: 'gxdh', sahin: 'gxdh', lodos: 'saynt', yaman: 'gxdh', kaya: 'saynt', marti: 'eagle', yoruk: 'eagle', boran: 'eagle', poyraz: 'telsiz', kackar: 'telsiz', devran: 'telsiz' };
+export const STOCK_DRIVE = { firtina: 'gxdh', ida: 'gxdh', kartal: 'eagle', kasirga: 'gxdh', sahin: 'gxdh', lodos: 'saynt', yaman: 'gxdh', kaya: 'saynt', marti: 'eagle', yoruk: 'eagle', boran: 'eagle', poyraz: 'telsiz', kackar: 'telsiz', devran: 'telsiz' };
 /** Fabrika gövdesinin malzemesi siyah eloksal değilse: devran kendi grubunun gümüş mavisi, kackar ham alüminyum. */
 export const STOCK_COAT = { devran: 'crank', kackar: 'alloy' };
 /** Aktarıcının ağı hangi pakettedir. */

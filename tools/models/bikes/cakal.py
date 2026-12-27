@@ -8,7 +8,7 @@ from shapely import affinity
 from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 from jf import fast, hidroform as K, sdf as S, mesh as M, frame as F
-from jf.hidro import X, HALF, gobek_kapak, kabartma, kati, kaynak, kulak_yuzu, kur, yumusat
+from jf.hidro import X, HALF, dik, gobek_kapak, kabartma, kati, kaynak, kulak_yuzu, kur, yumusat
 from jf.hidroform import V, field, poly
 from jf.kabartma import Relief as R
 
@@ -34,9 +34,9 @@ class Yol:
 
 # ---------------------------------------------------------------- ön üçgen
 UST = Yol(st(SK)[1:], (*bb2(.2490, .0870), .85), H(L - .0035, -.016)); tt = lambda s, d=0.0: UST.at(s, -d); TL = UST.L  # üst borunun sırtı; s: sele borusundan öne, d: sırttan aşağı
-TD = lambda s: np.interp(s, [0, .30, .52], [.0300, .0305, .0335])
+TD = lambda s: np.interp(s, [0, .06, .30, .52], [.0320, .0360, .0375, .0395])
 ALT = Yol(bb2(-.0165, .0205), (*H(.0050, -.0760), .60), H(.0090, -.0080)); dt = lambda s, d=0.0: ALT.at(s, d); DL = ALT.L  # alt borunun karnı; d: karından içeri
-DD = lambda s: np.interp(s, [0, .10, .52], [.0540, .0475, .0430])
+DD = lambda s: np.interp(s, [0, .10, .30, .52], [.0500, .0435, .0415, .0425])
 SN = V(-DIR[2], DIR[1]); se = lambda s, d=0.0: B2 + DIR[1:] * s + SN * d  # sele borusu, d: öne
 
 
@@ -48,18 +48,19 @@ def side():
     win = K.inset(out.difference(ust).difference(alt).difference(shapely.Polygon([se(-.1, STR), se(.4, STR), se(.4, -.1), se(-.1, -.1)])).difference(shapely.Polygon([H(-.1, -.0560), H(.3, -.0470), H(.3, .1), H(-.1, .1)])), .0001, .0050)
     if hasattr(win, 'geoms'): win = max(win.geoms, key=lambda g: g.area)
     head = poly((*H(.0005, HR0), 0), (*H(L - .0005, HR1), 0), (*H(L - .0005, -HR1), 0), (*H(.0005, -HR0), 0)); mast = poly((*se(SU, -STR), 0), (*se(SU, STR), 0), (*se(.10, STR), 0), (*se(.10, -STR), 0))
-    return K.fil([out, head, mast], .009).difference(win), win
+    bilezik = shapely.Polygon([se(SU - .0118, STR), se(SU + .02, STR), se(SU + .02, STR + .011), se(SU - .0118, STR + .011)])  # sırtın yumuşak kavisi sele kelepçesinin altında biter
+    return K.fil([out, head, mast], .009).difference(win).difference(bilezik), win
 
 
 YAN, PEN = side()
 
 
 # Kesitler: her boru iki keskin kırımlı düz yanak. Sırttaki pah ışığı alır, karındaki gölgede kalır; yazı ikisinin arasındaki düz yüzde durur.
-_ust = lambda v: np.maximum(v, 0); PT, PB, PD = .0080, .0055, .0105  # pah yükseklikleri: üst borunun sırtı, altı, alt boru
-TW = lambda s: np.interp(s, [0, .14, .38, .54], [.0172, .0182, .0222, .0255]); DW = lambda s: np.interp(s, [0, .16, .53], [.0335, .0305, .0285]); SW = lambda s: np.interp(s, [0, .045, .090, .170], [.0365, .0310, .0220, .0125])
+_ust = lambda v: np.maximum(v, 0); PT, PB, PD = .0100, .0085, .0122  # pah yükseklikleri: üst borunun sırtı, altı, alt boru
+TW = lambda s: np.interp(s, [0, .14, .38, .54], [.0172, .0182, .0222, .0255]); DW = lambda s: np.interp(s, [0, .16, .53], [.0335, .0285, .0275]); SW = lambda s: np.interp(s, [0, .045, .090, .170], [.0365, .0310, .0220, .0125])
 KE = M.unit(H(L) - H(0)); _kafa = lambda y, z: .9 * _ust((z - H(0)[1]) * KE[0] - (y - H(0)[0]) * KE[1] - .0020)  # borular kafa borusunun ekseninde biter: önü yuvarlak kalır
-def _tt(y, z): d, s = UST.yan(y, z); d = -d; return TW(s) - .85 * _ust(PT - d) - .09 * _ust(d - PT) - .85 * _ust(d - TD(s) + PB) - .8 * _ust(d - TD(s)) - 1.2 * _ust(.004 - s) - _kafa(y, z)
-def _dt(y, z): d, s = ALT.yan(y, z); return DW(s) - .80 * _ust(PD - d) - .05 * _ust(d - PD) - .80 * _ust(d - DD(s) + PD) - .8 * _ust(d - DD(s)) - _kafa(y, z)
+def _tt(y, z): d, s = UST.yan(y, z); d = -d; return TW(s) - .70 * _ust(PT - d) - .10 * _ust(d - PT) - .70 * _ust(d - TD(s) + PB) - .8 * _ust(d - TD(s)) - 1.2 * _ust(.004 - s) - _kafa(y, z)
+def _dt(y, z): d, s = ALT.yan(y, z); return DW(s) - .66 * _ust(PD - d) - .07 * _ust(d - PD) - .66 * _ust(d - DD(s) + PD) - .8 * _ust(d - DD(s)) - _kafa(y, z)
 _se = lambda y, z: ((y - B2[0]) * SN[0] + (z - B2[1]) * SN[1], (y - B2[0]) * DIR[1] + (z - B2[1]) * DIR[2])
 def _st(y, z): d, s = _se(y, z); return SW(s) - .75 * _ust(np.abs(d) - .0095)
 def _perde(y, z): return .0150 - _kafa(y, z) - 1.2 * _ust(-.0040 - _se(y, z)[0])  # iki borunun boğazını kapatan, yanaklardan içeri çekik perde
@@ -69,9 +70,10 @@ _f = lambda t, a, c: field(*[(*tt(s, .015), t) for s in (0, .2, .4)], *[(*dt(s, 
 PORT = {'rear': (dt(.5180, .0235), 1)}  # hortumun gövdeye girdiği yer: kafanın hemen arkası
 _halka = [shapely.Point(*q).buffer(c, quad_segs=3).exterior for q, _ in PORT.values() for c in (.0135, .0170)]
 _on = lambda f, a, c, L: [_ciz(f, .34, L, lambda s: c(s) - .004)] + [shapely.LineString([f(s, a(s) + .001), f(s, c(s))]) for s in (.36, .41, .45)]  # pencerenin ucundaki gölge yanağa yayılmasın
+def _bogaz(y, z): d, u = _se(y, z); return np.where((u > SU - .0120) & (d < STR + .012), np.sqrt(np.maximum(STR ** 2 - d * d, 1e-8)), .2)  # kelepçenin sardığı yer düz borudur
 BODY_D = fast.flat(YAN, .001, .03)
 BODY = (R(YAN, _perde, .0016).add(_tt, _ciz(tt, 0, TL, lambda s: PT), _ciz(tt, 0, TL, lambda s: TD(s) - PB), *_on(tt, lambda s: PT, lambda s: TD(s) - PB, TL)).add(_dt, _ciz(dt, 0, DL, lambda s: PD), _ciz(dt, 0, DL, lambda s: DD(s) - PD), *_on(dt, lambda s: PD, lambda s: DD(s) - PD, DL - .04)).add(_st).cut(_tum, *_halka, to=1)
-        .cut(lambda y, z: _tum(y, z) - _fc(y, z) * (1 + BODY_D(y, z) / _fd(y, z))).tube(H(0), H(L), HR0, .006, HR1).tube(se(.08), se(SU), STR, .005).boss(B2, .0240, HALF, to=3))
+        .cut(lambda y, z: _tum(y, z) - _fc(y, z) * (1 + BODY_D(y, z) / _fd(y, z))).tube(H(0), H(L), HR0, .006, HR1).tube(se(.08), se(SU), STR, .005).cut(_bogaz, shapely.LineString([se(SU - .0120, -STR), se(SU - .0120, STR)])).boss(B2, .0240, HALF, to=3))
 GOVDE = BODY.sdf()
 
 
@@ -123,6 +125,9 @@ def arka(f):
     f.add(kati(yoke, .0018), 'paint')
     w = kaynak(GOVDE, S.union(*KOLS), r=.0022, pitch=.0030, lift=.0002, dalga=.26, keep=lambda c: c[1] > o.bb[1] + .08)
     if w: f.add(w, 'weld', 2)
+    # boruların kafaya, göbeğe ve sele borusuna kavuştuğu yerde açık TIG dikişi
+    dik(f, [(GOVDE, S.cyl(h(-.010), h(L + .010), HR0 + .0050, HR1 + .0050), {'lod': 1, 'minlen': .04}), (GOVDE, S.cyl(X(o.bb, -.045), X(o.bb, .045), .0305), {'lod': 1, 'keep': lambda c: abs(c[0]) < .0325 and c[1] > o.bb[1] - .004}),
+            (GOVDE, S.cyl(st(.05), st(SU + .01), STR + .0055), {'lod': 1, 'keep': lambda c: st((c[1] - o.bb[1]) / DIR[1])[2] < c[2] and st(.112)[1] < c[1] < st(SK)[1] + .004})], r=.0021, pitch=.0029)
 
 
 def _yuz(q, e): p, n = (SOL if e > 0 else copy.copy(DIS).at(OR, IC)).surf(*q); return p * [e, 1, 1], n * [e, 1, 1]

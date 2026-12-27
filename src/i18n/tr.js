@@ -1207,7 +1207,6 @@ export default {
   'Your gear': 'Donanımın',
   'Fits: {bikes}': 'Uyduğu: {bikes}',
   'Too big for this frame': 'Bu kadroya sığmaz',
-  'The hub here takes seven gears': 'Bu göbek yedi vites alır',
   'This bike shifts inside its frame': 'Bunun vitesi kadronun içinde',
   'This bike already has one gear': 'Bu bisiklet zaten tek vites',
   'Needs a newer frame': 'Daha yeni bir kadro ister',

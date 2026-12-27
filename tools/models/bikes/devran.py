@@ -76,7 +76,15 @@ LA, LB = V(.5905, .3720) + B2, H(L * .72, -.012) + B2; _lu = M.unit(LB - LA); _l
 def eave(y, z): t = ((y - LA[0]) * _lu[0] + (z - LA[1]) * _lu[1]) / _ll; n = (y - LA[0]) * _lu[1] - (z - LA[1]) * _lu[0]; d = .0062 * sst(t, 0, .35) * (1 - sst(t, .70, 1.15)); return _val(W, y, z) - np.where(n < 0, d * sst(-n, 0, .0018) * (1 - sst(-n, .004, .058)), 0)
 _arm = lambda a: shapely.affinity.rotate(hull((*Q1, .0155), (*Q2, .0140)), np.degrees(a), origin=(P1[1], P1[2]))  # alt kolun süpürdüğü yer: gövde orada incelir
 _link = fast.flat(shapely.unary_union([_arm(a) for a in np.linspace(0, o.sweep[-1]['arm'], 7)]), .001, .03)
-BODY = R(side(), W, .0026).cut(ridge(DT, _dc), shapely.LineString(DT.off(lambda t, _: DN(t), .17, .92))).cut(ridge(TT, _tc), shapely.LineString(TT.off(lambda t, _: TN(t), .14, .83)), to=2).cut(eave, shapely.LineString([LA, LB]), to=2)
+def yuva():
+    """Sıkışınca öne yatan amortisör kutusunun dibine açılan sığ oyuk: kutu alt borunun köşesine girmez."""
+    c0 = P6[1:]; ic = []
+    for sw in o.sweep[2:]:
+        d = np.array(sw['P5']) - c0; d /= np.linalg.norm(d); n = np.array([-d[1], d[0]]); ic.append(shapely.Polygon([c0 + d * a + n * r for a, r in ((.010, .0185), (.028, .0195), (.036, .0285), (.100, .0285), (.100, -.0285), (.036, -.0285), (.028, -.0195), (.010, -.0185))]))
+    return shapely.unary_union(ic).buffer(.004).buffer(-.004)
+
+
+BODY = R(side().difference(yuva()).buffer(-.003).buffer(.010, quad_segs=16).buffer(-.007, quad_segs=16), W, .0026).cut(ridge(DT, _dc), shapely.LineString(DT.off(lambda t, _: DN(t), .17, .92))).cut(ridge(TT, _tc), shapely.LineString(TT.off(lambda t, _: TN(t), .14, .83)), to=2).cut(eave, shapely.LineString([LA, LB]), to=2)
 BODY = BODY.tube(p2(h(0)), p2(h(L)), HR0, .012, HR1).tube(p2(sp(.33)), p2(sp(YS)), .0195, .009).cut(lambda y, z: .0208 + np.maximum(_link(y, z) - .0008, 0) * 2.2).boss(p2(o.bb), .0245, HALF, to=3).boss(p2(P4), .0180, .0218)
 PORT = {'rear': (.5700, .4330, 1), 'drop': (.5700, .4330, -1)}
 
@@ -99,6 +107,8 @@ def frame():
     # matara ve alet yuvaları alt borunun sırtında, siyah kayış köprüsü altlarında
     for t in (.300, .395, .535): c = V(0, *DT.off(lambda q, _: np.interp(q, [.2, .36, .6, .85], [.0290, .0300, .0290, .0320]), t, 1)[0]); u = DT.off(lambda q, _: 0 * q, t, 1); d = M.unit(u[1] - u[0]); K.boss(f, c + V(0, d[1], -d[0]) * .0002, V(0, d[1], -d[0]))
     for e in (1, -1): f.add(M.bolt(X(P6, e * .0222), (e, 0, 0), .0082, h=.0024, kind='dome', seg=18), 'steel', 3)
+    ka = M.unit(V(*DT.C[34]) - V(*DT.C[30])); kc = V(*DT.C[32]); kn = V(ka[1], -ka[0]); ku = lambda n, a: tuple(kc + kn * n + ka * a)  # matara yuvasının altındaki kayış yatağı
+    f.add(solid(S.slab(shapely.Polygon([ku(.0270, -.022), ku(.0345, -.018), ku(.0345, .018), ku(.0270, .022)]).buffer(-.0014).buffer(.0014), -.0130, .0130, .0016), .0012, half=True), 'rubber')
     clamp(f, sp(YS - .0110), sp(YS + .0010), .0195, .0034, side=1)
     for y, z, e in PORT.values(): K.grommet(f, *BODY.surf(*(B2 + V(y, z)), e), M.unit(V(0, -.8, -.45)), L=.0170, r=.0062)
     return f
@@ -135,13 +145,13 @@ def stay():
 
 
 # ---------------------------------------------------------------- kısa kollar
-RKX = field((*Q3, .0305), (.2600, -.012, .0282), (*Q4, .0268), (.267, .030, .0262), (.258, .066, .0222), (*Q5, .0197))
+RKX = field((*Q3, .0305), (.2600, -.012, .0282), (*Q4, .0268), (.267, .030, .0262), (.258, .066, .0234), (*Q5, .0208))
 def rock():
     """Salıncak: sele ayağının iki yanında pencereli karbon kol; üst kenarı üst maşanın çizgisini düz sürdürür."""
     r = M.Part('rock'); out = K.fil([hull((*Q3, .0145), (.2632, -.010, .0150)), hull((.2632, -.010, .0150), (.2672, .0350, .0118)), hull((.2672, .0350, .0118), (*Q5, .0128)), hull((*Q4, .0190), (*Q5, .0105)), hull((.2590, .0050, .0150), (*Q4, .0190)), hull((*Q3, .0140), (.2540, -.0050, .0160))], .022)
     win = poly((.2675, .0440, .004), (.2690, .0660, .006), (.2560, .0740, .006), (.2475, .0650, .004)); out = out.difference(win)
     f = lambda: R(out, .0043, .0014).chamfer(.0060, .0022, to=2); B = f().boss(p2(P4), .0165, .0052).boss(p2(P5), .0098, .0050).at(RKX, f().chamfer(.003, .001)); put(B, r, 'paintB', True, 2.0)
-    K.pivot(r, P4, .0320, .0118, face='ano'); K.pivot(r, P5, .0247, .0078); r.both(M.rod(X(P3, .0340), X(P3, .0362), .0120, seg=20), 'steel', 1)
+    K.pivot(r, P4, .0320, .0118, face='ano'); K.pivot(r, P5, .0247, .0078); r.both(M.bolt(X(P4, .0318), (1, 0, 0), .0066, h=.0016, hexr=.0036, kind='flat', seg=20), 'alloy', 1); r.both(M.rod(X(P3, .0340), X(P3, .0362), .0120, seg=20), 'steel', 1)
     return r
 
 

@@ -7,7 +7,7 @@
 import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, RGBADepthPacking, RGBAFormat, Vector4 } from 'three';
 import { SCALE } from './builder.js';
 import { STRIP } from './livery.js';
-import { SLICES } from './wheel.js';
+import { SLICES, WEAR } from './wheel.js';
 import { CLEAN, GLSL_MUD_F, GLSL_MUD_V, mudMap } from './mud-map.js';
 import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
@@ -94,7 +94,7 @@ if (p1.z > .5) {
   vec2 dx = dFdx(vLiv.xy), dy = dFdy(vLiv.xy); if (p1.z == 3.25) base = yag(vRest, abs(dot(normalize(vNormal), normalize(vViewPosition))));
   if (p1.z > 4.5) { if (abs(vLiv.z) > .5 && abs(vLiv.z) < .96) base *= mix(1., turned(vRest.zy, fwidth(length(vRest.zy)) * 1000.), mMetal * mMetal); } else
 #ifdef TREAD
-  if (p1.z > 3.5) { if (vLiv.y > .001) { const vec2 S = vec2(%SLICES%., 1.); vec4 t = textureGrad(uTread, vLiv.xy * S, dx * S, dy * S); float h = mix(t.b, t.a, uSpin); base *= .34 + .96 * h; mTilt = (t.rg * 2. - 1.) * vec2(1. - uSpin, 1.); } } else
+  if (p1.z > 3.5) { if (vLiv.y > .001) { const vec2 S = vec2(%SLICES%., 1.); vec4 t = textureGrad(uTread, vLiv.xy * S, dx * S, dy * S); float h = mix(t.b, t.a, uSpin); base *= ${WEAR.join(' + ')} * h; mTilt = (t.rg * 2. - 1.) * vec2(1. - uSpin, 1.); } } else
 #endif
 #ifdef LIVERY
   if (p1.z < 1.5) { // yandan izdüşümlü boya: B yumuşak geçiş, R keskin renk, G yazı (yüzey yana bakmıyorsa solar), A fırça gölgesi (1: gölgesiz)

@@ -70,7 +70,7 @@ export const factoryId = (bike, slot) => bike.kit.find(p => p.startsWith(FACTORY
 export function poolOf(owned, byId) { const s = new Set(owned); for (const id of owned) { const b = byId[id]; if (b?.slot === 'bike') for (const slot in FACTORY) { const p = factoryId(b, slot); if (p) s.add(p); } } return s; }
 
 /** Aktarıcı kime uyar: dükkândaki kardeşleriyle aynı kurallar (data/parts.js). Yedi vites inişe ve enduroya, geniş rubleli olan enduroya ve patikaya, tek dişli dirt bisikletine gider; kaya'nın gergisi vitesli her kadroya olur. */
-function gear(b) { const c = partClass(b), wide = c === 'trail' || c === 'enduro' && b.id !== 'sahin', radio = ['poyraz', 'kackar', 'devran'].includes(b.id), { hush, ...add } = stockMech(b); return { hush, add, ...(b.id === 'kaya' ? { fits: ['dh', 'enduro', 'trail'], skip: ['sis'] } : c === 'dirt' || c === 'bmx' ? { fits: [c] } : wide ? { fits: ['enduro', 'trail'], skip: radio ? ['sahin', 'marti', 'kaya'] : ['sahin'] } : { fits: LONG, skip: ['sis'] }) }; }
+function gear(b) { const c = partClass(b), wide = c === 'trail' || c === 'enduro', radio = ['poyraz', 'kackar', 'devran'].includes(b.id), { hush, ...add } = stockMech(b); return { hush, add, ...(b.id === 'kaya' ? { fits: ['dh', 'enduro', 'trail'], skip: ['sis'] } : c === 'dirt' || c === 'bmx' ? { fits: [c] } : wide ? { fits: ['enduro', 'trail'], skip: radio ? ['sahin', 'marti', 'kaya'] : ['sahin'] } : { fits: LONG, skip: ['sis'] }) }; }
 
 /** Kadroyu binilir yapan en ucuz dükkân parçası. */
 export const cheapest = (bike, slot, byId) => Object.values(byId).filter(i => i.slot === slot && i.price > 0 && fits(i, bike)).reduce((a, i) => (a && a.price <= i.price ? a : i), null);
@@ -86,7 +86,7 @@ export function framePrice(b, byId, tidy) {
 /** Katalogun sonuna eklenenler: her bisikletin fabrika parçaları ve ücretli bisikletlerin kadroları. */
 export function extras(bikes, byId, tidy) {
   readShelf(bikes, byId); const out = []; for (const b of bikes) {
-    const c = partClass(b), only = { fork: [c], shock: c === 'dirt' ? [c] : LONG, saddle: c === 'trail' || c === 'enduro' && b.id !== 'sahin' ? ['enduro', 'trail', 'dirt'] : null };
+    const c = partClass(b), only = { fork: [c], shock: c === 'dirt' ? [c] : LONG, saddle: c === 'trail' || c === 'enduro' ? ['enduro', 'trail', 'dirt'] : null };
     for (const slot of TAKEN) { if (!gives(b, slot)) continue; const own = byId[FACTORY[slot]]; out.push({ slot, id: `${own.id}.${b.id}`, name: own.name, price: 0, from: b.id, worth: worthOf(b, slot), ...(only[slot] && { fits: only[slot] }), ...(slot === 'shock' && DHZ2.includes(b.id) && { skip: TIGHT }), ...(slot === 'rims' && { wheels: wheelKey(b) }), ...(slot === 'mech' && gear(b)) }); }
     if (b.price) out.push({ slot: 'frame', id: frameOf(b.id), name: b.name, bike: b.id, price: framePrice(b, byId, tidy) });
   }

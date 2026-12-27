@@ -20,7 +20,7 @@ import { wheelSteps } from './wheel.js';
 
 export const PEDAL = { x: 0.1405, top: 0.0125 };
 /** Kadro paketinden gelen fabrika parçaları (kendi selesi, gidon yazısı): dükkândan renklisi alınınca ağ yeniden kurulur. */
-export const ownParts = (item, set) => { const F = pack(item.id); return (F.has('sele') && !set.saddle?.color ? 's' : '') + (F.has('gidonYazi') && !set.bar?.color ? 'g' : ''); };
+export const ownParts = (item, set) => { const F = pack(item.id); return ((F.has('sele') || kitOf(item).sung) && !set.saddle?.color ? 's' : '') + (F.has('gidonYazi') && !set.bar?.color ? 'g' : ''); };
 /** Tezgâhtaki kadroda eksik yuvanın götürdükleri: çatal gelmeden gidon ve ön teker, teker gelmeden aktarma ve diskler takılmaz. Ekler (ek-kit.js) biten bisiklete takılır. */
 const GONE = { fork: ['fork', 'bar', 'grips', 'lever', 'kokpit', 'saddle', 'diskF', 'kalF', 'tekerF', 'hortum', 'telF'], shock: ['shock'], rims: ['rims', 'diskF', 'diskR', 'tekerF', 'tekerR', 'drive', 'mech', 'pedals', 'telF', 'telR'], brakes: ['lever', 'kalF', 'kalR', 'hortum', 'hortumR'] };
 /** Arka kaliperin bağlandığı ayak: bu kadrolarda gövdeye değil kaliperin arkasına dayanır, fren takılmadan havada kalır. [y, y, z, z, x] kutusundaki üçgenler frenle gelir. */
@@ -94,7 +94,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     yield;
     // Kokpit
     b.of('bar'); put(P.cock, kit.stem, { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); if (F.has('far')) put(F, 'far', { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); if (F.has('gidonYazi') && !set.bar?.color) put(F, 'gidonYazi', { m: FM, bone: BONE.steer });
-    b.of('saddle'); const mine = F.has('sele') && !set.saddle?.color; put(mine ? F : P.cock, mine ? 'sele' : kit.saddle, { m: seatM, bone: BONE.seat });
+    b.of('saddle'); const mine = F.has('sele') && !set.saddle?.color; put(mine ? F : P.cock, mine ? 'sele' : kit.saddle, { m: kit.sung && !set.saddle?.color ? seatM.clone().scale(V(1, kit.sung, 1)) : seatM, bone: BONE.seat });
     const G = gripFrame(BC, 0.134), C = leverFrame(o, BC, 0.134 + 0.030), X = leverFrame(o, BC, 0.134 + 0.058), both = (p, l, r, m, bones, swap) => { put(p, l, { m: inFork(m), bone: bones[0], swap }); put(p, r, { m: inFork(MIRROR.clone().multiply(m)), bone: bones[1], swap }); }, fix = [BONE.steer, BONE.steer];
     b.of('grips'); const elim = F.has('elcik') && !set.grips?.color; both(elim ? F : P.cock, ...Array(2).fill(elim ? 'elcik' : kit.grip), G, fix); b.of('brakes'); b.sub('lever'); both(stop.L, stop.body, stop.body, C, fix, stop.swap); if (stop.print) both(stop.L, ...stop.print, C, fix); both(stop.L, stop.blade, stop.blade, C, [BONE.leverL, BONE.leverR], stop.swap); b.of('mech').sub('kokpit'); if (!o.bare) put(kit.pod ? pack('aktarici') : P.cock, kit.pod ? 'pod' : 'shifter', { swap: kit.pod && !kit.swapped ? { lever: 'steel' } : kit.pod ? { lever: 'mechC' } : null, m: inFork(MIRROR.clone().multiply(X)), bone: BONE.steer }); b.of('drive').sub('kokpit'); if (o.dropper) put(P.cock, 'dropper', { m: inFork(X), bone: BONE.steer });
     yield;
@@ -124,8 +124,8 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     b.of('frame');
     soup(s => {
       const D = V(...post.dir), T0 = V(...post.top), up = T0.clone().addScaledVector(D, k), q = p => [p.x, p.y, p.z], sides = L(28, 18, 10, 6); s.mat = ids.post;
-      if (o.dropper) { const c = T0.clone().addScaledVector(D, Math.min(0.075, k * 0.4)); s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(c), post.r, post.r, sides); s.mat = o.up ? ids.post : ids.stanchion; s.rod(q(c), q(up), post.r - 0.0026, post.r - 0.0026, sides); if (P.cock.has('collar')) b.part(P.cock, 'collar', lv, { m: basis(V(1, 0, 0), D, V().crossVectors(V(1, 0, 0), D), c), bone: BONE.frame }); }
-      else s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(up), post.r, post.r, sides);
+      if (o.dropper) { const c = T0.clone().addScaledVector(D, Math.min(0.075, k * 0.4)); s.rod(q(T0.clone().addScaledVector(D, -0.022)), q(c), post.r, post.r, sides); s.mat = o.up ? ids.post : ids.stanchion; s.rod(q(c), q(up), post.r - 0.0026, post.r - 0.0026, sides); if (P.cock.has('collar')) b.part(P.cock, 'collar', lv, { m: basis(V(1, 0, 0), D, V().crossVectors(V(1, 0, 0), D), c), bone: BONE.frame }); }
+      else s.rod(q(T0.clone().addScaledVector(D, -0.022)), q(up), post.r, post.r, sides);
     }, { bone: BONE.frame }); yield;
     // Kırılınca görünen yüzler (game/kirik.js); sağlam bisiklette hepsi borunun içindedir: furş borusunun iki ağzı, iç boruların dibi, alt bacakların ağzı, sele borusunun tepesi
     const n1 = L(20, 14, 10, 6), disc = (s, x, y, z, e, r0, r1, m) => { s.mat = m; const a = [], c = [], o0 = r0 ? 0 : s.v(x, y, z, 0, e, 0); for (let i = 0; i < n1; i++) { const q = i / n1 * Math.PI * 2, u = Math.cos(q), v = Math.sin(q); a.push(s.v(x + u * r1, y, z + v * r1, 0, e, 0)); if (r0) c.push(s.v(x + u * r0, y, z + v * r0, 0, e, 0)); } for (let i = 0; i < n1; i++) { const j = (i + 1) % n1; if (r0) s.face(a[i], a[j], c[j], c[i]); else if (e > 0) s.tri(o0, a[j], a[i]); else s.tri(o0, a[i], a[j]); } }, D1 = V(...post.dir);

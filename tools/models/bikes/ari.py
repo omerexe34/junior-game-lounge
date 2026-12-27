@@ -1,4 +1,4 @@
-"""Dartmoon Wasp: çıplak gri alüminyum freeride hardtaili. Üst boru kafadan düz iner, selenin önünde sertçe kırılıp sele borusuna yatık girer; alt boru boynunda ve göbeğin
+"""Dartmoon Wasp: çıplak gri alüminyum freeride hardtaili. Üst boru kafadan hafif kemerle iner, selenin önünde kırılıp sele borusuna yatık girer; alt boru boynunda ve göbeğin
 önünde kırılır, arası dümdüzdür; sele borusu göbekten dik çıkıp geriye yatar. Üst maşa üst borunun doğrultusunda iner ve sele borusunu iki yandan geçer. Dikişler iri ve açıktadır,
 vites kablosu sağdan, fren hortumu soldan kelepçelerle dışarıdan gider, sağ alt maşaya siyah lastik sarılıdır. Ölçüler oyuncunun fotoğrafından çözülmüştür."""
 import numpy as np
@@ -17,8 +17,8 @@ dr = lambda y, z, x=0.0: ax + V(x, y, z)  # dingile göre nokta
 
 # ---------------------------------------------------------------- ön üçgen (noktalar göbeğe göre [y, z])
 KAFA, KAFAT = kafa(o, HR0, HR1, (.0268, .0250, .0248), .0150, .0110)
-ALT = Hidro(bukum([h(.040, .006), b(.5250, .3694), b(.0560, .1335), b(.0040, .0120)], [.060, .036], 170), [(0, .050), (.14, .056), (.60, .058), (.84, .060), (1, .070)], [(0, .0290), (.16, .0285), (.45, .0290), (.70, .0250), (.86, .0235), (1, .0215)], eu=3.2, tap=-.10, kir=1.56, n=170)  # kafadan göbeğe
-UST = Hidro(bukum([h(.0850, -.006), b(.3240, .0665), b(.2760, -.0740)], [.050], 150), [(0, .046), (.30, .042), (.72, .044), (1, .034)], [(0, .0250), (.10, .0215), (.45, .0188), (.70, .0184), (1, .0172)], eu=3.0, tap=.08, kir=1.56, n=150)  # kafadan sele borusuna
+ALT = Hidro(bukum([h(.040, .006), b(.5260, .3740), b(.0480, .1330), b(.0040, .0120)], [.095, .055], 170), [(0, .050), (.14, .056), (.60, .058), (.84, .060), (1, .070)], [(0, .0305), (.16, .0312), (.45, .0318), (.70, .0308), (.86, .0275), (1, .0225)], eu=2.75, tap=-.06, kir=1.56, n=170)  # kafadan göbeğe
+UST = Hidro(S.curve([h(.0680, -.006), b(.5480, .3520), b(.4640, .2500), b(.3800, .1500), b(.3230, .0830), b(.3060, .0520), b(.2980, .0140), b(.2850, -.0320), b(.2740, -.0740)], 150), [(0, .046), (.30, .042), (.72, .044), (1, .034)], [(0, .0262), (.10, .0243), (.45, .0232), (.68, .0215), (.85, .0190), (1, .0172)], eu=2.8, tap=.08, kir=1.56, n=150)  # kafadan sele borusuna
 SELE = Hidro(bukum([ST1, b(.105, .0030), b(.0, .0030)], [.100], 140), [(0, 2 * STR), (.62, 2 * STR), (.90, .0400), (1, .0420)], [(0, STR), (.62, STR), (.90, .0190), (1, .0190)], eu=2.0, n=140)
 GOBEK = S.cyl(X(o.bb, -HALF), X(o.bb, HALF), .0235, round_=.0014)
 KUTU = S.slab(yumusat(shapely.Polygon([b(y, z)[1:] for y, z in ((.3740, -.0960), (.3700, -.0860), (.3235, -.0160), (.3060, -.0160), (.2850, -.0620))]), .002, .004), -.0130, .0130, .0022)  # sele borusuyla üst boru arasındaki kapalı köşe takviyesi
@@ -32,7 +32,7 @@ def cift(pts, *a, **k):
 
 SS = [(.2715, -.0480, .0205), (.2590, -.0740, .0265), (.2440, -.1000, .0355), (.2220, -.1360, .0455), (.1790, -.2050, .0520), (.1430, -.2590, .0560), (.1070, -.3130, .0605), (.0700, -.3680, .0670), (.0380, -.4110, .0715)]
 CS = [(.005, -.020, .0330), (.0045, -.055, .0410), (.0045, -.105, .0460), (.0045, -.180, .0520), (.0045, -.270, .0600), (.0045, -.345, .0675), (.0060, -.408, .0712)]
-SSL, SSR = cift(SS, [(0, .0190), (.15, .0200), (.75, .0180), (1, .0150)], [(0, .0140), (.15, .0152), (.62, .0152), (.85, .0125), (1, .0090)], eu=2.5, kir=1.70, n=100)
+SSL, SSR = cift(SS, [(0, .0180), (.15, .0185), (.75, .0172), (1, .0150)], [(0, .0130), (.15, .0128), (.62, .0121), (.85, .0112), (1, .0090)], eu=2.5, kir=1.70, n=100)
 CSL, CSR = cift(CS, [(0, .0170), (.20, .0130), (.42, .0145), (1, .0145)], [(0, .0165), (.25, .0160), (.6, .0140), (1, .0120)], eu=2.8, n=80)
 XI, XD = .0742, .0815  # kulağın iç ve dış yüzü
 _dr = lambda y, z, r: (ax[1] + y, ax[2] + z, r)
@@ -63,7 +63,7 @@ def arka(f):
 def dikis(f):
     """Açıkta duran yatık TIG dikişleri: telefonda da borunun dibinde ince bir ışık halkası."""
     for A, B, kw in ((ALT, KAFA, {}), (UST, KAFA, {}), (UST, ALT, {}), (UST, SELE, {}), (ALT, GOBEK, {}), (SELE, GOBEK, {}), (SELE, ALT, {}), (KUTU, SELE, {}), (KUTU, UST, {}), (SSL, SELE, {'k': 1}), (SSL, UST, {'k': 1}), (CSL, GOBEK, {'k': 1})):
-        w = kaynak(A, B, r=.0040, pitch=.0040, lift=.0002, dalga=.11)
+        w = kaynak(A, B, r=.0037, pitch=.0046, lift=.0004, dalga=.38)
         if w: f.add(w, 'weld', 1); kw.get('k') and f.add(M.mirror(w), 'weld', 1)
 
 
@@ -100,15 +100,19 @@ TU, TM = (.24, .50, .70, .90), (.36, .62)
 _yay = lambda r, a, c, n=30: [(o.bb[1] + r * np.sin(t), o.bb[2] + r * np.cos(t)) for t in np.radians(np.linspace(a, c, n))]
 TACO = yumusat(shapely.Polygon(_yay(.0735, -108, -12) + _yay(.0480, -12, -108)), .004, .004)  # aynakolun altındaki darbe siperi
 
+BC = [_yay(.0608, a, a, 1)[0] for a in (-88, -32)]
+BAG = yumusat(shapely.unary_union([F.disc2(o.bb, .0285), *[K.hull((*o.bb[1:], .0150), (*q, .0075)) for q in BC]]), .006, .002).difference(F.disc2(o.bb, .0222))
+
 
 def donanim(f):
-    """Göbek kapakları, iki dış hat ve kelepçeleri, alt boruda perçin somunlar, boğazın altında kablo halkası."""
-    gobek_kapak(f, o, HALF, .0218); hortum(f, FREN, .0026); f.add(M.sweep(VITES, .0025, 10, caps=True), 'rubber'); f.add(M.plate(TACO, -CX + .0070, -CX + .0115, .0010), 'plastic'); g = M.Part('k')
+    """Göbek kapakları, iki dış hat ve kelepçeleri, alt boruda perçin somunlar."""
+    gobek_kapak(f, o, HALF, .0218); hortum(f, FREN, .0030); f.add(M.sweep(VITES, .0028, 10, caps=True), 'rubber'); f.add(M.plate(TACO, -CX + .0070, -CX + .0115, .0010), 'plastic')
+    f.add(M.plate(BAG, -CX + .0092, -HALF - .0002, .0008), 'ano')                                                    # siperin ayağı: göbeğin ağzına geçen halka ile iki kol, sipere iki cıvatayla
+    for q in BC: f.add(M.bolt(X([0, *q], -CX + .0070), (-1, 0, 0), .0042, h=.0018, kind='flat', seg=14), 'steel', 1); g = M.Part('k')
     for t in TU: kilavuz(g, UST, t, 52, r=.0027)
     for t in TM: kilavuz(g, SSL, t, 100, r=.0027)
     f.merge(g); f.merge(g, np.diag([-1., 1, 1]))  # kelepçeler iki yanda aynıdır
     for t in (.56, .66): p = ALT.surf(t, -np.pi / 2); n = M.unit(S.grad(ALT, p[None])[0]); f.add(M.rod(p - n * .002, p + n * .0016, .0058, seg=18, chamfer=.0005), 'alloy', 1); f.add(M.bolt(p + n * .0014, n, .0042, h=.0024, kind='dome', seg=14), 'steel', 1)
-    p = ALT.surf(.24, -np.pi / 2); n = M.unit(S.grad(ALT, p[None])[0]); f.add(M.ring(p + n * .0042 - V(.0012, 0, 0), p + n * .0042 + V(.0012, 0, 0), .0052, .0036, 18, .0003), 'alloy', 1)
 
 
 SECTIONS = {'govde': on_ucgen, 'arka': arka, 'dikis': dikis, 'uclar': uclar, 'donanim': donanim}; BORULAR = [ALT, UST, SELE, KAFA, GOBEK, SSL, SSR, CSL, CSR]

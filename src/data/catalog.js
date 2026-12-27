@@ -40,7 +40,7 @@ export const SLOTS = [
 ];
 
 // geo: wheelR / wheelRr ön ve arka teker yarıçapı (lastik dahil, m; wheelRr yoksa ikisi aynı), wheelbase dingil mesafesi, hta kafa açısı (derece),
-// travelF/R süspansiyon yolu (m; önde çatalın ekseni boyunca, arkada düşey), fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu, disc: fabrika diski (yoksa freninki).
+// travelF/R süspansiyon yolu (m; önde çatalın ekseni boyunca, arkada düşey), fork 'single'|'dual' (çift taç), forks: kadro iki sınıfın çatalını da taşıyorsa ikisi (önce fabrikanınki), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu, disc: fabrika diski (yoksa freninki).
 // Eklem noktaları models/bike-spec.js'te. desc: ne işe yarar, en çok beş kelime.
 // Fabrika donanımı [fren, lastik, istenirse disk]: br_orj ve ti_orj bu bisiklette hangi parçadır (worn). Sınıfına yakışanlar; yükseltmeye yer kalır.
 const KIT = {
@@ -55,11 +55,11 @@ const KIT = {
 const B = (id, name, price, usd, desc, stats, geo, colors) => ({ slot: 'bike', id, name, price, usd, desc, stats, geo, colors, kit: KIT[id] });
 export const ITEMS = [
   B('marti', 'Kubik Scope', 0, 1200, 'Short stairs and kerbs',
-    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#1490f0', accent: '#ffffff', fork: '#17181a' }),
+    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.03, stem: 0.045 }, { frame: '#5d6168', accent: '#c4bcb3', text: '#b9b0a7', fork: '#141518' }),
   B('yoruk', 'Ravine Zeno', 180, 1999, 'Long stairs, forest trails',
-    { speed: 58, accel: 60, jump: 52, air: 50, susp: 44, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#009a60', accent: '#f3e3bb', fork: '#ecdcb4' }),
+    { speed: 58, accel: 60, jump: 52, air: 50, susp: 44, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#8e9d75', accent: '#4b5147', text: '#4b5147', fork: '#17181a' }),
   B('kaya', 'Rockraider Street', 65, 1250, 'Kerbs, stairs, whole city',
-    { speed: 48, accel: 64, jump: 60, air: 64, susp: 38, agility: 78 }, { wheelR: 0.3365, wheelbase: 1.09, hta: 65, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.034, stem: 0.04 }, { frame: '#26282b', accent: '#b8b8b3', text: '#b8b8b3', fork: '#0a0b0c' }),
+    { speed: 48, accel: 64, jump: 60, air: 64, susp: 38, agility: 78 }, { wheelR: 0.3365, wheelbase: 1.09, hta: 65, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.016, stem: 0.04 }, { frame: '#26282b', accent: '#b8b8b3', text: '#b8b8b3', fork: '#0a0b0c' }),
   B('ari', 'Dartmoon Wasp', 350, 2300, 'Big fork, tough simple frame',
     { speed: 55, accel: 62, jump: 68, air: 70, susp: 55, agility: 72 }, { wheelR: 0.358, wheelbase: 1.2027, hta: 63, travelF: 0.18, travelR: 0, fork: 'single', shock: false, bars: 0.8, rise: 0.030, stem: 0.04 }, { frame: '#a4a7aa', accent: '#8d2f94', text: '#141518', fork: '#5e6267' }),
   B('keci', 'Ferrum Billy Goat', 550, 2325, 'Jumps, barspins, tailwhips',
@@ -67,17 +67,17 @@ export const ITEMS = [
   B('cakal', 'Aspire Jackal 24', 850, 2500, 'Walls, rails, stair gaps',
     { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#ffce0a', accent: '#141517', fork: '#17181a' }),
   B('sahin', 'Trax Recess', 5500, 5500, 'Park laps, big jumps',
-    { speed: 80, accel: 66, jump: 84, air: 82, susp: 86, agility: 76 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.5, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#d0ee00', accent: '#141517', fork: '#141517', text: '#111214' }),
+    { speed: 80, accel: 66, jump: 84, air: 82, susp: 86, agility: 76 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.5, travelF: 0.18, travelR: 0.18, fork: 'dual', forks: ['dh', 'enduro'], shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#121317', accent: '#8f95a3', fork: '#141517', text: '#dcdfe8' }),
   B('kartal', 'Ravine Newton', 2200, 3249, 'Big drops, roof to roof',
-    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#cf0812', accent: '#141517', fork: '#d8b04a', text: '#ffffff' }),
+    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.19, travelR: 0.19, fork: 'single', forks: ['enduro', 'dh'], shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#111216', accent: '#8f95a3', fork: '#141517', text: '#c3c7cd' }),
   B('poyraz', 'DR Ibex', 4500, 4499, 'Pedal up, fly down',
     { speed: 80, accel: 84, jump: 70, air: 70, susp: 78, agility: 83 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.254, hta: 64, travelF: 0.17, travelR: 0.167, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#26282b', accent: '#141517', text: '#dcdcd8', fork: '#121316' }),
   B('taklaci', 'DR Dirt Crush', 1300, 2600, 'Flips and tailwhips',
-    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#00b0b4', accent: '#ffffff', fork: '#17181a' }),
+    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#0c0d0f', accent: '#e8622a', text: '#f5b53c', fork: '#17181a' }),
   B('firtina', 'DR Monday', 6400, 6394, 'Steep, rocky, race ready',
-    { speed: 96, accel: 76, jump: 80, air: 74, susp: 98, agility: 72 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }),
+    { speed: 96, accel: 76, jump: 80, air: 74, susp: 98, agility: 72 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.042, stem: 0.05 }, { frame: '#efede3', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }),
   B('kackar', 'Santa Luz Drifter', 9500, 9499, 'Light, goes anywhere',
-    { speed: 92, accel: 94, jump: 84, air: 84, susp: 88, agility: 92 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#f24630', accent: '#3d0d2e', text: '#3d0d2e', fork: '#4d0a3a' }),
+    { speed: 92, accel: 94, jump: 84, air: 84, susp: 88, agility: 92 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#9c1407', accent: '#17181b', text: '#ece0c4', fork: '#141518' }),
   B('kasirga', 'Santa Luz V12', 8900, 8899, 'Fastest on race day',
     { speed: 99, accel: 80, jump: 86, air: 80, susp: 99, agility: 78 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.293, hta: 63.4, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#3f4703', accent: '#e9ff17', text: '#e9ff17', fork: '#17181a' }),
   B('boran', 'Radion Loop', 3950, 3958, 'Big wheels, rough ground',
@@ -85,13 +85,13 @@ export const ITEMS = [
   B('devran', 'Gigant Rein', 6800, 6800, 'Climbs well, descends better',
     { speed: 85, accel: 84, jump: 74, air: 72, susp: 80, agility: 84 }, { wheelR: 0.374, wheelRr: 0.349, wheelbase: 1.247, hta: 63.9, travelF: 0.17, travelR: 0.16, disc: 0.22, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#c6c6cf', accent: '#262421', text: '#e6e6ee', fork: '#141517' }),
   B('lodos', 'Skott Rambler', 5850, 5899, 'Low, long, never nervous',
-    { speed: 92, accel: 73, jump: 76, air: 72, susp: 96, agility: 71 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.253, hta: 62.4, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#ffb905', accent: '#141517', fork: '#17181a', text: '#dd9c00' }),
+    { speed: 92, accel: 73, jump: 76, air: 72, susp: 96, agility: 71 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.253, hta: 62.4, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.038, stem: 0.05 }, { frame: '#ffb905', accent: '#141517', fork: '#17181a', text: '#dd9c00' }),
   B('sis', 'Zerone G4', 7350, 7329, 'High pivot, hidden gears',
-    { speed: 95, accel: 82, jump: 82, air: 76, susp: 98, agility: 78 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.275, hta: 62.7, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#d3d7db', accent: '#141517', fork: '#17181a', text: '#141517' }),
+    { speed: 95, accel: 82, jump: 82, air: 76, susp: 98, agility: 78 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.275, hta: 62.7, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.04, stem: 0.05 }, { frame: '#d3d7db', accent: '#141517', fork: '#17181a', text: '#141517' }),
   B('yaman', 'Commensal FRX', 5900, 5900, 'Built for huge drops',
     { speed: 84, accel: 72, jump: 92, air: 86, susp: 95, agility: 70 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.3207, hta: 63.4, travelF: 0.203, travelR: 0.18, fork: 'dual', shock: true, bars: 0.8, rise: 0.042, stem: 0.05 }, { frame: '#e8edf1', accent: '#17181b', text: '#17181b', fork: '#f04a10' }),
   B('ida', 'Kubik 220', 6350, 6356, 'Race bike for steep tracks',
-    { speed: 90, accel: 76, jump: 80, air: 76, susp: 94, agility: 76 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#1557f2', accent: '#17181c', fork: '#c9a03c', text: '#ffffff' }),
+    { speed: 90, accel: 76, jump: 80, air: 76, susp: 94, agility: 76 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.038, stem: 0.05 }, { frame: '#314959', accent: '#17181c', fork: '#c9a03c', text: '#c9d2d6' }),
 
   ...PARTS,
   ...EXTRAS,

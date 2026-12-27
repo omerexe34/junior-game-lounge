@@ -62,7 +62,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   }
   function ragdoll(dt) {
     m4.compose(vf.position, vf.quaternion, one); const r = rider.updateRagdoll(dt, deck, m4); if (!r) return;
-    A.settled = r.settled ? A.settled + dt : 0; A.risen = r.up || 0; rag.set(r.x, r.y, r.z); const up = P.rules.rise; if (up && dt > 0 && !A.risen && P.crashT > up[0] && !isDemo()) rider.getUp(up[1], Math.max(0.55, up[2] - heavy.lost)); // yerde yatıp kalmaz: ellerini dayar, dizine çöker, ayağa kalkar; ağırlaşan zamanın yediğini kalkarken geri alır
+    A.settled = r.settled ? A.settled + dt : 0; A.risen = r.up || 0; rag.set(r.x, r.y, r.z); const up = P.rules.rise; if (up && dt > 0 && !A.risen && P.crashT > up[0] && !isDemo()) rider.getUp(up[1], Math.max(up[3] ? 0.5 : 0.55, up[2] - heavy.lost - (up[3] || 0) * Math.max(0, P.crashT - up[0] - 0.1))); // yerde yatıp kalmaz: ellerini dayar, dizine çöker, ayağa kalkar; ağırlaşan zamanın yediğini kalkarken geri alır, kolayda yuvarlanırken geciktiğini de
     if (broken.lead) { const k = 0.6 * glance(broken.t) * sat(2 - broken.star.distanceTo(rag) / 5); rag.x += (broken.star.x - rag.x) * k; rag.y += (broken.star.y - rag.y) * k; rag.z += (broken.star.z - rag.z) * k; } // kameranın gözü bir an yuvarlanan tekere takılır
     if (!(dt > 0) || isDemo()) return;
     ragV.subVectors(rag, ragP).divideScalar(Math.max(dt, 1e-3)); ragP.copy(rag); const y = ground.height(rag.x, rag.z, rag.y + 0.4);

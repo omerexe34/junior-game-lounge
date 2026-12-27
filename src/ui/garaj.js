@@ -56,7 +56,7 @@ export function shortName(name, most = 17) {
   const w = s.split(' '); while (w.length > 1 && w.join(' ').length > most) w.shift(); return w.join(' ');
 }
 const CLASS = { dh: t('downhill'), enduro: t('enduro'), trail: t('trail'), dirt: t('dirt jump') };
-const WHY = { size: t('Too big for this frame'), hub: t('The hub here takes seven gears'), box: t('This bike shifts inside its frame'), one: t('This bike already has one gear'), old: t('Needs a newer frame') };
+const WHY = { size: t('Too big for this frame'), box: t('This bike shifts inside its frame'), one: t('This bike already has one gear'), old: t('Needs a newer frame') };
 /** Bu bisiklete olmayan parçanın sözü: sınıfı tutmuyorsa takıldığı sınıflar, tutuyorsa engelin kendisi. Bindiğin bisikletin sınıfı asla 'olur' diye yazmaz. */
 export const misfit = (i, bike) => WHY[whyNot(i, bike)] || t('Fits: {bikes}', { bikes: (i.fits || i.lend).map(c => CLASS[c]).join(', ') });
 

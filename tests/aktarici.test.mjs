@@ -32,9 +32,9 @@ test('takımların ölçüsü paketle birdir, her parçanın dört düzeyi vard�
   for (const m of mechs) { if (m.print) assert.ok(P.has(`${DRIVES[m.model].mech}.${m.print}`), m.id + ' yazısı'); assert.ok(m.hush >= 0 || m.model === 'sade9'); }
 });
 
-test('uyum: DH göbeğine on iki vites, dirt kadroya aktarıcı girmez; dişli kutulu bisiklette değişmez; her bisiklette adı vardır', () => {
+test('uyum: iniş bisikletine on iki vites, dirt kadroya aktarıcı girmez; dişli kutulu bisiklette değişmez; her bisiklette adı vardır', () => {
   const kinds = b => [...new Set(choices(b, 'mech').slice(1).map(i => i.model))];
-  for (const b of bikes) { const k = kinds(b), dh = Math.abs(makeSpec(b).hub - 0.0785) < 1e-6, o = makeSpec(b); show(b.id.padEnd(8), stockName(b, 'mech').padEnd(24), k.join(' ')); assert.ok(stockName(b, 'mech') && stockName(b, 'chain'), b.id); if (b.id === 'sis') { assert.equal(k.length, 0); continue; } assert.ok(k.length >= 3, b.id); if (dh) assert.ok(k.every(m => /saynt|gxdh|gergi/.test(m)), b.id); if (o.hub < 0.07) assert.ok(k.every(m => /^tek/.test(m)), b.id); else assert.ok(!k.some(m => /^tek/.test(m)), b.id); }
+  for (const b of bikes) { const k = kinds(b), dh = partClass(b) === 'dh', o = makeSpec(b); show(b.id.padEnd(8), stockName(b, 'mech').padEnd(24), k.join(' ')); assert.ok(stockName(b, 'mech') && stockName(b, 'chain'), b.id); if (b.id === 'sis') { assert.equal(k.length, 0); continue; } assert.ok(k.length >= 3, b.id); if (dh) assert.ok(k.every(m => /saynt|gxdh|gergi/.test(m)), b.id); if (o.hub < 0.07) assert.ok(k.every(m => /^tek/.test(m)), b.id); else assert.ok(!k.some(m => /^tek/.test(m)), b.id); }
   for (const id in STOCK_DRIVE) { const o = makeSpec(byId[id]), d = DRIVES[STOCK_DRIVE[id]], r = [d.jock[0], d.jock[1]].map((p, i) => Math.hypot(o['jock' + i][0] - o.axleR[0] - p[0], o['jock' + i][1] - o.axleR[1] - p[1])); assert.ok(Math.max(...r) < 0.0006, `${id}: zincir makaranın ${(Math.max(...r) * 1000).toFixed(1)} mm yanından geçer`); }
 });
 
@@ -77,7 +77,7 @@ test('sayılar mantıklı: düşük takım üst takımın yokuşunu geçemez, te
 
 test('olmayan takımın sözü nedenini söyler: bindiğin bisikletin sınıfı "olur" diye yazmaz', () => {
   for (const b of bikes) for (const i of ITEMS) if (i.fits && i.slot !== 'bike' && !fits(i, b) && !(i.slot === 'shock' && !b.geo.shock)) assert.ok(whyNot(i, b) || !i.fits.includes(partClass(b)), `${b.id} ${i.id}`);
-  assert.equal(whyNot(byId.ak_telsiz, byId.marti), 'old'); assert.equal(whyNot(byId.ak_xxo, byId.sahin), 'hub'); assert.equal(whyNot(byId.ak_saynt, byId.sis), 'box'); assert.equal(whyNot(byId.ak_gergi, byId.kaya), 'one'); assert.equal(whyNot(byId.ak_xxo, byId.kartal), null); assert.equal(whyNot(byId.am_nordin, byId.devran), 'size');
+  assert.equal(whyNot(byId.ak_telsiz, byId.marti), 'old'); assert.ok(!fits(byId.ak_xxo, byId.sahin) && fits(byId.ak_xxo, byId.kartal)); assert.equal(whyNot(byId.ak_saynt, byId.sis), 'box'); assert.equal(whyNot(byId.ak_gergi, byId.kaya), 'one'); assert.equal(whyNot(byId.ak_xxo, byId.kartal), null); assert.equal(whyNot(byId.am_nordin, byId.devran), 'size');
 });
 
 test('vites sesi seyrektir: dalgalanan hızda susar, hızlanırken birkaç dişli tek seferde geçer, düğme sesi değildir', () => {
@@ -88,6 +88,6 @@ test('vites sesi seyrektir: dalgalanan hızda susar, hızlanırken birkaç dişl
 });
 
 test('kayıt ve internet: takılan aktarıcı saklanır, uymayan düşer, odadakilere gider', () => {
-  const save = (bike, mech) => repairSave({ v: 4, owned: [bike, mech, 'zi_altin'], loadout: { bike }, builds: { [bike]: { mech, chain: 'zi_altin' } } }).loadout; assert.equal(save('kartal', 'ak_saynt').mech, 'ak_saynt'); assert.equal(save('kartal', 'ak_saynt').chain, 'zi_altin'); assert.equal(save('kartal', 'ak_xxo').mech, 'ak_orj', 'on iki vites DH göbeğine girmez'); assert.equal(repairSave({ v: 4, owned: ['kartal'], loadout: { bike: 'kartal' } }).loadout.mech, 'ak_orj', 'eski kayıt');
+  const save = (bike, mech) => repairSave({ v: 4, owned: [bike, mech, 'zi_altin'], loadout: { bike }, builds: { [bike]: { mech, chain: 'zi_altin' } } }).loadout; assert.equal(save('kartal', 'ak_saynt').mech, 'ak_saynt'); assert.equal(save('kartal', 'ak_saynt').chain, 'zi_altin'); assert.equal(save('sahin', 'ak_xxo').mech, 'ak_orj', 'on iki vites DH göbeğine girmez'); assert.equal(repairSave({ v: 4, owned: ['kartal'], loadout: { bike: 'kartal' } }).loadout.mech, 'ak_orj', 'eski kayıt');
   const w = wearOf({ loadout: { ...DEFAULT_LOADOUT, bike: 'poyraz', mech: 'ak_xxo_altin', chain: 'zi_petrol' } }); assert.equal(w.mech, 'ak_xxo_altin'); if (readWear) assert.deepEqual(readWear(w).mech, w.mech); assert.equal(worn({ ...DEFAULT_LOADOUT, ...w }, 'mech').id, 'ak_xxo_altin'); assert.ok(!fits(byId.ak_xxo, byId.keci));
 });

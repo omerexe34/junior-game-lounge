@@ -4,6 +4,7 @@ yassı zincir kolu. Kenar çizgileri oyuncunun fotoğrafından çözüldü: kame
 Ana gövde yandan çizilir (orta göbeğe göre [y, z], metre), jf/kalip.py hidroform kalıba çevirir; kollar jf/kabartma.py ile levhadan frezelenir. Dingil üst maşadadır (P2 zincir kolunun ucu)."""
 import numpy as np
 import shapely
+import shapely.affinity
 from jf import bake, hidroform as K, kalip as Q, marka, mesh as M, frame as F, sdf as S
 from jf.frame import X
 from jf.kabartma import Relief as R
@@ -17,9 +18,9 @@ _1, _2, _3, _4, _5, _6, _a = (tuple(r2(q)) for q in (P1, P2, P3, P4, P5, P6, ax)
 
 # ---------------------------------------------------------------- ana gövde: boruların ekseni ile yarı derinliği
 # fotoğraftan okunan kenarlar: her borunun üst ve alt çizgisi
-TTU = [(.3400, .0010), (.3462, .0700), (.3630, .1050), (.3980, .1520), (.4560, .2100), (.5130, .2680), (.5630, .3260), (.6170, .3960), H(L - .0010, -.024)]
-TTL = [(.3000, .0100), (.3190, .0700), (.3370, .1050), (.3780, .1520), (.4300, .2100), (.4820, .2680), (.5320, .3260), (.5620, .3720), (.5800, .4400)]
-DTU = [(.5700, .3860), (.4330, .3245), (.3180, .2675), (.2080, .2100), (.1225, .1550), (.0905, .1245), (.0730, .0960), (.0630, .0600)]
+TTU = [(.3440, .0010), (.3500, .0520), (.3650, .0960), (.3955, .1300), (.4273, .1650), (.4575, .2000), (.4860, .2330), (.5132, .2649), (.5405, .2990), (.5680, .3350), (.5945, .3730), H(L - .0010, -.024)]
+TTL = [(.2990, .0100), (.3130, .0650), (.3390, .1130), (.3680, .1484), (.3965, .1846), (.4240, .2200), (.4520, .2560), (.4800, .2900), (.5080, .3266), (.5370, .3650), (.5700, .4400)]
+DTU = [(.5700, .3900), (.5086, .3500), (.4266, .3089), (.3487, .2650), (.2717, .2210), (.2080, .1870), (.1485, .1550), (.1140, .1290), (.0900, .1000), (.0750, .0700), (.0690, .0560)]
 DTL = [H(.0010, -.020), (.5080, .4150), (.4540, .3830), (.3520, .3250), (.2470, .2670), (.1540, .2090), (.0960, .1750), (.0550, .1450), (.0320, .1060), (.0100, .0560), (-.0180, .0140)]
 STL = [(.3980, -.0510), (.3830, -.0460), (.3110, -.0130), (.2060, .0110), (.1480, .0035), (.1130, -.0060), (.0950, -.0270), (.0880, -.0400)]
 STR = [(.4040, -.0185), (.3920, -.0140), (.3460, .0060), (.2600, .0400), (.2120, .0450), (.1310, .0420), (.0670, .0360), (.0400, .0420)]
@@ -49,7 +50,15 @@ def shell():
     return S.cut(core, S.slab(EYE, -.0163, .0163, .0010), S.cyl(P6 + SHOCK * .0175, P6 + SHOCK * .1950, .0322, round_=.0070), k=.0016)
 
 
-BODY = shell()
+def yatak(B):
+    """Hazne yatağı: yol boyunca amortisörle inen hazne alt borunun sırtındaki derin oluğa girer; borunun iki yanağı durur, yandan çizgi değişmez. Dükkândaki amortisörlerin haznesi de sığar."""
+    izler = []
+    for q in o.sweep[2:]:
+        e = np.array([0, *q['P5']]); d = M.unit(e - P6); n = V(0, -d[2], d[1]); izler += [S.cyl(e - d * .030 + n * .0425, e - d * .1080 + n * .0425, .0195, round_=.0060), S.cyl(e - d * .060 + n * .0110, e - d * .1270 + n * .0110, .0205, round_=.0080)]
+    return S.cut(B, S.union(*izler, k=.010), k=.0050)
+
+
+BODY = yatak(shell())
 def surf(y, z, e):
     """Gövdenin yan yüzünde (göbeğe göre) y, z noktası ile normali."""
     x = np.linspace(.07, 0, 700); q = np.column_stack([x, np.full(700, y + B2[0]), np.full(700, z + B2[1])]); c = q[max(int(np.argmax(BODY.fn(q) < 0)) - 1, 0)]; n = M.unit(S.grad(BODY, c[None])[0]); return c * [e, 1, 1], n * [e, 1, 1]
@@ -73,7 +82,7 @@ def pad(p, y0, y1, d0, d1, cut, T=.0028, grip=0.0):
     p.add(solid(S.cut(S.inter(S.S(fn, BODY.lo - .01, BODY.hi + .01), S.slab(zone, -.08, .08, .0008), k=.0022), BODY.grow(-.0010), k=.0004), .0015, half=True), 'rubber')
 
 
-def agiz(p, govde, y, z, d, L_=.0200, w=.0068, yan=(1, -1)):
+def agiz(p, govde, y, z, d, L_=.0205, w=.0085, yan=(1, -1)):
     """Hortumların gövdeye girdiği eğik oval ağız: yüzeyi izleyen siyah lastik, ortasında koyu yarık."""
     d = M.unit(V(*d)); oval = lambda k, g: K.hull((*(V(y, z) + B2 - d * (L_ - g)), g), (*(V(y, z) + B2 + d * (L_ - g)), g)).buffer(k)
     for e in yan:
@@ -116,8 +125,8 @@ def arm():
 
 # ---------------------------------------------------------------- üst maşa
 _q3, _qa = V(*_3), V(*_a); _u = M.unit(_qa - _q3); _n = V(-_u[1], _u[0]); LS = np.linalg.norm(_qa - _q3); ss = lambda t, n=0.0: tuple(_q3 + _u * t * LS + _n * n)  # t boyunca, n yukarı
-SSM = [(.2491, -.0698), (.2380, -.0850), (.1520, -.2455), (.1080, -.3140), (.0560, -.4060), (.0290, -.4340)]
-SSP = fil([Q.band(w_(SSM), [(0, .0168), (.10, .0170), (.45, .0164), (.80, .0165), (1, .0170)]), hull((*_3, .0168)), hull((*_a, .0190), (.0490, -.4100, .0120)), hull((*_a, .0175), (*_2, .0165)), hull((*_2, .0150), (.0400, -.3900, .0060), (.0480, -.4020, .0050))], .0090)
+SSM = [(.2491, -.0698), (.2380, -.0850), (.1520, -.2455), (.1110, -.3140), (.0540, -.4050), (.0290, -.4340)]
+SSP = fil([Q.band(w_(SSM), [(0, .0172), (.10, .0182), (.45, .0196), (.80, .0196), (1, .0180)]), hull((*_3, .0168)), hull((*_a, .0190), (.0490, -.4100, .0120)), hull((*_a, .0175), (*_2, .0165)), hull((*_2, .0150), (.0400, -.3900, .0060), (.0480, -.4020, .0050))], .0090)
 _s = lambda t, v: (*ss(t), v)
 SSX = field(_s(-.02, .0392), _s(.06, .0400), _s(.16, .0442), _s(.28, .0500), _s(.45, .0595), _s(.65, .0720), _s(.80, .0802), _s(.90, .0838), _s(1, .0838), (*_2, .0842)); SSW = field(_s(-.02, .0044), _s(.06, .0048), _s(.16, .0058), _s(.28, .0068), _s(.45, .0072), _s(.65, .0064), _s(.80, .0050), _s(1, .0044), (*_2, .0040))
 HOSE = b(*ss(.400, .0165), .0570)
@@ -139,19 +148,27 @@ def stay():
 
 
 # ---------------------------------------------------------------- salıncak
-_m = lambda t: tuple(V(*_4) + (V(*_3) - V(*_4)) * t); RKX = .0272
+_m = lambda t: tuple(V(*_4) + (V(*_3) - V(*_4)) * t); RKX = .0284
 RKP = fil([poly((.2750, -.0640, .004), (.2840, -.0090, .02), (.2935, .0860, .004), (.2620, .0960, .004), (.2510, .0720, .006), (.2410, .0480, .010), (.2160, .0320, .010), (.2180, .0140, .010), (.2290, -.0050, .02), (.2340, -.0500, .004)), hull((*_3, .0168)), hull((*_4, .0200)), hull((*_5, .0162))], .0080)
 
 
 def rock():
     """Salıncak: sele borusunu iki yandan saran kalın sarı plaka; yanağı düz, kenarı yuvarlak pahlı, üç mafsalı iri siyah kapaklı."""
-    r = M.Part('rock'); C = lambda y, z: np.full(np.shape(y), RKX); near = lambda q, d: hull((*q, d)); win = K.inset(RKP, .0075, .0028, near(_4, .0230), near(_5, .0180), near(_3, .0185))
-    mk = lambda: R(RKP, .0048, .0016).chamfer(.0034, .0026, to=2); mk().pocket(win, .0030, 1.4).boss(_4 + B2, .0178, .0056).boss(_5 + B2, .0130, .0054).boss(_3 + B2, .0130, .0052).at(C, mk()).put(r, 'paint', True, (0, 1), 1.8); mk().boss(_4 + B2, .0178, .0056, to=2).at(C).put(r, 'paint', True, (2, 3), 1.8)
-    K.pivot(r, P4, .0328, .0155); K.pivot(r, P5, .0326, .0112); r.both(M.rod(X(P5, .0146), X(P5, .0230), .0098, seg=22), 'ano', 3); return r
+    r = M.Part('rock'); C = lambda y, z: np.full(np.shape(y), RKX);
+    mk = lambda: R(RKP, .0058, .0018).chamfer(.0060, .0042, to=2); mk().boss(_4 + B2, .0178, .0066).boss(_5 + B2, .0130, .0064).boss(_3 + B2, .0130, .0060).at(C, mk()).put(r, 'paint', True, (0, 1), 1.8); mk().boss(_4 + B2, .0178, .0072, to=2).at(C).put(r, 'paint', True, (2, 3), 1.8)
+    K.pivot(r, P4, .0350, .0155); K.pivot(r, P5, .0348, .0112); r.both(M.rod(X(P5, .0146), X(P5, .0230), .0098, seg=22), 'ano', 3); return r
 
 
 BAKE = {'scale': 1.1}
-PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}
+def kol():
+    """Sağ krank kolunun açık renk iri baskısı; kolun dış yüzünü (parts/drive.py crank_dolu xo) izler."""
+    p = M.Part('kol'); xo = lambda z: np.interp(z, [0, .04, .08, .12, .165], [.0800, .0807, .0826, .0850, .0873]); g = marka.mark('x2', .0200); x0, y0, x1, y1 = g.bounds
+    g = shapely.affinity.translate(shapely.affinity.scale(g, .058 / (x1 - x0), 1, origin=(0, 0)), .098 - (x0 + x1) / 2 * .058 / (x1 - x0), -(y0 + y1) / 2); g = g.intersection(shapely.box(.03, -.0125, .15, .0125)).buffer(0)
+    v, n, t = M.plate(g, .0, .0007, bevel=.0, R=np.array([[-1, 0, 0], [0, 0, -1], [0, -1, 0]], float), o=np.zeros(3)); v = v.copy(); v[:, 0] -= xo(-v[:, 2]); c = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    p.add((v + o.bb, n, t if (c * n[t[:, 0]]).sum() > 0 else t[:, ::-1]), 'alloy', 1); return p
+
+
+PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock, 'kol': kol}
 def _open(a): """Lastik ve koyu parçalar sarı yüzde leke bırakmasın diye gölgeye katılmaz."""; return (*a[:2], a[2][~np.isin(a[3][a[2][:, 0]], [M.MATS.index(q) for q in ('rubber', 'dark')])], *a[3:])
 OCCLUDERS = lambda P: dict.fromkeys(P, bake.Occluder([_open(p.arrays()) for p in P.values()]))
 def FAR(P): """Uzak düzey kendi ağından gölgelenir: kaba köşe yakın ağın içinde kalınca kapkara çıkıyordu."""; return dict.fromkeys(P, {L_: bake.Occluder([_open(bake.level(p, L_)) for p in P.values()]) for L_ in (2, 3)})
