@@ -107,6 +107,11 @@ test('mercek: netlik değişince doku yeniden ayrılmaz, köşedeki resim kendi 
   const { x: a, y: k, z: s } = ciz[0].uF.value, R2 = a * a + 1; assert.ok(Math.abs((1 + k * R2) * s - 1) < 1e-9, 'köşe yerinde kalır, siyah kenar yok'); assert.ok(s > 0.6 && s < 1);
   const d = createGoz(r, 'low'); assert.equal(d.on, false); d.draw(z, 100, 50); assert.equal(ciz.length, 4);
 });
+test('mercek gölgelendiricisi: kullanılan her değişken bildirilmiş, bildirilen her değer verilmiştir (biri eksikse görüntü simsiyah kalır)', () => {
+  let m; createGoz({ getContext: () => ({ invalidateFramebuffer() { } }), initTexture() { }, copyFramebufferToTexture() { }, render: s => { m = s.children[0].material; } }, 'mid').draw(gozOf(cams[0]), 800, 400, [800, 400]); const var1 = new Set();
+  for (const kod of [m.vertexShader, m.fragmentShader]) { const adlar = [...kod.matchAll(/uniform\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+([^;]+);/g)].flatMap(x => x[1].split(',').map(y => y.trim())), geri = kod.replace(/uniform[^;]+;/g, ''); for (const [u] of geri.matchAll(/\bu[A-Z]\w*/g)) assert.ok(adlar.includes(u), `${u} bildirilmemiş`); for (const u of adlar) { var1.add(u); assert.ok(m.uniforms[u], `${u} verilmiyor`); } }
+  assert.deepEqual([...var1].sort(), Object.keys(m.uniforms).sort());
+});
 test('her kameranın gözü tanınır: açı, renk ya da sarsıntı ötekinden belirgin ayrıdır; en pahalısı en geniştir; düşük ayarda da ayrıdır', () => {
   const Z = [...new Map(cams.map(c => [c.model, gozOf(c)])).entries()].filter(([, z]) => !z.cubuk), en = Math.max(...Z.map(([, z]) => z.aci)); assert.equal(gozOf(byId.ca_vizyon).aci, en); assert.ok(Z.every(([m, z]) => m === 'vizyon' || z.aci <= en - 10), 'en genişi on derece önde');
   const fark = (a, b) => Math.abs(a.aci - b.aci) / 10 + Math.abs(a.fici - b.fici) / 0.2 + Math.abs(a.ton[0] - b.ton[0]) / 0.2 + Math.abs(a.ton[1] - b.ton[1]) / 0.2 + Math.abs(a.ton[2] - b.ton[2]) / 0.05 + Math.abs(a.sars - b.sars) / 0.5 + Math.abs(a.ufuk - b.ufuk) / 0.3 + Math.abs(a.gece - b.gece); for (const [i, [m, a]] of Z.entries()) for (const [n, b] of Z.slice(i + 1)) assert.ok(fark(a, b) > 1.8, `${m} ile ${n} aynı çekiyor: ${fark(a, b).toFixed(2)}`);

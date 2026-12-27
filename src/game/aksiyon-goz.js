@@ -29,7 +29,7 @@ export const gozOf = (item, sade = false) => (item && (sade ? SADE : GOZ)[item.m
 const NIGHT = 1.9; // gece merceğinin gölgeyi açması: karanlık sokak görünür, lamba patlamaz
 const VS = 'in vec3 position; out highp vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0., 1.); }';
 /** Kaynak yarıçap r (1 + k r²) / (1 + k R²): köşe yerinde kalır, siyah kenar olmaz; orta biraz büyür, kenar toplanır. */
-const FS = `precision mediump float; uniform sampler2D uT; uniform highp vec4 uF; uniform vec4 uC; uniform vec4 uD; uniform highp vec2 uS; in highp vec2 vP; out vec4 o;
+const FS = `precision mediump float; uniform sampler2D uT; uniform highp vec4 uF; uniform vec4 uC; uniform vec4 uD; uniform vec4 uG; uniform highp vec2 uS; in highp vec2 vP; out vec4 o;
 void main() {
   highp vec2 p = vec2(vP.x * uF.x, vP.y); highp float r2 = dot(p, p), s = (1. + uF.y * r2) * uF.z; highp vec2 t = clamp(vP * s * .5 + .5, uD.xy * 1.5, 1. - uD.xy * 1.5);
   highp vec2 q = t * uS, e = uD.xy * uS; vec3 c = texture(uT, q).rgb, b = texture(uT, q + e).rgb + texture(uT, q - e).rgb + texture(uT, q + vec2(e.x, -e.y)).rgb + texture(uT, q + vec2(-e.x, e.y)).rgb;
