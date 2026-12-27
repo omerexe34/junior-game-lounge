@@ -157,7 +157,7 @@ async function boot() {
   let portraits = null; const portrait = async wear => { portraits ||= import('./game/portre.js').then(m => m.createPortraits({ stage, renderer, quality, calm: () => !!ui.screen })); return (await portraits)(wear); }; // oda sayfasındaki sürücü resimleri
   const arrows = scene.getObjectByName('yol-oklari') || {}; // yoldaki yön okları çekime girmez
   const tel = createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album: createAlbum(), sound: () => audio.tap(), draw: () => drawWorld(), grain: mp => pacer.grain(mp), others: load => (load ? drawOthers() : others), friends: () => net?.riders, moveTo: (q, then) => teleport(q.x, q.y, q.z, q.yaw, () => { ph.dismount(); P.pos.set(q.x, q.y, q.z); then(); }), place: () => zone });
-  avatar.carry(tel.mesh.material); const seat = createOturma({ camera, ground, world, life, player: P, ph, avatar, cam, bus, view, tel, others: () => others, room: () => !!net?.room }); // bankta oturma ve izleme
+  avatar.carry(tel.mesh.material); const seat = createOturma({ camera, ground, world, life, player: P, ph, avatar, cam, bus, view, tel, others: () => others, room: () => !!net?.room, closed: () => byId[wear().helmet]?.style === 'full' }); // bankta oturma ve izleme
   const kask = createKaskKayit({ store, bus, album: tel.album, player: P, tel, sound: () => audio.tap(), place: () => zone, level: quality.level }); // kasktaki kamera
   const actions = {
     portrait, wear: () => wearOf(store.data),

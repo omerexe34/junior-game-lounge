@@ -44,7 +44,7 @@ export function createSeatView(ctx) {
     update(on) {
       show(on); setIn(on); if (!on) { if (down.size) down.clear(); return; } const S = seat(), now = performance.now(), F = S.following, o = S.target; setCalm(now - touched > REST);
       setHot(S.watching); setSaid(F ? (o.name ? t('Following {name}', { name: o.name }) : t('Following')) : S.watching ? t('One moment') : t('Watch')); setZoom(Math.round(S.eye.zoom * 10));
-      const tagged = F && S.seen && !!o.name && ctx.tel.mark(o, m).on; showTag(tagged); if (tagged) { setWho(o.name); moveTag(m.x, m.y - m.s * 0.6); }
+      const tagged = F && S.seen && !!o.name && o.kind !== 'rider' && /* sürücünün adını others.js zaten yazar */ ctx.tel.mark(o, m).on; showTag(tagged); if (tagged) { setWho(o.name); moveTag(m.x, m.y - m.s * 0.6); }
       if (hintTo && now > hintTo) { hintTo = 0; showHint(false); }
     },
     resize() { down.clear(); },

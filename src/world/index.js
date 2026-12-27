@@ -4,7 +4,7 @@ import { t } from '../i18n/index.js';
 import { Batch } from './batch.js';
 import { createMaterials, phonePath } from './materials.js';
 import { buildTerrain } from './terrain.js';
-import { createKit } from './kit.js';
+import { bushesNear, createKit } from './kit.js';
 import { createEnvironment } from './environment.js';
 import { closeCrew } from './crew.js';
 import { createGrass } from './lite-grass.js';
@@ -39,6 +39,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   world.showFan = kit.showFan; const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
   let life = hot?.canli; /** Canlıların hazır verisi; bir kez alınır (life.js). */ world.takeLife = () => { const r = life; life = null; return r; };
   world.oturaklar = hot?.oturak || keep('oturak', kit.seats); // oturulacak yerler: kit.js seat
+  world.calilar = hot?.cali || keep('cali', bushesNear(kit.seats, kit.bushes)); // oturanın kamerasının içine girmeyeceği çalılar
   world.update = (dt, view) => {
     const at = view?.player?.pos; if (at) { env.setClouds(macka.skyAt(at)); macka.icinde(at, LOD); } env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); const c = env.maps?.center; if (c && view) { shade.pos.x = c.x; shade.pos.z = c.z; shade.sunAt = c.at; Object.assign(kitView, view); kitView.player = shade; }
     kit.update?.(dt, c && view ? kitView : view); if (view?.camera) { batch.lod.update(view.camera.position); land.lod.update(view.camera.position); } grass?.update(view); env.drawSun(view);

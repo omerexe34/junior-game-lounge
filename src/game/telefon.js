@@ -49,10 +49,10 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
 
   /* ---- Çıkarma, kaldırma ---- */
   /** Göz yüksekliği; bankta oturan (game/oturma.js) daha alçaktan çeker. */
-  const tall = () => (view.seat ? view.seat.h + 0.72 : HIGH);
+  const level = () => (view.seat ? view.seat.h + 0.72 : HIGH);
   function open() {
-    if (phase !== 'off' || !can()) return false; rode = P.mode === 'ride'; const yaw = P.yaw; if (rode && !ph.dismount()) return false; P.yaw = yaw; eye.self = false; eye.start(yaw, -0.03); high = tall(); t = 0; phase = 'raise'; wanted = true; following = false; fov0 = camera.fov; scan = 0; bus.emit('phone', { what: 'up' });
-    nearest(); if (near0 && Math.hypot(near.x - P.pos.x, near.z - P.pos.z) < HERE) { const a = Math.atan2(near.x - P.pos.x, near.z - P.pos.z); eye.yaw = eye.lookYaw = a; eye.pitch = eye.lookPitch = clamp(Math.atan2(near.y - P.pos.y - tall(), Math.hypot(near.x - P.pos.x, near.z - P.pos.z)), -0.7, 0.5); } return true; // arkadaş nerede ise telefon oraya kalkar
+    if (phase !== 'off' || !can()) return false; rode = P.mode === 'ride'; const yaw = P.yaw; if (rode && !ph.dismount()) return false; P.yaw = yaw; eye.self = false; eye.start(yaw, -0.03); high = level(); t = 0; phase = 'raise'; wanted = true; following = false; fov0 = camera.fov; scan = 0; bus.emit('phone', { what: 'up' });
+    nearest(); if (near0 && Math.hypot(near.x - P.pos.x, near.z - P.pos.z) < HERE) { const a = Math.atan2(near.x - P.pos.x, near.z - P.pos.z); eye.yaw = eye.lookYaw = a; eye.pitch = eye.lookPitch = clamp(Math.atan2(near.y - P.pos.y - level(), Math.hypot(near.x - P.pos.x, near.z - P.pos.z)), -0.7, 0.5); } return true; // arkadaş nerede ise telefon oraya kalkar
   }
   function close() { if (phase === 'off' || phase === 'lower') return; rec.stop(); look.release(); wanted = false; phase = 'lower'; t = 0; following = false; eye.self && eye.turn(false); cam.snap(P); if (stunt.on) endStunt(); bus.emit('phone', { what: 'down' }); }
   function off() { phase = 'off'; f.k = f.low = f.self = 0; mesh.visible = false; view.star = null; view.zoom = 1; world.setZoom?.(1); if (rode && P.mode === 'walk') ph.dismount(); rode = false; }
@@ -89,7 +89,7 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   /* ---- Her kare ---- */
   /** Objektifin yeri (at): gövdenin önünde, bakışın yönünde; duvara girmez. Öz çekimde kolun ucunda. */
   function stand(dt) {
-    const S = view.seat, o = S || P.pos, low = eye.zoom < 0.8 && !eye.self && !S ? 1 : 0; high = damp(high, low ? LOW : tall(), 6, dt); const walk = P.walk.speed || 0, y0 = P.pos.y + high;
+    const S = view.seat, o = S || P.pos, low = eye.zoom < 0.8 && !eye.self && !S ? 1 : 0; high = damp(high, low ? LOW : level(), 6, dt); const walk = P.walk.speed || 0, y0 = P.pos.y + high;
     if (eye.self) { const c = Math.cos(eye.lookPitch); at.set(o.x - Math.sin(eye.lookYaw - 0.2) * c * ARM, y0 + 0.1 - Math.sin(eye.lookPitch) * ARM, o.z - Math.cos(eye.lookYaw - 0.2) * c * ARM); } else { reach = damp(reach, REACH, 5, dt); at.set(o.x + Math.sin(eye.lookYaw) * reach, y0, o.z + Math.cos(eye.lookYaw) * reach); }
     ground.collide(at.x, at.z, 0.2, at.y - 0.12, at.y + 0.12, col); if (col.hit) { if (!eye.self) reach = Math.max(0, reach - Math.hypot(col.x - at.x, col.z - at.z)); at.x = col.x; at.z = col.z; } at.x += Math.cos(eye.lookYaw) * eye.dx; at.z -= Math.sin(eye.lookYaw) * eye.dx; at.y += eye.dy; return walk;
   }
@@ -103,7 +103,7 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
     if (phase === 'raise' && t >= RAISE) { phase = 'lens'; bus.emit('phone', { what: 'lens' }); } if (phase === 'lower' && t >= LOWER) return off();
     e.set(eye.lookPitch, eye.lookYaw + Math.PI, eye.roll); q1.setFromEuler(e); const see = eye.fov * 57.2958, tall = frameOf(innerWidth, innerHeight, rect).h / innerHeight, fov = tall < 1 ? 2 * Math.atan(Math.tan(see / 114.592) / tall) * 57.2958 : see; // dar ekranda çerçeve yandan yana: objektif değişmez, üstü altı fazladan görünür
     if (k < 1) { was.copy(camera.position); q0.copy(camera.quaternion); fov0 = camera.fov; v.lerpVectors(was, at, k); v.y += Math.sin(k * Math.PI) * 0.12; camera.position.copy(v); camera.quaternion.slerpQuaternions(q0, q1, k); camera.fov = lerp(fov0, fov, k); } else { camera.position.copy(at); camera.quaternion.copy(q1); camera.fov = fov; }
-    camera.updateProjectionMatrix(); view.zoom = k < 1 || eye.self ? 1 : Math.max(0.55, eye.zoom); world.setZoom?.(view.zoom < 1 ? Math.max(0.4, view.zoom * view.zoom) : view.zoom); /* geniş objektif çok şey görür ama hepsi küçüktür: ayrıntı daha yakında başlar */ avatar.rider.group.visible = eye.self || k < 0.8 && Math.hypot(camera.position.x - P.pos.x, camera.position.y - P.pos.y - tall(), camera.position.z - P.pos.z) > 0.75; // camın içinden bakarken kendi kolları görünmez
+    camera.updateProjectionMatrix(); view.zoom = k < 1 || eye.self ? 1 : Math.max(0.55, eye.zoom); world.setZoom?.(view.zoom < 1 ? Math.max(0.4, view.zoom * view.zoom) : view.zoom); /* geniş objektif çok şey görür ama hepsi küçüktür: ayrıntı daha yakında başlar */ avatar.rider.group.visible = eye.self || k < 0.8 && Math.hypot(camera.position.x - P.pos.x, camera.position.y - P.pos.y - level(), camera.position.z - P.pos.z) > 0.75; // camın içinden bakarken kendi kolları görünmez
   }
 
   const tel = {
