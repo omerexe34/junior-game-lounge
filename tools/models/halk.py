@@ -24,7 +24,7 @@ def kisi(ad):
         if r['anahtar'] == k: return r
     from jf.insanyap import Insan
     from jf import donuk
-    t = time.time(); kim = KISILER[ad]; i = Insan(kim); r = dict(anahtar=k, ad=ad, boy=i.boy, renk=kim['renk'], piv=i.O.piv, yuz=i.yuzkaro(YUZ, YUZ), kad=[i.kademe(q) for q in range(4)], donuk=donuk.kademeler(i, ad)); os.makedirs(PARCA, exist_ok=True); pickle.dump(r, open(yol + '.yeni', 'wb')); os.replace(yol + '.yeni', yol); print(f'{ad}: {time.time() - t:.1f} sn', flush=True); return r
+    t = time.time(); kim = KISILER[ad]; i = Insan(kim); r = dict(anahtar=k, ad=ad, boy=i.boy, renk=kim['renk'], piv=i.O.piv, yuz=i.yuzkaro(YUZ, YUZ), kad=[i.kademe(q) for q in range(4)], donuk=donuk.kademeler(i, ad), oturan=donuk.kademeler(i, ad, True)); os.makedirs(PARCA, exist_ok=True); pickle.dump(r, open(yol + '.yeni', 'wb')); os.replace(yol + '.yeni', yol); print(f'{ad}: {time.time() - t:.1f} sn', flush=True); return r
 
 
 # ---- doku
@@ -70,7 +70,7 @@ def sikistir(yol, raw, head):
     if '--bake' in sys.argv: import zopfli.zlib as Z; z = Z.compress(raw, numiterations=8)[2:-4]
     else: c = zlib.compressobj(6, zlib.DEFLATED, -15); z = c.compress(raw) + c.flush()
     h = json.dumps({'boyut': len(raw), 'kisi': head}, separators=(',', ':')).encode(); open(yol, 'wb').write(struct.pack('<I', len(h)) + h + z)
-def paketle(yol, R, im, yer, hayvan=None, hyer=None, kalite=82):
+def paketle(yol, R, im, yer, hayvan=None, hyer=None, kalite=90):
     """Başlık boyu (u32), başlık (JSON), ham deflate. Kişi ve kademe başına sütun sütun fark kodlu diziler (okuyan: src/world/life-pack.js). hayvan: hayvan.bin'in yolu."""
     raw, head = [], []; at = 0
     def yaz(b): nonlocal at; raw.append(bytes(b)); at += len(b)

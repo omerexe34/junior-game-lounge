@@ -12,11 +12,12 @@ from halk_oku import lin
 from jf.mesh import unit
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..'); YOL = ROOT + '/assets/seyirci.bin'
 
+OTURAN = {'otur', 'otur2', 'otur3', 'oku', 'telefonla', 'sohbet', 'sohbetS', 'saril', 'yaslan', 'arkalan'}  # dizi bükük duranlar: life-fans.js SEAT
 def bicim(q, K, kad):
     """Bir duruş, bir kademe -> (V, N, C doğrusal, salınım, üst giysi mi, T). Çocuk babasının omzundaysa ikisi tek biçimdir."""
     P, k = [], 0
     for p in q['kisi']:
-        r = K[p['ad']]; m = r['donuk'][kad]; A = np.asarray(p['m'], float).reshape(-1, 4, 4).transpose(0, 2, 1); W = m['W']; j = np.argsort(-W, 1)[:, :2]; w = np.take_along_axis(W, j, 1); w = w / w.sum(1, keepdims=True); R = (A[j] * w[..., None, None]).sum(1); V = np.einsum('vij,vj->vi', R[:, :3, :3], m['V']) + R[:, :3, 3]; N = unit(np.einsum('vij,vj->vi', R[:, :3, :3], m['N'])); C = m['C'].copy()
+        r = K[p['ad']]; m = r['oturan' if q['act'] in OTURAN else 'donuk'][kad]; A = np.asarray(p['m'], float).reshape(-1, 4, 4).transpose(0, 2, 1); W = m['W']; j = np.argsort(-W, 1)[:, :2]; w = np.take_along_axis(W, j, 1); w = w / w.sum(1, keepdims=True); R = (A[j] * w[..., None, None]).sum(1); V = np.einsum('vij,vj->vi', R[:, :3, :3], m['V']) + R[:, :3, 3]; N = unit(np.einsum('vij,vj->vi', R[:, :3, :3], m['N'])); C = m['C'].copy()
         for s in range(2, 6): C[m['slot'] == s] *= lin(p['renk'].get(str(s), r['renk'].get(s, '#ffffff')))
         s = W[:, [4, 6]].sum(1) * np.clip(np.maximum(0, r['piv'][4][1] - m['V'][:, 1]) * .11, 0, .05) + .010 * np.clip(m['V'][:, 1] - .9, 0, .6)  # rüzgâr dalgası: eller belirgin, gövde hafif
         P.append((V, N, np.clip(C, 0, 1), s, m['slot'] == 1, m['T'] + k)); k += len(V)
