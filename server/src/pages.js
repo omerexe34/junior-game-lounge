@@ -39,7 +39,7 @@ export const privacy = (mail, copies) => page('Privacy, Stepdown', `<h1>Privacy<
 <h2>What it does not keep</h2>
 <ul><li>No e-mail address, phone number, real name, age or location. We never ask for them.</li><li>No ads, no advertising ID, no tracking, no analytics. Nothing about you is sold or passed on to anyone.</li><li>Your network address (IP) is needed to keep the connection and to stop abuse. It stays in the server's memory while it is needed and is not written to any file.</li></ul>
 <h2>Buying Coins</h2>
-<p>You pay Google Play, not us. We never see your card, your e-mail address or your real name. To check that a purchase is real, the server asks Google Play about its receipt. When you delete your account, only the scrambled receipt, the name of the pack and the day stay, without you, so that the same receipt cannot be used again.</p>
+<p>You pay Google Play or the App Store, not us. We never see your card, your e-mail address or your real name. To check that a purchase is real, the server asks Google Play about its receipt, or checks the signature that Apple puts on it. When you delete your account, only the scrambled receipt, the name of the pack and the day stay, without you, so that the same receipt cannot be used again.</p>
 <h2>What other riders see</h2>
 <p>Riders in your room see your name, your bike and clothes, where you ride in the game and the ready-made calls you send, such as "Nice!". There is no written chat. You can hide or report a rider from the rider list.</p>
 <h2>Talking</h2>
@@ -64,7 +64,7 @@ ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p
 <h2>Durmayanlar</h2>
 <ul><li>E-posta, telefon, gerçek ad, yaş ve konum yok. Bunları hiç sormayız.</li><li>Reklam, reklam kimliği, izleme ve ölçüm yok. Hiçbir bilgi satılmaz, kimseye verilmez.</li><li>Ağ adresin (IP) bağlantı ve kötüye kullanımı durdurmak için gerekir. Gerektiği sürece sunucunun belleğinde durur, hiçbir dosyaya yazılmaz.</li></ul>
 <h2>Coin almak</h2>
-<p>Parayı bize değil Google Play'e ödersin. Kartını, e-postanı ve gerçek adını hiç görmeyiz. Satın almanın gerçek olduğunu anlamak için sunucu makbuzu Google Play'e sorar. Hesabını silince yalnız makbuzun karıştırılmış hâli, paketin adı ve günü sahipsiz kalır: aynı makbuz bir daha kullanılmasın diye.</p>
+<p>Parayı bize değil Google Play'e ya da App Store'a ödersin. Kartını, e-postanı ve gerçek adını hiç görmeyiz. Satın almanın gerçek olduğunu anlamak için sunucu makbuzu Google Play'e sorar ya da Apple'ın üstüne attığı imzaya bakar. Hesabını silince yalnız makbuzun karıştırılmış hâli, paketin adı ve günü sahipsiz kalır: aynı makbuz bir daha kullanılmasın diye.</p>
 <h2>Öbür sürücüler ne görür</h2>
 <p>Odandaki sürücüler adını, bisikletini ve giysini, oyunda nerede sürdüğünü ve yolladığın hazır sözleri ("Güzel!" gibi) görür. Yazışma yoktur. Bir sürücüyü listeden gizleyebilir ya da şikâyet edebilirsin.</p>
 <h2>Telefonunda duranlar</h2>

@@ -44,7 +44,7 @@ export function createShots(M, bus, state) {
     buy: () => { U('kasa', 0.32, 1, 0, 0.12); saz(12, 0.2, 0.16); saz(19, 0.2, 0.26); },
     equip: () => { U('clack', 0.26, 1.15); U('tik', 0.12, 0.8, 0.09); },
     error: () => { saz(6, 0.26, 0, 0.1, 0.09); saz(5, 0.28, 0.12, 0.1, 0.14); U('tahta', 0.12, 0.6, 0.12); },
-    money: (n = 100) => { const t = M.ctx.currentTime; if (t - coinT < 0.12) return; coinT = t; const c = clamp(Math.round(Math.log10(Math.max(10, n)) * 1.6) - 1, 1, 6); for (let i = 0; i < c; i++) U('para', 0.17 - i * 0.012, 1 + i * 0.045, i * 0.068, 0.1); },
+    money: (n = 1) => { const t = M.ctx.currentTime; if (t - coinT < 0.12) return; coinT = t; const c = clamp(Math.round(Math.log10(Math.max(10, n * 100)) * 1.6) - 1, 1, 6); for (let i = 0; i < c; i++) U('para', 0.17 - i * 0.012, 1 + i * 0.045, i * 0.068, 0.1); },
     level: () => { [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => saz(n, 0.26 + i * 0.015, i * 0.085, 0.35)); for (const n of [0, 7, 12, 16]) saz(n, 0.17, 0.72, 0.4); U('dum', 0.35, 1, 0); U('tek', 0.2, 1, 0.34); U('tek', 0.22, 1, 0.51); U('dum', 0.45, 1, 0.72, 0.2); U('hatO', 0.1, 1, 0.72); },
     /** Kombonun n. parçası: dizi her parçada bir basamak çıkar. */
     combo: (n = 1) => { const at = row(0.078), d = climb(Math.min(n, 12) - 1); cin(d, 0.2 + 0.008 * Math.min(n, 8), at); M.saz('ui', note(d, 1), 0.12, at, 0.2, 0.2); U('tahta', 0.06, 1 + n * 0.05, at); },
@@ -138,7 +138,7 @@ export function createShots(M, bus, state) {
   const UI = { ...phone, click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
   bus.on('ui', e => { if (e.name === 'buy' ? once('buy', 0.35) : once('ui' + e.name, 0.04)) UI[e.name]?.(); }); bus.on('buy', () => once('buy', 0.35) && S.buy()); bus.on('equip', () => once('equip', 0.12) && !(M.ctx.currentTime - (last.buy ?? -9) < 0.4) && S.equip());
   bus.on('money', e => { if (e.amount > 0) S.money(e.amount); }); bus.on('level', () => later('level', 1.15, S.level));
-  bus.on('wheelie', e => { if (e.phase === 'mark') S.combo(e.k + 2); }); bus.on('mile', e => { if (e.phase === 'medal') S.checkpoint(); });
+  bus.on('wheelie', e => { if (e.phase === 'mark') S.combo(e.k + 2); }); bus.on('stoppie', e => { if (e.phase === 'mark') S.combo(e.k + 2); else if (e.phase === 'turn') S.combo(3); }); bus.on('mile', e => { if (e.phase === 'medal') S.checkpoint(); });
   bus.on('combo', e => { if (e.state === 'add') S.combo(e.items?.length || 1); else if (e.state === 'bank') S.comboBank(e.total); else if (e.state === 'lost') S.comboLost(); });
   bus.on('checkpoint', () => S.checkpoint()); bus.on('launch', () => S.launch()); bus.on('countdown', e => (e.n > 0 ? S.countdown() : e.n === 0 && S.go()));
   bus.on('mission', e => { if (e.state === 'fail') S.fail(); else if (e.state === 'start') S.open(); });

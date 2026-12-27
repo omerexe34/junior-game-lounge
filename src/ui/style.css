@@ -131,7 +131,7 @@ kbd {
 .place.in { animation: yer 2.8s; }
 @keyframes yer { 12%, 80% { opacity: 1; } }
 /* Yazının koyu kenarı sekiz yönlü gölgedir (--k kalınlık). Harf konturu (paint-order) HTML yazısında ancak Chrome 123'te çalışır; eski WebView'de harfi örter. */
-.delta, .kmh, .combo, .halka, .word, .place, .count b, .haykir, .denge > b {
+.delta, .kmh, .combo, .halka, .word, .place, .count b, .haykir, .denge > b, .ghost b {
   --c: calc(var(--k) * .707); --e: calc(var(--k) * -1); --f: calc(var(--k) * -.707);
   text-shadow: var(--k) 0 var(--gece), var(--e) 0 var(--gece), 0 var(--k) var(--gece), 0 var(--e) var(--gece),
     var(--c) var(--c) var(--gece), var(--f) var(--c) var(--gece), var(--c) var(--f) var(--gece), var(--f) var(--f) var(--gece);
@@ -272,6 +272,9 @@ kbd {
 .ghost[data-id=hop] u, .ghost[data-id=trick] u, .ghost[data-id=teker] u { animation: dalga .8s infinite ease-out; }
 @keyframes dalga { from { transform: scale(.95); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .ghost[data-id=hop] span { animation: bas .8s infinite ease-in-out; }
+.ghost[data-id=stoppie] span { animation: cift 2.2s infinite ease-in-out; }
+@keyframes cift { 0%, 8%, 100% { transform: none; } 16% { transform: translateY(38px); } 25% { transform: translateY(4px); } 34%, 84% { transform: translateY(42px); } }
+.ghost b { position: absolute; left: 0; bottom: calc(var(--r) + 2.1rem); width: max-content; transform: translateX(-50%); font-size: var(--y2); color: #fff; --k: 1.6px; }
 @keyframes bas { 0%, 100% { transform: translateY(18px); } 40%, 60% { transform: none; } }
 
 /* ---------- Dokunmatikte göstergeler ---------- */
@@ -757,7 +760,7 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .thumb { display: grid; place-items: center; }
 .thumb canvas { display: block; max-width: 100%; max-height: 100%; }
 .urun .thumb { flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: 100%; min-height: 0; }
-.kilit canvas { opacity: .5; }
+.kilit canvas, .kilit .thumb img { opacity: .5; }
 .ad { max-width: 100%; padding: .1rem .4rem .2rem; font: 700 var(--y1)/1.1 var(--yazi); text-align: center; background: var(--kagit); border-radius: 2px; }
 .takili { padding: .15rem .5rem .25rem; font: 700 var(--y1)/1.1 var(--yazi); color: #fff; background: var(--emaye); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--emaye), inset 0 0 0 2px #fff; }
 .fiyat { position: relative; padding: .2rem .5rem .28rem 1.1rem; font: 700 var(--y1)/1.1 var(--yazi); white-space: nowrap; background: var(--kagit); clip-path: polygon(.55rem 0, 100% 0, 100% 100%, .55rem 100%, 0 50%); transform: rotate(-2.5deg); }

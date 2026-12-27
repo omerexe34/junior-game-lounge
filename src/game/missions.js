@@ -2,7 +2,7 @@ import { GIFTS, SHOPPING, milestones, nextBike } from './missions-data.js';
 import { createRidePurse } from './missions-ride.js';
 import { createPurse } from './missions-purse.js';
 import { createLineBook } from './missions-lines.js';
-import { EASE, LINE_PAY, MEDALS, SIMIT_PAY, ZONE_PAY, comboFatigue, raceMedal, simitPay, transferBase, transferPay, transferXp, zoneMedal } from './missions-econ.js';
+import { EASE, LINE_PAY, MEDALS, SIMIT_PAY, ZONE_PAY, comboFatigue, raceMedal, simitPay, transferAgain, transferBase, transferXp, zoneMedal } from './missions-econ.js';
 import { raceRun, zoneRun, deliveryRun, transferRun, behindGate } from './missions-modes.js';
 import { createGhostView } from './missions-ghost.js';
 import { runUp } from './missions-aim.js';
@@ -111,7 +111,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   const retry = { it: null, t: 0, back: '', out: { text: '', run() { const a = retry.it?.at; if (!a) return; retry.back = retry.it.id; retry.it = null; bus.emit('goto', { x: a.x, y: a.y, z: a.z, yaw: a.yaw }); } } };
   function finish({ money = 0, xp = 0, parts, medal = null, ...rest }) {
     const it = run.item; D.done[it.key] = it.count + 1; if (it.kind === 'race') lines.rode(it.id); close(); for (const [label, m] of parts) pay(m, 0, label); pay(0, xp, ''); const P = player?.pos; if (P) markers.burst(P.x, P.y + 1.8, P.z);
-    due = { kind: it.kind, id: it.id, name: it.name, medal, fail: '', ...rest }; bus.emit('mission', { state: 'win', id: it.id, name: it.name, kind: it.kind, medal, time: null, reward: money, ...rest }); store.touch(); check();
+    due = { kind: it.kind, id: it.id, name: it.name, medal, fail: '', wet: (player?.wet || 0) > 0.4, ...rest }; bus.emit('mission', { state: 'win', id: it.id, name: it.name, kind: it.kind, medal, time: null, reward: money, ...rest }); store.touch(); check();
   }
   /** card: koşu kendi süresiyle bitti, sonuç kartı yine açılır; yarıda bırakılan ya da bozulan koşu yalnız bildirilir. */
   function fail(reason, card = false, rest = {}) {
@@ -130,7 +130,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   /** Kumbaranın bisikleti: { bike, name, price, left: kalan para, k: 0..1, level: açılacağı seviye ya da 0 }; hepsi alındıysa null. */
   function piggy() { const b = !store.rich && nextBike(D); return b && { bike: b.id, name: b.name, price: store.cost(b.id), left: Math.max(0, store.cost(b.id) - D.money), k: Math.min(1, D.money / store.cost(b.id)), level: b.level > D.level ? b.level : 0 }; }
   /**
-   * Biten koşunun sonucu, sonuç kartı için: { kind, id, name, medal, fail, time | score, before, points, money, parts: [{ label, money }] (çoktan aza), best, aim, gift, next, up }.
+   * Biten koşunun sonucu, sonuç kartı için: { kind, id, name, medal, fail, time | score, before, points, money, parts: [{ label, money }] (çoktan aza), best, aim, gift, next, up, wet: ıslak yolda bitti }.
    * aim: alınmamış bir üst madalya { medal, at: süresi ya da puanı }. gift: hediye parça, yeni seviye ya da kilometre taşı (yalnız biri). next: kumbara. up: sıradaki hat.
    * Para sayılırken tell(sonuç) çağrılır. quiet: kart açılmayacak (başlığa dönülüyor), sesi de çıkmaz.
    */
@@ -164,9 +164,9 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     const dx = e.pos.x - e.from.x, dz = e.pos.z - e.from.z, l = Math.hypot(dx, dz); return l > 0.6 * flat(t.from, t.to) && dx * Math.sin(t.from.yaw) + dz * Math.cos(t.from.yaw) > 0.88 * l;
   }
   function award(t, link) {
-    const n = D.done[t.id] || 0, diff = t.difficulty || 1, first = n === 0, reward = transferPay(transferBase(t), n);
+    const n = D.done[t.id] || 0, diff = t.difficulty || 1, first = n === 0, reward = first ? transferBase(t) : 0; // tekrarın ödülü bir Coin etmez: sürüşün kavanozunda birikir
     D.done[t.id] = n + 1; store.stat('transfers', 1); markers.transferDone(W.transfers.indexOf(t), true);
-    pay(reward, transferXp(diff, n), mark('Transfer'), 1);
+    if (!first) ride.small(transferAgain(diff, n)); pay(reward, transferXp(diff, n), mark('Transfer'), 1);
     bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, link, size: t.size || 0, points: (first ? 200 + 100 * diff : 60 * diff) * (t.feat ? 2 : 1) }); if (first && t.feat && t.size > 2 && !W.transfers.some(q => q !== t && q.feat && D.done[q.id])) bus.emit('milestone', { id: 'uclu', name: mark('First triple') });
     run?.on?.('transfer', t); goalT = 0; blipDirty = true; check();
   }
@@ -174,6 +174,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   /* ---- Olaylar ---- */
   bus.on('land', onLand);
   /** En uzun tek teker. Kart yalnız bu koşuda kırılan rekoru söyler; ilk on metre rekor sayılmaz. */
+  bus.on('stoppie', e => { if (e.phase !== 'end' || e.how === 'crash') return; if (e.m >= 1) store.stat('stoppie', Math.floor(e.m), 'max'); if (e.turn >= 150) store.stat('stoppie180', 1); });
   let longest = 0; bus.on('wheelie', e => { if (e.phase !== 'end' || e.how === 'crash' || !(e.m > 1)) return; const was = D.stats.wheelie || 0; if (e.m > was && e.m >= 10) longest = e.m; store.stat('wheelie', Math.floor(e.m), 'max'); });
   bus.on('combo', e => {
     openCombo = e.state === 'add' ? Math.round(e.total * e.mult) : 0;

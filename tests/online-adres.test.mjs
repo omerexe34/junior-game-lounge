@@ -1,11 +1,11 @@
-import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { createServer } from 'node:http'; import test from 'node:test';
+import assert from 'node:assert/strict'; import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { createServer } from 'node:http'; import test from 'node:test';
 import { POINTER, readPointer, readServer, typedServer } from '../src/net/config.js';
 import { inviteLink, readInvite } from '../src/net/invite.js';
 import { openNet } from '../src/net/index.js';
 import { sentence } from '../src/net/words.js';
 import { createBus } from '../src/core/events.js';
 import { createStore } from '../src/game/store.js';
-import { until, start } from './online-yardim.mjs';
+import { BULUT, PASS, until, start } from './online-yardim.mjs';
 import { wire } from './online-oyuncu.mjs';
 
 /** Herkese açık dosyanın yerine geçen küçük sunucu. body: verdiği yazı; null: bağlantı kapanır. */
@@ -69,6 +69,13 @@ run('sahibi başka sunucuya geçti: dosya değişince odadakiler aynı kodla ora
     await until(() => g.net.address === ws(b) && h.net.address === ws(b) && g.net.phase === 'in' && h.net.phase === 'in', () => `taşınamadı: ${g.net.phase} ${g.net.address} ${h.net.phase}`, 30000); assert.equal(g.net.room.code, code); assert.equal(h.net.room.code, code); await until(() => g.net.riders.size === 1 && h.net.riders.size === 1);
     assert.deepEqual([...g.no(), ...h.no()], []); assert.equal(g.box().public, ws(b));
   } finally { await line.close(); }
+});
+test('bedava sunucudan 300 kişilik kiralık sunucuya: yeni sürüm kurmadan, dosyadaki adres değişince; hesap, kimlik ve şehrin yeni boyu gelir', { timeout: 60000, skip: BULUT && 'iki Node sunucusu ister' }, async () => {
+  const { openDb } = await import('../server/src/db.js'), { lock, unlock } = await import('../server/src/kilit.js'), dir = mkdtempSync(join(tmpdir(), 'tasinma-')), p = await file(), old = await start({ file: join(dir, 'eski.db'), city: 64 }); let fresh = null, g = null; try {
+    p.point(ws(old)); g = await game({ pointer: p.url }); g.net.enter({ t: 'quick' }); await inside(g); assert.equal(g.net.room.city, 64); await g.net.account.register('Tasinan', PASS); const { id } = g.net.account.me; assert.equal(g.box().public, ws(old));
+    { const db = openDb(join(dir, 'eski.db')); db.exec(`VACUUM INTO '${join(dir, 'yedek.db')}'`); db.close?.(); } writeFileSync(join(dir, 'yeni.db'), unlock(lock(readFileSync(join(dir, 'yedek.db')), PASS), PASS)); fresh = await start({ file: join(dir, 'yeni.db'), city: 300 }); p.point(ws(fresh)); await old.stop();
+    await until(() => g.net.phase === 'in' && g.net.server.address === ws(fresh), () => `taşınmadı: ${g.net.phase} ${g.net.server.address}`, 40000); assert.deepEqual([g.net.room.city, g.net.account.me.id, g.net.account.me.name, g.net.account.me.guest], [300, id, 'Tasinan', false]);
+  } finally { g?.stop(); await p.close(); await old.stop().catch(() => {}); await fresh?.stop(); rmSync(dir, { recursive: true, force: true }); }
 });
 run('sahibi adresi hem yazdı hem dosyaya koydu: yazılan yerini dosyaya bırakır, taşınınca o telefon da ötekilerle aynı kimlikle gider', 2, async ({ s: [a, b], p, open }) => {
   const line = await wire(a.port), first = 'ws://127.0.0.1:' + line.port; try {

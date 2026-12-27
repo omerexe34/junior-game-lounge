@@ -22,6 +22,7 @@ function partShot(i, dir, keep, { bring = null, roll = 0 } = {}) {
   const mats = b.mats, g = b.group.children[0].geometry, I = g.index.array, M = g.attributes.aMix.array, P = g.attributes.position.array, at0 = P.slice(), parts = g.userData.parts, k = SCALE / 32767, out = [];
   for (let t = 0, at = 0; t < g.userData.main; t += 3) {
     while (parts[at + 1]?.[1] <= t) at++; const slot = parts[at][0], v = I[t] * 4, mat = mats[M[v]], p = [at0[v] * k, at0[v + 1] * k, at0[v + 2] * k]; if (!keep(slot, mat, p, b.points)) continue; const d = bring?.(slot, mat, p, b.points);
+    if (bring && [1, 2].some(e => { const c = I[t + e] * 4; return !bring(slot, mat, [at0[c] * k, at0[c + 1] * k, at0[c + 2] * k], b.points) !== !d; })) continue; // iki parçayı bağlayan üçgen (hortum) kayınca kare boyu uzuyordu
     for (let e = 0; e < 3; e++) { const c = I[t + e]; out.push(c); if (d) for (let n = 0; n < 3; n++) P[c * 4 + n] = at0[c * 4 + n] + d[n] / k; }
   }
   I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); return { group: b.group, dir, roll: typeof roll === 'function' ? roll(b.spec, pack(bike).meta) : roll, dispose: () => b.dispose() };
@@ -98,12 +99,14 @@ export async function shoot(list, ss = 3) {
       const o = cam.view?.enabled ? cam.view : { fullWidth: P[0], fullHeight: P[1], offsetX: 0, offsetY: 0, width: P[0], height: P[1] }, kx = o.width / P[0], m = 1.10; let bw = (x1 - x0 + 1) * m, bh = (y1 - y0 + 1) * m; const mx = (x0 + x1 + 1) / 2, my = P[1] - (y0 + y1 + 1) / 2; if (bw / bh > w / h) bh = bw * h / w; else bw = bh * w / h; cam.setViewOffset(o.fullWidth, o.fullHeight, o.offsetX + (mx - bw / 2) * kx, o.offsetY + (my - bh / 2) * kx, bw * kx, bh * kx);
     }
     renderer.setSize(w * ss, h * ss, false); renderer.render(scene, cam); g.clearRect(0, 0, w, h); g.imageSmoothingQuality = 'high';
-    g.save(); g.filter = 'brightness(0) opacity(.34) blur(3px)'; g.drawImage(renderer.domElement, 0, 3.5, w, h); g.restore(); g.drawImage(renderer.domElement, 0, 0, w, h);
+    g.save(); g.filter = 'brightness(0) opacity(.34) blur(6px)'; g.drawImage(renderer.domElement, 0, 7, w, h); g.restore(); g.drawImage(renderer.domElement, 0, 0, w, h);
     out[id] = cv.toDataURL('image/png'); scene.remove(s.group); s.dispose();
   }
   return out;
 }
-/** PNG'leri tek dizgi resminde toplar -> webp (base64). */
+/** Her PNG'yi ayrı WebP'ye çevirir (base64). Saydamlık 64 basamağa iner: WebP onu kayıpsız saklar, yumuşak gölge dosyanın üçte ikisini tutuyordu; gözle ayrılmaz. */
+export async function each(list, q) { const out = []; for (const u of list) { const m = new Image(); m.src = u; await m.decode(); const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const g = c.getContext('2d'); g.drawImage(m, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), A = d.data; for (let i = 3; i < A.length; i += 4) A[i] = A[i] > 250 ? 255 : Math.round(A[i] / 4) * 4; g.putImageData(d, 0, 0); out.push(c.toDataURL('image/webp', q).split(',')[1]); } return out; }
+/** Önizleme: PNG'leri tek dizgi resminde toplar -> webp (base64). */
 export async function sheet(list, { w, h, cols, q }) {
   const c = document.createElement('canvas'); c.width = w * cols; c.height = h * Math.ceil(list.length / cols); const g = c.getContext('2d'); for (const [i, u] of list.entries()) { const m = new Image(); m.src = u; await m.decode(); g.drawImage(m, (i % cols) * w, Math.floor(i / cols) * h); } return c.toDataURL('image/webp', q).split(',')[1];
 }
