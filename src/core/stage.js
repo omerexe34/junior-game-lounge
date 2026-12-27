@@ -68,6 +68,8 @@ export function createStage({ canvas, handOver = false, antialias = true, doc = 
     },
     /** f'nin çizdiği tek kare w x h piksellik ayrı bir tuvalde, n kat örnekle; tuvalin boyu değişmez. Hepsi aynı görevde çizilir: hareket eden bir şey karolar arasında kaymaz. */
     photo(w, h, f, camera, n = 1) { const c = plate(w, h), g = c.getContext('2d', { alpha: false }); for (const it = polish({ g, w, h, bw, bh, n, camera, view, draw: f, copy }); !it.next().done;); view(vw, vh); return c; },
+    /** photo gibi, ama verilen 2B tuvale: film karesi (game/film-cizim.js) art arda aynı tuvale çizilir. */
+    into(g, w, h, f, camera, n = 1) { for (const it = polish({ g, w, h, bw, bh, n, camera, view, draw: f, copy }); !it.next().done;); view(vw, vh); },
     /** Bekleyen resmi ekrana verir. */
     show() { if (!next) return; const q = next; next = null; out.transferFromImageBitmap(q.bitmap); wear(q.css); bare(); },
     /** f'nin çizdiğini w piksel enli küçük bir tuvale kopyalar (bağlam koparsa ekranda duracak resim için). Aynı görevde alınmalıdır: tuval sonra boşalır. */

@@ -21,6 +21,8 @@ import { liverySteps } from './livery.js';
 import { DESIGN } from './bike-art.js';
 import { STYLE, materials } from './paint.js';
 import { treadMap } from './wheel.js';
+import { lay } from './trick-shape.js';
+import { swing, swingToe } from './whip-shape.js';
 
 export { PEDAL } from './bike-build.js';
 const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında pay kalır
@@ -48,7 +50,7 @@ const geoCache = new Map(); // NPC bisikletleri aynı ağı paylaşır
 export function createBike(loadout, { lod = 0, quality = null, planted = false, game = false, shade = game ? 3 : 0, lazy = false, light = WORLD } = {}) {
   const group = new THREE.Group(); group.name = 'bisiklet'; const V = () => new THREE.Vector3();
   const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), lamp: V(), tail: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
-  const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
+  const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = group.userData.bones = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
   const level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.rich ? 'high' : quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
   const soil = { value: CLEAN }, lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && level > 2) shade = 0; // en sade ağın uzak kopyası olmaz; orada gölge haritası da yoktur (world/sun.js)
   let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
@@ -90,7 +92,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     // planted: iki dingil de teker yarıçapı yüksekliğinde kalacak şekilde şasi çöker. Sert arkada fizik yine de HARDTAIL_SAG kadar esner: kadro ön dingil çevresinde kalkar
     if (!o.fs && sR && !planted) planar(chassis, Math.asin(sR * HARDTAIL_SAG / o.geo.wheelbase), axleF, axleF);
     else if (planted && (cF || cR)) { const h = o.Rr - o.R, w = Math.hypot(tmpA[0] - rear[0], tmpA[1] - rear[1]), a = Math.atan2(tmpA[0] - rear[0], tmpA[1] - rear[1]) + Math.asin(h / w); tmpB[0] = o.Rr; tmpB[1] = -w / 2; planar(chassis, a, rear, tmpB); } else chassis.identity();
-    if (table) chassis.multiply(about(_m, rest.bb, rest.Z, table));
+    if (table) chassis.multiply(lay(table)); if (last.swing) chassis.multiply(swing(last.swing, last.flat));
     const frame = B[BONE.frame].multiplyMatrices(chassis, about(_m, rest.H, rest.axis, whip)), front = B[BONE.steer].multiplyMatrices(chassis, about(_m, rest.H, rest.axis, steer));
     _m.makeTranslation(0, o.up[0] * slide, o.up[1] * slide); B[BONE.lowers].multiplyMatrices(front, _m); B[BONE.wheelF].multiplyMatrices(front, planar(_m, last.wheelF || 0, axleF, tmpA));
     const arm = B[BONE.arm];
@@ -102,7 +104,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     } else for (const k of REAR) B[k].copy(frame);
     const carrier = o.fs ? B[o.axleOn === 'arm' ? BONE.arm : BONE.stay] : frame; B[BONE.wheelR].multiplyMatrices(frame, planar(_m, last.wheelR || 0, axleR, rear)); B[BONE.crank].multiplyMatrices(frame, planar(_m, crank, bb, bb));
     // Pedallar krankla dönmez; ayak bileği hareketi kadar salınır (+: burun aşağı)
-    const tilt = points.pedalAngle = 0.1 * Math.sin(crank), cl = o.crank;
+    const tilt = points.pedalAngle = 0.1 * Math.sin(crank) + (last.swing ? swingToe(last.swing) : 0), cl = o.crank;
     for (const e of SIDES) { jA[0] = bb[0]; jA[1] = bb[1] + e * cl; jB[0] = bb[0] - Math.sin(crank) * cl * e; jB[1] = bb[1] + Math.cos(crank) * cl * e; const M = B[e > 0 ? BONE.pedalL : BONE.pedalR].multiplyMatrices(frame, planar(_m, tilt, jA, jB)); points[e > 0 ? 'pedalL' : 'pedalR'].set(A.pedal.x * e, jA[0] + A.pedal.top, jA[1]).applyMatrix4(M); }
     const { lever } = A; B[BONE.leverL].multiplyMatrices(front, about(_m, lever.pL, lever.aL, lever.pull * sat(last.brakeF || 0))); B[BONE.leverR].multiplyMatrices(front, about(_m, lever.pR, lever.aR, lever.pull * sat(last.brakeR || 0)));
     if (o.jock0) {

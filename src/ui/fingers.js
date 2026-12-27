@@ -1,8 +1,17 @@
 import { clamp } from '../core/math.js';
 import { hitPad } from './padlayout.js';
 
-/** Havada kaydırma yönü -> hareket. Dört yön, akılda kalacak dört hareket. */
-export const SWIPES = { up: 'superman', left: 'tailwhip', right: 'barspin', down: 'tabletop' };
+/** Havada kaydırma yönü -> hareket. Dört ana yön, akılda kalacak dört hareket; aşağı çaprazlar arkayı o yana savurur (whip). */
+export const SWIPES = { up: 'superman', left: 'tailwhip', right: 'barspin', down: 'tabletop', downleft: 'whip:l', downright: 'whip:r' };
+/** Çaprazın dilimi: yataydan aşağı doğru açı (derece). HOLD: seçilmiş yön bu kadar taşınca değişir. Sınıra UNSURE'den yakın kaydırmada karar, yol SURE katına çıkana dek beklenir: aceleyle atılan başparmak yanlış harekete başlamasın. */
+const SLOPE = [29, 66], HOLD = 9, UNSURE = 7, SURE = 1.45;
+/** Kaydırmanın yönü. was: şimdiki yön (yoksa null), d ve least: yolun boyu ve en azı. Karar için erkense was döner. */
+export function wayOf(dx, dy, was = null, d = 1, least = 0) {
+  const a = Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI, side = dx > 0 ? 'right' : 'left'; if (a < -45) return 'up';
+  const diag = was === 'downleft' || was === 'downright', lo = SLOPE[0] + (diag ? -HOLD : was === 'left' || was === 'right' ? HOLD : 0), hi = SLOPE[1] + (diag ? HOLD : was === 'down' ? -HOLD : 0);
+  if (!was && d < least * SURE && Math.min(Math.abs(a - lo), Math.abs(a - hi)) < UNSURE) return null;
+  return a > hi ? 'down' : a > lo ? 'down' + side : side;
+}
 
 const MOVES = Object.values(SWIPES);
 const DEAD = 0.06, CURVE = 1.1;       // çubuk: titremeyi yutacak kadar ölü bölge, sonrası neredeyse doğrusal
@@ -120,7 +129,7 @@ export function createFingers({ T, look = NONE, press = () => {} }) {
   /** Eylem parmağının kaydırdığı yön. Merkez parmağın ardından gelir: yön değiştirmek için bütün yolu geri gitmek gerekmez. */
   function swipe(f) {
     const dx = f.x - f.sx, dy = f.y - f.sy, d = Math.hypot(dx, dy), least = SWIPE * L.k, most = least * 1.6; if (d < least) return;
-    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; if (dir !== f.dir) { f.dir = dir; f.dirT = now; }
+    const dir = wayOf(dx, dy, f.dir, d, least); if (dir && dir !== f.dir) { f.dir = dir; f.dirT = now; }
     if (d > most) { f.sx += dx * (1 - most / d); f.sy += dy * (1 - most / d); }
   }
   /** Klasikte düğmeye basan parmak komşu düğmeye kayabilir; havada düğmeler parmağın altında değişir, yerinde duran parmak hareket seçmiş sayılmaz. */
@@ -211,13 +220,13 @@ export function createFingers({ T, look = NONE, press = () => {} }) {
   }
   /** Parmakların tümünü T'ye yazar. */
   function sync() {
-    T.squeeze = 1; T.back = 0; let pedal = false, brake = false, teker = false, jump = pop > 0 || wake, way = 0, two = 0, pitch = 0, on = false, slow = false, go = false, hold = false; view.act = false; const own = mode === 'ride' && L?.halves;
+    T.squeeze = 1; T.back = 0; T.ready = null; let pedal = false, brake = false, teker = false, jump = pop > 0 || wake, way = 0, two = 0, pitch = 0, on = false, slow = false, go = false, hold = false; view.act = false; const own = mode === 'ride' && L?.halves;
     for (let i = 0; i < fingers.length; i++) {
       const f = fingers[i], id = f.pad?.id;
       if (f.role === 'stick') { on = true; if (stick(f) > L.reach * 0.92 && mode === 'walk') pedal = true; const r = own ? rise(f, leans() ? 0 : view.kx) : mode === 'ride' && !air && view.ky < -L.reach * TILT ? 1 : 0; if (r < 0) slow = true; else if (r) go = true; if (own) drawn(f); } // yürürken sonuna dayanan çubuk koşturur
       else if (f.role === 'arrow') { if (id === 'pedal') go = true; else { way += id === 'left' ? -1 : 1; two++; } if (air) pitch = soft(clamp((f.y - f.mid) / L.reach, -1, 1)); const r = own && id !== 'pedal' ? rise(f, 0) : 0; if (r < 0) slow = true; else if (r) go = true; if (own && id !== 'pedal') drawn(f); } // okta takla: havada aşağı/yukarı kaydır
       else if (f.role === 'teker') teker = true;
-      else if (f.role === 'act') { view.act = true; if (f.job === 'jump' || f.lift) hold = true; if (charge && f.job === 'jump') jump = true; }
+      else if (f.role === 'act') { view.act = true; if (f.job === 'jump' || f.lift) hold = true; if (charge && f.job === 'jump') jump = true; if (!air && f.job && f.dir) T.ready = SWIPES[f.dir]; }
       else if (f.role === 'pad' && f.live) { if (id === 'pedal') pedal = true; else if (id === 'brake') brake = true; else if (id === 'jump') jump = true; else if (id === 'teker') teker = true; }
     }
     if (!on) {

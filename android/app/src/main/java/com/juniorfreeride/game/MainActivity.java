@@ -52,7 +52,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     /** Oyunun daha okumadığı davet bağlantısı (juniorfreeride://k/KOD?s=SUNUCU). Köprü başka iş parçacığından alır. */
     private String link = "";
 
-    private static final int MIC = 1;
+    private static final int MIC = 1, KEEP = 2;
     /** Android'in izin sorusunu bekleyen sayfa isteği. */
     private PermissionRequest micWanted;
     /** İzin sorusunun açıldığı an; sorulmadan gelen "hayır" (iki kez reddedilmiş izin) bundan anlaşılır. */
@@ -369,6 +369,29 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         main.post(new Runnable() {
             @Override public void run() { if (!isFinishing()) startActivity(chooser); }
         });
+    }
+
+    /** Eski Android'de çekimin kaydedileceği yer sorulur. */
+    @Override public void onKeep(final Intent picker) {
+        main.post(new Runnable() {
+            @Override public void run() {
+                try { startActivityForResult(picker, KEEP); }
+                catch (ActivityNotFoundException e) { js("kept(0)"); }
+            }
+        });
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != KEEP) return;
+        final Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+        if (uri == null) { js("kept(-1)"); return; } // vazgeçti
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final boolean ok = bridge.put(uri);
+                main.post(new Runnable() { @Override public void run() { js(ok ? "kept(1)" : "kept(0)"); } });
+            }
+        }, "kaydet").start();
     }
 
     // --- Uzaktan güncelleme (Updates) ---

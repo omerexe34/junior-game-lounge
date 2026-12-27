@@ -37,6 +37,7 @@ final class Bridge {
         void onExit();
         void onUpdateWebView();
         void onShare(Intent chooser);
+        void onKeep(Intent picker);
         String insets();
         boolean otherMusic();
         String takeLink();
@@ -53,6 +54,7 @@ final class Bridge {
     private final ClipboardManager clipboard;
     private final String version;
     private final Shots.Writer shots;
+    private final Aac aac = new Aac();
     /** Birlikte sürüşün o an kullandığı kökenler ("https://sunucu" biçiminde). Başlangıçta boştur: oyun internetsiz açılır. */
     private volatile Set<String> reachable = Collections.emptySet();
     /** Sayfa her çağrının dönmesini bekler; titreşim servisine giden yol bu yüzden ayrı iş parçacığında yürür, kare gecikmez. */
@@ -200,16 +202,39 @@ final class Bridge {
 
     @JavascriptInterface public boolean filePart(int id, String base64) { return shots.part(id, base64); }
 
+    /** Telefonda kalan yer (bayt). */
+    @JavascriptInterface public double fileRoom() { return shots.room(); }
+
     @JavascriptInterface public boolean fileShare(int id) {
         Intent chooser = shots.share(id);
         if (chooser != null) host.onShare(chooser);
         return chooser != null;
     }
 
-    /** Android 10'dan eskide galeriye yazmak izin ister; izin istenmez, sayfa bu düğmeyi hiç göstermez. */
+    /** Android 10'dan eskide galeriye yazmak izin ister; izin istenmez, sayfa fileKeepAs'ı kullanır. */
     @JavascriptInterface public boolean canKeep() { return Shots.Writer.gallery(); }
 
-    @JavascriptInterface public boolean fileKeep(int id) { return Shots.Writer.gallery() && shots.keep(id); }
+    @JavascriptInterface public boolean fileKeep(int id) { return Shots.Writer.gallery() && shots.keep(id, System.currentTimeMillis()); }
+
+    /** fileKeep gibi; çekildiği an (ms) galeride de görünür. */
+    @JavascriptInterface public boolean fileKeepAt(int id, double at) { return Shots.Writer.gallery() && shots.keep(id, (long) at); }
+
+    /** Android 9 ve öncesi: telefonun "nereye kaydedilsin" ekranı açılır. Açıldıysa true; sonucu JFHost.kept söyler. */
+    @JavascriptInterface public boolean fileKeepAs(int id) {
+        Intent picker = shots.ask(id);
+        if (picker != null) host.onKeep(picker);
+        return picker != null;
+    }
+
+    boolean put(Uri uri) { return shots.put(uri); }
+
+    // --- Filmin sesi (Aac.java): galeriler ve mesaj uygulamaları AAC ister. ---
+
+    @JavascriptInterface public int aacOpen(int rate, int channels, int bits) { return aac.open(rate, channels, bits); }
+
+    @JavascriptInterface public String aacPart(int id, String pcm) { return aac.part(id, pcm); }
+
+    @JavascriptInterface public String aacEnd(int id) { return aac.end(id); }
 
     // --- Coin satışı (Shop.java; oyun tarafı src/core/native.js createShop). Satış yalnız mağaza paketinde vardır. ---
 
