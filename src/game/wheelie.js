@@ -9,13 +9,21 @@ import { clamp, damp, lerp, sat, smooth } from '../core/math.js';
 export const BALANCE = 0.82, MIN_SPEED = 1.4, CRUISE = 7.4; // rad: denge noktası (47°); m/s: bundan yavaşken kalkmaz; pedalla tutulan hız
 /**
  * zone: bölgenin yarı genişliği (rad), fall: denge noktasından kaçışın sertliği (1/sn), pull/drop: bölgede basılıyken geriye, kısa bırakışta öne gidiş (rad/sn), back: buradan ötesi arkaya düşüştür (denge noktasından, rad),
- * calm: yardımın bölgeyi tuttuğu ilk süre, rest: kısa bir dokunuşla kazanılan süre (sn), wob: yalpanın boyu, grow: süre uzadıkça büyüyüşü, nudge: geri çekilen çubuğun düzeltme sayıldığı süre (sn).
+ * calm: yardımın bölgeyi tuttuğu ilk süre, rest: kısa bir dokunuşla kazanılan süre (sn), train: yardımsız düzeyde öğrenilen her basamağın calm'a kattığı süre (sn), wob: yalpanın boyu, grow: süre uzadıkça büyüyüşü, nudge: geri çekilen çubuğun düzeltme sayıldığı süre (sn).
  */
 export const LEVELS = {
   kolay: { zone: 0.17, fall: 0.7, pull: 0.42, drop: 0.55, back: 0.36, calm: 4.5, rest: 2.4, wob: 0.35, grow: 0.3, nudge: 0.4, save: true },
-  normal: { zone: 0.14, fall: 0.8, pull: 0.3, drop: 0.6, back: 0.48, calm: 0, rest: 0, wob: 0.55, grow: 0.7, nudge: 0.3, save: false },
-  pro: { zone: 0.11, fall: 2.1, pull: 0.62, drop: 0.7, back: 0.4, calm: 0, rest: 0, wob: 0.9, grow: 0.8, nudge: 0.1, save: false },
+  normal: { zone: 0.14, fall: 0.8, pull: 0.3, drop: 0.6, back: 0.48, calm: 0, rest: 0, train: 1.5, wob: 0.55, grow: 0.7, nudge: 0.3, save: false },
+  pro: { zone: 0.11, fall: 2.1, pull: 0.62, drop: 0.7, back: 0.4, calm: 0, rest: 0, train: 0.9, wob: 0.9, grow: 0.8, nudge: 0.1, save: false },
 };
+/**
+ * Öğrenilmiş tek teker (data/skills.js, 0..5): düzeyin sayıları ustalıkla yumuşar, 0 düzeyin kendisidir. Bölge genişler, denge noktasından kaçış ve yalpa azalır, yorgunluk geç gelir, süren bırakış geç iner (tap).
+ * calm, rest, firm: usta beden bir süre dengeyi kendisi tutar, kısa düzeltmeler onu tazeler; firm bunun gücüdür. Hiç düzeltmeyen usta da sonunda düşer.
+ */
+const learn = (L, k) => ({ ...L, zone: L.zone * (1 + 0.09 * k), back: L.back * (1 + 0.05 * k), fall: L.fall * (1 - 0.1 * k), wob: L.wob * (1 - 0.1 * k), grow: L.grow * (1 - 0.12 * k), calm: L.calm * (1 + 0.6 * k) || L.train * k, rest: L.rest * (1 + 0.15 * k) || L.train * 0.3 * k, firm: L.calm ? 1 : 0.13 * k, tap: 1 + 0.22 * Math.sqrt(k) });
+const LEARNT = Object.fromEntries(Object.entries(LEVELS).map(([id, L]) => [id, [0, 1, 2, 3, 4, 5].map(k => learn(L, k))]));
+/** Düzeyin ve becerinin sayıları. */
+export const levelAt = (level, skill) => (LEARNT[level] || LEARNT.pro)[skill | 0] || LEARNT[level][0];
 const TAP = [0.2, 0.5], DOWN = 3.6, LIFT = [1.7, 3.1], QUICK = 12, BRAKE = 2.6, EASE = [0.75, 3.2]; // sn: bırakışın düzeltme olmaktan çıkıp inişe döndüğü ara; rad/sn: inişin hızı, kalkışın hızı (uzun, kısa bisiklet); açısal hızın hedefine varışı (1/sn); tam frenin burnu indirişi; EASE: çubuğu geri çeken önce bununla indirir (rad/sn, sapma başına 1/sn): düzeltmektir, süren çekiş yere koyar
 const COAST = 0.35, LEGS = 0.65, STALL = [2.6, 1.5]; // tek başına pedalın çekişi, diskinkinin payı; pedalsız tutulan bisikletin geriye gidişi (çekişin payı); m/s: ağırlaşan bisikletin ön tekeri havada duramaz
 export const MARKS = [10, 25, 50, 100, 250, 500, 1000]; // m: ekranda, seste ve elde duyulan taşlar
@@ -42,10 +50,10 @@ export function createWheelie({ bus }) {
   function reset() { W.on = W.latch = false; W.k = W.a = W.v = W.zone = W.edge = W.off = W.roll = W.slope = W.tired = 0; W.e = -BALANCE; offT = 0; refuse = false; relT = 9; }
 
   /**
-   * Yerdeki bir adım. s: yüzeyin eğimi, floor: ön tekerin yere değdiği açı (sakin eğime göre), c: { hold: disk basılı, gas: oyuncu pedala basıyor, brake, speed, mat, stair, agile, level }. Yunuslama açısını döner; W.on değilken null.
+   * Yerdeki bir adım. s: yüzeyin eğimi, floor: ön tekerin yere değdiği açı (sakin eğime göre), c: { hold: disk basılı, gas: oyuncu pedala basıyor, brake, speed, mat, stair, agile, level, skill }. Yunuslama açısını döner; W.on değilken null.
    */
   function step(dt, s, floor, c) {
-    clock += dt; const L = LEVELS[c.level] || LEVELS.pro, av = Math.abs(c.speed); W.half = L.zone; W.back = L.back; if (!c.hold && !(W.latch && c.gas)) refuse = false; const disc = c.hold && !refuse, tap = disc && W.latch && !down;
+    clock += dt; const L = levelAt(c.level, c.skill), av = Math.abs(c.speed); W.half = L.zone; W.back = L.back; if (!c.hold && !(W.latch && c.gas)) refuse = false; const disc = c.hold && !refuse, tap = disc && W.latch && !down;
     if (disc) ease = false; else if (down && W.on) W.latch = ease = true; if (W.a <= BALANCE) ease = false; // latch: disk bırakıldı, sıra çubukta; ease: denge noktasına inmesi bekleniyor
     down = disc; const gas = W.latch && c.gas && !refuse, hold = W.held = disc || gas && !ease;
     W.slope += (s - W.slope) * (1 - Math.exp(-(W.on ? 6 : 30) * dt));
@@ -57,12 +65,12 @@ export function createWheelie({ bus }) {
     if (hold) { if ((tap || !was && relT > 0.03 && relT < 0.34) && W.a > BALANCE - L.zone * 2) { calmT = Math.max(calmT, L.rest * (1 - 0.45 * sat(W.t / 60))); W.v = Math.min(0, W.v); } relT = 0; } else relT = e > 0 || gas ? 0 : relT + dt; was = hold; brkT = c.brake > 0.1 ? e > 0 ? 0 : brkT + dt : 0; const grip = clamp(c.brake, 0, 1), firm = c.brake > 0.1 ? smooth(L.nudge, L.nudge + 0.2, brkT) : 1; // firm: geri çekiş düzeltme mi (0), indirme mi (1)
     // kısa dokunuş bisikleti yatıştırır
     // Yardımın dinlenmişliği: bölgeye ilk varışta başlar, bitince iki saniyede tükenir
-    if (!L.calm) calm = 0; else { if (calmT < 0 && e > -L.zone) calmT = L.calm; if (calmT > 0) { calmT = Math.max(0, calmT - dt); calm = Math.min(1, calm + 4 * dt); } else if (calmT === 0) calm = Math.max(0, calm - 0.42 * dt); } W.tired = L.calm ? 1 - calm : sat(W.t / 14);
+    if (!L.calm) calm = 0; else { if (calmT < 0 && e > -L.zone) calmT = L.calm; if (calmT > 0) { calmT = Math.max(0, calmT - dt); calm = Math.min(1, calm + 4 * dt); } else if (calmT === 0) calm = Math.max(0, calm - 0.42 * dt); } W.tired = L.save ? 1 - calm : sat(W.t / 14) * (1 - calm * L.firm);
     const age = Math.log1p(W.t / 12), rough = (ROUGH[c.mat] || 0) * sat(av / 6), pace = smooth(3.4, 2, av) + smooth(12, 16, av), wob = L.wob * (1 + L.grow * age) * (0.35 + 0.65 * W.tired + rough + 1.1 * c.stair + pace) * sway(clock * (1 + 0.3 * c.stair));
     const lean = Math.sign(e) * Math.max(0, Math.abs(e) - L.zone * 0.35), gravity = clamp(lean * L.fall * (1 + 0.2 * age), -0.9, 0.9); let rate;
     if (up) rate = Math.min(lerp(LIFT[0], LIFT[1], c.agile), 0.4 + 5 * (-e)) * (c.gas ? 1 : 0.8); // çekiş: hızla kalkar, bölgeye yumuşak girer
-    else if (hold) { rate = L.pull * lerp(0.85, 1.15, c.agile) * (disc ? c.gas ? 1 : COAST : LEGS) + gravity + wob; if (calm > 0) rate = lerp(rate, clamp(-4.5 * (e - 0.02), -1.2, 1.2) + wob * 0.6, calm); }
-    else rate = -L.drop - 1.5 * Math.max(0, e) + Math.min(gravity, 0.4 * L.drop) + wob * 0.5 - DOWN * Math.max(grip ? 0 : smooth(TAP[0], TAP[1], relT), sat(grip * 1.4 - 0.4) * firm);
+    else if (hold) { rate = L.pull * lerp(0.85, 1.15, c.agile) * (disc ? c.gas ? 1 : COAST : LEGS) + gravity + wob; if (calm > 0) rate = lerp(rate, clamp(-4.5 * (e - 0.02), -1.2, 1.2) + wob * 0.6, calm * L.firm); }
+    else rate = -L.drop - 1.5 * Math.max(0, e) + Math.min(gravity, 0.4 * L.drop) + wob * 0.5 - DOWN * Math.max(grip ? 0 : smooth(TAP[0] * L.tap, TAP[1] * L.tap, relT), sat(grip * 1.4 - 0.4) * firm);
     if (c.brake && rate > 0) rate *= 1 - grip; rate -= lerp(grip ? EASE[0] + EASE[1] * Math.max(0, e) : 0, BRAKE * grip, firm) + DOWN * smooth(STALL[0], STALL[1], av) * (c.gas ? 0 : 1);
     W.v = damp(W.v, rate, QUICK, dt); W.a += W.v * dt;
     if (W.a <= floor && (W.v <= 0 || floor > 1.2)) { W.a = Math.max(0, floor); if (W.t > 0.12) { end('down'); return W.slope + W.a; } } else if (W.a < floor) W.a = floor;
