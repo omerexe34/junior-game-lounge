@@ -57,7 +57,7 @@ def dikis(f):
     """Açıkta duran iri TIG dikişleri: çıplak alüminyumda gövdenin süsü."""
     for A, B in ((ALT, KAFA), (UST, KAFA), (UST, ALT), (UST, S.union(SELE, KAMA, k=.006)), (YANAK, UST), (YANAK, ALT), (LUG, ALT)):
         for keep, q in ((2, {}), (6, {'pitch': .0120, 'kesit': 4})):  # oyunda damlalar seyrek
-            w = kaynak(A, B, **{'r': .0036, 'pitch': .0042, 'lift': .0004, 'dalga': .38, **q})
+            w = kaynak(A, B, **{'r': .0036, 'pitch': .0050, 'lift': .0004, 'dalga': .38, **q})
             if w: f.add(w, 'weld', keep)
 
 

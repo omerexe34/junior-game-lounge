@@ -41,7 +41,7 @@ def govde(f):
     HT, HTs = kafa(o, R0, R1, RM, .015, .012); on = S.union(HTs, DT, TT, k=.0045); orta = S.union(S.union(TT, ST, SS, k=.0045), S.union(DT, ST, SHELL, k=.007))
     delik = [S.cyl(X(o.bb, -.06), X(o.bb, .06), .0180), S.cyl(st(SU - .05), st(SU + .04), .0158), S.cyl(h(-.02), h(L + .02), .0195)]
     f.add(kati(S.cut(S.union(on, orta), *delik, k=.0006), .0018, half=True), 'paint')
-    U.dikis(f, [(DT, HT), (TT, HT), (DT, TT), (TT, ST), (DT, SHELL), (ST, SHELL)], r=.0029, pitch=.0042); w = [kaynak(SS, ST, r=.0024, pitch=.0040, keep=lambda c: c[0] > .004, dalga=.40)]
+    U.dikis(f, [(DT, HT), (TT, HT), (DT, TT), (TT, ST), (DT, SHELL), (ST, SHELL)], r=.0029, pitch=.0058); w = [kaynak(SS, ST, r=.0024, pitch=.0056, keep=lambda c: c[0] > .004, dalga=.40)]
     for q in w: q and f.add(M.merge([q, M.mirror(q)]) if hasattr(M, 'merge') else q, 'weld', 2)
 
 
