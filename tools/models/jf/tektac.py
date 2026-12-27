@@ -12,14 +12,14 @@ from .dokum import Cast, plate, FACE, WINDOW, LEVEL, lettering, arch as kose, ho
 
 @njit(fastmath=True)
 def _section(q, I, E, G, U, W, sh, zf, k, out):
-    """q: (|x|, y, z). İstasyon i: başlangıcı I, kesit yönü E (ikinci eksen z), düzlem dikmesi G (xy'de); U, W: çokgenin köşeleri (n, c); sh, zf: kesitin geriye eğimi."""
+    """q: (|x|, y, z). İstasyon i: başlangıcı I, kesit yönü E (ikinci eksen z), düzlem dikmesi G (xy'de); U, W: çokgenin köşeleri (n, c); sh, zf: kesitin geriye eğimi. k 1: duraklar x düzlemidir, dik inen kolda en yakın durak yalnız x ile bulunur."""
     n, c = U.shape
     for a in range(len(q)):
         x, y, z = q[a]
         best, j = 1e18, 0
         for i in range(0, n, 4):
             m = 0.5 * U[i].max()
-            d = (I[i, 0] + E[i, 0] * m - x) ** 2 + (I[i, 1] + E[i, 1] * m - y) ** 2
+            d = (I[i, 0] + E[i, 0] * m - x) ** 2 + (1 - k) * (I[i, 1] + E[i, 1] * m - y) ** 2
             if d < best:
                 best, j = d, i
         lo, hi = max(0, j - 26), min(n - 1, j + 26)
@@ -58,7 +58,7 @@ def _section(q, I, E, G, U, W, sh, zf, k, out):
         out[a] = (-d if ins else d) if end <= 0 else (max(d if not ins else 0.0, 0.0) ** 2 + end * end) ** 0.5
 
 
-def _station(I, E, U, W, sh, zf):
+def _station(I, E, U, W, sh, zf, k=0.0):
     G = np.gradient(I + E * (0.5 * U.max(1))[:, None], axis=0)
     G -= (G * E).sum(1)[:, None] * E
     G /= np.maximum(np.linalg.norm(G, axis=1), 1e-12)[:, None]
@@ -66,7 +66,7 @@ def _station(I, E, U, W, sh, zf):
 
     def fn(p):
         out = np.empty(len(p))
-        _section(np.ascontiguousarray(np.column_stack([np.abs(p[:, 0]), p[:, 1:]]), np.float64), *a, 0.0, out)
+        _section(np.ascontiguousarray(np.column_stack([np.abs(p[:, 0]), p[:, 1:]]), np.float64), *a, k, out)
         return out
 
     return fn
@@ -94,7 +94,7 @@ def kol(q):
     E = np.tile([0.0, 1.0], (n, 1))
     lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
     lo[0] = -hi[0]
-    return S.S(_station(I, E, P[:, :, 1] + 0.10, P[:, :, 2], np.zeros(n), np.zeros(n)), lo, hi)
+    return S.S(_station(I, E, P[:, :, 1] + 0.10, P[:, :, 2], np.zeros(n), np.zeros(n), 1.0), lo, hi)
 
 
 SEG = (48, 26, 12, 7)  # bacağın düzeylerdeki dilimi
@@ -113,7 +113,13 @@ def kavis(p, mat, blend, raw, h, keep=1, crease=(56, 50, 50, 50), half=False):
     v, n, t = M.solid(blend, h, half=half)
     t = t[(raw(v) > -SINK * 0.45)[t].any(1)]
     u, i = np.unique(t, return_inverse=True)
-    p.cast((v[u], n[u], i.reshape(-1, 3)), mat, keep, crease)
+    v, n = v[u], n[u]
+    # Kavis keskin yüzden doğduğu yerde onun normaliyle başlar: iki ağın kesiştiği tırtıklı çizgi ışıkta görünmez
+    e = np.eye(3) * 0.0002
+    g = M.unit(np.stack([raw(v + a) - raw(v - a) for a in e], 1))
+    w = np.clip((raw(v) + SINK) / 0.0016, 0, 1)[:, None]
+    w = np.where((g * n).sum(1)[:, None] > 0.5, w * w * (3 - 2 * w), 1)
+    p.cast((v, M.unit(g + (n - g) * w), i.reshape(-1, 3)), mat, keep, crease)
 
 
 def lengthen(s):
@@ -156,11 +162,11 @@ def alt(p, d, rim, feet, tube, bridges, *cuts, extra=(), leg=0.0225, foot=0.015,
         arches = [S.union(S.union(*[kemer(q).grow(-SINK) for q in bridges], k=0.005), *braces, k=0.004)]
     kavis(p, 'lowers', S.cut(S.union(legs, *arches, k=join), *cuts, k=0.0006), raw, H['lowers'], 1, (50, 50, 56, 56))
     low = S.union(*feet, k=0.004) if len(feet) > 1 else feet[0]
-    p.cast(M.solid(S.cut(low, *cuts, k=0.0006), 0.0018), 'lowers', MID, (50, 50, 56, 56))
+    p.cast(M.solid(S.cut(low, *cuts, k=0.0006), 0.0020), 'lowers', MID, (50, 50, 56, 56))
     p.cast(M.solid(low, 0.0040), 'lowers', LAST, (62,) * 4)
 
 
-def kasa(id, d, tube, lip, neck, boots, mount, bridges, r, y, nut, hose, pr, cuts=(), foot=0.006, **k):
+def kasa(id, d, tube, lip, neck, boots, mount, bridges, r, y, nut, hose, pr, cuts=(), foot=0.014, **k):
     """Tek taçlı alt bacağın ortak kuruluşu. boots: ayak (SDF ya da catal.boot değişkenleri), mount: brake_mount ayarı, r: dingil deliği, y: ayak altı yuvasının tavanı, nut: yarıçapı, pr: baskının yattığı bacak yarıçapı."""
     p = Cast(id + '.lowers')
     post, holes = brake_mount(d, **mount)

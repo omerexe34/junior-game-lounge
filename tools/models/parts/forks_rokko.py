@@ -65,7 +65,7 @@ def zek_lowers():
     d = ZEK
     w = [(-0.0212, 0.0386), (0.02, 0.0402), (0.08, 0.0412), (0.16, 0.0424), (0.24, 0.0438), (0.31, 0.0454)]
     foot = (0, d.rake, 0.0158), (-0.004, d.Z + 0.006, 0.0140), (0.044, d.Z + 0.004, 0.0140), 0.0556, 0.0716, 0.0028, 0.006
-    p = kasa('zek', d, w, 0.0254, 0.018, foot, SPLIT, [zek_arch()], 0.0075, -0.0198, 0.0112, HOSE_ZEK, 0.0225, foot=0.0050, join=0.0060)
+    p = kasa('zek', d, w, 0.0254, 0.018, foot, SPLIT, [zek_arch()], 0.0075, -0.0198, 0.0112, HOSE_ZEK, 0.0225, foot=0.013, join=0.0060)
     axle_ends(p, d, 0.0460, 0.0722, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0738, mat='cap')
     feet(p, d, -0.0198, 0.0100, 0.0160, 'cap')
     # Sol kolun dış yüzündeki siyah hortum tutucusu
@@ -78,7 +78,7 @@ def zek_yazi():
     """Köprü kolunun düz yüzündeki seri adı ve plakadaki marka; yalnız Ultimate'te takılır."""
     p = Cast('zek.yazi')
     q = zek_arch()
-    lettering(p, q, 'ultimate', 0.0058, 0.0672)
+    lettering(p, q, 'ultimate', 0.0058, 0.0672, lift=0.0006)
     lettering(p, q, 'rokko', 0.0056, 0.0195, mat='dark', lift=-0.0008, both=False)
     return p.done()
 
@@ -245,7 +245,7 @@ def lyrix_lowers():
     w = [(-0.0212, 0.0358), (0.02, 0.0374), (0.08, 0.0384), (0.16, 0.0396), (0.24, 0.0410), (0.31, 0.0424)]
     foot = (0, d.rake, 0.0150), (-0.004, d.Z + 0.006, 0.0130), (0.042, d.Z + 0.004, 0.0130), 0.0556, 0.0706, 0.0028, 0.006
     mount = dict(leg=(0.004, 0.004, 0.0084), up=(-0.004, 0.004, 0.0100), split=True)
-    p = kasa('lyrix', d, w, 0.0238, 0.017, foot, mount, aci_kafes(d, bar=0.0006), 0.0075, -0.0198, 0.0106, HOSE_LYR, 0.0210, foot=0.0050, join=0.0060, faces=KENAR)
+    p = kasa('lyrix', d, w, 0.0238, 0.017, foot, mount, aci_kafes(d, bar=0.0006), 0.0075, -0.0198, 0.0106, HOSE_LYR, 0.0210, foot=0.013, join=0.0060, faces=KENAR)
     axle_ends(p, d, 0.0460, 0.0712, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0712 + 0.0016, mat='cap')
     feet(p, d, -0.0198, 0.0094, 0.0150)
     for x in (-0.0170, 0.0170):  # çamurluğun bağlandığı iki kör cıvata
@@ -287,7 +287,7 @@ def spike_lowers():
     q = aci(d, slim=0.0042, bar=0.0030, front=0.0034)
     q[:, 10:12] = np.maximum(q[:, 10:12] * 0.76, 0.0036)
     q[:, 12] = (0.0040, 0.0040, 0.0040, 0.0044, 0.0052, 0.0056, 0.0048, 0.0024, 0, 0, 0)
-    p = kasa('spike', d, w, 0.0232, 0.015, foot, mount, [serit.bridge(q, plate(), soft=0.0024)], 0.0075, -0.0198, 0.0100, HOSE_SPI, 0.0202, foot=0.0050, join=0.0060)
+    p = kasa('spike', d, w, 0.0232, 0.015, foot, mount, [serit.bridge(q, plate(), soft=0.0024)], 0.0075, -0.0198, 0.0100, HOSE_SPI, 0.0202, foot=0.013, join=0.0060)
     axle_ends(p, d, 0.0460, 0.0702, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0702 + 0.0016, mat='cap')
     feet(p, d, -0.0198, 0.0088, 0.0140)
     bleeder(p, d, d.S0 - 0.0092, 180, r=0.0042, out=0.0232 - 0.0002)

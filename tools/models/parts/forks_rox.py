@@ -9,7 +9,7 @@ from jf.dokum import *
 from jf.tektac import *
 
 LIBS = ('jf/serit.py', 'jf/dokum.py', 'jf/tektac.py')
-LOD.update(rox38=(1.4, 1.6, 1.7, 1.5), rox36=(1.4, 1.6, 1.7, 1.5), rox34=(1.4, 1.6, 1.7, 1.2), rox36dj=(1.7, 1.3, 1.4, 1.0))
+LOD.update(rox38=(1.4, 1.6, 1.7, 1.5), rox36=(1.4, 1.6, 2.0, 1.5), rox34=(1.4, 1.6, 1.7, 1.2), rox36dj=(1.7, 1.6, 1.9, 1.3))
 
 
 def caps(p, d, y, up=0.0, r1=0.0146, solo=False):
