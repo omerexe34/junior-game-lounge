@@ -11,7 +11,7 @@ Görev: `docs/devir/gorev-sinav.md`. Başlangıç: `2685857` (2.15.0). Her düze
 
 İkinci tarama (yüksek kalite, ayarlar düzeltmesinden önceki derleme, keskinleşen ölçütler) bitti: **6.434 yerin 6.434'ü sürüldü.** (Duvarın içine düşen 80 başlangıç noktası çıkarıldı.) Donma, bozuk sayı, ekran kartı hatası yok; tek gerçek bulgu aşağıda, merdivenin yanından sarkan sürücü.
 
-Rastgele robot (`dev/maymun.mjs`, düşük kalite): 201-208 tohumlarının her biri 7 dakika, 846-928 adım; menüler, garaj, harita, görevler, online ekranı, dil değiştirme, telefonu çevirme. Hata yok. Bellekte birikme yok: doku 48 → 50-66, ağ 79 → 81-100, program 46 → 49. Başka ayarlar: 301 (orta, 915x412) ve 302 (yüksek, 844x390) hatasız.
+Rastgele robot (`dev/maymun.mjs`, düşük kalite): 201-208 tohumlarının her biri 7 dakika, 846-928 adım; menüler, garaj, harita, görevler, online ekranı, dil değiştirme, telefonu çevirme. Hata yok. Bellekte birikme yok: doku 48 → 50-66, ağ 79 → 81-100, program 46 → 49. Başka ayarlar da hatasız: 301 (orta, 915x412), 302 (yüksek, 844x390), 303 (orta, 640x360), 304 (orta, tablet 1180x820).
 
 ## 2. Bulunan hatalar
 
