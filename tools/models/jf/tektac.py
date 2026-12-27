@@ -120,7 +120,7 @@ def lengthen(s):
     return S.S(lambda q: np.minimum.reduce([f(q, 1.0) for f in s]), np.min([f.lo for f in s], 0), np.max([f.hi for f in s], 0))
 
 
-def alt(p, d, rim, feet, tube, bridges, *cuts, extra=(), leg=0.0225, foot=0.012, join=0.009, neck=0.017, faces=FACE, root=0.022, braces=()):
+def alt(p, d, rim, feet, tube, bridges, *cuts, extra=(), leg=0.0225, foot=0.015, join=0.009, neck=0.017, faces=FACE, root=0.022, braces=()):
     """Alt bacak. Bacak torna (tube: [(y, çap)]), köprü şerit (bridges: [Strip]); ayak ile kulaklar (feet: SDF listesi, ilki ayak) ve bütün kavisler SDF: gövde tek parça döküm gibi okunur.
     extra: bacağın üstündeki kabartılar; foot, join: ayağın ve köprünün bacağa kavisi; neck: ağız bileziğinin boyu; root: köprünün bacağa bu kadar yakın kesimi kavislenir."""
     p.print = d, leg
