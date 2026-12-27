@@ -45,6 +45,7 @@ test('whip pozu: arka yanda ve yukarıda, bisiklet az yatık, sürücü gittiği
       const P = b.points, F = P.axleF, R = P.axleR, p = r.rig.pos, J = r.rig.J, yaw = Math.atan2((R.x - F.x) * g, -(R.z - F.z)) * 180 / Math.PI; assert.ok(yaw > 70 && yaw < 100, `${bike} sapma ${yaw.toFixed(0)}`); assert.ok(R.y > F.y + 0.2, 'arka teker yukarıda');
       const top = p[B.head].clone().sub(p[B.chest]).normalize(); assert.ok(top.y > 0.68, `gövde dik ${top.y.toFixed(2)}`); assert.ok(p[B.head].y > p[B.hips ?? 0].y + 0.4);
       for (let k = 0; k < 2; k++) { assert.ok(J.W[k].distanceTo(k ? P.gripR : P.gripL) < 0.11, `${bike} el`); assert.ok(J.A[k].distanceTo(k ? P.pedalR : P.pedalL) < 0.14, `${bike} ayak`); }
+      const o = g > 0 ? 'pedalL' : 'pedalR', q = g > 0 ? 'pedalR' : 'pedalL', fwd = F.clone().sub(R).normalize(); assert.ok(P[o].y > P.bb.y + 0.1 && P[q].y < P.bb.y - 0.05, 'dıştaki pedal yukarıda'); assert.ok(P[o].clone().sub(P[q]).dot(fwd) < -0.1, 'dıştaki pedal arkada'); const kn = J.K[g > 0 ? 0 : 1]; assert.ok(kn.y < p[B.chest].y - 0.05, `diz göğse dayanmaz ${bike}`); assert.ok(P.pedalAngle > 0.3, 'burunlar aşağıda');
       seen.push([p[B.head], p[B.chest], F, R].map(v => v.clone()));
     }
     seen[0].forEach((v, i) => { const w = seen[1][i]; assert.ok(Math.hypot(v.x + w.x, v.y - w.y, v.z - w.z) < 0.05, `${bike} ayna ${i}`); });
@@ -58,5 +59,12 @@ test('kaydırma dilimleri: dört eski yön geniş payla yerinde, aşağı çapra
   const at = (deg, was, d, least) => wayOf(Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180), was, d, least); // + aşağı
   for (const d of [-20, -10, 0, 10, 20]) { assert.equal(at(d), 'right'); assert.equal(at(180 - d), 'left'); assert.equal(at(90 + d), 'down'); assert.equal(at(-90 + d), 'up'); } for (const d of [35, 45, 55]) { assert.equal(SWIPES[at(d)], 'whip:r'); assert.equal(SWIPES[at(180 - d)], 'whip:l'); }
   assert.equal(at(28, null, 20, 20), null, 'sınırda acele karar vermez'); assert.equal(at(28, null, 32, 20), 'downright'); assert.equal(at(32, 'right'), 'right', 'seçilen yön titremez'); assert.equal(at(60, 'down'), 'down'); assert.equal(at(45, 'down'), 'downright');
+});
+test('aceleci başparmak: gürültülü kaydırmada eski dört yön yerini korur, whip de çıkar; ilk karar sonradan değişmez', () => {
+  let s = 7; const r = () => (s = s * 48271 % 2147483647) / 2147483647, n = () => Math.sqrt(-2 * Math.log(r())) * Math.cos(2 * Math.PI * r()), N = 2000;
+  for (const [aim, deg] of Object.entries({ right: 0, left: 180, down: 90, up: -90, downright: 45, downleft: 135 })) { let good = 0, flip = 0; for (let i = 0; i < N; i++) {
+    const a = (deg + n() * 10) * Math.PI / 180, bend = n() * 0.1, len = 30 + r() * 50, T = 4 + r() * 5; let dir = null, first = null; // yön 10 derece şaşar, yol eğilir, parmak titrer
+    for (let k = 1; k <= T + 2; k++) { const u = Math.min(1, k / T), l = len * u * (2 - u), x = Math.cos(a + bend * u) * l + n() * 1.2, y = Math.sin(a + bend * u) * l + n() * 1.2, d = Math.hypot(x, y); if (d < 22) continue; dir = wayOf(x, y, dir, d, 22); first ||= dir; } dir ||= wayOf(Math.cos(a), Math.sin(a)); good += dir === aim; flip += !!first && first !== dir; }
+    assert.ok(good / N > (aim.length > 5 ? 0.9 : 0.97), `${aim} ${(good / N * 100).toFixed(1)}`); assert.ok(flip / N < 0.02, `${aim} titreme ${flip}`); }
 });
 test('whip sözleri Türkçede var', () => { for (const k of ['Whip', 'Whip, A or D picks the side', 'Down left|swipe', 'Down right|swipe', 'Four more tricks']) assert.ok(TR[k], k); assert.equal(TR.Whip, 'Whip'); });

@@ -9,14 +9,16 @@ import { clamp, smooth } from '../core/math.js';
 export const TURN = 1.5;
 /** Kumandanın istediği yan: + arka SOLA. Yansız istek ('whip': tuş, oyun kolu, Hareket düğmesi) yönü direksiyondan alır (game/physics.js). */
 export const SIDES = { 'whip:l': 1, 'whip:r': -1 };
-export const WHIP = { pitch: 0.4, roll: 0.56, y: 0.95, z: 0, up: 0.09, back: -0.02, counter: 0.5, tuck: -0.3, crank: 1.5 };
+export const WHIP = { pitch: 0.4, roll: 0.56, y: 0.95, z: 0, up: 0.09, back: -0.02, counter: 0.5, tuck: -0.3, crank: 0.8, toe: 0.45 };
 const q = new Quaternion(), r = new Quaternion(), v = new Vector3(), one = new Vector3(1, 1, 1), m = new Matrix4(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 /** Savruluşun payı 0..1 (işaretsiz). */
 export const swingK = s => clamp(Math.abs(s) / TURN, 0, 1.08);
 /** Gidonun savruluşla dönüşü (rad): açılırken ve küçük whip'te ön teker gidilen yöne bakmayı sürdürür, tam whip'te arkanın ardından içeri kıvrılır; dönerken yine önce o düzelir. */
 export function swingBar(s) { const u = swingK(s); return u ? Math.sign(s) * (WHIP.counter * smooth(0, 0.32, u) * smooth(1, 0.5, u) + WHIP.tuck * smooth(0.55, 1, u)) : 0; }
-/** Krank: dıştaki ayak yukarıda, öbürü aşağıda durur. crank: o anki (yatay) açı. */
-export function swingCrank(crank, s) { const u = smooth(0.1, 0.9, swingK(s)); if (!u) return crank; const flat = Math.round(crank / Math.PI) * Math.PI; return crank + (flat - Math.sign(s) * WHIP.crank * (Math.cos(flat) > 0 ? 1 : -1) - crank) * u; }
+/** Krank: dıştaki ayak arkada ve yukarıda, öbürü önde ve aşağıda durur (WHIP.crank: dıştaki kolun yataydan yukarı açısı); böylece dıştaki diz göğse değil üst boruya yakın kalır. Dıştaki ayak öndeyken istenirse pedal geriye, tepeden aşırılır. crank: o anki açı. */
+export function swingCrank(crank, s) { const u = smooth(0.1, 0.9, swingK(s)); if (!u) return crank; const flat = Math.round(crank / Math.PI) * Math.PI, fore = Math.cos(flat) * s > 0; return crank + (flat + (fore ? WHIP.crank - Math.PI : WHIP.crank) - crank) * u; }
+/** Pedalların ek eğimi (+: burun aşağı): savrulan bisiklette topuklar kalkar, ayak pedalı ucuyla yakalar. */
+export function swingToe(s) { return WHIP.toe * smooth(0.1, 0.9, swingK(s)); }
 /** Şasiye çarpılacak matris. flat 0..1: yere inmiş bisikletin payı; yatış ve arkanın yüksekliği söner, yalnız sapma kalır. */
 export function swing(s, flat = 0) {
   const g = Math.sign(s), u = swingK(s), k = smooth(0, 1, u) * (1 - flat), p = WHIP; q.setFromAxisAngle(Y, -s).multiply(r.setFromAxisAngle(X, p.pitch * k)).multiply(r.setFromAxisAngle(Z, g * p.roll * k));
@@ -25,6 +27,6 @@ export function swing(s, flat = 0) {
 
 /** Tam whip'te bedenin yeri (models/rider-pose.js): arka SOLA savrulurken yazılır, öbür yanda aynalanır. h: kalça göbeğin dinlenme yerinden, p/c/n: leğen, göğüs, baş açıları; e/k: dirsek ve diz yönleri (km: yarı yolda dıştaki diz üst borunun dışından dolaşır, kq payı), f: ayağın pedalda dönüşü (o: dıştaki, i: içteki yan). */
 export const WHIP_POSE = {
-  hx: -0.05, hy: 0.92, hz: -0.18, my: 0.88, ax: -0.02, ay: 0.12, az: -0.03, pp: 0.26, pr: 0.34, py: -0.3, cp: 0.38, cr: 0.14, cy: -0.3, np: 0.22, nr: 0, ny: 0,
-  eo: [0.5, -0.35, 0.8], ei: [0.9, 0.2, -0.6], ko: [-0.9, 0.35, 0.8], km: [1, 0, 0.5], kq: 0.7, ki: [-0.4, 0, 1], fo: 1.1, fi: 0,
+  hx: 0.04, hy: 1.02, hz: -0.3, my: 0.88, ax: -0.02, ay: 0.12, az: -0.03, pp: 0.1, pr: 0.34, py: -0.3, cp: 0.12, cr: 0.14, cy: -0.3, np: 0.22, nr: 0, ny: 0,
+  eo: [0.5, -0.35, 0.8], ei: [0.9, 0.2, -0.6], ko: [-0.9, 0.35, 0.8], km: [1, 0, 0.5], kq: 0.7, ki: [1, 0, 0.2], fo: 1.1, fi: 0,
 };
