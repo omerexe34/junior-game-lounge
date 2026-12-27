@@ -115,7 +115,7 @@ def bant(base):
     for j in range(1, 6): zarf = shapely.MultiPoint(np.vstack([u * r[:, j:j + 1], [[-.02, -.03], [.02, -.03]]])).convex_hull; r[:, j] = [shapely.LineString([(0, 0), a * .3]).intersection(zarf).length for a in u]
     q = o0 + d * r.reshape(-1, 1); N = M.unit(S.grad(base, q, 4e-3)); lift_ = np.tile([.0004, .0056, .0060, .0060, .0060, .0056, .0004], 31); lift_[-7:] = .0004; q = q + N * lift_[:, None]; mm, nn = 31, 7; N = N.reshape(mm, nn, 3); side = M.unit(np.gradient(q.reshape(mm, nn, 3), axis=1)); N[:, 0] = N[:, 0] * .3 - side[:, 0]; N[:, -1] = N[:, -1] * .3 + side[:, -1]; I = np.arange(mm * nn).reshape(mm, nn); T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); Nn = M.unit(N.reshape(-1, 3)); g_ = np.cross(q[T[:, 1]] - q[T[:, 0]], q[T[:, 2]] - q[T[:, 0]]); bad = (g_ * Nn[T].mean(1)).sum(1) < 0; T[bad] = T[bad][:, ::-1]; return (q, Nn, T), np.stack([.52 + .46 * np.repeat(np.linspace(0, 1, mm), nn), .62 + .30 * np.tile((vv + 1) / 2, mm)], 1)
 def shoe(H, name):
-    o = MODEL[name]; R = H.rig; g = last(o); f, base = upper(o, g); high = .92 if o['yaka'][0] > .13 else 0.0; p = SPart(name, R); p.opt = {'scale': [3.0, 3.0, 2.0, 2.1] if high else [3.2, 2.9, 1.9, 1.95], 'floor': .12, 'alone': True}; add = lambda m, mat, keep=0, uv=None: p.both(m, mat, keep, w=weights(R, m[0], high), uv=uv, alt={'paca': warp(m, paca)} if high else None)
+    o = MODEL[name]; R = H.rig; g = last(o); f, base = upper(o, g); high = .92 if o['yaka'][0] > .13 else 0.0; p = SPart(name, R); p.opt = {'scale': [3.0, 3.0, 2.0, 2.1] if high else [3.2, 2.9, 1.9, 1.95], 'floor': .12, 'floors': {'lace': 1}, 'alone': True}; add = lambda m, mat, keep=0, uv=None: p.both(m, mat, keep, w=weights(R, m[0], high), uv=uv, alt={'paca': warp(m, paca)} if high else None)
     m = M.solid(f, .0017); ic, deri = split(m, base(m[0], 1.0) + .0044); ic = split(ic, collar(o, ic[0]) - .030 - ic[0][:, 1])[0]  # iç yüzün yalnız ağza yakın 3 cm'si (astar) çizilir
     deri = split(deri, deri[0][:, 1] - spring(deri[0][:, 2]) - taban_ust(o, deri[0][:, 2]) + .005)[1]  # tabanın ardında kalan deri çizilmez: uzak düzeyde tabanı delmez
     n = deri[1].copy(); t = 1 - sm((deri[0][:, 1] - spring(deri[0][:, 2]) - taban_ust(o, deri[0][:, 2]) - .003) / .018); n[:, 1] += t * (np.maximum(n[:, 1], .06) - n[:, 1]); deri = (deri[0], M.unit(n), deri[2])  # kesik kenarda deri tabanın altına dönmez: aşağı bakan normal uzak düzeyde yanı karartır
@@ -136,6 +136,10 @@ def shoe(H, name):
     for i in range(n):
         A, C = e[0](zs[i]), e[1](zs[i]); add(lace(base, A, C, off + .0030), 'lace', 1) if i == 0 else None
         if i + 1 < n: add(lace(base, e[0](zs[i]), e[1](zs[i + 1]), off + .0034), 'lace', 1); add(lace(base, e[1](zs[i]), e[0](zs[i + 1]), off + .0052), 'lace', 1)
+    def serit(a, b, off, hw=.0028):
+        """Oyun düzeyinin bağcığı: üç kesitli yassı şerit (4 üçgen); bağcıksız ayakkabı arkadan ve yandan terlik gibi durur."""
+        t = np.array([[0], [.5], [1.]]); P, N = drape(base, a * (1 - t) + b * t + [0, .004, 0], off); P[0] -= N[0] * .0030; P[-1] -= N[-1] * .0030; y = M.unit(np.cross(N, P[-1] - P[0])); v = np.concatenate([P - y * hw, P + y * hw]); T = np.array([(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4)]); g = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); return v, np.vstack([N, N]), np.where(((g * N[1]).sum(1) < 0)[:, None], T[:, ::-1], T)
+    for i in range(n): [add(serit(e[0](zs[i]), e[1](zs[j]), off + .0030 + .0012 * k), 'lace', 7) for k, j in ((0, i), *(((1, i + 1),) if i + 1 < n else ()))]
     for i in range(n):
         for s in (0, 1): q, N = drape(base, e[s](zs[i])[None], .0004); add(M.ring(q[0] - N[0] * .001, q[0] + N[0] * .0013, .0036, .0019, 9, .0005), 'metal' if name != 'bez' else 'lace', 2)
     if name == 'dh': add(kayis, 'strap', 0, kuv)
