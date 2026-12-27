@@ -1,5 +1,5 @@
 /**
- * Filmin telefona inen dosyası, oyunun kendi yolundan: sürerken çekilir, albümden "Save to my phone" ile kaydedilir. Bu tarayıcıda H.264 ve AAC kodlayıcısı yoktur: yerlerine ffmpeg geçer (aynı arayüzle), Android kabuğunun yerine de dosyayı parça parça alan sahte bir JFNative.
+ * Filmin telefona inen dosyası, oyunun kendi yolundan: sürerken çekilir, albümden "Save to my phone" ile kaydedilir. Bu tarayıcıda AAC kodlayıcısı yoktur, H.264'ü zayıftır: yerlerine ffmpeg geçer (aynı arayüzle; GERCEK=1 resmi tarayıcının kendi H.264 kodlayıcısına yazdırır), Android kabuğunun yerine de dosyayı parça parça alan sahte bir JFNative.
  *   D=klasör [SN=1.5 film kaç saniye] [KAT=1 örnek] [BOY=1440|1080] [IZSIZ=1: izi at, çekilen filmi çevir] [KAP=mp4: tarayıcının kendi parçalı mp4'ü] node tools/play.mjs dev/film.mjs --size 844x390 --touch --q low --url sayfa.html
  * Çıkanlar: D/<ad>.mp4 (galeriye konacak dosya), D/ham.webm (çekilen), D/*.png (ekranlar). Sonra: node dev/film-bak.mjs D/<ad>.mp4
  */
@@ -22,15 +22,15 @@ function machine() {
         case 'ac': F = `${D}/${q.get('ad')}`; writeFileSync(F, ''); out = 1; break; case 'parca': appendFileSync(F, Buffer.from(String(b), 'base64')); out = 1; break; case 'ham': writeFileSync(`${D}/${q.get('ad')}`, b); break;
       }
     } catch (e) { console.log('[makine]', e.stack); w.writeHead(500, { 'access-control-allow-origin': '*' }); return w.end(); }
-    w.writeHead(200, { 'access-control-allow-origin': '*' }); w.end(typeof out === 'number' ? String(out) : out);
+    w.writeHead(200, { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }); w.end(typeof out === 'number' ? String(out) : out);
   });
   const head = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0); return b; }; return new Promise(ok => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}/`, get file() { return F; }, close: () => { server.closeAllConnections?.(); server.close(); } })));
 }
 /** Sayfada: VideoEncoder ve JFNative yerine geçenler. */
-function stand([url, kap]) {
+function stand([url, kap, real]) {
   if (kap) { const R = window.MediaRecorder; window.MediaRecorder = class extends R { constructor(s, o) { super(s, { ...o, mimeType: 'video/mp4;codecs=vp09.00.31.08,opus' }); } static isTypeSupported() { return true; } }; }
   const now = (is, q = {}, b = '') => { const x = new XMLHttpRequest(); x.open('POST', url + '?' + new URLSearchParams({ is, ...q }), false); x.send(b); return x.responseText; }, later = async (is, q = {}, b = '') => (await fetch(url + '?' + new URLSearchParams({ is, ...q }), { method: 'POST', body: b })).arrayBuffer();
-  window.VideoEncoder = class { constructor(o) { this.o = o; this.line = Promise.resolve(); this.q = 0; this.t = []; } static async isConfigSupported(c) { return { supported: c.codec.startsWith('avc1.64') }; } get encodeQueueSize() { return this.q; }
+  if (!real) window.VideoEncoder = class { constructor(o) { this.o = o; this.line = Promise.resolve(); this.q = 0; this.t = []; } static async isConfigSupported(c) { return { supported: c.codec.startsWith('avc1.64') }; } get encodeQueueSize() { return this.q; }
     configure(c) { this.c = c; this.id = later('v', { w: c.width, h: c.height, fps: c.framerate, bits: c.bitrate, key: c.framerate }).then(b => new TextDecoder().decode(b)); }
     encode(f, o) { const n = f.allocationSize(), b = new Uint8Array(n), g = f.clone(); this.q++; this.t.push(f.timestamp); (window.__renk ||= new Set()).add(f.format + ' ' + JSON.stringify(f.colorSpace)); this.line = this.line.then(async () => { let raw = b; if (g.format === 'I420') await g.copyTo(b); else { const c = new OffscreenCanvas(g.codedWidth, g.codedHeight).getContext('2d'); c.drawImage(g, 0, 0); const d = c.getImageData(0, 0, g.codedWidth, g.codedHeight).data, w = g.codedWidth, h = g.codedHeight; raw = new Uint8Array(w * h * 1.5); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; raw[y * w + x] = 16 + (65.7 * d[i] + 129 * d[i + 1] + 25 * d[i + 2]) / 256; if (!(x & 1) && !(y & 1)) { const k = (y >> 1) * (w >> 1) + (x >> 1); raw[w * h + k] = 128 + (-37.9 * d[i] - 74.5 * d[i + 1] + 112.4 * d[i + 2]) / 256; raw[w * h * 1.25 + k] = 128 + (112.4 * d[i] - 94.2 * d[i + 1] - 18.3 * d[i + 2]) / 256; } } } g.close(); await later('kare', { id: await this.id }, raw); this.q--; }).catch(e => this.o.error(e)); }
     async flush() { await this.line; const b = await later('son', { id: await this.id }), v = new DataView(b); let p = 0, i = 0; const take = () => { const n = v.getUint32(p), k = n >>> 31, len = n & 0x7fffffff, d = b.slice(p + 4, p + 4 + len); p += 4 + len; return [d, k]; }, [conf] = take(); while (p < b.byteLength) { const [d, k] = take(); this.o.output({ byteLength: d.byteLength, copyTo: t => t.set(new Uint8Array(d)), type: k ? 'key' : 'delta', timestamp: this.t[i] }, i ? undefined : { decoderConfig: { description: conf, colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'smpte170m', fullRange: false } } }); i++; } } close() {} };
@@ -38,7 +38,7 @@ function stand([url, kap]) {
     canKeep: () => true, fileRoom: () => 9e9, fileOpen: (ad, tur) => { window.__tur = tur; return +now('ac', { ad }); }, filePart: (id, b) => now('parca', {}, b) === '1', fileShare: () => true, fileKeep: () => false, fileKeepAt: (id, at) => (window.__an = at, window.__bitti = true), aacOpen: (rate, ch, bits) => +now('aac', { rate, ch, bits }), aacPart: (id, b) => (now('pcm', { id }, b), ''), aacEnd: id => now('aacson', { id }) };
 }
 export default async h => {
-  const { page } = h, M = await machine(), pic = n => page.screenshot({ path: `${D}/${n}.png` }); await page.addInitScript(stand, [M.url, process.env.KAP === 'mp4']); await h.start();
+  const { page } = h, M = await machine(), pic = n => page.screenshot({ path: `${D}/${n}.png` }); await page.addInitScript(stand, [M.url, process.env.KAP === 'mp4', !!process.env.GERCEK]); await h.start();
   await h.eval(() => { const g = __game; g.missions?.skipTutorial?.(); g.missions.active && g.missions.abort(); g.store.data.owned.push('ca_hero13', 'he_dh'); g.store.equip('he_dh'); g.store.equip('ca_hero13'); g.store.setting('kayitsayi', true); g.sim(4, { auto: false }, () => !g.shots.busy); g.ph.place(3.6, g.ground.height(3.6, -92, 400), -92, 0, 7); g.cam.snap(g.P); g.sim(0.6, { pedal: true }); });
   const film = await h.eval(async sec => { // oyunun saati sanal: yavaş bilgisayarda da film gerçek hızında çekilmiş olur
     const g = __game, real = performance.now.bind(performance), t0 = real(); let v = 0; performance.now = () => t0 + v; for (let i = 0; i < 12; i++) { v += 33.3; g.frame(1 / 30); } const cost = []; const ok = g.kask.toggle(); const f = g.iz.frame; g.iz.frame = (...a) => { const a0 = real(); f(...a); cost.push(real() - a0); };

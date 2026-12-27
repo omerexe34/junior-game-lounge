@@ -981,6 +981,7 @@ button.cekim { display: block; padding: 5px 5px 14px; background: #fff; box-shad
 .cyan { width: 12rem; display: flex; flex-direction: column; gap: .6rem; }
 .cbilgi { margin: 0 0 auto; }
 .btn.sil { color: var(--kiremit); }
+.ctam { opacity: .75; }
 .chazir { display: flex; flex-direction: column; gap: .6rem; }
 .cdolu { display: block; height: .6rem; background: #0a0f1433; }
 .cdolu i { display: block; height: 100%; background: var(--gunes); transform: scaleX(0); transform-origin: 0 50%; }
