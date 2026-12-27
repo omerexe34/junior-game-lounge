@@ -15,6 +15,7 @@ import { discPart, discSize } from './disc-kit.js';
 import { forkPrint } from './fork-kit.js';
 import { Lights, WORLD, carry } from './lite-light.js';
 import { bikePatterns, isLite, liteBike, liteBikeDepth } from './lite-model.js';
+import { CLEAN } from './mud-map.js';
 import { Palette, modelDepth, modelMaterial, putBone } from './model-material.js';
 import { liverySteps } from './livery.js';
 import { DESIGN } from './bike-art.js';
@@ -25,7 +26,7 @@ export { PEDAL } from './bike-build.js';
 const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında pay kalır
 const HARDTAIL_SAG = 0.07; // game/physics.js: arka yolu olmayan bisiklette kullanılan en küçük süspansiyon yolu
 const SIDES = [1, -1], REAR = [BONE.arm, BONE.stay, BONE.rock, BONE.shockA, BONE.shockB, BONE.spring], BONES = Object.keys(BONE).length;
-const LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 3] }; // [vitrin, oyun]: garajda telefon da en ayrıntılı modeli gösterir, oda boştur
+const LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 2], lean: [1, 3] }; // [vitrin, oyun]: garajda telefon da en ayrıntılı modeli gösterir, oda boştur. lean: quality.lean
 const OWN = ['hub', 'rotor', 'fork', 'shock', 'bar', 'grips', 'saddle', 'pedals'];
 
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
@@ -39,7 +40,7 @@ const geoCache = new Map(); // NPC bisikletleri aynı ağı paylaşır
 /**
  * @param loadout data/catalog.js kuşanımı. lod 0 oyuncu/vitrin, 1 NPC (en sade düzey, ortak ağ). quality.level ayrıntı düzeyini seçer.
  * Araç çerçevesi şasiye bağlıdır (fizik gövdeyi sıkışma kadar alçaltır): sıkışınca tekerler çerçevede yükselir.
- * game: true ise oyun kamerasına göre bir düzey sade kurulur; orta ayarda telefonda takip mesafesinden daha da sade parçalar çizilir (ready). shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3, vitrinde 1-2; 0: kopya yok, ağın kendisi düşürür).
+ * game: true ise oyun kamerasına göre bir düzey sade kurulur; telefonda takip mesafesinden daha da sade parçalar çizilir (ready). shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3, vitrinde 1-2; 0: kopya yok, ağın kendisi düşürür).
  * lazy: kurulurken giydirilmez; dressing(l) adım adım bitirilince görünür (dükkân).
  * planted: true verilirse tersine tekerler y=0'da kalır, şasi çöker (vitrin gibi fiziksiz sahneler için); sele borusu da ürün fotoğrafındaki gibi açıktır (spec: up).
  * light: telefonda (low, mid) ışığın geldiği yer (lite-light.js): sokak ya da dükkân odası. Orada malzeme ömür boyu birdir; donanım değişince yalnız dokuları ve paleti değişir.
@@ -48,8 +49,8 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   const group = new THREE.Group(); group.name = 'bisiklet'; const V = () => new THREE.Vector3();
   const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), lamp: V(), tail: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
-  const level = lod ? 3 : (LEVEL[quality?.rich ? 'high' : quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
-  const lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && quality.level === 'low') shade = 0; // düşük ayarda oyuncunun gölge haritası yoktur (world/sun.js)
+  const level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.rich ? 'high' : quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
+  const soil = { value: CLEAN }, lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && level > 2) shade = 0; // en sade ağın uzak kopyası olmaz; orada gölge haritası da yoktur (world/sun.js)
   let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
 
   function clear() { if (mesh) { group.remove(mesh); if (!mesh.userData.shared) mesh.geometry.dispose(); if (!own) { mesh.material.dispose(); mesh.customDepthMaterial.dispose(); } mesh = null; } }
@@ -71,11 +72,11 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
     finally { if (!done) { fresh?.dispose(); if (!lod && !same) a.geometry.dispose(); } } // yarıda bırakıldı: başka parça seçildi
     if (art !== artKey) { livery?.dispose(); livery = fresh; artKey = art; } if (!same) install(a, shape, tread); (own ? own.uniforms : mesh.material.uniforms2).uLiv.value = livery;
-    key = k; const M = materials(o, item, paint, { ...set, far: level > 2 }); if (level > 1) M.tread.kind = 4; A.mats.forEach((name, i) => M[name] && (own ? own.userData.paint(i, M[name]) : palette.set(i, M[name]))); update(last);
+    key = k; const M = materials(o, item, paint, { ...set, far: level > 2 }); if (level > 1) M.tread.kind = 4; if (own && level < 3) M.spoke.kind = 0.5; A.mats.forEach((name, i) => M[name] && (own ? own.userData.paint(i, M[name]) : palette.set(i, M[name]))); update(last);
   }
   /** Kurulan ağ eskisinin yerine geçer. */
   function install(a, shape, tread) {
-    clear(); A = a; o = a.o; const mat = own || modelMaterial({ bones: BONES, palette, livery, tread: level > 1 && !lod ? treadMap(tread) : null, coat: level < 3 && quality?.level !== 'low', flex }); mesh = new THREE.Mesh(A.geometry, mat); mesh.customDepthMaterial = dark || modelDepth(mat, BONES); if (own) { own.uniforms.uPat.value = bikePatterns(tread); mesh.onBeforeRender = ready; } mesh.userData = { shape, shared: !!lod }; mesh.name = 'bisiklet'; mesh.castShadow = true; mesh.receiveShadow = !lod;
+    clear(); A = a; o = a.o; const mat = own || modelMaterial({ bones: BONES, palette, livery, tread: level > 1 && !lod ? treadMap(tread) : null, coat: level < 3 && quality?.level !== 'low', flex, soil }); mesh = new THREE.Mesh(A.geometry, mat); mesh.customDepthMaterial = dark || modelDepth(mat, BONES); if (own) { own.uniforms.uPat.value = bikePatterns(tread); mesh.onBeforeRender = ready; } mesh.userData = { shape, shared: !!lod }; mesh.name = 'bisiklet'; mesh.castShadow = true; mesh.receiveShadow = !lod;
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.35); mesh.matrixAutoUpdate = false; const g = A.geometry, { main: n, dark: from } = g.userData, m = g.index.count - from; if (m > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => g.setDrawRange(from, sc.userData.uzak ? 0 : m); mesh.onAfterShadow = () => g.setDrawRange(0, n); } group.add(mesh);
     if (flex) { flex.uAxisP.value.set(0, o.S0[0], o.S0[1], 0); flex.uAxisD.value.set(0, o.up[0], o.up[1], 0); flex.uChain.value = A.chain.data; }
   }
@@ -114,5 +115,5 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     points.seat.copy(rest.seat).applyMatrix4(frame); points.bb.copy(rest.bb).applyMatrix4(frame); points.head.copy(rest.head).applyMatrix4(chassis); points.axleF.set(0, tmpA[0], tmpA[1]).applyMatrix4(front); points.axleR.set(0, rear[0], rear[1]).applyMatrix4(frame); points.lamp.copy(rest.lamp).applyMatrix4(front); points.tail.copy(rest.tail).applyMatrix4(frame); points.quat.setFromRotationMatrix(frame);
   }
   if (!lazy) apply(loadout);
-  return { group, points, bones, update, apply, dressing, lite: !!own, get spec() { return o; }, get mats() { return A.mats; }, get tris() { return A.geometry.userData.main / 3; }, dispose() { clear(); livery?.dispose(); palette?.texture.dispose(); own?.dispose(); dark?.dispose(); group.removeFromParent(); } };
+  return { group, points, bones, update, apply, dressing, lite: !!own, /** Üstündeki çamur: MUD ya da CLEAN (mud-map.js). */ set soil(v) { soil.value = v; if (lights) lights.soil = v; }, get spec() { return o; }, get mats() { return A.mats; }, get tris() { return A.geometry.userData.main / 3; }, dispose() { clear(); livery?.dispose(); palette?.texture.dispose(); own?.dispose(); dark?.dispose(); group.removeFromParent(); } };
 }

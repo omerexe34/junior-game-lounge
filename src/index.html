@@ -17,7 +17,14 @@
   <canvas id="game" tabindex="-1"></canvas>
   <div id="ui"></div>
   <div id="loading" class="screen title loading" role="status">
-    <img class="lfoto" src="ACILIS" alt="">
+    <img class="lfoto" id="lfoto" alt="" style="background-size:cover"><script>
+    // Yükleme resmi: her açılışta sıradaki, yalnız o okunur. Büyük resim çözülene dek yerinde kendi küçüğü durur (on.json), ikisi aynı kadrajdadır: değişim yumuşar, yer oynamaz
+    (function () {
+      var R = /*ACILIS*/[], K = 'jf-acilis-resmi', n = Math.floor(Math.random() * R.length), e = document.getElementById('lfoto'); if (!R.length) return;
+      try { n = (+window.localStorage.getItem(K) || 0) % R.length; window.localStorage.setItem(K, n + 1); } catch (x) { /* depo kapalı: rastgele */ }
+      e.style.backgroundImage = 'url(data:image/webp;base64,' + R[n].on + ')'; e.style.backgroundPosition = e.style.objectPosition = R[n].at; e.decoding = 'async'; e.fetchPriority = 'high'; e.src = R[n].src;
+    })();
+    </script>
     <div class="marka" role="img" aria-label="Stepdown"><!--LOGO--></div>
     <svg class="lyer" viewBox="0 0 12 21" preserveAspectRatio="none" aria-hidden="true"><path class="yer" d="M-1 0H1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h2V22H-1z"/><path class="boya" d="M-1 0H1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h2"/></svg>
     <div class="lyol" id="load-bar"><svg viewBox="-2 -4 90 78" aria-hidden="true"><g id="binici"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="4.2"><circle cx="17" cy="58" r="12.5"/><circle cx="69" cy="58" r="12.5"/></g><path stroke-width="4.6" d="M17 58 33 44 57 40.5 41 59zM33 44l8 15M69 58 59 33.5M52.5 32.5 62 31"/><path stroke-width="7.5" d="M41 59 48.5 45 29 34"/><path stroke-width="9.5" d="M29 33.5 45 18"/><path stroke-width="5.8" d="M45.5 19.5 47 31.5 57.5 31.5"/></g><path fill="currentColor" d="M44.5 10.5C44 3.5 49.5-.5 56-.5c6 0 10 3.5 10.5 8.5l5.5 1-.8 2.6-7.7-.6-.7 1.8 4 2.2-1.3 4.8-6.5 1.2-4.5-4.2c-4.5-.3-9.5-1.5-10-6.3z"/></g></svg></div>
@@ -48,7 +55,7 @@
   // DIL: bu dosyadaki sözlerin çevirileri; derlerken dolar (tools/build.mjs). Deposu kapalı tarayıcıda seçim window.name ile gelir (ui/donus.js)
   var DIL = /*DIL*/{}, L = '', K = 'junior-freeride', A = navigator.languages || [navigator.language || ''];
   try { L = JSON.parse(W.localStorage.getItem(K)).settings.lang || ''; } catch (e) { /* kayıt yok */ }
-  if (!L) try { L = JSON.parse(W.name.split(K + '.don')[1]).lang || ''; } catch (e) { /* yeni açılış */ }
+  if (!L) try { L = JSON.parse(W.name.split(K + '.don4')[1]).lang || ''; } catch (e) { /* yeni açılış */ }
   for (var j = 0; j < A.length && !L; j++) for (var k in DIL) { var c = A[j].toLowerCase(); if (c === k.toLowerCase() || c.split('-')[0] === k) { L = k; break; } }
   D.documentElement.lang = L = L || 'en';
   function T(s) { return DIL[L] && DIL[L][s] || s; }

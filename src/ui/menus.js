@@ -17,7 +17,7 @@ const plate = (ctx, label, fn, sub) => ctx.btn('levha', [h('b', null, label), su
 const corner = (ctx, name, label, fn) => ctx.btn('simge', icon(name), fn, { 'aria-label': label });
 
 /** Odadaysa kaç kişi, değilse boş. */
-const crowd = ctx => (ctx.net?.room ? tn('{n} rider here|{n} riders here', ctx.net.riders.size + 1) : '');
+const crowd = ctx => (ctx.net?.room ? tn('{n} rider here|{n} riders here', ctx.net.count) : '');
 
 /** Hat, meydan ve tek teker yollarından alınan madalyalar. */
 const medals = ctx => { const L = (ctx.missions?.list || []).filter(m => /^(race|zone|mile)$/.test(m.kind)); return L.length ? t('{n} of {all} medals', { n: num(L.filter(m => m.medal > 0).length), all: num(L.length) }) : ''; };

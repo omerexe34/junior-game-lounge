@@ -3,7 +3,7 @@
  * Spiker değildir: gerçek bir an olunca bir şey söyler, çoğu zaman susar. Aynı anda tek söz; büyük an küçüğü yener, 0,6 sn içinde söylenemeyen söz düşer.
  */
 const REST = [0, 3, 12, 28], LATE = 0.6, FRESH = 300, AGAIN = 75; // türüne göre son sözden sonraki en kısa ara (sn), sözün bekleyebileceği süre, bir varyantın yeniden duyulmasını istediğimiz ve en erken duyulabileceği süre
-const MINUTE = 3, LOUD = 8, HUSH = 5; // dakikada en çok kaç söz (ders, sayım, sonuç ve w >= LOUD olan büyük anlar sayılmaz), arkadaşlarından biri konuştuktan sonra susulan süre (sn)
+const MINUTE = 3, LOUD = 8, HUSH = 5, HELLO = 90; // dakikada en çok kaç söz (ders, sayım, sonuç ve w >= LOUD olan büyük anlar sayılmaz), arkadaşlarından biri konuştuktan sonra susulan süre, ilk karşılamanın söylenebileceği süre (sn)
 /** Sesi olan diller. Öteki dillerde oyuncu ayardan birini seçmezse kimse konuşmaz. */
 export const SESLI = ['tr', 'en'];
 /** Türler: 0 ders ve sayım (beklemez), 1 yarışın sonucu, 2 gerçek an, 3 laf arasında. ders: "yalnız ders ve yarış" ayarında da duyulur. */
@@ -28,7 +28,7 @@ const BIG = { air: 1.25, drop: 5.5, score: 250, steps: 45, fast: 15, near: 0.05,
  * seen: kalıcı işaretler { has(ad), add(ad) } (ilk karşılama bir kez).
  */
 export function createDost({ bus, say, stock, cut = () => {}, mode = () => 'acik', quiet = () => false, seen = null, rand = Math.random }) {
-  let now = 0, end = -1e3, last = '', due = null, live = false, lesson = null, greeted = false, race = false, counting = false, fast = 0, still = 0, wet = 0, leapt = -1e3, card = null, heard = -1e3, me = null;
+  let now = 0, end = -1e3, last = '', due = null, live = false, lesson = null, greeted = false, race = false, counting = false, fast = 0, still = 0, wet = 0, leapt = -1e3, card = null, first = 0, heard = -1e3, me = null;
   const told = new Map(), at = new Map(), done = new Set(), taught = new Set(), golds = new Set(), lately = []; // sözün, durumun son söylenişi; bu açılışta bir kezlikler; dersi anlatılanlar; altını söylenen hatlar; son sözlerin saatleri
   /** Uzun süredir duyulmamış varyant; hepsi tazeyse önemli an en eskisini söyler (o da yeniyse susar), küçük an hep susar. Ders ve sayım her zaman söylenir. */
   function pick(key, r) {
@@ -41,7 +41,7 @@ export function createDost({ bus, say, stock, cut = () => {}, mode = () => 'acik
   }
   function speak() {
     if (!due || now < due.from) return; if (now > due.until || now - heard < HUSH) { due = null; return; }
-    const { key } = due, r = RULES[key]; if (now < end) { if (r.w < 20) return; cut(); end = now; } // sayım süren sözü keser: saat beklemez
+    const { key } = due, r = RULES[key]; if (now < end) { if (r.w < 20 && (r.kind || r.w < 10 || last.startsWith('acilis'))) return; cut(); end = now; } // sayım, "zıpla" ve "havada bir şey yap" süren sözü keser: o an beklemez. İlk karşılamayı yalnız sayım keser
     if (now - end < REST[r.kind]) return; due = null; const small = r.kind > 1 && r.w < LOUD; while (lately.length && now - lately[0] > 60) lately.shift(); if (small && lately.length >= MINUTE) return;
     const i = pick(key, r), s = i < 0 ? 0 : say(key, i); if (!s) return;
     end = now + s; last = key + i; told.set(last, now); at.set(key, now); if (small) lately.push(now); if (r.once) done.add(key); if (key === 'acilis') seen?.add(key);
@@ -72,7 +72,8 @@ export function createDost({ bus, say, stock, cut = () => {}, mode = () => 'acik
     update(dt, s) {
       now += dt; me = s.player; if (quiet()) heard = now; if (s.on && !live) live = true; else if (!s.on) { lesson = null; still = 0; if (s.title) live = false; }
       if (s.on) {
-        if (!greeted) { greeted = true; if (seen && !seen.has('acilis') && stock('acilis')) { want('acilis'); } else want('basla'); }
+        if (!greeted) { greeted = true; first = !!seen && !seen.has('acilis') && stock('acilis') > 0 ? now + HELLO : 0; if (!first) want('basla'); }
+        if (first && !due && !s.lesson && !counting && !s.player?.airborne && now - end >= REST[1]) { if (now < first) want('acilis'); if (now >= first || done.has('acilis')) first = 0; } // ilk karşılama derslerin arasında bir boşluk bekler
         if (s.lesson !== lesson) { lesson = s.lesson; if (lesson && RULES[lesson] && !done.has(lesson) && want(lesson)) taught.add(lesson); }
         if (lesson && due?.key === lesson) due.until = now + 0.3; else if (due && due.key !== lesson && taught.has(due.key) && now > due.from) due = null; // ders ekrandayken sözü bekler, ders kapanınca söylenmez
         const P = s.player, v = Math.abs(P?.speed) || 0, ride = P?.mode === 'ride'; fast = ride && !P.airborne && v > BIG.fast ? fast + dt : 0; if (fast > 1.2) { fast = -20; want('hizli'); }

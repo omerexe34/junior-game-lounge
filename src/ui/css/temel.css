@@ -165,10 +165,9 @@ input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0;
 .fiyat.az { color: var(--hafif); }
 .takili { font: 800 var(--y1)/1.1 var(--yazi); }
 .senin { font: 600 var(--y1)/1.1 var(--yazi); color: var(--hafif); }
-.kilit canvas { opacity: .4; }
+.kilit .thumb img { opacity: .4; }
 .kilit .fiyat { font: 600 var(--y1)/1.1 var(--yazi); color: var(--hafif); }
 .thumb { display: grid; place-items: center; }
-.thumb canvas { display: block; max-width: 100%; max-height: 100%; }
 /* Derece noktası: kazanılan dolu, kazanılmayan halka */
 .para { flex: none; display: inline-block; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: .2rem solid var(--p1); }
 .para.var { background: var(--p1); }

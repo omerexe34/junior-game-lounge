@@ -8,12 +8,12 @@ const WHEEL_PACE = 16, WHEEL_TOP = 20000, SLACK = 5; // m/s: arka tekerin üstü
 
 /**
  * Hattın tanımı (src/net/codec.js courseOf). Sunucu haritayı bilmez, yollanan tanıma da güvenmez: dereceler tanımın özetine yazılır. Hattı kısa göstermek isteyen ayrı bir listeye yazmış olur, gerçek listeye dokunamaz.
- * -> { id, key, n: kapı sayısı, gold, finish: [x, z], min: inilebilecek en kısa süre (ms), reach: [her kapıya en erken varış, ms] }
+ * -> { id, key, n: kapı sayısı, gold, start, finish: [x, z], min: inilebilecek en kısa süre (ms), reach: [her kapıya en erken varış, ms] }
  */
 export function readCourse(raw) {
   const { id, gold, pts } = raw && typeof raw === 'object' ? raw : {}, real = v => typeof v === 'number' && Math.abs(v) < 20000; if (typeof id !== 'string' || !/^[\w-]{1,32}$/.test(id) || !real(gold) || gold < 5 || gold > 1800 || !Array.isArray(pts) || pts.length < 2 || pts.length > 120 || !pts.every(p => Array.isArray(p) && p.length === 2 && p.every(real))) refuse('bad');
   let way = 0; const P = pts.map(p => p.map(v => Math.round(v * 10))), G = Math.round(gold * 10), reach = P.map((p, i) => (i ? Math.round((way += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) / 10) / BURST * 1000) : 0)); if (way < 20) refuse('bad');
-  return { id, n: P.length, gold: G / 10, finish: P.at(-1).map(v => v / 10), min: Math.round(Math.max(G * 100 * SHARE, way / PACE * 1000)), reach, key: id + '.' + createHash('sha256').update(JSON.stringify([id, G, P])).digest('base64url').slice(0, 16) };
+  return { id, n: P.length, gold: G / 10, start: P[0].map(v => v / 10), finish: P.at(-1).map(v => v / 10), min: Math.round(Math.max(G * 100 * SHARE, way / PACE * 1000)), reach, key: id + '.' + createHash('sha256').update(JSON.stringify([id, G, P])).digest('base64url').slice(0, 16) };
 }
 
 /** Dereceler ve basamak listesi. clock: inişin süresini ölçen saat (ms); takvimdir ki yeniden başlayan sunucu da ölçebilsin. now: takvim (sn). */

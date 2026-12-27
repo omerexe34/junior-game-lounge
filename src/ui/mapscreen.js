@@ -3,7 +3,7 @@ import { ZONE_PAY, linePay, transferBase } from '../game/missions-econ.js';
 import { coins, num, t, time, upper } from '../i18n/index.js';
 import { h, cls } from './dom.js';
 import { hasPhoto, photo } from './foto.js';
-import { drawMap, drawMate, drawPlayer, lineLength, mark, route, X0, X1, Z0, Z1 } from './pafta.js';
+import { drawMap, drawDot, drawMate, drawPlayer, lineLength, mark, route, X0, X1, Z0, Z1 } from './pafta.js';
 import { olculer } from './oge.js';
 import { best, coin, missionId, places } from './worldinfo.js';
 
@@ -32,16 +32,17 @@ export function createMapScreen(ctx) {
   }
   /** Arkadaşların okları ve adları; harita ya da biri kıpırdadıysa çizilir. */
   function friends(moved) {
-    const list = ctx.hud?.others || [], d = Math.min(2, devicePixelRatio || 1), k = rem / 16; if (crowd.hidden === list.length > 0) crowd.hidden = !list.length; if (!list.length) return;
-    let sum = 0.5; for (const q of list) sum += Math.round(q.x * s) + Math.round(q.z * s) * 1.37 + Math.round(q.yaw * 8) * 0.071; if (sum === crowded && !moved) return; crowded = sum;
+    const list = ctx.hud?.others || [], dots = ctx.hud?.dots || [], any = list.length + dots.length > 0, d = Math.min(3, devicePixelRatio || 1), k = rem / 16; if (crowd.hidden === any) crowd.hidden = !any; if (!any) return;
+    let sum = 0.5; for (const q of list) sum += Math.round(q.x * s) + Math.round(q.z * s) * 1.37 + Math.round(q.yaw * 8) * 0.071; for (const q of dots) sum += Math.round(q.x * s) + Math.round(q.z * s) * 1.37; if (sum === crowded && !moved) return; crowded = sum;
     const w = Math.round(W * d), hh = Math.round(H * d); if (crowd.width !== w || crowd.height !== hh) { crowd.width = w; crowd.height = hh; crowd.style.width = W + 'px'; crowd.style.height = H + 'px'; } cg.setTransform(d, 0, 0, d, 0, 0); cg.clearRect(0, 0, W, H);
     cg.font = `700 ${(rem * 0.92).toFixed(1)}px "Sofia", "Arial Narrow", sans-serif`; cg.textBaseline = 'middle'; cg.lineJoin = 'round'; cg.lineWidth = rem * 0.28; cg.strokeStyle = HALO;
+    for (const q of dots) { const x = W / 2 + (q.x - cx) * s, y = H / 2 + (q.z - cz) * s; if (x > -9 && y > -9 && x < W + 9 && y < H + 9) drawDot(cg, x, y, 3.6 * k); }
     const put = []; for (const q of list) { const x = W / 2 + (q.x - cx) * s, y = H / 2 + (q.z - cz) * s; drawMate(cg, x, y, 10 * k, Math.PI - q.yaw, q.color); if (put.some(([a, b]) => Math.abs(a - x) < 6 * rem && Math.abs(b - y) < rem)) continue; put.push([x, y]); cg.strokeText(q.name, x + 13 * k, y); cg.fillStyle = q.color; cg.fillText(q.name, x + 13 * k, y); } // sıkışıkta yalnız ok kalır, yaklaşınca adı çıkar
   }
   function zoomAt(x, y, k) { const wx = cx + (x - W / 2) / s, wz = cz + (y - H / 2) / s; s = clamp(s * k, low(), MOST); cx = wx - (x - W / 2) / s; cz = wz - (y - H / 2) / s; }
   function glide(x, z) { to = [x, z]; vx = vz = 0; }
   function resize() {
-    W = el.clientWidth; H = el.clientHeight; if (!W) return; const d = Math.min(2, devicePixelRatio || 1); rem = parseFloat(getComputedStyle(document.documentElement).fontSize); cw = Math.round(W * (1 + 2 * EDGE)); ch = Math.round(H * (1 + 2 * EDGE));
+    W = el.clientWidth; H = el.clientHeight; if (!W) return; const d = Math.min(3, devicePixelRatio || 1); rem = parseFloat(getComputedStyle(document.documentElement).fontSize); cw = Math.round(W * (1 + 2 * EDGE)); ch = Math.round(H * (1 + 2 * EDGE));
     cv.width = Math.round(cw * d); cv.height = Math.round(ch * d); cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; drawn = null;
   }
 

@@ -55,7 +55,7 @@ export function createCard(ctx) {
   const row = (label, value, sign) => h('div', null, sign, h('span', null, label), h('b', null, value));
   function paint() {
     const race = r.kind === 'race', v = race ? r.time : r.score ?? null, m = r.fail ? null : r.medal, word = r.fail && v == null ? r.fail : null, g = r.gift, T = !r.fail && r.table || null, any = x => (race ? time(x) : show(x)), said = record(race, v); text(name, t(r.name));
-    text(value, word || (v == null ? t('Delivered') : any(v))); value.classList.toggle('uzun', !!word || v == null); text(note, said); text(aim, ''); slip.classList.toggle('yersiz', !T); place.hidden = board.hidden = !T; if (T) ranks(T);
+    text(value, word || (v == null ? t('Delivered') : any(v))); value.classList.toggle('uzun', !!word || v == null); text(note, r.wet && said ? t('{text}, on a wet road', { text: said }) : said); text(aim, ''); slip.classList.toggle('yersiz', !T); place.hidden = board.hidden = !T; if (T) ranks(T);
     mates = !!T?.friends || r.kind === 'race' && ctx.together?.last === r.id;
     const L = shorten(r.parts), beat = !said && r.before != null && v != null, sheet = [beat && row(t('Your best'), any(r.before)), r.aim && row(t(MEDAL_NAME[r.aim.medal]), any(r.aim.at), coin(['bronze', 'silver', 'gold'].indexOf(r.aim.medal) + 1, true)), r.wheelie && row(t('Longest wheelie yet'), t('{m} m', { m: num(r.wheelie) }))].filter(Boolean);
     rows.hidden = !!T; rows.replaceChildren(...sheet, ...L.map(p => row(p.label, coins(p.money)))); // yarışta çizelge vardır, para yalnız sağ üstte toplam durur
@@ -82,8 +82,8 @@ export function createCard(ctx) {
       ctx.act('yana', SIDE); if (!result) { if (r) money(); return; } r = result; t0 = performance.now(); told = hit = false; open = true; shown = -1; warmThumbs(); paint(); money(); put(0); stage(0); ctx.buzz(12); if (reduced()) { tell(); finish(); }
     },
     update() {
-      if (!open) return; const s = (performance.now() - t0) / 1000, at = r.fail ? 0.15 : HIT[r.medal] ?? HIT.silver, dur = Math.min(COUNT[1], COUNT[0] + r.money / 4000), k = Math.min(1, Math.max(0, (s - at - 0.12) / dur));
-      if (!hit && s >= at) { hit = true; stage(1); if (!r.fail) ctx.buzz(r.medal === 'gold' ? 45 : 28); } if (k > 0 && !told) { tell(); stage(2); } put(Math.round(r.money * (1 - (1 - k) ** 3))); if (k >= 1) finish();
+      if (!open) return; const s = (performance.now() - t0) / 1000, at = r.fail ? 0.15 : HIT[r.medal] ?? HIT.silver, dur = Math.min(COUNT[1], COUNT[0] + r.money / 40), k = Math.min(1, Math.max(0, (s - at - 0.12) / dur));
+      if (!hit && s >= at) { hit = true; stage(1); if (!r.fail) ctx.buzz(r.medal === 'gold' ? 45 : 28); } if (k > 0 && !told) { tell(); stage(2); } put(Math.ceil(r.money * (1 - (1 - k) ** 3))); if (k >= 1) finish();
     },
   };
 }

@@ -1,31 +1,39 @@
 import { PACKS, STARTER } from '../data/market.js';
 
 export const PRODUCTS = [...PACKS, STARTER].map(p => p.id);
-/** Mağazanın makbuzundan (purchaseToken) oyunun fişi: SHA-256, base64url. Sunucu da aynısını hesaplar (server/src/purchases.js), aynı alım iki yoldan gelse de bir kez işlenir. */
+/** App Store'un makbuzuysa (imzalı yazı: başlık.içerik.imza) alışverişin numarası, değilse ''. */
+export function dealOf(token) {
+  const p = String(token).split('.'); if (p.length !== 3) return ''; try { const d = JSON.parse(atob(p[1].replace(/-/g, '+').replace(/_/g, '/'))).transactionId; return typeof d === 'string' ? d : ''; } catch { return ''; }
+}
+/**
+ * Mağazanın makbuzundan oyunun fişi: SHA-256, base64url. Sunucu da aynısını hesaplar (server/src/purchases.js), aynı alım iki yoldan gelse de bir kez işlenir.
+ * Google'da makbuzun kendisinden, Apple'da alışverişin numarasından: Apple aynı alışverişi her seferinde yeniden imzalar, yazısı değişir.
+ */
 export async function receiptOf(token) {
-  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const deal = dealOf(token), b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(deal ? 'apple:' + deal : token))); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 /**
  * Kasa: mağazada ödeneni oyunda verir. Ne iki kez verir ne kaybeder; sıra hep aynıdır:
  *   ödendi → sunucu doğrular ve hesaba yazar → Coin verilir ve kaydedilir (store.grant) → mağazaya "verildi" denir (native.shop.done).
  * Arada uygulama ölürse satın alma mağazada bekler, sonraki açılışta restore() onu bulup kaldığı yerden sürer; Coin verilmişse fişi kayıttadır, yalnız mağazaya söylenir.
- * Sunucuya ulaşılamazsa ödeyen beklemez: Coin hemen verilir, makbuz data.net.owed'da durur ve sonra yollanır (kaydı silmek onu silmez). Sunucu "geçersiz" derse bir şey verilmez, mağazaya da söylenmez; Google üç gün içinde parayı geri verir.
+ * Sunucuya ulaşılamazsa ödeyen beklemez: Coin hemen verilir, makbuz data.net.owed'da durur ve sonra yollanır (kaydı silmek onu silmez). Sunucu "geçersiz" derse bir şey verilmez, mağazaya da söylenmez; Google üç gün içinde parayı geri verir. Apple geri vermez ve alışverişi her açılışta yine gösterir: geri çevrilen fiş data.net.denied'da durur, oyuncunun kimliği değişmedikçe yeniden sorulmaz.
  * Hesapta duran alımlar (pull) yeni telefona ve sıfırlanan kayda geri gelir. net(): birlikte sürüş katmanı ya da null. Olay: 'shop' { coins } arkadan gelen Coin, { } fiyatlar geldi.
  */
 export function createTill({ native, store, bus, net = () => null, digest = receiptOf }) {
   const { shop } = native || {}, { data } = store, running = new Map(), mine = new Set() /* düğmeyle alınanlar: yanıtı oyuncuya düğme söyler */, account = () => { const n = net(); return n?.address ? n.account : null; }, box = () => (data.net ||= {});
   const owed = () => (Array.isArray(data.net?.owed) ? data.net.owed : []), seen = receipt => data.market.seen.includes(receipt);
 
-  /** 'ok' sunucu yazdı · 'later' şimdi sorulamadı · 'wait' para daha ödenmedi · 'no' geçersiz ya da başka hesabın */
+  /** 'ok' sunucu yazdı · 'later' şimdi sorulamadı · 'odd' bu makbuzu hiç yazmayacak ama sahte de demedi (deneme alışverişi, anlamadığı istek): Coin verilir, yeniden yollanmaz · 'wait' para daha ödenmedi · 'no' geçersiz ya da başka hesabın */
   async function check(id, token) {
     const a = account(); if (!a || a.me.out) return 'later'; if (!a.me.token && !(await a.guest()).ok) return 'later';
-    const r = await a.purchase(id, token); if (r.ok) return 'ok'; if (r.error === 'auth') a.expire(); return r.error === 'pending' ? 'wait' : r.error === 'used' || r.error === 'unpaid' ? 'no' : 'later';
+    const r = await a.purchase(id, token, dealOf(token) ? 'apple' : ''); if (r.ok) return 'ok'; if (r.error === 'auth') a.expire(); return r.error === 'pending' ? 'wait' : r.error === 'used' || r.error === 'unpaid' ? 'no' : ['test', 'bad', 'big'].includes(r.error) ? 'odd' : 'later';
   }
   const finish = p => shop.done(p.token, p.id === STARTER.id);
   async function work(p) {
     if (!p.paid) return { wait: true }; const receipt = await digest(p.token); if (seen(receipt)) { if (!p.done) finish(p); return {}; }
-    const how = await check(p.id, p.token); if (how === 'wait') return { wait: true }; if (how === 'no') return { no: true };
+    const who = () => account()?.me.id || '', apple = !!dealOf(p.token); if (apple && who() && data.net.denied?.[receipt] === who()) return { no: true }; const how = await check(p.id, p.token); if (how === 'wait') return { wait: true };
+    if (how === 'no') { if (apple) { box().denied = Object.fromEntries([...Object.entries(data.net.denied || {}).filter(([r]) => r !== receipt), [receipt, who()]].slice(-50)); store.save(); } return { no: true }; }
     const n = seen(receipt) ? 0 : store.grant(p.id, receipt); if (!seen(receipt)) return { no: true }; // bu sürümün tanımadığı ürün
     if (how === 'later') box().owed = [...owed().filter(o => o.token !== p.token), { id: p.id, token: p.token }]; if (!store.save()) return { coins: n }; // telefon yazamadı: mağazaya söylenmez, satın alma sonra yeniden gelir
     if (!p.done) finish(p); return { coins: n };

@@ -9,7 +9,7 @@ import { LONGEST, createRecorder } from './telefon-kayit.js';
  * Menü, telefon, arama ve uygulamadan çıkış kaydı bitirir ve saklar. Yer azsa film baştan kısa tutulur: çekilen her film albüme sığar.
  * `anlar` ayarı: sürerken arkada kısa bir film döner; iyi bir iniş, transfer ya da düşüşten sonra dört saniye boyunca saklanabilir. Kareyi yavaşlatan telefonda kendini kapatır.
  */
-export const FILM = 180, SIZES = [[1280, 720, 4e6], [960, 540, 2.4e6]]; // sn; [en, boy, bit/sn]: üç dakika 720p yaklaşık 93 MB
+export const FILM = 180, SIZES = [[1920, 1080, 8e6], [1280, 720, 4e6], [960, 540, 2.4e6]]; // sn; [en, boy, bit/sn]: üç dakika 720p yaklaşık 93 MB
 const THUMB = 0.8, SHORT = 8, OFFER = 4, TAIL = 1.3, FRESH = 24, MIN = 5, SLOWER = 1.15, FAST = 19, SETTLE = 6; // sn: çift dokunuşun ikincisi filmi bitirmez · bundan kısa film başlamaz · öneri süresi · anın ardından çekilen · dönen film bundan sonra sakin bir yerde yenilenir · en kısa an; kat ve ms: dönen filmin izinli yavaşlatması; sn: ölçü
 
 export function createKaskKayit({ store, bus, album, player: P, tel, sound, place, level = 'mid', make = createRecorder }) {
@@ -29,7 +29,7 @@ export function createKaskKayit({ store, bus, album, player: P, tel, sound, plac
     const y = Math.round(h * 0.045); g.font = `700 ${y}px "Sofia", sans-serif`; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = y * 0.16; g.strokeStyle = 'rgba(10,15,20,.75)'; g.fillStyle = '#fff'; g.strokeText(line, w - y, h - y); g.fillText(line, w - y, h - y);
   }
   function start() {
-    if (!K.ready || kind === 'film') return false; if (kind) { want = true; hit = 0; rec.stop(); return true; } offer = null; const [, , bits] = rec.size, free = album.free * 0.96, room = free / ((bits + 128e3) / 8);
+    if (!K.ready || kind === 'film') return false; if (kind) { want = true; hit = 0; rec.stop(); return true; } offer = null; const free = album.free * 0.96, [, , bits] = rec.fit(FILM, free), room = free / ((bits + 128e3) / 8);
     if (room < SHORT) { bus.emit('film', { what: 'full' }); return false; } top = Math.min(FILM, Math.floor(room)); if (!rec.start({ longest: top, space: free })) { bus.emit('film', { what: 'norec' }); return false; } kind = 'film'; line = ''; bus.emit('film', { what: 'rec', top: top < FILM ? top : 0 }); return true;
   }
   function stop() { want = false; if (!rec.on) return; if (kind === 'film') bus.emit('film', { what: 'cut' }); else hit = 0; rec.stop(); }
@@ -39,7 +39,7 @@ export function createKaskKayit({ store, bus, album, player: P, tel, sound, plac
     const on = K.moments && S().anlar === 'acik' && P.mode !== 'walk', easy = P.grounded && !P.trick && !P.stair; calm = easy ? calm + dt : 0;
     if (offer && (offerT -= dt) <= 0) offer = null; if (kind === 'film' || want) return; if (kind === 'an' && (!on || rec.time > FRESH && calm > 0.6 && !hit)) { hit = 0; return rec.stop(); }
     if (hit > 0 && (hit -= dt) <= 0) { hit = -1; return rec.stop(); } if (kind) { slow = rec.beat > Math.max(FAST, base * SLOWER) && rec.time > 3 ? slow + dt : 0; if (slow > SETTLE) { slow = 0; hit = 0; rec.stop(); store.setting('anlar', 'kapali'); bus.emit('film', { what: 'slow' }); } return; }
-    if (on && calm > 0.6 && Math.hypot(P.vel.x, P.vel.z) > 2 && rec.beat < FAST) { base = rec.beat; if (rec.start({ longest: LONGEST + 8 })) kind = 'an'; }
+    if (on && calm > 0.6 && Math.hypot(P.vel.x, P.vel.z) > 2 && rec.beat < FAST) { base = rec.beat; if (rec.start({ longest: LONGEST + 8, light: true })) kind = 'an'; }
   }
   const K = {
     rec, /** Takılı kamera (katalog kaydı) ya da null. */ get camera() { return cam; }, /** Kayıt düğmesi görünür: kamera takılı, telefon kaydedebiliyor, elinde oyun telefonu yok. */ get ready() { return !!cam && !!rec.type && !tel?.up; },
@@ -50,6 +50,6 @@ export function createKaskKayit({ store, bus, album, player: P, tel, sound, plac
     /** Her karede. busy: bir ekran açık ya da başlık filmi oynuyor. */
     update(dt, busy) { if (rec.on && (busy || !K.ready)) return stop(); if (!busy && K.ready) moments(dt); else offer = null; },
     /** Çizilen her resimden hemen sonra (stage.tap). Küçük resim en hızlı ya da en uzun havadaki andır. */
-    frame(src, x, y, w, h) { if (!cam) return; rec.pace(); if (!rec.on) return; const film = kind === 'film'; rec.frame(src, x, y, w, h, P.airborne ? 1 + (P.airTime || 0) : 0.2 + Math.hypot(P.vel.x, P.vel.z) / 30); if (film && !rec.on) bus.emit('film', { what: 'cut' }); /* süre doldu */ },
+    frame(src, x, y, w, h) { if (!cam) return; rec.pace(h); if (!rec.on) return; const film = kind === 'film'; rec.frame(src, x, y, w, h, P.airborne ? 1 + (P.airTime || 0) : 0.2 + Math.hypot(P.vel.x, P.vel.z) / 30); if (film && !rec.on) bus.emit('film', { what: 'cut' }); /* süre doldu */ },
   }; return K;
 }

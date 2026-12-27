@@ -54,7 +54,7 @@ test('açılış dili: sayfanın ön denetimi ile oyun aynı dili seçer', () =>
   const src = read('src/index.html'), from = src.indexOf('var DIL ='), to = src.indexOf("L = L || 'en'"); assert.ok(from > 0 && to > from); const table = JSON.stringify(Object.fromEntries(LANGS.map(l => [l.code, {}])));
   const pick = (languages, saved, name) => new Function('W', 'D', 'navigator', src.slice(from, to).replace('/*DIL*/{}', table).replace(/D\.documentElement\.lang = *$/, '') + "return L || 'en';")({ localStorage: { getItem: () => saved ?? null }, name: name || '' }, {}, { languages, language: languages?.[0] });
   for (const l of [['tr-TR', 'en-US'], ['en-GB'], ['xx', 'tr'], ['de-CH', 'fr'], ['TR'], ['pt-BR', 'pt'], ['zh-Hans-CN'], ['id-ID'], [], ['']]) assert.equal(pick(l), guess(l), l.join());
-  assert.equal(pick(['en'], '{"settings":{"lang":"tr"}}'), 'tr', 'kayıttaki seçim telefonun dilinden önce gelir'); assert.equal(pick(['tr'], '{"settings":{}}'), 'tr'); assert.equal(pick(['tr'], 'bozuk'), 'tr'); assert.equal(pick(['en'], null, 'junior-freeride.don{"lang":"tr"}'), 'tr', 'depo kapalıyken seçim window.name ile taşınır');
+  assert.equal(pick(['en'], '{"settings":{"lang":"tr"}}'), 'tr', 'kayıttaki seçim telefonun dilinden önce gelir'); assert.equal(pick(['tr'], '{"settings":{}}'), 'tr'); assert.equal(pick(['tr'], 'bozuk'), 'tr'); assert.equal(pick(['en'], null, 'junior-freeride.don4{"lang":"tr"}'), 'tr', 'depo kapalıyken seçim window.name ile taşınır');
 });
 test('yazı tiplerimizde her dilin bütün harfleri var', () => {
   const known = new Set(read('src/fonts/harfler.txt')), lost = new Set(), see = s => { for (const c of s) if (c > '~' && /[\p{L}\p{N}\p{P}\p{S}]/u.test(c) && !known.has(c)) lost.add(c); };

@@ -1,6 +1,6 @@
 /**
  * Sesli film, ikinci adım: dev/arkadas-film.mjs'in kaydından (kayit.json) oyunun bütün sesini işler ve arkadaşın hangi saniyede ne dediğini yazar.
- *   D=<klasör> [DIL=tr] node dev/arkadas-ses.mjs   -> D/ses.wav, ekrana sözler. Kareler de çekildiyse: ffmpeg -framerate 12 -i D/k%05d.jpg -i D/ses.wav -c:a aac film.mp4
+ *   D=<klasör> [DIL=tr] [ARKADAS=0.8: sesi, 0 susar] node dev/arkadas-ses.mjs   -> D/ses.wav, ekrana sözler. Kareler de çekildiyse: ffmpeg -framerate 12 -i D/k%05d.jpg -i D/ses.wav -c:a aac film.mp4
  */
 import { createRequire } from 'node:module'; import { readFileSync, writeFileSync } from 'node:fs';
 import { SOZLER } from '../tools/sozler.js';
@@ -12,7 +12,7 @@ window.go = async (K, dil) => {
   let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const ctx = new OfflineAudioContext(2, Math.round(K.length * F * SR), SR), wait = new Set(), D = ctx.decodeAudioData.bind(ctx), said = []; let t = 0, P = null;
   ctx.decodeAudioData = (b, ok, no) => { const p = D(b).then(ok, no).finally(() => wait.delete(p)); wait.add(p); }; // işleme gerçek zamandan hızlıdır: söz çözülmeden ilerlemesin
-  const bus = createBus(), state = { vol: { sound: 0.8, music: 0.5, hub: 1, friend: 0.8 }, helmet: true, hour: 17, seed: 5, dost: 'acik', talk: false }, E = createEngine(ctx, bus, state, { boost: 1.4, bank, offline: true, lang: dil, bike: () => byId.kartal, said: n => said.push([+t.toFixed(1), n]) }); await E.voices.load();
+  const seen = new Set(), bus = createBus(), state = { vol: { sound: 0.8, music: 0.5, hub: 1, friend: ${+(process.env.ARKADAS ?? 0.8)} }, helmet: true, hour: 17, seed: 5, dost: 'acik', talk: false }, E = createEngine(ctx, bus, state, { boost: 1.4, bank, offline: true, lang: dil, seen, bike: () => byId.kartal, said: n => said.push([+t.toFixed(1), n]) }); await E.voices.load();
   const step = i => { const q = K[i]; t = i * F; P = q.p || P; for (const [n, e] of q.e) bus.emit(n, e || {}); E.update(F, { player: P, view: q.v, paused: !!q.s, lesson: q.l }); };
   step(0); for (let i = 1; i < K.length - 2; i++) ctx.suspend(i * F).then(async () => { step(i); while (wait.size) await Promise.all(wait); await null; ctx.resume(); });
   const b = await ctx.startRendering(), l = b.getChannelData(0), r = b.getChannelData(1), o = new Int16Array(l.length * 2); let pk = 0; for (let i = 0; i < l.length; i++) { pk = Math.max(pk, Math.abs(l[i]), Math.abs(r[i])); o[i * 2] = Math.max(-1, Math.min(1, l[i])) * 32767; o[i * 2 + 1] = Math.max(-1, Math.min(1, r[i])) * 32767; }

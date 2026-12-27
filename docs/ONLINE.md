@@ -2,12 +2,13 @@
 
 ## Oyuncu nasıl kullanır
 1. Başlıkta (ya da molada) **Çevrimiçi**'ye bas. Kurulacak bir şey yok, sunucuyu oyun kendisi bulur.
-2. **Birlikte sür**: açık bir odaya girersin. **Arkadaşlara yeni oda**: yalnız kodu bilen gelir; **Arkadaş çağır** kodu ve bağlantıyı WhatsApp ya da başka bir uygulamayla yollar. Arkadaşın bağlantıya basar ya da beş harfi yazıp **Katıl** der.
+2. **Birlikte sür**: açık şehre girersin, orada o an kim varsa birliktesiniz. Çevrendekileri görürsün, uzaktakiler haritada noktadır. **Arkadaşlara yeni oda**: yalnız kodu bilen gelir; **Arkadaş çağır** kodu ve bağlantıyı WhatsApp ya da başka bir uygulamayla yollar. Arkadaşın bağlantıya basar ya da beş harfi yazıp **Katıl** der.
 3. Odadaki resmine basınca adını değiştirirsin. Arkadaşının resmine basınca **Yanına git** dersin.
 4. **Yarışı başlat**: odadaki herkes yan yana dizilir, 3 2 1, aynı anda kalkılır. Başka hat için hattın yanındaki **Değiştir**. Katılmak istemeyen **Ben yokum** der. Sonuçta **Bir daha** ya da **Sırada bu olsun** yenisini başlatır. Yabancıların da olduğu açık odada herkese önce sorulur.
-5. Sürerken duraklat düğmesinin yanındaki el resmi hazır sözleri açar.
-6. **Hesap** istersen: ad ve parola yeter, ilerlemen başka telefona gelir. Bir kez gösterilen kurtarma kodunu yaz.
-7. Kendi sunucun varsa: Çevrimiçi sayfasında altta **Sunucu**'ya bas, adresini yaz, **Bağlan** de.
+5. Odayı kuran odanın sahibidir: günün saatini ve havayı yalnız o seçer (oda sayfasında **Saat ve hava**), herkes aynı göğü görür. O giderse sahiplik en eski sürücüye geçer. Açık şehirde kimse seçmez, saat da hava da akar.
+6. Sürerken duraklat düğmesinin yanındaki el resmi hazır sözleri açar.
+7. **Hesap** istersen: ad ve parola yeter, ilerlemen başka telefona gelir. Bir kez gösterilen kurtarma kodunu yaz.
+8. Kendi sunucun varsa: Çevrimiçi sayfasında altta **Sunucu**'ya bas, adresini yaz, **Bağlan** de.
 
 ## Anlaşma
 Oyun internetsiz ve hesapsız eskisi gibi çalışır. Sunucu yalnız birlikte sürmek, hesabı başka telefona taşımak ve listeler içindir. Kurulumu ve bakımı `server/BENIOKU.md` anlatır; bu belge sunucuyu ve oyunun ağ yanını (`src/net`) yazan içindir.
@@ -23,11 +24,12 @@ Oyun internetsiz ve hesapsız eskisi gibi çalışır. Sunucu yalnız birlikte s
 | `main.js`, `app.js`, `node.js` | Node'daki ev: açılış, kapanış, ayarlar; HTTP ve WebSocket'i düz değerlere çevirir |
 | `bulut/src/isci.js`, `depo.js`, `gun.js` (`server/bulut`) | Cloudflare'deki ev (aşağıda "Bulut") |
 | `play.js` | WebSocket bağlantısı: tanıtma, hız sınırı, yavaş ve ölü hat |
-| `rooms.js`, `race.js` | odalar, vuruş, yer tutma; odadaki yarış |
+| `rooms.js`, `race.js` | odalar, sahibi ve göğü, vuruş, yer tutma; odadaki yarış |
+| `city.js` | açık şehir: çevre, ızgara, haritanın noktaları, orada kurulan yarışlar |
 | `http.js`, `pages.js` | JSON API; durum, gizlilik ve hesap silme sayfaları |
 | `accounts.js`, `names.js` | misafir, hesap, oturum, şikâyet; ad kuralları ve süzgeç |
 | `saves.js`, `scores.js` | bulut kaydı; dereceler ve basamaklar |
-| `purchases.js` | Google Play'de ödenen Coin'in makbuzu (aşağıda "Satış") |
+| `purchases.js`, `apple.js` | mağazada ödenen Coin'in makbuzu; App Store'un imzası (aşağıda "Satış") |
 | `schema.js`, `db.js`, `limits.js`, `refusal.js` | veritabanının adımları, Node'daki dosyası, kovalar ve adres, geri çevirme |
 | `helper.js`, `yonet.js`, `sahip.js` | ayrı iş parçası (disk, takılma bekçisi); sahibin komutları (`sahip.js` iki evde ortak) |
 | `tasi.js`, `kilit.js` | bütün verinin bir evden ötekine taşınması; yedeğin parolası |
@@ -44,11 +46,12 @@ Aynı hesap ikinci telefonda bağlanınca birincisi `bye elsewhere` alır ve **k
 ### Oyundan sunucuya
 | `t` | Alanlar | |
 |---|---|---|
-| `hello` | `v` PROTOCOL, `map`, `token`, `wear`, `back`, `voice` | `map`: haritanın sürümü, en çok 16 işaret. Yalnız aynı `map` olanlar bir odaya girer. `voice: true`: ses iletilerini bilir ve dinler; demeyene (eski oyun) ses gitmez. |
+| `hello` | `v` PROTOCOL, `map`, `token`, `wear`, `back`, `voice`, `sky`, `city`, `friends` | `map`: haritanın sürümü, en çok 16 işaret. Yalnız aynı `map` olanlar bir odaya girer. `voice: true`: ses iletilerini bilir ve dinler; demeyene (eski oyun) ses gitmez. `sky: true`: `sky` iletisini bilir; demeyene gök değişince odanın bütünü yeniden gider. `city: true`: açık şehri bilir; demeyen (eski oyun) 16 kişilik açık odalara girer. `friends`: en çok 32 kimlik, şehirde uzaktan da görmek istedikleri (`quick` ve `join` da taşır). |
 | `quick` | `not`, `hour` | En kalabalık açık odaya girer, yoksa açar. `not`: bu kodlu oda olmasın ("başka oda"). `hour`: oda açılırsa günün saati. |
 | `create` | `hour` | Özel oda. |
 | `join` | `code`, `again`, `open`, `hour` | |
 | `leave` | | Odadan çıkar, bağlı kalır. |
+| `sky` | `hour` ya da `run: true` ya da `rain` | Yalnız odanın sahibi: saat bu değerde durur, yeniden akar, hava (`RAINS`: `auto`, `dry`, `rain`). Başkasına `not_owner`. |
 | `wear` | `wear` | Bisiklet ve giysi. Kısa adlar, renkler, sayılar; en çok üç kat iç içe, 64 parça, 1200 bayt. Boşluklu yazı geçmez. |
 | `call` | `k` | Hazır söz: `CALLS[k]`. |
 | `away` | `on` | Oyun arka planda. O sırada durum yollanmaz ve gelmez. |
@@ -62,7 +65,10 @@ Aynı hesap ikinci telefonda bağlanınca birincisi `bye elsewhere` alır ve **k
 | `t` | Alanlar | |
 |---|---|---|
 | `hello` | `me { id, name, guest }`, `now`, `online` | |
-| `room` | `code`, `open`, `seat`, `hour`, `at`, `now`, `tick { every, at, pack }`, `riders`, `race`, `back`, `voice` | Girilen oda. `voice`: burada konuşulabilir (kodla girilen oda ve sunucunun hakkı yeterli). `seat` kendi yeri (0-15). `pack`: telefonun bir iletiye koyacağı durum sayısı (kiralık sunucuda 1, bulutta 2). |
+| `room` | `code`, `open`, `owner`, `seat`, `hour`, `at`, `hold`, `rain`, `now`, `tick { every, at, pack }`, `riders`, `race`, `back`, `voice` | Girilen oda. `voice`: burada konuşulabilir (kodla girilen oda ve sunucunun hakkı yeterli). `seat` kendi yeri (0-15). `pack`: telefonun bir iletiye koyacağı durum sayısı (kiralık sunucuda 1, bulutta 2). `owner`: sahibin yeri, açık odada -1. `hold`: saat duruyor. Şehirde ayrıca `city` (kaç kişilik), `count` (kaç kişi var), `n` (şehirdeki numaran); `seat` hep 0, `riders` yalnız çevren. |
+| `sky` | `hour`, `at`, `hold`, `rain` | Odanın göğü değişti. |
+| `owner` | `s` | Odanın yeni sahibi. |
+| `near` | `out: [yer]`, `in: [kart]` | Yalnız şehirde: çevrenden çıkanlar, girenler ve kartı değişenler. Yerler (1-24) sana özeldir. |
 | `in` | `r { s, id, name, wear, away, lost }` | Gelen ya da değişen sürücü: `s` yerindeki kart bütünüyle bununla değişir (geldi, koptu, döndü, giysisini ya da adını değiştirdi). |
 | `out` | `s`, `why` | Yeri boşaldı: `left` ya da `lost`. |
 | `call` | `s`, `k` | |
@@ -81,6 +87,8 @@ Biçimi `codec.js`'tedir: 26 bayt, saniyede en çok 12 kez. Dururken `still` bay
 Bir iletide `pack` durum gider; kalkış ve duruş beklemez. Herkes 150 metreden uzaktaysa telefon dört vuruşta bir yazar (sunucu zaten fazlasını geçirmez); odada bakan yoksa yarım dakikada bir.
 
 Gecikmeyi azaltan ayrıntı: odanın vuruşu `(saat - tick.at) % tick.every == 0` anındadır. Durumunu vuruştan `rtt / 2 + 15` ms önce yollayan telefon odada ortalama 40 ms daha taze görünür.
+
+`DOTS` (yalnız şehirde, üç saniyede bir): şehirdeki herkesin numarası ve yeri, kişi başına altı bayt. Telefon yanındakileri ayıklar, ötekiler haritada nokta olur (`net/crowd.js`).
 
 Telefonun hattı yavaşsa sunucu durumu biriktirmez, atlar. Oyun da `socket.bufferedAmount` büyükse durum yollamasın.
 
@@ -104,22 +112,42 @@ Telefonun hattı yavaşsa sunucu durumu biriktirmez, atlar. Oyun da `socket.buff
 
 Yarışın ortasında kopan sürmeye devam eder; dönünce `room.race` ile yarışın son hâlini alır. Bitirmiş ama `end` iletisi yolda kalmışsa (kendi satırında `end` yoksa) oyun onu yeniden yollar.
 
+### Açık şehir (`server/src/city.js`)
+Tek haritada yüzlerce kişi. Kaç kişilik olduğu sunucunun ayarıdır (kiralık sunucuda `JF_CITY`, varsayılan 300, `junior sehir N`; bulutta `isci.js` `CITY`, 64; 16 ya da azı: şehir yok, açık oda 16 kişilik) ve oyuna `room.city` ile söylenir: sunucu değişince yeni sürüm gerekmez. Dolunca ikincisi açılır; gelen, arkadaşının olduğu şehre, yoksa en kalabalık olana girer.
+
+- **Çevre.** Her telefona aynı anda en çok 24 kişi tanıtılır: önce arkadaşlar (kodlu odada birlikte sürdükleri) ve aynı yarıştakiler, sonra en yakınlar. Saniyede bir bakılır, sürücüler o saniyeye yayılır; en çok beş kişi değişir ve yanında olan biraz daha yakın olana yerini vermez, sınırda titremesin.
+- **İş.** Herkes 32 metrelik ızgaradaki gözündedir. Bir bakışta en çok 96 kişiyle karşılaştırılır: bin kişi tek meydanda olsa da kişi başına iş aynıdır (`tests/online-sehir.test.mjs` ölçer).
+- **Hat.** En yakın sekizin her durumu, ötekilerin üçte biri, 120 metreden uzağın dörtte biri gider. Telefon başına iniş 6 KB/sn dolayındadır, şehir büyüyünce artmaz (yalnız noktalar: 300 kişide 0,6 KB/sn).
+- **Yalnız süren** de iki saniyede bir yerini yazar: sunucu kime yaklaştığını bilsin.
+- **Yarış.** Hattın başındaki 90 metrede ve önerenin 60 metre çevresinde duranlar çağrılır, en çok 16 kişi; kimse yoksa `nobody`. Aynı anda birkaç yarış sürebilir. Katılmayan bir şey görmez.
+**300 kişi neye mal olur** (26 Aralık, `server/yuk.mjs 300 --sure 300 --sehir hat | meydan`, beşer dakika; sürerler, kopup dönerler, yarışırlar, kayıt yollarlar. Gecikmeye internet yolu girmez, bilgisayar o sırada başka işlerle doluydu):
+
+| | İşlemci (tek çekirdeğin) | Bellek | Telefon başına inen / çıkan | Toplam ağ | Görünme gecikmesi p50 / p95 / p99 |
+|---|---|---|---|---|---|
+| haritaya dağılmış | %11 | 157 MB | 5,4 / 0,8 KB/sn | 15 Mbit/sn | 48 / 100 / 127 ms |
+| hepsi 60 metrelik meydanda | %12 | 164 MB | 6,5 / 0,8 KB/sn | 18 Mbit/sn | 49 / 89 / 100 ms |
+| Caddy ile, `wss` (20 sn) | %12, Caddy %9 | 156 + 114 MB | 5,4 / 0,8 KB/sn | 15 Mbit/sn | 60 / 125 / 153 ms |
+
+Üç kat pay ile: bir çekirdeğin %65'i, 1 GB'tan az bellek, 55 Mbit/sn. Trafik: dolu şehir saatte 7 GB, gece gündüz hiç boşalmasa ayda 5 TB, olağanı (ortalama üçte bir dolu) 1,7 TB. Öneri: **2 çekirdek, 4 GB (2 GB yeter), ayda en az 5 TB.** İşlemci sürücü sayısıyla düz artar, tek süreç tek çekirdektir: ikincisi Caddy, yedek ve sistem içindir.
+
+- **Eskiyle uyum.** Şehri bilmeyen oyun yeni sunucuda 16 kişilik açık odaya girer; şehri bilen oyun eski sunucuda da öyle. İkisi de sınanır. Haritanın sürümü başka olanlar zaten aynı yerde süremez.
+
 ## HTTP
 JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve uygun durum kodu; `slow` yanında `wait` (sn) gelir. Belirteç yalnız bir kez verilir, telefonda saklanır.
 
 | İstek | Gövde → yanıt |
 |---|---|
 | `POST /api/guest` | → `{ token, id, name, guest }`. Oyuncu birlikte sürmek isteyince, bir kez. |
-| `GET /api/me` | → `{ id, name, guest, steps, locked, save: { rev, at, money, time } \| null }` |
+| `GET /api/me` | → `{ id, name, guest, steps, locked, save: { rev, at, money, time, v } \| null }` |
 | `POST /api/name` | `{ name }` → kart |
 | `POST /api/register` | `{ name, password }` → kart + `code` (kurtarma kodu, bir kez gösterilir) |
 | `POST /api/login` | `{ name, password }` → kart + `token`. Misafirin belirteciyle yollanırsa misafirin dereceleri hesaba geçer, misafir silinir, açık bağlantısı `bye account` alır: oyun yeni belirteçle bağlanır. |
 | `POST /api/recover` | `{ name, code, password }` → `token`, yeni `code`; açık bütün oturumlar kapanır |
 | `POST /api/password` | `{ old, password }`; öbür telefonlar çıkar |
 | `POST /api/logout`, `POST /api/delete` | silmede `{ password }` (misafirde gerekmez) |
-| `GET /api/save` | → `{ rev, at, money, time, save }` ya da 404 `none` |
-| `PUT /api/save` | Yalnız hesap (misafire 409 `guest`). `{ base, save }` → `{ rev, at, money, time }`. `base`: telefonun son gördüğü `rev` (hiç yoksa 0). Tutmuyorsa 409 `conflict` ve `save`: sunucudakinin `rev`, `money`, `time` değerleri. Oyuncu telefondakini seçerse o `rev` ile yeniden yollanır. En çok 400 KB, art arda 8, sonra 15 saniyede bir. |
-| `POST /api/purchase` | `{ id: ürün, token: mağazanın makbuzu }` → `{ receipt }`. Sunucu Google'a sorar, hesaba yazar (misafire de). Aynı hesap yeniden sorabilir. 409 `used`, `unpaid`, `pending`; 503 `shop`. |
+| `GET /api/save` | → `{ rev, at, money, time, v, save }` ya da 404 `none`. `v` kaydın sürümüdür: 4'ten küçükse `money` eski birimledir (100 eski Coin = 1 Coin). Sunucu çevirmez, oyun çevirir; bu yüzden yeni sunucu oyundan önce yüklenir |
+| `PUT /api/save` | Yalnız hesap (misafire 409 `guest`). `{ base, save }` → `{ rev, at, money, time, v }`. `base`: telefonun son gördüğü `rev` (hiç yoksa 0). Tutmuyorsa 409 `conflict` ve `save`: sunucudakinin `rev`, `money`, `time`, `v` değerleri. Oyuncu telefondakini seçerse o `rev` ile yeniden yollanır. En çok 400 KB, art arda 8, sonra 15 saniyede bir. |
+| `POST /api/purchase` | `{ id: ürün, token: mağazanın makbuzu, store }` → `{ receipt }`. `store: 'apple'` App Store'un imzalı yazısıdır (en çok 16 KB), yoksa Google'ın makbuzu. Sunucu doğrular, hesaba yazar (misafire de). Aynı hesap yeniden sorabilir. 409 `used`, `unpaid`, `pending`, `test`; 503 `shop`. |
 | `GET /api/purchases` | → `{ list: [{ id, receipt }] }`, eskiden yeniye |
 | `POST /api/ride` | `{ course }` → `{ ride }`: tek başına inişin başı |
 | `POST /api/ride/end` | `{ ride, ms, fine }` → `{ ms, record, rank }`. Her başlangıcın tek sonucu olur; telefon çekmiyorsa 15 dakika içinde yollanabilir. |
@@ -217,6 +245,7 @@ Denemek için kayda yazılır: `store.data.net = { server: 'ws://127.0.0.1:8080'
 Ekranların kullandığı:
 - `net.enter({ t: 'quick' | 'create' })`, `enter({ t: 'join', code })`, `leave()`, `net.phase` (`off`, `busy`, `in`, `back`), `net.room`, `net.weak` (bağlı ama veri akmıyor), `net.look()` (sunucu ayakta mı, kaç kişi). Olaylar `bus` `'net'`: listesi `online.js`'in başında. Odadan düşen oyuncu (günün hakkı, başka telefon, uzun ara, dönmeyen hat) `no` olayını `to: 'join'` ile alır; kendi çıkışında `to` boştur, ekran susar.
 - `net.riders` (yer → sürücü): `{ s, id, name, wear, look, away, lost, hidden, call, track }`. Çizen her karede `r.track.view`'i okur: codec alanları + `speed`, `fresh` (ışınlandı, yaylar sıfırlansın), `hidden`; `r.track.shown` 0..1 saydamlık. Giysi `loadoutOf(r.wear)`; `r.look` değişince yeniden giydirilir. `r.track.behind(5)`: yanına gitmek için gerçekten geçilmiş bir yer. Koordinat gövdenin değil `P.pos`'un yeridir; yürüyenin bisikletinin yeri gelmez; `xup` gidonu `k * 2,5` döner (avatar.js gibi).
+- `net.sky` (`{ hour, hold, rain, mine }`), `net.setSky({ hour } | { run: true } | { rain })`; `net.count` odada kaç kişi (şehirde çevrendekilerden çoktur), `net.dots` haritadaki noktalar.
 - `net.call(k)`, `net.hide(id, on)`, `net.others()`; yarış: `net.send({ t: 'race', course: courseOf(race) })`, `net.gate(i, fine)`, `net.finish(fine)`, `net.race`, `net.mine()`. Bitiş yolda kalırsa hat dönünce kendisi yeniden yollar.
 - `net.account` (`register` kimliği olmayana önce misafir açar: yeni sunucuda eski hesap yoksa oyuncu yenisini açabilir): `me { id, name, guest, token, out }` (`out`: hesabın oturumu düşmüş, girmesi istenir), `register`, `login`, `recover`, `password`, `rename`, `logout`, `remove`, `report`. Hiçbiri atmaz: `{ ok, error, … }`; söz `sentence(error, yanıt)`.
 - `net.cloud`: `'net' { what: 'conflict', phone, cloud }` gelince bir kez sorulur, `cloud.choose('phone' | 'cloud')`; `{ what: 'cloud', taken: true }`: kayıt buluttakiyle değişti. `{ what: 'cloud', old: true }`: buluttaki kayıt daha yeni bir oyunun, bu sürüm ona dokunmaz (Update the game).
@@ -260,13 +289,14 @@ Yalnız `net` varsa yüklenir (`main.js`, araçlarda `__game.others`); ilk odaya
 
 | Kademe | Kim | Ne |
 |---|---|---|
-| tam | en yakın iki (low: bir) kişi, 15 m içinde | oyuncununkiyle aynı bisiklet ve beden (3 çizim). Yalnız oyuncu dururken ya da menüdeyken kurulur; o ana dek uzak ağ görünür, 5 m'den bile sırıtmaz |
-| uzak | herkes (low 60, mid 95, high 150 m) | `models/far-model.js`: bisikleti, kaskı, giysisiyle tek ağ, tek çizim, 2900 üçgen (low 1900), 32 m'den sonra 1000. `lod 1` modelden kurulurken türetilir (`models/simplify.js`); parçalar değişince elle yapılacak iş yoktur. Yeni gelen, kendi giysisi kurulana dek (yavaş telefonda saniyeler) başlangıç donanımının ortak ağıyla görünür (`stand`) |
-| işaret | modelin görünmediği yerde | ad levhası, 60 m'den sonra yerinin renginde iğne |
+| tam | en yakın iki (low: bir) kişi, 15 m içinde; telefonda çevrede sekizden çok kişi varken hiç kimse | oyuncununkiyle aynı bisiklet ve beden (3 çizim). Yalnız oyuncu dururken ya da menüdeyken kurulur; o ana dek uzak ağ görünür, 5 m'den bile sırıtmaz |
+| uzak | en yakın 20 kişi (low 10, 2 GB telefon 8, high 24), low 60, mid 95, high 150 m içinde | `models/far-model.js`: bisikleti, kaskı, giysisiyle tek ağ, tek çizim; en yakın üç kişi (low 2, high 10) 2900 üçgen (low 1900), ötekiler ve 32 m'den sonrası 1000. `lod 1` modelden kurulurken türetilir (`models/simplify.js`); parçalar değişince elle yapılacak iş yoktur. Yeni gelen, kendi giysisi kurulana dek (yavaş telefonda saniyeler) başlangıç donanımının ortak ağıyla görünür. Kurulan ağlar rafta kalır (`shelf`, 32 giysi): gidip gelen, aynı giyinen yeniden kurulmaz; giydirme tezgâhta karelere bölünür, sonunda çift değiş tokuş edilir |
+| işaret | modelin görünmediği yerde | ad levhası, 60 m'den sonra yerinin renginde iğne; model sınırı dolduğu için çizilmeyen yakındakinin iğnesi de yoktur |
+| nokta | şehirde 24 kişinin ötesi | yalnız haritalarda (`hud.dots`) |
 
 - Duruş `game/other-pose.js`: `track.view`'i `bike.update` ve `rider.update`'e çevirir (avatar.js'in kardeşi). Hattan gelmeyen krank, teker, yük ve düşen beden burada yürür. 15 m içinde teker gerçek basamağa oturur (`wheels.js`). Kare başına en çok 2 + 4 kişinin duruşu hesaplanır, herkesin yeri her karede akar.
 - Kameranın önüne giren, oyuncunun içinden geçen ya da hattı kopan sürücü uzak ağla saydam çizilir (`clear`): arkadan gelen arkadaş yolu kapatmaz.
-- `game/other-tags.js`: adlar, iğneler ve hazır sözlerin çizimleri tek çizimdir; levhalar üst üste binmez, aynı anda en çok sekiz ad yazılır (ötesi iğne), duvar arkasından da görünür. Yerin rengi `SEAT_COLOR` haritalarda ve listelerde de kullanılır. Söz çizimleri `ui/calls-art.js` `drawCall(g, k, x, y, s)`: düğmeler de bunu çizsin.
+- `game/other-tags.js`: adlar, iğneler ve hazır sözlerin çizimleri tek çizimdir; levhalar üst üste binmez, aynı anda en çok sekiz ad yazılır (on beşten çok kişi varken beş; ötesi iğne), dokuda on beş ad durur, kalabalıkta en eskisinin yeri yenisine geçer, duvar arkasından da görünür. Yerin rengi `SEAT_COLOR` haritalarda ve listelerde de kullanılır. Söz çizimleri `ui/calls-art.js` `drawCall(g, k, x, y, s)`: düğmeler de bunu çizsin.
 - Tek kişilik yarış da bunu kullanır: `others.source({ room, seats, riders })` sürücüleri başka yerden verir, `source()` odaya döner; biri girip çıkınca `bus.emit('net')`. Şekli dosyanın başında yazar.
 - `others.marks` (`hud.others`): `{ x, y, z, yaw, color, name }`; köşedeki harita (kareden taşan kenarda küçük durur) ve büyük harita (ayrı tuval, pafta yeniden çizilmez) okur; menüde de akar. Başlık filminde sürücüler ve adları görünmez (`update`'in üçüncü sözü). Gölge lekeleri `view.others` ile `life.js`'in tek çizimindedir.
 
@@ -290,18 +320,24 @@ Oyunun söyleyeceği İngilizce kaynak metin önerisiyle. Bilinmeyen neden: "Som
 | `typo`, `offline`, `net`, `silent`, `other`, `closed` | sunucu aranırken (yukarıda `net.server`); sunucudan gelmez | This does not look like an address / You are not connected to the internet / No connection to the server / Nobody answers at this address / No Stepdown server at this address / The server is not open yet |
 | `no_room`, `full`, `map` | oda yok; dolu; haritanın sürümü başka | No room with this code / The room is full / Your friend has another version of the game |
 | `race_on`, `no_race`, `late`, `not_yours`, `alone` | yarış sürüyor; yok; kaçtı; öneren başkası; kimse gelmedi | A race is already on / … / No one joined |
+| `not_owner` | odanın sahibi değil | Only the owner of the room can choose |
+| `nobody` | açık şehirde hattın başında kimse yok | No rider is near the start |
 | `restart`, `idle`, `elsewhere`, `account`, `logout`, `deleted`, `flood`, `bad`, `server` | bağlantının kapanma nedenleri ve iç hatalar | `idle`: You were away for a while. `elsewhere`: Your account is open on another phone. Kalanı sessiz |
-| `used`, `unpaid`, `pending`, `shop` | makbuz başka hesabın; Google tanımıyor ya da iptal; ödeme bekliyor; Google'a sorulamadı ya da sunucuda anahtar yok | kasa kendi akışında (`src/game/till.js`) |
+| `used`, `unpaid`, `pending`, `test`, `shop` | makbuz başka hesabın; mağaza tanımıyor, iptal ya da sahte; ödeme bekliyor; Apple'ın deneme alışverişi; Google'a sorulamadı ya da sunucuda o mağazanın anahtarı yok | kasa kendi akışında (`src/game/till.js`) |
 | `odd`, `none`, `conflict`, `registered`, `guest`, `big` | sonuç inandırıcı değil; yok; kayıt çakıştı; zaten hesap; misafirde parola yok; çok büyük | sessiz ya da oyunun kendi akışı |
 
 ## Satış
-Coin'i Google Play satar, oyun verir, sunucu doğrular ve hesapta saklar: telefon değişince alınan Coin oradan geri gelir. Makbuzun kendisi değil SHA-256'sı durur (`receipt` tablosu); hesap silinince satır sahipsiz kalır, aynı makbuz bir daha geçmez.
+Coin'i Google Play ya da App Store satar, oyun verir, sunucu doğrular ve hesapta saklar: telefon değişince alınan Coin oradan geri gelir. Makbuzun kendisi değil SHA-256'sı durur (`receipt` tablosu); hesap silinince satır sahipsiz kalır, aynı makbuz bir daha geçmez.
 
-- **Anahtar.** Google Cloud'da bir hizmet hesabı açılır, JSON anahtarı indirilir, Play Console'da o hesaba yalnız "finansal verileri görme" yetkisi verilir (tüketmeyi telefon yapar). Bulutta `node server/bulut/yolla.mjs --satis anahtar.json` (gizli değişken `PLAY_KEY`). Kiralık sunucuda `/etc/junior-freeride/satis` dosyasına tek satır `JF_PLAY_KEY=` ve `base64 -w0 anahtar.json` çıktısı, sonra `kur.sh` yeniden: dosya varken sunucunun Google'a çıkmasına izin verir. Anahtar depoya, günlüğe, yedeğe girmez.
+- **Google'ın anahtarı.** Google Cloud'da bir hizmet hesabı açılır, JSON anahtarı indirilir, Play Console'da o hesaba yalnız "finansal verileri görme" yetkisi verilir (tüketmeyi telefon yapar). Bulutta `node server/bulut/yolla.mjs --satis anahtar.json` (gizli değişken `PLAY_KEY`). Kiralık sunucuda `/etc/junior-freeride/satis` dosyasına tek satır `JF_PLAY_KEY=` ve `base64 -w0 anahtar.json` çıktısı, sonra `kur.sh` yeniden: dosya varken sunucunun Google'a çıkmasına izin verir. Anahtar depoya, günlüğe, yedeğe girmez.
 - **Anahtar yokken ya da Google susunca** yanıt `shop`tur: oyun ödeyene Coin'i hemen verir, makbuzu saklar, sonra yeniden sorar.
+- **App Store.** iPhone'un makbuzu Apple'ın imzaladığı yazıdır (JWS). Sunucu Apple'a hiçbir şey sormaz, imzaya bakar (`apple.js`, WebCrypto, iki evde aynı): üç sertifikanın zinciri Apple'ın kök sertifikasına varmalı, Apple'ın iki mağaza işareti olmalı, imzalandığı gün geçerli olmalı; sonra `bundleId`, `productId`, `environment`, `revocationDate`. Bir satın alma `transactionId` ile tanınır: Apple aynısını her soruşta yeniden imzalar, yazısı değişir. Fiş `apple:` ve numaranın özetidir, oyun da aynısını hesaplar.
+  - **Satıştan önce konacak tek değer: `APPLE_ROOT`** (`server/src/apple.js`), Apple Root CA G3'ün SHA-256 parmak izi. `www.apple.com` geliştirme ortamına kapalı olduğu için **boştur ve boşken Apple satışı doğrulanmaz** (`shop`). Dosyadaki komutla Apple'ın kendi sayfasından alınır. Yanlış yazılırsa gerçek alıcılar geri çevrilir: konunca önce deneme ayarında bir TestFlight alışverişi yap, hesaba yazıldığını gör.
+  - **Deneme alışverişi** (Sandbox: TestFlight ve Apple'ın incelemesi) sıradan sunucuda `test` yanıtını alır: oyun Coin'i verir, hesaba yazılmaz, bir daha yollanmaz. Sunucuyu deneme ayarına almak: bulutta gizli değişken `APPLE_TEST` = `1`, kiralık sunucuda `JF_APPLE_TEST=1`. Satışta kapalı olmalıdır.
+  - Geri çevrilen (`unpaid`, `used`) Apple makbuzunu telefon bir daha yollamaz, yalnız oyuncunun kimliği değişince yeniden sorar. İptal edilmiş sertifika (OCSP) sorulmaz.
 - **Başlangıç paketi** tüketilmez, Google hesabında durur: misafirken telefon değiştiren onu yeni kimliğine alır. Coin paketleri tüketilir: misafirin telefonu kaybolursa hesapla birlikte gider, hesap açan kaybetmez.
-- **Yapılmayan.** İade edilen satın almanın Coin'i geri alınmaz (Google'ın `voidedpurchases` listesine bakılmaz). Oyun kaydının sahibi telefondur: kaydını elle değiştiren kendine para yazabilir, satış bunu önlemez.
-- **Sınama.** `tests/online-satis.test.mjs` sahte Google'a karşı iki evde de koşar. Gerçek Google Play'e hiç sorulmadı: ilk gerçek deneme satın alması Play Console'un "lisans sınayıcısı" hesabıyla yapılmalıdır.
+- **Yapılmayan.** İade edilen satın almanın Coin'i geri alınmaz (Google'ın `voidedpurchases` listesine, Apple'ın bildirimlerine bakılmaz). Oyun kaydının sahibi telefondur: kaydını elle değiştiren kendine para yazabilir, satış bunu önlemez.
+- **Sınama.** `tests/online-satis.test.mjs` sahte Google'a, `tests/online-apple.test.mjs` kendi yaptığımız sertifika zincirine karşı iki evde de koşar. Gerçek Google Play'e hiç sorulmadı, Apple'ın gerçek imzası hiç görülmedi: ilk gerçek deneme satın alması Play Console'un "lisans sınayıcısı" hesabıyla yapılmalıdır.
 
 ## Bulut: bedava ev (`server/bulut`)
 Bütün sunucu Cloudflare'de tek bir Durable Object'tir: tek oda listesi, tek SQLite. Kuralların hepsi `server/src/core.js`'ten gelir, ikinci kopya yoktur; burada yalnız taşıma, depo ve saatler vardır.
@@ -334,7 +370,18 @@ Bir telefon saniyede yakında 6,2, uzakta 3,2, dururken 0,7, odada yalnızken 0,
 | 8 kişi, 4 saat | 507 bin (714) | %25 (36) | yetmez | 1 843 |
 | 16 kişi, 8 saat | 2 milyon | %100 | yetmez | 3 686 |
 
-Bedava ev günde yaklaşık 125 sürücü saatine yeter: her gün dört saat oynayan 30 kişi. Konuşma ayrıca sayılır: hiç susmadan konuşan bir saatte 20 bin ileti (hakkın %1'i) ve 9 MB yollar; dört arkadaşın bir saatlik olağan sohbeti (toplam bir kişilik söz) hakkın %1'i, telefon başına en çok 9 MB indirmedir. Gidenler sayılmaz. İşlemci sınır değildir (160 sürücü bir çekirdeğin onda birinden azını kullanır). Bunu aşınca ya da 1'e 1 sayıldığı görülürse kiralık sunucuya geçilir; önce `isci.js` `PACK` 3 yapılabilir (ileti üçte bire iner, gecikme bir 76 ms daha artar).
+**Açık şehir bedava evde.** Şehirde telefon üç durumu bir iletide yollar (`CITY_PACK`): yakında saniyede 4,2 ileti, yalnız sürerken 0,8, dururken 0,6. Yukarıdaki karışımla sürücü saati 10 bin iletidir, günün hakkı 190 sürücü saatine yeter:
+
+| Şehirde aynı anda | Günün hakkı ne kadar sürer |
+|---|---|
+| 8 kişi | bütün gün |
+| 45 kişi | 4 saat |
+| 64 kişi (bu evin sınırı, `CITY`) | 3 saat, hiç durmadan yan yana sürülürse 2 |
+| 300 kişi | 40 dakika, hiç durmadan yan yana sürülürse 26 |
+
+Sınır işlemci değildir (64 sürücü bu bilgisayardaki motorda bir çekirdeğin %4'ü), gelen iletidir. 300 kişi saniyede 1 250 ileti yazar; tek nesnenin saniyede bin istek dolayındaki yumuşak sınırı da aşılır (bu sınır belgeden yeniden doğrulanamadı, oturumun ağı Cloudflare'in belgelerine kapalıydı). Yani 300 kişilik şehrin yeri kiralık sunucudur.
+
+Kodlu odalarda bedava ev günde yaklaşık 125 sürücü saatine yeter: her gün dört saat oynayan 30 kişi. Konuşma ayrıca sayılır: hiç susmadan konuşan bir saatte 20 bin ileti (hakkın %1'i) ve 9 MB yollar; dört arkadaşın bir saatlik olağan sohbeti (toplam bir kişilik söz) hakkın %1'i, telefon başına en çok 9 MB indirmedir. Gidenler sayılmaz. İşlemci sınır değildir (160 sürücü bir çekirdeğin onda birinden azını kullanır). Bunu aşınca ya da 1'e 1 sayıldığı görülürse kiralık sunucuya geçilir; önce `isci.js` `PACK` 3 yapılabilir (ileti üçte bire iner, gecikme bir 76 ms daha artar).
 
 ## Sınırlar ve denetim
 Durum: haritanın çok dışı atılır, saati 2,5 saniyeden çok şaşan durum o ana çekilir. İleti: saniyede 4 yazılı (birikimi 24), beş saniyede 600'den çok ileti bağlantıyı kapatır (bulutta daha dar), oda kodu üç saniyede bir denenir (birikimi 40, adres başına). İki saniyede bir yoklanır; yanıtı 2,5 saniye geciken telefona durum yollanmaz, 12 saniye susan kopmuş sayılır. 15 dakika kımıldamayan çıkarılır.

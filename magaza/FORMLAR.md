@@ -37,6 +37,9 @@ Toplanan türler. Hepsinde: **paylaşılmaz**, yalnız çevrimiçi sürenden ya 
 - **Mesajlar:** yazışma yok, yalnız "Güzel!" gibi hazır sözler var ve saklanmaz.
 - **Cihaz kimliği, çökme kaydı, tanılama:** toplanmaz. Ağ adresi yalnız sunucunun belleğinde, bağlantı sürerken durur.
 
+## Uzaktan güncelleme
+Mağaza paketinde kapalıdır, yeni sürüm yalnız Google Play'den gelir. Deneme uygulamasındaki güncelleme (`GUNCELLE`) mağaza paketine konmaz: Google, kendi dışından kod indiren uygulamayı kaldırabilir, gizlilik metni de "tek başına oynarken telefondan bir şey çıkmaz" der.
+
 ## İçerik derecelendirmesi
 Tür: **oyun**.
 

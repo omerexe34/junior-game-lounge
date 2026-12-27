@@ -19,7 +19,7 @@ export function createTasks(ctx) {
   /** Çizelge: üç derecenin istediği ve aralarında, olduğu sırada, oyuncunun kendi en iyisi. down: küçük olan iyidir (süre). */
   const sheet = (medal, vals, fmt, mine, down) => h('ol.cizelge', null, [3, 2, 1].map(m => [vals[MEDAL[m]], h('li', null, coin(m, medal >= m), t(MEDAL_NAME[MEDAL[m]]), h('small'), h('b', null, fmt(vals[MEDAL[m]])))]).concat(mine == null ? [] : [[mine, h('li.sen', null, h('i'), t('You'), h('small'), h('b', null, fmt === whole ? time(mine) : fmt(mine)))]])
     .sort((a, b) => (down ? a[0] - b[0] : b[0] - a[0])).map(q => q[1]));
-  /** Sıradaki derecenin parası. */
+  /** Sıradaki derecenin parası: alınmışın üstüne ödenecek fark (missions-econ.js medalPay). */
   const prize = (medal, pay) => (medal > 2 ? t('All medals won') : medal ? t('{medal}: {value}', { medal: t(MEDAL_NAME[MEDAL[medal + 1]]), value: coins(pay(medal + 1)) }) : t('First time: {money}', { money: coins(pay(1)) }));
 
   const lines = {
@@ -32,11 +32,11 @@ export function createTasks(ctx) {
   };
   const zones = {
     name: t('Trick jams'), items: () => (W().scoreZones || []).map(z => { const id = missionId(ctx, 'zone', z.id), m = (ctx.missions?.list || []).find(q => q.id === id); return { id, name: t(z.name), pic: 'm_' + z.id, medal: m?.medal || 0, z }; }),
-    facts: ({ id, z, medal }) => [line(t('Most points in 60 seconds')), sheet(medal, z.target, num, best(ctx, id)), line(prize(medal, m => ZONE_PAY.money[m]))], go: ({ id }) => go(t('Go there'), () => start(id)),
+    facts: ({ id, z, medal }) => [line(t('Most points in 60 seconds')), sheet(medal, z.target, num, best(ctx, id)), line(prize(medal, m => ZONE_PAY.money[m] - ZONE_PAY.money[medal]))], go: ({ id }) => go(t('Go there'), () => start(id)),
   };
   const metres = v => t('{m} m', { m: num(v) }), miles = {
     name: t('Wheelie miles'), items: () => (ctx.missions?.list || []).filter(q => q.kind === 'mile').map(q => ({ id: q.id, name: t(q.name), pic: q.id, medal: q.medal, q })),
-    facts: ({ id, q, medal }) => [line(t('Front wheel up at the line, then as far as you can')), sheet(medal, q.src.target, metres, best(ctx, id)), line(prize(medal, m => ZONE_PAY.money[m]))], go: ({ id }) => go(t('Go there'), () => start(id)),
+    facts: ({ id, q, medal }) => [line(t('Front wheel up at the line, then as far as you can')), sheet(medal, q.src.target, metres, best(ctx, id)), line(prize(medal, m => ZONE_PAY.money[m] - ZONE_PAY.money[medal]))], go: ({ id }) => go(t('Go there'), () => start(id)),
   };
   const transfers = {
     name: t('Transfers'), regions: true, all: () => W().transfers || [], done: q => isDone(ctx, q.id), at: q => q.from,

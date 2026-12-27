@@ -49,6 +49,7 @@
 .surucu:first-child > span { padding-left: calc(var(--sol) + 2.15rem); }
 .surucu:first-child .sno { left: var(--sol); }
 .sno:empty { display: none; }
+.sno:empty + b, .sno:empty + b + span { margin-left: -2.15rem; } /* açık şehirde numara yok */
 .ssesi { flex: none; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; }
 .ssesi .ic { width: 1.1rem; height: 1.1rem; }
 .ssesi.konusuyor { color: var(--ink); background: var(--ak); }
@@ -61,7 +62,6 @@
 .sira.tek canvas { flex: 0 1 14.5rem; padding-left: var(--sl); }
 .sira.tek .surucu > span { gap: .35rem; height: auto; min-height: 4.4rem; padding-bottom: .7rem; }
 .sira.tek .surucu b:not(.sno) { font-size: var(--d2); }
-.sira.tek .sno:empty + b, .sira.tek .sno:empty + b + span { margin-left: -2.15rem; }
 
 /* Alttaki koyu şerit: küçük işler ve mikrofon. Sağdaki sütun: hattın adı, bant, asıl iş */
 .oalt { --zemin: #24333f; --metin: #fff; --hafif: #b4c0ca; --cizgi: #43525e; grid-area: 2 / 1; display: flex; min-width: 0; padding: 0 0 var(--sb) calc(var(--sol) - 1.25rem); color: var(--metin); background: var(--zemin); }
@@ -297,7 +297,7 @@
   .surucu .sno { left: .45rem; }
   .surucu:first-child > span { padding-left: calc(var(--sol) + 1.75rem); }
   .sira.tek .surucu { width: calc(14rem + var(--sl)); }
-  .sira.tek .sno:empty + b, .sira.tek .sno:empty + b + span { margin-left: -1.75rem; }
+  .sno:empty + b, .sno:empty + b + span { margin-left: -1.75rem; }
   .seslisira .btn span:last-child { display: none; }
   .dgovde { grid-template-columns: 12rem minmax(0, 1fr); gap: 1.25rem; }
   .cekimler { grid-template-columns: repeat(3, minmax(0, 1fr)); }

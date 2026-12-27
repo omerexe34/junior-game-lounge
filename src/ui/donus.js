@@ -9,7 +9,7 @@ import { h } from './dom.js';
  * Durum sayfa arkaya geçerken yazılır, öne gelince ya da sayfa öndeyken kapatılınca silinir: açılışta duruyorsa sayfa arkadayken ölmüştür.
  * Dil ya da görüntü kalitesi değişince sayfayı oyun kendisi yeniler (renew): aynı yol oyuncuyu bıraktığı ekrana getirir.
  */
-const KEY = 'junior-freeride.don', LIFE = 30 * 60e3; // ms: bundan eski durum geçersizdir, oyun başlıktan açılır
+const KEY = 'junior-freeride.don4', LIFE = 30 * 60e3; // KEY'in sonundaki sayı saklananın biçimidir (4: kesedeki para yeni birimle); ms: bundan eski durum geçersizdir, oyun başlıktan açılır
 const SHOW = 1500, SOON = 120e3, TRIES = 3; // SHOW ms: sözün okunması ve ekran kartının toparlanması. SOON içinde TRIES kez koptuysa kendiliğinden yenilenmez
 
 /**
