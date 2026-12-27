@@ -9,7 +9,7 @@ import { DynamicDrawUsage, NormalBlending } from 'three';
 import { createRider } from '../src/models/rider.js';
 import aksiyon, { tutamak } from '../src/models/gear/aksiyon.js';
 import { KALIP } from '../src/models/gear/aksiyon-cihaz.js';
-import { gozOf } from '../src/game/aksiyon-goz.js';
+import { createGoz, gozOf } from '../src/game/aksiyon-goz.js';
 import { kaskb } from '../src/models/gear/kaskb.js';
 import { pack } from '../src/models/packs.js';
 import { loadoutOf, wearOf } from '../src/net/wear.js';
@@ -88,4 +88,12 @@ test('kaydedici: kendi süresi, boyları ve üst yazısı; filmin sesi yalnız v
   const G = globalThis, was = [G.MediaRecorder, G.HTMLCanvasElement]; let t = 0, stamped = 0, tracks = 0; const g = { drawImage() { } }, cv = () => ({ getContext: () => g, captureStream: () => ({ getVideoTracks: () => [{ requestFrame() { } }], getTracks: () => [], addTrack() { tracks++; } }) });
   G.HTMLCanvasElement = class { captureStream() { } }; let slice; G.MediaRecorder = class { static isTypeSupported() { return true; } constructor(s, o) { this.stream = s; G.opt = o; } start(n) { slice = n; } stop() { } };
   try { const R = createRecorder({ level: 'mid', sizes: SIZES, stamp: () => stamped++, sound: () => ({ stream: { getAudioTracks: () => [{}] }, close() { } }), done() { }, now: () => t, doc: { createElement: cv } }); assert.ok(R.start({ longest: 180 })); assert.equal(G.opt.videoBitsPerSecond, SIZES[1][2]); assert.ok(slice > 0, 'uzun film parça parça alınır'); assert.equal(tracks, 1); t = 60000; R.frame({}, 0, 0, 844, 390); assert.ok(R.on); assert.equal(stamped, 1); t = 180001; R.frame({}, 0, 0, 844, 390); assert.equal(R.on, false); } finally { [G.MediaRecorder, G.HTMLCanvasElement] = was; delete G.opt; }
+});
+
+test('mercek: netlik değişince doku yeniden ayrılmaz, köşedeki resim kendi dikdörtgeninden okunur; düşük ayarda hiç çizilmez', () => {
+  const ayir = [], kopya = [], ciz = []; const r = { getContext: () => ({ invalidateFramebuffer() { } }), initTexture: q => ayir.push([q.image.width, q.image.height]), copyFramebufferToTexture: q => kopya.push([q.image.width, q.image.height]), render: s => ciz.push(s.children[0].material.uniforms) };
+  const g = createGoz(r, 'mid'), z = gozOf(cams.find(c => c.id === 'ca_hero13')); g.draw(z, 1600, 720, [2000, 900]); g.draw(z, 1000, 450, [2000, 900]); g.draw(z, 2000, 900, [2000, 900]); g.draw(null, 2000, 900, [2000, 900]);
+  assert.deepEqual(ayir, [[2000, 900]]); assert.deepEqual(kopya, [[1600, 720], [1000, 450], [2000, 900]]); assert.equal(ciz.length, 3); assert.deepEqual(ciz[2].uS.value.toArray(), [1, 1]); g.draw(z, 1000, 450, [2000, 900]); assert.deepEqual(ciz[3].uS.value.toArray(), [0.5, 0.5]);
+  const { x: a, y: k, z: s } = ciz[0].uF.value, R2 = a * a + 1; assert.ok(Math.abs((1 + k * R2) * s - 1) < 1e-9, 'köşe yerinde kalır, siyah kenar yok'); assert.ok(s > 0.7 && s < 1);
+  const d = createGoz(r, 'low'); assert.equal(d.on, false); d.draw(z, 100, 50); assert.equal(ciz.length, 4);
 });
