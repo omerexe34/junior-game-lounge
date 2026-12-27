@@ -159,7 +159,10 @@ Sınırsız para (`settings.bol`: 'acik' | 'kapali', boşsa oyuncu seçmemiştir
 - `store.dress(b)` bisikletin üstündekiler, `needs(b)` eksikleri, `spares(b, yuva)` elden takılabilecekler, `bestOf / fitBest(b)` en iyileri, `origin(id)` parçanın geldiği bisiklet.
 - Sürüş (`tune`): komple bisiklette alınmış parça yalnız `add` verir, hiçbir sayı değişmez. Kadroda maşa, şok ve tekerin değeri (alınmışta fiyatı, fabrikanınkinde `worth`) bisikletin kendi parçasınınkiyle karşılaştırılır.
 - Kayıt sürümü 5'tir ve dolabında kadro olanın kodu `JF3` ile başlar: eski oyun bunu geri çevirir, kadroyu sessizce silmez. Odada kadro ayrıca yollanmaz; eski sürüm tanımadığı parçanın yerinde fabrikanınkini gösterir.
-- Vitrin: `show.bench(açık, yuva)` bisikleti sehpaya alır, yuva seçilip daha takılmamış parçadır ve yerinin yanında bekler. Eksiğin neyi götürdüğü `bike-build.js` `GONE`.
+- Neyin zorunlu olduğu bisikletten gelir: `needOf(bisiklet)` (`NEED`'den bisiklette olmayan düşer, frensiz bisiklette fren istenmez). Sade takım da öyledir: `plainOf(yuva, bisiklet)`. `NEED`'i doğrudan gezme.
+- Fabrika aktarıcısı da taşınır (`ak_orj.<bisiklet>`): vites sayısı ve kol alan bisiklete uyarsa takılır, sesi `drive-kit.js` `driveSound` ile geldiği bisikletindir. Aktarıcısız bisiklet vermez.
+- `equip` kadro kimliğini geri çevirir: kadro takılan bir şey değil, sahip olunan bir şeydir.
+- Vitrin: `show.bench(açık, yuva)` bisikleti sehpaya alır, yuva seçilip daha takılmamış parçadır ve yerinin yanında bekler. Eksiğin neyi götürdüğü `bike-build.js` `GONE`. Eksik varken ekler (çanta, ışık, çamurluk) de çizilmez; kadronun ağına gömülü darbe siperi (`bike-kit.js` `taco`) `Builder.part` `but` ile ayıklanır.
 
 ## `game/missions.js`: `createMissions({scene,world,ground,store,bus})`
 `{ list, active, update(dt,player), start(id), fly(id), rollPoint(id), nextLine(), lines, rides(id), abort(), due, result(sessiz), settle(), earned, lift, piggy, hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama. Döngüyü kuran kısmı aşağıda "Döngü" başlığında.
