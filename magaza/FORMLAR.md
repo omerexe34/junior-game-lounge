@@ -6,7 +6,13 @@ Cevaplar oyunun ve sunucunun kendi kodundan çıkarıldı (26 Aralık 2026). Goo
 Sunucunun adresi, sonuna `/privacy`. Metnin kopyası `gizlilik.html`. Sunucunun adresini sana ayrıca yazarım, depo herkese açık olduğu için burada durmaz. Önce yeni sunucu yüklenmeli ve `MAIL` konmalı, yoksa sayfada iletişim adresi görünmez.
 
 ## Reklamlar
-Reklam yok. Reklam kimliği kullanılmıyor.
+Reklam ağı, araya giren reklam ve reklam kimliği yok. Ama oyunun şehrinde senin kendi uygulamanın (FREERIDERX APP, freeriderx.com) durağan pankartları asılı: yalnız yazı, dokunulmaz, bağlantı açmaz, hiçbir şey ölçmez.
+
+**Konsolda bak:** Google'ın "Uygulamanız reklam içeriyor mu?" sorusunun altındaki açıklamayı oku. Geliştiricinin kendi öbür uygulamasını tanıtması da reklam sayılıyorsa cevap **Evet** olmalı; mağaza sayfasında "Reklam içerir" yazar, başka bir şey değişmez. Google'ın sayfası bu oturumda açılamadı, bu yüzden kesin cevap yazmıyorum. Emin olamazsan "Evet" güvenli olandır.
+
+**App Store Connect'te bak:** yaş derecelendirmesindeki reklam sorusu ile gizlilik bölümündeki "Üçüncü taraf reklamı / geliştiricinin kendi reklamı" amaçları. Pankart için hiçbir veri toplanmaz, bu yüzden gizlilik cevapları değişmez; yaş sorusunu pankartları düşünerek cevapla.
+
+Mağaza yazısındaki başlık bu yüzden "Reklam yok" değil, "Araya giren reklam yok".
 
 ## Uygulama erişimi
 Bütün özellikler kısıtlamasız açık. Giriş gerekmez, birlikte sürmek için de misafir kimliği kendiliğinden açılır.
