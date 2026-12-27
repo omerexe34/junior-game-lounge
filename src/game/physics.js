@@ -487,7 +487,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
   /** Damın kenarına yandan değen teker (k: 1 ön, 0 gövde, -1 arka) dama çıkıyorsa kaldırır; -> çıkıyorsa true, o zaman kenar duvar değildir. */
   function mount(k, x, z, base, hb, cp, sp) {
     if (!short()) return false; const lim = P.rules.lip * (k > 0 ? 0.5 : 1), y = ground.height(x - col.nx * 0.42, z - col.nz * 0.42, base + lim + 0.02); if (y < base + 0.05 || y > deckY + 0.08 || k < 1 && P.pos.y + hb * sp < y - STEP) return false; if (deckY > 1e8) deckY = y;
-    const up = Math.min(y - base, k ? room * 2 : room), h = k ? up / 2 : up; room -= h; P.pos.y += h; P.pitch += k * up / (2 * hb * cp); P.vel.y = Math.max(P.vel.y, -0.4); noseRate = 0; clip(); return true;
+    const up = Math.min(y - base, k ? room * 2 : room), h = k ? up / 2 : up; room -= h; P.pos.y += h; P.pitch += k * up / (2 * hb * cp); P.vel.y = Math.max(P.vel.y, -0.4); noseRate = 0; clip(); setQuat(); return true;
   }
   /** Dik yüzeyler: ön/arka teker ve gövde dairesi. */
   function walls() {

@@ -94,7 +94,7 @@ export class Ragdoll {
   }
   _rise(dt, ground) {
     const P = this.p, U = this.up, was = U.k01; if (was < 1) {
-      const w = U.step(dt, P, ground); this.floor = ground; this.dt = dt; if (w < 1) for (let n = 0; n < 6; n++) { for (const c of this.links) this._pair(c[0], c[1], c[2], 0.9); for (let i = 0; i < COUNT; i++) { const p = P[i], h = ground.height(p.x, p.z, p.y + 0.3, this.g) + RADIUS[i] * 0.9; if (p.y < h && h - p.y < 0.4) p.y = h; } } this._reach(); for (let i = 0; i < COUNT; i++) this.o[i].copy(P[i]);
+      const w = U.step(dt, P, ground); this.floor = ground; this.dt = dt; for (let i = 0; i < COUNT; i++) this.ok[i].copy(P[i]); if (w < 1) for (let n = 0; n < 6; n++) { for (const c of this.links) this._pair(c[0], c[1], c[2], 0.9); for (let i = 0; i < COUNT; i++) { const p = P[i], h = ground.height(p.x, p.z, p.y + 0.3, this.g) + RADIUS[i] * 0.9; if (p.y < h && h - p.y < 0.4) p.y = h; } } const clean = smooth(0.6, 1, w); for (let i = 0; i < COUNT; i++) P[i].lerp(this.ok[i], clean); /* duruşa vardıkça düzeltme söner: bittiği karede sıçramasın */ this._reach(); for (let i = 0; i < COUNT; i++) this.o[i].copy(P[i]);
       const k = 1 - Math.exp(-9 * dt), one = this.offH0.identity(); this.offP.slerp(one, k); this.offC.slerp(one, k); this.offH.slerp(one, k); for (let s = 0; s < 2; s++) this.offHand[s].slerp(this.relax[s], k); this.turn = 0; this.write();
     } const o = this.out; o.up = U.k01; o.settled = this.done = o.up >= 1; o.x = this.pelvis.x; o.y = this.pelvis.y; o.z = this.pelvis.z; o.impact = 0; return o;
   }

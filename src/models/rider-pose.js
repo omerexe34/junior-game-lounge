@@ -196,9 +196,9 @@ export class Pose {
     if (id === 'barspin') { // kalça geride, gidon bacakların önünden döner; eller elciklerin yanında açık bekler
       m('hy', bb.y + 0.68); m('hz', Math.min(bb.z - 0.33, gr.z - 0.84)); m('cp', 0.84); m('pp', 0.68); m('np', 0.6); mb('ga', 0); mb('cu', 0.12); mb('sp', 1); for (let s = 0; s < 2; s++) { this.hand(s, 0.28, -0.31, 0.29, k); this.back(s, 0.75, 0.55, -0.2, k); this.elbow(s, 1.28, 0.2, -1.15, k); this.knee(s, 0.7, 0.13, 1, k); }
     } else if (id === 'tailwhip') { // ayaklar kadronun üstünde toplanır, kollar gidona basar
-      const j = smoothK(k), w = this.carry = P.bb.x < P.head.x ? smooth(1.37, 0.61, 2 * Math.acos(Math.min(1, Math.abs(P.quat.w)))) : 0; // sağ ayak savrulan kadroyla kalkar, üstüne çıkınca kadro altından geçer
+      const j = smoothK(k), w = this.carry = P.bb.x < P.head.x ? smooth(1.7, 0.4, 2 * Math.acos(Math.min(1, Math.abs(P.quat.w)))) : 0; // sağ ayak savrulan kadroyla kalkar, üstüne çıkınca kadro altından geçer
       m('hx', -0.03 * Math.sin(Math.PI * j)); m('hy', bb.y + 1.22 + 0.21 * w, Math.min(1, k * 1.9)); m('hz', bb.z - 0.26 + 0.05 * w); m('cp', 0.95); m('pp', lerp(0.55, 0.3, w)); m('np', 0.7); mb('fa', 0, off); mb('tb', 0.15); this.elbow(0, 1.5, 0.45, 0, k); this.elbow(1, 1.55, 0.76, 0.08, k);
-      this.foot(0, 0.09, bb.y + 0.64, bb.z + 0.03, 0, j); this.knee(0, 0.7, 0.63, 1.25, k); this.foot(1, 0.135, bb.y + 0.61, bb.z - 0.03, 0, j); m('fy1', bb.y + 0.61 + 0.02 * w, smooth(0, 0.58, k)); this.knee(1, lerp(0.7, 0.9, w), lerp(0.63, 0.7, w), lerp(1.25, 0.22, w), k);
+      this.foot(0, 0.09, bb.y + 0.64, bb.z + 0.03, 0, j); this.knee(0, 0.7, 0.63, 1.25, k); this.foot(1, 0.135, bb.y + 0.61, bb.z - 0.03, 0, (j + k) / 2); m('fy1', bb.y + 0.61 + 0.02 * w, smooth(0, 0.58, k)); this.knee(1, lerp(0.7, 0.9, w), lerp(0.63, 0.7, w), lerp(1.25, 0.22, w), k);
     } else if (id === 'nohander') { // kollar iki yana ve geriye açık, göğüs önde
       m('hy', bb.y + 0.6); m('hz', bb.z - 0.14); m('cp', 0.12); m('pp', 0.34); m('np', -0.34); mb('ga', 0); mb('cu', 0.04); mb('sp', 1); for (let s = 0; s < 2; s++) { this.hand(s, 0.45, 0.15 + wave * (s ? 1.6 : 1.2), -0.25, e); this.back(s, 0.05, 0.55, -0.85, k); this.elbow(s, 0.2, -0.75, -0.6, k); this.knee(s, 0.05, 0.1, 1, k); }
     } else if (id === 'superman') { // gövde ve bacaklar arkada yatay
