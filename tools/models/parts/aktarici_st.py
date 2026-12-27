@@ -1,4 +1,4 @@
-"""Stram ailesinin aktarıcıları: eagle (12 vites, telli), gxdh (kısa DH), trans (telsiz, dingile cıvatalı). Çevre çizgileri gerçeklerinin yandan görünüşünden ölçülmüştür: nokta listeleri o ölçünün
+"""Dükkânın Stram ve Shimada aktarıcıları: eagle (12 vites, telli), gxdh (kısa DH), trans (telsiz, dingile cıvatalı); deora (12 vites, uzun kafes), saynt (kısa DH). Çevre çizgileri gerçeklerinin yandan görünüşünden ölçülmüştür: nokta listeleri o ölçünün
 birimindedir (x öne, y aşağı) ve `Olcu` ile dingil çerçevesine taşınır. Gövde kulağa asılıdır; kafes kavrama milinin (C) çevresinde döner, üst makara milden ayrıdır (yatay paralelkenarın imzası).
 x = 0 zincir düzlemi, −x dışarı; derinlikler mm olarak dışa doğru verilir."""
 import math
@@ -100,11 +100,13 @@ def _yer():
     e = yer(KULAK, None, (281, 482), (326 - 657, 470 - 545), (257 - 657, 1000 - 545), 5.37, 21)
     g = yer(KULAK, None, (279, 427), (438 - 570, 303 - 497), (254 - 570, 667 - 497), 4.9, 44)
     t = yer((0, 0), None, (349, 540), (337 - 610, 565 - 616), (337 - 610, 1028 - 616), 4.85, 13)
-    return {'eagle': dict(H=KULAK, C=e[0], J0=e[1], J1=e[2], T=(12, 14)), 'gxdh': dict(H=KULAK, C=g[0], J0=g[1], J1=g[2], T=(12, 12)), 'trans': dict(H=(0, 0), C=t[0], J0=t[1], J1=t[2], T=(12, 16))}
+    # Shimada: H-C kısa tarafı dik inen duruştan (44 öne, 79 aşağı); saynt'ın gövdesi 0,86'sı, kafesi kısadır
+    d = yer(KULAK, None, (44, 79), (0, 0), (0, 0), 1., 0)[0]; d = yer(KULAK, d, None, (650 - 812, 330 - 392), (548 - 812, 752 - 392), 4.69, 25); k = yer(KULAK, None, (38, 68), (0, 0), (0, 0), 1., 0)[0]; k = yer(KULAK, k, None, (650 - 812, 330 - 392), (626 - 812, 630 - 392), 4.69, 27)
+    return {'deora': dict(H=KULAK, C=d[0], J0=d[1], J1=d[2], T=(13, 13)), 'saynt': dict(H=KULAK, C=k[0], J0=k[1], J1=k[2], T=(13, 13)), 'eagle': dict(H=KULAK, C=e[0], J0=e[1], J1=e[2], T=(12, 14)), 'gxdh': dict(H=KULAK, C=g[0], J0=g[1], J1=g[2], T=(12, 12)), 'trans': dict(H=(0, 0), C=t[0], J0=t[1], J1=t[2], T=(12, 16))}
 
 
 ST = _yer()
-OL = {'eagle': ((376, 63), (657, 545), (326, 470), (257, 1000)), 'gxdh': ((291, 70), (570, 497), (438, 303), (254, 667)), 'trans': ((261, 76), (610, 616), (337, 565), (337, 1028))}
+OL = {'deora': ((525, 85), (812, 392), (650, 330), (548, 752)), 'saynt': ((525, 85), (812, 392), (650, 330), (626, 630)), 'eagle': ((376, 63), (657, 545), (326, 470), (257, 1000)), 'gxdh': ((291, 70), (570, 497), (438, 303), (254, 667)), 'trans': ((261, 76), (610, 616), (337, 565), (337, 1028))}
 def olc(n): h, c, j, k = OL[n]; m = ST[n]; return Olcu((h, m['H']), (c, m['C'])), Olcu((c, m['C']), (j, m['J0']), (k, m['J1']))
 
 
@@ -141,11 +143,13 @@ def _kulak(p, m, x0, xs, r, xh=None):
 def _durak(p, q, d): """Kablo ucu: ayar kovanı, conta, tel çıkışı."""; p.put(M.lathe([(.0048, -.0040), (.0048, .0030), (.0042, .0036), (.0040, .0050), (.0040, .0100), (.0028, .0106), (.0028, .0124), (0, .0124)], q, d, 14), 'ano', '01')
 
 
-DURAK = {'eagle': ((205, 40), -.0415, (-.18, .62, -.76)), 'gxdh': ((112, 66), -.0415, (-.18, .62, -.76))}
+DURAK = {'deora': ((330, 40), -.0415, (-.18, .72, -.62)), 'saynt': ((384, 54), -.0415, (-.18, .62, -.76)), 'eagle': ((205, 40), -.0415, (-.18, .62, -.76)), 'gxdh': ((112, 66), -.0415, (-.18, .62, -.76))}
 def durak(n): q, x, d = DURAK[n]; return X3(x, olc(n)[0](*q)), M.unit(np.array(d))
 
 
 BAKLA = {  # dış baklanın yüzleri
+    'deora': ([(566, 176, 46.5), (560, 236, 46.0), (740, 186, 42.5)], [(640, 181, 43), (770, 190, 40.5), (660, 240, 47.0)], [(572, 252, 42), (722, 312, 39.5), (650, 240, 47.5)]),
+    'saynt': ([(566, 176, 47.5), (560, 236, 47.0), (740, 186, 43.5)], [(640, 170, 43), (770, 190, 41), (660, 220, 48.0)], [(560, 268, 43), (722, 322, 40), (650, 250, 48.5)]),
     'eagle': ([(420, 200, 46.5), (330, 340, 46.0), (600, 440, 42.0)], [(455, 200, 46.5), (590, 380, 42.5), (480, 330, 47.5)], [(275, 318, 41), (570, 455, 40), (440, 330, 49)]),
     'gxdh': ([(340, 170, 46.5), (270, 330, 46.0), (500, 400, 42.0)], [(370, 180, 46), (520, 330, 42), (420, 300, 48.5)], [(190, 315, 41), (490, 430, 40), (380, 330, 49.5)]),
     'trans': ([(350, 360, 45.5), (340, 500, 45), (560, 560, 42.5)], [(330, 470, 41), (510, 640, 39.5), (420, 500, 48)], [(380, 340, 43.5), (580, 500, 40), (440, 470, 49)])}
@@ -258,8 +262,53 @@ def kafes_trans():
     return p
 
 
+# ---------------------------------------------------------------- Shimada ailesi: kablo boynuzu arkaya uzanan kulak mafsalı, geniş parlak bakla, önü şişkin kavrama kutusu ve üstünde açma kolu
+def govde_shim(name):
+    m = ST[name]; o, _ = olc(name); p = D.Kit(name + '.body', 1.4, (1., 1.25)); xs = -.0374; C = m['C']; sol = lambda s, h=.0008: M.solid(s, h); dh = name == 'saynt'; q_ = lambda x, y: X3(0, o(x, y))
+    # kulak mafsalı ve boynuz
+    y = yuz(o, [(340, 50, 46.5), (525, 85, 47.0), (540, 220, 45.0)], [(340, 40, 45), (480, 62, 46), (420, 120, 50)], [(400, 120, 45), (500, 190, 45), (480, 100, 50)])
+    boy = ((372, 52), (400, 44)) if dh else ((318, 42), (338, 31)); g = o.cok(*boy, (396, 47), (468, 62), (486, 44), (525, 34), (562, 50), (577, 88), (566, 128), (550, 152), (562, 168), (566, 214), (558, 246), (530, 260), (500, 244), (492, 196), (442, 166), (392, 112), *(((374, 84),) if dh else ((340, 72),)), r=1.1e-3, ic=2.2e-3)
+    alt = o.cok((400, 118), (492, 170), (520, 200), (536, 262), (520, 290), (494, 292), (442, 256), (412, 204), r=1.4e-3)
+    p.put(sol(S.cut(S.union(dovme(g, .0376, y, (.0018, 42), (.0010, 45), .0006), dovme(alt, .0240, yuz(o, 40.5), (.0016, 42), (.0012, 45)), S.cyl(X3(-.0465, m['H']), X3(-.0376, m['H']), .0106, round_=.0014), k=.0018), S.cyl(X3(-.06, m['H']), X3(-.0458, m['H']), .0088), k=.0005)), 'crank'); _kulak(p, m, -.0458, xs, .0086, -.0284)
+    q, d = durak(name); _durak(p, q, d); p.put(sol(S.cyl(q - d * .0060, q + d * .0010, .0048, round_=.0008), .0010), 'crank')
+    for k in ((448, 214), (462, 240)): p.put(M.bolt(X3(-.0404, o(*k)), -UX, .0020, h=.0016, kind='cap', seg=9), 'steel', '01')
+    for k in ((344, 48),) if not dh else (): p.put(M.bolt(X3(-.0462, o(*k)), -UX, .0016, h=.0004, hexr=.0008, kind='flat', seg=10), 'steel', '0')
+    # dış bakla: üstü parlak geniş yüz, altında ikinci basamak
+    yb = yuz(o, *BAKLA[name]); g = o.cok((566, 173), (640, 181), (738, 183), (776, 192), (728, 214), (704, 240), (684, 262), (700, 288), (726, 300), (720, 314), (640, 281), (572, 252), (559, 236), r=8e-4, ic=1.2e-3) if not dh else o.cok((566, 168), (650, 170), (744, 178), (780, 192), (732, 214), (706, 244), (700, 280), (730, 300), (722, 326), (640, 306), (560, 268), (556, 230), r=1.2e-3, ic=1.4e-3)
+    p.put(sol(S.cut(dovme(g, .0352, yb, (.0012, 40), (.0008, 45)), *([cep(o.cok((668, 196), (716, 200), (690, 236), (664, 226), r=7e-4), yb, .0010, 30)] if not dh else [])), .0007), 'crank')
+    p.put(sol(dovme(o.cok((498, 262), (572, 246), (640, 276), (724, 312), (706, 336), (600, 306), (518, 288), r=8e-4), .0300, yuz(o, [(500, 270, 40.5), (572, 250, 41.5), (720, 320, 38.5)]), (.0012, 45)), .0009), 'crank'); p.put(sol(_pim(o, (558, 172), (538, 256), 41.5, .0050), .0009), 'ano', '012'); p.put(sol(_pim(o, (744, 192), (712, 318), 38.5, .0054), .0009), 'ano', '012')
+    p.put(sol(dovme(o.cok((590, 150), (640, 158), (770, 180), (830, 222), (800, 236), (700, 214), (600, 190), r=1e-3), .0220, yuz(o, [(590, 160, 34.5), (700, 180, 33.0), (820, 220, 31.0)]), (.0012, 40)), .0009), 'ano', '012'); a, b = X3(-.0330, o(588, 228)), X3(-.0310, o(700, 282)); p.put(M.helix(a, b, .0040, .0008, 8, 4, 9, False), 'steel', '0', k=1.); p.put(M.rod(a, b, .0040, seg=7), 'dark', '1')
+    # kavrama kutusu: öne doğru şişer, altı kafese iner
+    yp = yuz(o, [(750, 220, 38.0), (740, 460, 40.0), (850, 400, 42.5)], [(880, 250, 35), (902, 440, 35), (850, 350, 43.5)], [(760, 190, 37), (850, 240, 36), (800, 330, 44)], [(740, 490, 38), (890, 460, 36.5), (810, 400, 43.8)])
+    g = o.cok((768, 189), (812, 204), (850, 240), (878, 252), (890, 290), (905, 332), (904, 400), (898, 442), (884, 460), (800, 500), (758, 492), (724, 470), (716, 420), (722, 372), (742, 330), (724, 298), (742, 230), r=2e-3, ic=1.4e-3); pk = dovme(g, XI, yp, (.0034, 36), (.0010, 45), .0014)
+    c = o(792, 316); ka = S.cyl(X3(-.06, C), X3(-.0412, C), .0100); p.put(sol(S.cut(S.union(pk, S.cyl(X3(-.0424, C), X3(-.0200, C), .0116, round_=.0010), S.cyl(X3(-.0420, c), X3(-.0200, c), .0072, round_=.0010), k=.0022), ka, S.cyl(X3(-.06, c), X3(-.0412, c), .0054), k=.0004)), 'crank')
+    p.put(disa([(.0097, .0010), (.0097, -.0004), (.0088, -.0010), (.0082, -.0010), (.0078, -.0005), (0, -.0005)], -.0412, C, 34), 'ano', '012'); p.put(M.plate(F.hull2([(X3(0, (C[0], C[1] - .0052)), .0007), (X3(0, (C[0], C[1] + .0052)), .0007)]), -.0420, -.0414, 0), 'steel', '01')  # yarıklı kapak
+    # açma kolu: yuvarlak göbekten öne uzanan dil
+    uc = lambda x, y: X3(0, o(x, y)); kol = S.union(S.cyl(X3(-.0436, c), X3(-.0400, c), .0050, round_=.0008), S.slab(F.hull2([(uc(792, 316), .0040), (uc(866, 300), .0032), (uc(912, 322), .0030)]), -.0432, -.0404, .0008), S.slab(F.hull2([(uc(904, 306), .0026), (uc(924, 366), .0024)]), -.0440, -.0360, .0010), k=.0010); p.put(M.solid(kol, .0007), 'lever', '012'); p.put(M.bolt(X3(-.0435, c), -UX, .0026, h=.0006, hexr=.0012, kind='flat', seg=12), 'steel', '01')
+    return p
+
+
+def kafes_shim(name):
+    m = ST[name]; _, o = olc(name); p = D.Kit(name + '.cage', 1.4); J1 = (548, 752); ham = o
+    if name == 'saynt':  # kısa kafes: alt makaranın çevresi biçimini korur, arası kısalır
+        def tas(x, y): t = min(1., max(0., (y - 430) / 220)); t = t * t * (3 - 2 * t); return x + 78 * t, y - 122 * t
+        class Kisa(Olcu):
+            def __init__(self): self.A, self.b, self.s = ham.A, ham.b, ham.s
+            def __call__(self, x, y): return ham(*tas(x, y))
+        o = Kisa()
+    halka = lambda a, b: o.daire(*J1, b).difference(o.daire(*J1, a)); kes = lambda *q: o.zincir(*q)
+    g = o.cok((718, 400), (770, 350), (836, 360), (862, 410), (846, 460), (800, 502), (772, 538), (724, 592), (668, 648), (628, 694), (642, 728), (666, 784), (673, 814), (656, 846), (610, 879), (550, 896), (498, 880), (438, 838), (388, 790), (354, 746), (352, 716), (374, 699), (440, 713), (490, 706), (528, 688), (566, 640), (612, 578), (658, 520), (694, 474), (706, 440), r=1.2e-3, ic=2.2e-3)
+    W = [kes((732, 498, 16), (690, 550, 14)), kes((658, 592, 14), (612, 646, 11)), o.cok((378, 726), (404, 728), (428, 768), (416, 778), (386, 752), r=6e-4), D.round_(halka(56, 92).difference(shapely.unary_union([kes((548, 752, 30), (640, 640, 34)), kes((548, 752, 26), (430, 700, 30)), kes((548, 752, 12), (520, 880, 12)), kes((548, 752, 14), (680, 800, 14))])), 5e-4)]
+    if name == 'saynt': W = [kes((716, 518, 15), (646, 606, 13)), W[2], W[3]]
+    levha(p, g, [q for w in W for q in shapely.get_parts(w)], -.0094, -.0064, 'post', .0014)
+    inn = shapely.unary_union([o.zincir((650, 330, 52), (612, 480, 24), (576, 620, 24), (548, 752, 48)), o.zincir((640, 400, 16), (720, 430, 20), (780, 400, 30)), o.zincir((548, 752, 36), (430, 740, 18), (370, 716, 12))]); levha(p, F.soften(inn, .0012), [kes((606, 520, 9), (588, 600, 8))], .0064, .0082, 'alloy', .0004); levha(p, o.zincir((650, 330, 46), (720, 370, 40), (790, 400, 46)), [], -.0088, -.0066, 'ano', .0004)
+    makara(p, m['J0'], 13); makara(p, m['J1'], 13)
+    for c in (m['J0'], m['J1']): p.put(M.bolt(X3(-.0088, c), -UX, .0044, h=.0014, hexr=.0020, kind='flat', seg=16), 'steel', '01'); p.put(M.lathe([(.0044, -.0002), (.0044, .0010), (.0030, .0014), (0, .0014)], X3(.0082, c), UX, 14), 'steel', '01')
+    return p
+
+
 # Yazının yeri: ölçü çerçevesinde orta nokta, okuma yönü (derece, aşağı +), en çok boy ve en (birim)
-YER = {'eagle': ((470, 338), 36, 150, 66), 'gxdh': ((452, 330), 32, 150, 42), 'trans': ((224, 232), 13, 86, 50)}
+YER = {'deora': ((628, 226), 9, 116, 30), 'saynt': ((640, 236), 12, 130, 40), 'eagle': ((470, 338), 36, 150, 66), 'gxdh': ((452, 330), 32, 150, 42), 'trans': ((224, 232), 13, 86, 50)}
 
 
 def yaz(name, text, font, freze):
@@ -271,4 +320,4 @@ def yaz(name, text, font, freze):
     p.fix(M._outward(v[k], N[k], r[t]), 'label', 0, 1); return p
 
 
-PARTS = {'eagle.body': govde_eagle, 'eagle.cage': kafes_eagle, 'gxdh.body': govde_gxdh, 'gxdh.cage': kafes_gxdh, 'trans.body': govde_trans, 'trans.cage': kafes_trans}
+PARTS = {**{f'{n}.{q}': (lambda n=n, q=q: govde_shim(n) if q == 'body' else kafes_shim(n)) for n in ('deora', 'saynt') for q in ('body', 'cage')}, 'eagle.body': govde_eagle, 'eagle.cage': kafes_eagle, 'gxdh.body': govde_gxdh, 'gxdh.cage': kafes_gxdh, 'trans.body': govde_trans, 'trans.cage': kafes_trans}

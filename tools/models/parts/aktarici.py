@@ -1,7 +1,6 @@
 """Dükkândaki aktarıcılar (src/models/drive-kit.js): gövde, kafes, üstündeki yazı, 9'lu ruble, telsiz kumanda. Çerçeve parts/drive.py ile aynıdır: başlangıç dingil, x = 0 zincir düzlemi, −x dışarı.
 Malzemeler takılırken değişir: crank gövdenin rengi, lever vurgu rengi, label yazı, post kafesin dış levhası (karbon olabilir). Ötekiler hep aynıdır.
-  saynt: kısa kafesli DH, dolu geniş bakla, damla kovan, açma kolu. deora: 12 vites, uzun kafes, aynı atölyenin inceltilmişi.
-  gxdh, eagle, trans (telsiz, dingile cıvatalı): parts/aktarici_st.py, yatay paralelkenarlı aile.
+  saynt, deora, gxdh, eagle, trans: parts/aktarici_st.py (gerçeğinden ölçülmüş çevreler).
   boks: köşeli 9 vites. gergi: tek dişliye çeviren iki makaralı gergi."""
 import json
 import math
@@ -19,8 +18,6 @@ DH, UZUN = ((-.07258, .014), (-.13458, .042)), ((-.10972, .014), (-.19972, .042)
 SKIN = .0046  # baklanın mafsal dilini örten dış kabuğu bu yükseklikten başlar (bakla yerelinde)
 ortak = dict(H=(-.027, .010), xh=-.0284, xs=-.0372, burc=.0074, gap=.0126, dx=.0112)
 MECH = {
-    'saynt': dict(ortak, J0=DH[0], J1=DH[1], T=(13, 13), B=(-.0335, -.0225), P=(-.0632, -.0070), xb=-.0398, w=(.0128, .0124), drum=.0158, ev='s'),
-    'deora': dict(ortak, J0=UZUN[0], J1=UZUN[1], T=(13, 13), B=(-.0425, -.0235), P=(-.0945, -.0100), xb=-.0385, w=(.0128, .0122), drum=.0160, ev='s'),
     'boks': dict(ortak, J0=UZUN[0], J1=UZUN[1], T=(12, 12), B=(-.0430, -.0225), P=(-.0940, -.0085), xb=-.0385, w=(.0124, .0114), drum=.0158, ev='k'),
 }
 GERGI = dict(J0=DH[0], J1=DH[1], T=(12, 12), H=(-.027, .010), drum=.0142)
@@ -28,16 +25,11 @@ GERGI = dict(J0=DH[0], J1=DH[1], T=(12, 12), H=(-.027, .010), drum=.0142)
 
 def bakla(m, L):
     """Dış bakla: dilleri örten dolu kabuk; biçimi markanın imzasıdır. -> (yerel katı, yazının yeri: (z, en çok boy))"""
-    wb, wp = m['w']; ev = m['ev']; long = L > .042
-    if ev == 's':  # geniş, düzgün, kenarları yatık; ortası hafif içe çekik
-        g = D.band([(-.0060, wb - .0030), (-.0030, wb), (.0060, wb), (L * .5, (wb + wp) / 2 - .0012), (L - .0060, wp), (L + .0034, wp), (L + .0062, wp - .0034)]).buffer(-.0024, quad_segs=6).buffer(.0024, quad_segs=6)
-        face = [(-.0060, .0064), (.0020, .0080), (L * .5, .0092), (L - .0020, .0080), (L + .0060, .0064)]; body = D.forged(g, -.0014, face, (.0042, 32), (.0006, 45), .0009, (D.band([(-.004, wb - .0050), (L + .004, wp - .0050)]), 7))
-        ek = [S.slab(shapely.Polygon([(-wb - .002, L * .30), (-wb + .0022, L * .36), (-wb + .0022, L * .66), (-wb - .002, L * .72)]), .0010, .02, .0006)] if long else []
-    else:  # köşeli: düz yüzler, pahlı uçlar
-        q = [(-wb + .0040, -.0062), (wb - .0040, -.0062), (wb, -.0022), (wb, .0064), (wb - .0030, .0120), (wp - .0034, L - .0120), (wp, L - .0066), (wp, L + .0026), (wp - .0038, L + .0062), (-wp + .0038, L + .0062), (-wp, L + .0026), (-wp, L - .0066), (-wp + .0034, L - .0120), (-wb + .0030, .0120), (-wb, .0064), (-wb, -.0022)]
-        g = shapely.Polygon(q); face = [(-.0060, .0070), (L * .5, .0086), (L + .0060, .0070)]; body = D.forged(g, -.0014, face, (.0034, 38), (.0006, 45), .0003); ek = [S.box((.0088, e * .0072, L * .5), (.0016, .0010, L * .24), None, .0003) for e in (1, -1)]
+    wb, wp = m['w']
+    q = [(-wb + .0040, -.0062), (wb - .0040, -.0062), (wb, -.0022), (wb, .0064), (wb - .0030, .0120), (wp - .0034, L - .0120), (wp, L - .0066), (wp, L + .0026), (wp - .0038, L + .0062), (-wp + .0038, L + .0062), (-wp, L + .0026), (-wp, L - .0066), (-wp + .0034, L - .0120), (-wb + .0030, .0120), (-wb, .0064), (-wb, -.0022)]
+    g = shapely.Polygon(q); face = [(-.0060, .0070), (L * .5, .0086), (L + .0060, .0070)]; body = D.forged(g, -.0014, face, (.0034, 38), (.0006, 45), .0003); ek = [S.box((.0088, e * .0072, L * .5), (.0016, .0010, L * .24), None, .0003) for e in (1, -1)]
     yuva = [S.box((SKIN - .0200, 0, z), (.0200, w - D.LUG, .0062 + .0010), None, .0006) for z, w in ((-.0004, wb), (L + .0004, wp))]
-    return S.cut(body, *yuva, *ek, k=.0004), (L * (.58 if ev == 's' and L < .042 else .54), {'s': L - .0130, 'k': L * .60}[ev])
+    return S.cut(body, *yuva, *ek, k=.0004), (L * .54, L * .60)
 
 
 def capa(m, k): return m['H'][0] + k[0], m['H'][1] + k[1]
@@ -47,16 +39,15 @@ def govde(name):
     m = MECH[name]; ev = m['ev']; p = D.Kit(name + '.body', 1.9, (1.0, 1.25)); xb, xs, gap = m['xb'], m['xs'], m['gap']; H, B, P, J = m['H'], m['B'], m['P'], m['J0']; wb, wp = m['w']; d = m['drum']
     b0, q0, R0, L = D.link_frame(m, xb); b1, q1, R1, _ = D.link_frame(m, xb + gap, 1); a = R0[:, 1]; hb, hp = wb - D.LUG - .0004, wp - D.LUG - .0004; s = 1 if a[2] > 0 else -1; u2 = lambda c, k: (c[0] + a[1] * k * s, c[1] + a[2] * k * s)
     # kulak cıvatası, B mafsalı ve kolu
-    x0, x1 = xs - .0112, xs - .0002; xk = min(x1, xb + gap - .0010); f, g = u2(B, hb * .60), u2(B, -hb * .60); edge = {'s': .0034, 'k': .0009}[ev]; br = {'s': .0124, 'k': .0126}[ev]
-    boss = S.cyl(X3(x0, H), X3(x1, H), br, round_={'s': .0022, 'k': .0007}[ev]); kol = F.hull2([(X3(0, H), br - .0016), (X3(0, f), .0080), (X3(0, g), .0062)]) if ev != 'k' else shapely.unary_union([shapely.Polygon([capa(m, q) for q in ((.0105, .0045), (.0105, -.0060), (-.0085, -.0330), (-.0215, -.0315), (-.0215, -.0240), (-.0110, .0050), (-.0040, .0110), (.0040, .0110))])])
-    arm = S.slab(F.soften(kol, .003) if ev != 'k' else kol, x0 + .0010, xk, edge); parts = [boss, arm, D.tongue(m, B, xb, hb, R0)]; stop, hd = D.stop_at(m); parts.append(S.cyl(stop - hd * .0060, stop + hd * .0050, .0044, round_=.0006))
-    if ev == 's': parts.append(S.slab(F.hull2([(X3(0, capa(m, (-.0110, .0040))), .0052), (X3(0, capa(m, (-.0020, .0060))), .0050)]), x0 + .0040, x1, .0012))  # kulak dayanağı: B gerginlik vidası burada
+    x0, x1 = xs - .0112, xs - .0002; xk = min(x1, xb + gap - .0010); f, g = u2(B, hb * .60), u2(B, -hb * .60); edge = .0009; br = .0126
+    boss = S.cyl(X3(x0, H), X3(x1, H), br, round_=.0007); kol = shapely.unary_union([shapely.Polygon([capa(m, q) for q in ((.0105, .0045), (.0105, -.0060), (-.0085, -.0330), (-.0215, -.0315), (-.0215, -.0240), (-.0110, .0050), (-.0040, .0110), (.0040, .0110))])])
+    arm = S.slab(kol, x0 + .0010, xk, edge); parts = [boss, arm, D.tongue(m, B, xb, hb, R0)]; stop, hd = D.stop_at(m); parts.append(S.cyl(stop - hd * .0060, stop + hd * .0050, .0044, round_=.0006))
     cuts = [S.cyl(X3(x0 - .01, H), X3(x0 + .0022, H), br - .0036, round_=.0003)]; e = M.unit(X3(0, f) - X3(0, H)); mid = X3(x0 + .0002, ((H[0] + f[0]) / 2, (H[1] + f[1]) / 2)); W = np.stack([UX, np.cross(UX, e), e])
-    if ev == 'k': cuts += [S.box(mid + e * .0040 + W[1] * k, (.0026, .0011, .0085), W, .0002) for k in (-.0034, .0034)]
-    p.put(M.solid(S.cut(S.union(*parts, k={'s': .0040, 'k': .0010}[ev]), *cuts, k=.0005), .0008), 'crank')
-    r = br - .0040; p.put(M.lathe([(r, -.0004), (r, .0014), (r - .0010, .0022), (.0056, .0022)], X3(x0 + .0022, H), -UX, 24), 'ano', '01'); p.put(M.bolt(X3(x0 + .0024, H), -UX, .0058, h=.0018, hexr=.0030, kind='flat', seg=18), 'steel' if ev != 'k' else 'lever', '01')
+    cuts += [S.box(mid + e * .0040 + W[1] * k, (.0026, .0011, .0085), W, .0002) for k in (-.0034, .0034)]
+    p.put(M.solid(S.cut(S.union(*parts, k=.0010), *cuts, k=.0005), .0008), 'crank')
+    r = br - .0040; p.put(M.lathe([(r, -.0004), (r, .0014), (r - .0010, .0022), (.0056, .0022)], X3(x0 + .0022, H), -UX, 24), 'ano', '01'); p.put(M.bolt(X3(x0 + .0024, H), -UX, .0058, h=.0018, hexr=.0030, kind='flat', seg=18), 'lever', '01')
     p.put(M.rod(X3(xs - .0012, H), X3(xs, H), br + .0008, seg=22, chamfer=.0002), 'steel', '0'); p.put(M.rod(X3(xs - .0010, H), X3(m['xh'], H), m['burc'], seg=16), 'steel', '012')
-    p.put(M.lathe([(.0030, .0046), (.0040, .0050), (.0040, .0100), (.0028, .0106), (.0028, .0124), (0, .0124)], stop, hd, 12), 'lever' if ev == 'k' else 'dark', '01')
+    p.put(M.lathe([(.0030, .0046), (.0040, .0050), (.0040, .0100), (.0028, .0106), (.0028, .0124), (0, .0124)], stop, hd, 12), 'lever', '01')
     for k in (-1, 1): c = u2(B, k * .0032); p.put(M.bolt(X3(x0 + .0016 - edge * .1, (c[0] + .0075, c[1] + .0030)), -UX, .0018, h=.0014, kind='cap', seg=8), 'steel', '0')  # sınır vidaları
     # baklalar
     dis, _ = bakla(m, L); p.put(M.solid(dis, .0007), 'crank', R=R0, at=b0)
@@ -68,18 +59,12 @@ def govde(name):
         for k in (1, -1): p.put(M.lathe([(.0026, -.0006), (.0026, .0003), (.0014, .0008), (0, .0008)], c + a * k * w_, a * k, 9, 40), 'steel', '0')
     c0, c1 = (b0 + b1) / 2 * .80 + (q0 + q1) / 2 * .20, (b0 + b1) / 2 * .16 + (q0 + q1) / 2 * .84; p.put(M.helix(c0, c1, .0040, .0008, 7, 4, 9, False), 'steel', '0', k=1.); p.put(M.rod(c0, c1, .0040, seg=7), 'dark', '1')
     # P mafsalı ve kavrama kovanı
-    x2, x3 = -.0268, -.0086; h = u2(P, hp * .45); drum = S.cyl(X3(x2, J), X3(x3, J), d, round_={'s': .0030, 'k': .0006}[ev]); xn = max(x2 - .0006, xb + m['dx'] - .0004)
-    if ev == 's': nk = S.slab(F.soften(shapely.unary_union([F.hull2([(X3(0, P), .0086), (X3(0, h), .0080), (X3(0, J), d * .90)]), F.hull2([(X3(0, J), d - .0006), (X3(0, (J[0] - d * .55, J[1] - d * .85)), .0042)])]), .004), xn, x3 - .0016, .0030)  # damla: arkaya sivrilir
-    else: nk = S.slab(shapely.Polygon([(P[0] + .0100, P[1] - .0060), (P[0] + .0060, P[1] + .0130), (J[0] + .0060, J[1] + d * .90), (J[0] - .0110, J[1] + d * .50), (J[0] - .0080, J[1] - d * .92), (P[0] - .0060, P[1] - .0100)]), xn, x3 - .0020, .0010)
-    pk = S.union(drum, nk, D.tongue(m, P, xb + m['dx'], hp, R0), k={'s': .0040, 'k': .0010}[ev]); cc = [S.cyl(X3(x2 - .01, J), X3(x2 + .0018, J), d - .0028, round_=.0003)]
+    x2, x3 = -.0268, -.0086; h = u2(P, hp * .45); drum = S.cyl(X3(x2, J), X3(x3, J), d, round_=.0006); xn = max(x2 - .0006, xb + m['dx'] - .0004)
+    nk = S.slab(shapely.Polygon([(P[0] + .0100, P[1] - .0060), (P[0] + .0060, P[1] + .0130), (J[0] + .0060, J[1] + d * .90), (J[0] - .0110, J[1] + d * .50), (J[0] - .0080, J[1] - d * .92), (P[0] - .0060, P[1] - .0100)]), xn, x3 - .0020, .0010)
+    pk = S.union(drum, nk, D.tongue(m, P, xb + m['dx'], hp, R0), k=.0010); cc = [S.cyl(X3(x2 - .01, J), X3(x2 + .0018, J), d - .0028, round_=.0003)]
     p.put(M.solid(S.cut(pk, *cc, k=.0004), .0008), 'crank')
-    lid = lambda pr, mat, lv='0123', seg=34, x=x2: p.put(M.lathe(pr, X3(x, J), -UX, seg), mat, lv, M.rod(X3(x + .001, J), X3(x - .0024, J), d - .0030, seg=8))
-    if ev == 's':  # düz kapak, üç vida, açma kolu
-        lid([(d - .0030, -.0018), (d - .0030, .0010), (d - .0042, .0020), (d * .62, .0022), (d * .58, .0014), (0, .0014)], 'ano')
-        for k in range(3): p.put(M.bolt(X3(x2 - .0020, P2(d * .70, 120 * k + 62, J)), -UX, .0016, h=.0012, kind='dome', seg=7), 'steel', '0')
-        t = -146; q = lambda r, e=0: P2(r, t + e, J); lev = S.union(S.slab(F.hull2([(X3(0, J), .0062), (X3(0, q(d * .70)), .0034), (X3(0, q(d * 1.02)), .0030)]), x2 - .0052, x2 - .0012, .0011), S.cyl(X3(x2 - .0060, J), X3(x2, J), .0058, round_=.0010), S.slab(F.hull2([(X3(0, q(d * .92, -8)), .0024), (X3(0, q(d * .92, 8)), .0024)]), x2 - .0066, x2 - .0014, .0009), k=.0012); p.put(M.solid(lev, .0007), 'lever', '012')
-    else:  # altıgen kapak, tek kanat
-        G = shapely.Polygon([P2(d - .0026, 60 * k + 12, J) for k in range(6)]); p.put(M.plate(G, x2 - .0024, x2 + .0010, .0008), 'lever', '012', M.rod(X3(x2 + .001, J), X3(x2 - .0024, J), d - .0030, seg=6)); p.put(M.lathe([(.0066, .0020), (.0066, .0034), (.0056, .0040), (0, .0040)], X3(x2, J), -UX, 6, 20), 'ano', '01')
+    # altıgen kapak, tek kanat
+    G = shapely.Polygon([P2(d - .0026, 60 * k + 12, J) for k in range(6)]); p.put(M.plate(G, x2 - .0024, x2 + .0010, .0008), 'lever', '012', M.rod(X3(x2 + .001, J), X3(x2 - .0024, J), d - .0030, seg=6)); p.put(M.lathe([(.0066, .0020), (.0066, .0034), (.0056, .0040), (0, .0040)], X3(x2, J), -UX, 6, 20), 'ano', '01')
     return p
 
 
@@ -98,12 +83,10 @@ def kafes(name):
     """Kafes: dış levha markanın biçimindedir, iç levha dar; makaralar ayrı boyda olabilir."""
     m = MECH.get(name) or GERGI; ev = m.get('ev', 'g'); p = D.Kit(name + '.cage', 1.4); J, K = np.array(m['J0']), np.array(m['J1']); d = K - J; L = float(np.hypot(*d)); u = d / L; w = np.array([-u[1], u[0]]); w = w if w[1] < 0 else -w; r0 = m['drum'] - .0010; at = lambda s, t: X3(0, J + u * s * L + w * t); poly = lambda q: shapely.Polygon([at(*k)[1:] for k in q])
     slot = lambda *q: F.hull2([(at(s, t), r) for s, t, r in q])
-    if name == 'saynt': out = F.soften(F.chain2([(at(0, 0), r0), (at(.42, .0030), .0112), (at(.72, .0026), .0108), (at(1, 0), .0116)]), .006); W = [slot((.40, .0034, .0052), (.62, .0030, .0040))]
-    elif name == 'deora': out = F.soften(F.chain2([(at(0, 0), r0), (at(.30, .0046), .0098), (at(.68, .0050), .0088), (at(1, 0), .0110)]), .008); W = [slot((.26, .0050, .0050), (.40, .0052, .0044)), slot((.50, .0054, .0042), (.61, .0054, .0040)), slot((.71, .0046, .0038), (.80, .0034, .0034))]
-    elif name == 'boks': out = shapely.unary_union([F.hull2([(at(0, 0), r0)]), poly([(.05, -.0120), (.05, .0130), (.30, .0150), (.72, .0140), (.92, .0110), (1.07, .0090), (1.12, .0030), (1.12, -.0050), (1.05, -.0105), (.93, -.0110), (.70, -.0030), (.34, -.0040)])]); W = [poly([(.26, .0010), (.24, .0110), (.44, .0114), (.50, .0014)]), poly([(.55, .0014), (.49, .0114), (.72, .0106), (.76, .0020)])]
+    if name == 'boks': out = shapely.unary_union([F.hull2([(at(0, 0), r0)]), poly([(.05, -.0120), (.05, .0130), (.30, .0150), (.72, .0140), (.92, .0110), (1.07, .0090), (1.12, .0030), (1.12, -.0050), (1.05, -.0105), (.93, -.0110), (.70, -.0030), (.34, -.0040)])]); W = [poly([(.26, .0010), (.24, .0110), (.44, .0114), (.50, .0014)]), poly([(.55, .0014), (.49, .0114), (.72, .0106), (.76, .0020)])]
     else: out = F.soften(F.chain2([(at(0, 0), r0), (at(.5, 0), .0090), (at(1, 0), .0104)]), .005); W = [slot((.40, 0, .0044), (.60, 0, .0044))]
     inn = F.soften(F.chain2([(at(0, 0), .0114), (at(.34, .0040), .0076), (at(.68, .0044), .0068), (at(1, 0), .0098)]), .006) if ev != 'k' else poly([(-.10, -.0070), (-.10, .0070), (.10, .0110), (.60, .0100), (1.02, .0085), (1.10, .0030), (1.10, -.0050), (1.0, -.0090), (.60, -.0020), (.10, -.0090)]); iw = [slot((.36, .0044, .0036), (.62, .0046, .0032))]
-    for e, g, W_, mat in ((-1, out, W, 'post'), (1, inn, iw, 'alloy' if ev == 's' else 'ano')):
+    for e, g, W_, mat in ((-1, out, W, 'post'), (1, inn, iw, 'ano')):
         x = sorted((e * .0064, e * .0084)); b = (.0006, 0) if e < 0 else (0, .0004); cut = lambda t: shapely.unary_union([q.simplify(t) for q in W_])
         for q, (a, st, h) in enumerate(((.00006, .008, .00006), (.0003, .010, .0003), (.0010, .014, .0012))): z = D.dotted(shapely.geometry.Polygon(g.simplify(a).exterior), st).difference(cut(h)); p.fix(D.sheet(z, *x, *(b if not q else ())), mat, q)
         p.fix(D.sheet(g.simplify(.0025), *x), mat, 3)
@@ -137,8 +120,8 @@ def pod():
     p.put(M.bolt((0, .0010, -.0142), (0, 0, -1.), .0030, h=.0020, hexr=.0014, kind='cap', seg=12), 'steel', '01'); p.put(M.rod((-.0190, -.0170, .0020), (-.0190, -.0170, -.0002), .0011, seg=8), 'label', '0'); return p
 
 
-YAZI = [('saynt', 'SAYNT', 'rox', .0072), ('saynt', 'ZEEZ', 'rox', .0072), ('saynt', 'TRQ', 'exo', .0086), ('deora', 'DEORA', 'rox', .0080), ('deora', 'SLK', 'rox', .0092), ('deora', 'XD', 'rox', .0100), ('deora', 'XDR', 'rox', .0098), ('boks', 'BOKS', 'rox', .0088)]
-YAZI_ST = [('gxdh', 'GXE DH'), ('gxdh', 'XO DH'), ('eagle', 'GXE'), ('eagle', 'XO'), ('eagle', 'XXO'), ('trans', 'GXE'), ('trans', 'XXO')]
+YAZI = [('boks', 'BOKS', 'rox', .0088)]
+YAZI_ST = [('gxdh', 'GXE DH', 'dar'), ('gxdh', 'XO DH', 'dar'), ('eagle', 'GXE', 'dar'), ('eagle', 'XO', 'dar'), ('eagle', 'XXO', 'dar'), ('trans', 'GXE', 'dar'), ('trans', 'XXO', 'dar'), ('saynt', 'SAYNT', 'rox'), ('saynt', 'ZEEZ', 'rox'), ('saynt', 'TRQ', 'exo'), ('deora', 'DEORA', 'rox'), ('deora', 'SLK', 'rox'), ('deora', 'XD', 'rox'), ('deora', 'XDR', 'rox')]
 LOOK = {**D.LOOK, 'crank': ('#33363b', .34, .75, 0), 'lever': ('#c9ccd0', .3, .9, 0), 'post': ('#1a1b1e', .38, .65, 0), 'label': ('#e9e6dc', .45, 0, 0)}
 GROUND = None
 
@@ -161,5 +144,5 @@ def OCCLUDERS(P):
     return {n: bake.Occluder(q) for n, q in out.items()}
 
 
-PARTS = {**ST.PARTS, **{f'{n}.{t}': (lambda n=n, t=t: ST.yaz(n, t, 'dar', freze)) for n, t in YAZI_ST}, **{f'{k}.{q}': (lambda k=k, q=q: govde(k) if q == 'body' else kafes(k)) for k in MECH for q in ('body', 'cage')}, 'gergi.body': gergi, 'gergi.cage': lambda: kafes('gergi'), **{f'{n}.{t}': (lambda a=(n, t, f, h): yaz(*a)) for n, t, f, h in YAZI}, 'cass_9g': cass_9g, 'pod': pod}
+PARTS = {**ST.PARTS, **{f'{n}.{t}': (lambda n=n, t=t, f=f: ST.yaz(n, t, f, freze)) for n, t, f in YAZI_ST}, **{f'{k}.{q}': (lambda k=k, q=q: govde(k) if q == 'body' else kafes(k)) for k in MECH for q in ('body', 'cage')}, 'gergi.body': gergi, 'gergi.cage': lambda: kafes('gergi'), **{f'{n}.{t}': (lambda a=(n, t, f, h): yaz(*a)) for n, t, f, h in YAZI}, 'cass_9g': cass_9g, 'pod': pod}
 BAKE = {'reach': .07}  # küçük parça: gölge 7 cm'den uzağa bakmaz
