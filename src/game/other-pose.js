@@ -16,11 +16,11 @@ export function createOtherPose({ ground, deck }) {
   /** Tek teker giden arkadaşın altındaki yolun eğimi (ağdan gelmez): arka teker yere ona göre oturur. */
   const under = v => { const x = Math.sin(v.yaw) * 0.55, z = Math.cos(v.yaw) * 0.55, y = v.y + 0.45; return clamp(Math.atan2(ground.height(v.x + x, v.z + z, y) - ground.height(v.x - x, v.z - z, y), 1.1), -0.9, 0.9); };
   const Q = { pos: new Vector3(), vel: new Vector3(), yaw: 0.5, turn: 0, pitch: 0.5, speed: 0.5, lean: 0.5, grounded: true, airborne: false, mat: 'stone', stair: { on: false, k: 0.001 }, slam: { n: 0, v: 0.5, f: 0.5, air: true }, wheelie: { on: false, k: 0.001, slope: 0.001 }, stoppie: { k: 0.001, slope: 0.001 } }, wheels = createWheels({ ground, player: Q }), spin = new Vector3(), bikeAt = { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, on: false };
-  let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
+  let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, by = { f: 0.001, r: 0.001, k: 0.001 }, turns = { f: 0.001, r: 0.001, k: 0.001 }, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
 
   function undoll() { if (doll) pair.rider.stopRagdoll(); doll = false; }
   const A = {
-    vf, body, rp, /** Yürüyenin bisikletinin yeri bilinmiyorsa çizilmez. */ get bikeless() { return rp.mode === 'walk' && !bikeAt.on; }, get doll() { return doll; }, get rag() { return A.at; }, at: new Vector3(),
+    vf, body, rp, /** Tekerlerin ve krankın açısı, son duruşta döndükleri (other-flow.js). */ turns, by, /** Yürüyenin bisikletinin yeri bilinmiyorsa çizilmez. */ get bikeless() { return rp.mode === 'walk' && !bikeAt.on; }, get doll() { return doll; }, get rag() { return A.at; }, at: new Vector3(),
     /** Işınlandı, yeni belirdi: hiçbir yay eskiyi hatırlamaz. keep: bıraktığı bisikletin yeri ve savrulan bedeni kalsın. */
     reset(keep = false) { fresh = true; if (!keep) { undoll(); bikeAt.on = false; } },
     /** Görüşten çıktı: yayları bekleyecek kimse yok, savrulan bedenin yeri başkasına kalır; bıraktığı bisiklet durur. */
@@ -44,8 +44,9 @@ export function createOtherPose({ ground, deck }) {
     pose(v, dt, near, dolls) {
       const { bike, rider } = pair, ride = v.mode === 'ride', crash = v.mode === 'crash', w = v.mode === 'walk', hs = Math.abs(v.speed), S = bike.spec, turning = v.pedal && !v.air && hs > 0.2; bp.dt = rp.dt = dt;
       // Hattan gelmeyenler: tekerin ve krankın dönüşü, havada geçen süre, inişin yükü
-      wheelF = wrap(wheelF + v.speed / S.R * dt); wheelR = wrap(wheelR + (v.skid && hs > 1 ? 0.15 : 1) * v.speed / S.Rr * dt); coast = turning ? 0 : coast + dt;
+      by.f = v.speed / S.R * dt; by.r = (v.skid && hs > 1 ? 0.15 : 1) * v.speed / S.Rr * dt; const was = crank; wheelF = wrap(wheelF + by.f); wheelR = wrap(wheelR + by.r); coast = turning ? 0 : coast + dt;
       if (turning) crank = wrap(crank + Math.min(CADENCE, v.speed / S.Rr * GEAR) * dt); else if (coast > 0.1) crank = dampAngle(crank, !v.air && Math.abs(v.lean) > 0.35 ? -Math.sign(v.lean) * Math.PI / 2 : Math.round(crank / Math.PI) * Math.PI, 9, dt);
+      by.k = turning ? Math.min(CADENCE, v.speed / S.Rr * GEAR) * dt : wrap(crank - was); turns.f = wheelF; turns.r = wheelR; turns.k = crank;
       if (v.air) { if (!up) lift = 0; air += dt; } else if (up && ride) { const k = Math.max(0, -vyP); Q.slam.n++; Q.slam.v = k; impact = sat(k / 14); } if (!v.air) air = 0; up = v.air; lift += dt; impact = damp(impact, 0, 5, dt); vyP = v.air ? v.vy : 0;
       if (!v.air) toLand = 9; else if (near) { if ((landT -= dt) <= 0) { landT = 0.1; const h = v.y - ground.height(v.x + v.vx * 0.3, v.z + v.vz * 0.3, v.y + 0.4); toLand = h > 0 ? (v.vy + Math.sqrt(v.vy * v.vy + 2 * G * h)) / G : 0; } else toLand = Math.max(0, toLand - dt); }
       sway = near && turning ? damp(sway, sat((8.5 - hs) / 6) * 0.055 * clamp((bike.points.pedalL.z - bike.points.pedalR.z) / 0.34, -1, 1), 12, dt) : damp(sway, 0, 7, dt);
