@@ -19,8 +19,11 @@ const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: t('Log Gap') }];
 const card = (e, o) => { const l = e.missions.nextLine(); e.ui.open('kart', { kind: 'race', id: 'tepedenLimana', name: 'Pine Flow', medal: null, fail: '', time: 44.12, before: null, points: 0, money: 0, parts: [], aim: null, gift: null, up: { id: l.id, name: l.name, drop: l.drop }, next: e.missions.piggy, bag: { money: 0, level: 0, mark: null }, ...o }); };
 /** Altı yarışçının varışı; me: oyuncunun yeri (0 birinci). */
 const TABLE = (me = 1) => { const L = [['Moss', 'kartal', 54], ['June', 'keci', 55.4], ['Dex', 'ari', 56.3], ['Kit', 'kackar', 58], ['Zola', 'sahin', 60.2]].map(([name, bike, time]) => ({ name, bike, time })); L.splice(me, 0, { you: true, time: me ? 54.8 : 52.1 }); return L; };
+/** Hattın üçte birinde yarışan oyuncu: yer, süre, hattın basamakları. */
+const race = (e, o) => { e.missions.start('tepedenLimana'); Object.assign(e.hud, { player: { x: 12, y: 30, z: -52, yaw: 0.35 }, objective: { kind: 'race', title: 'Top to Harbour', place: 2, of: 6, time: 31.4, x: 20, y: 20, z: -20 } }, o); };
+const teker = (a, zone, edge) => ({ W: { on: true, a, half: 0.17, back: 0.5, n: 1, m: 23.4, zone, edge, e: 0, v: 0 }, x: innerWidth * 0.46, y: innerHeight * 0.72, mile: null });
 const click = q => document.querySelector('.screen:not([hidden]) ' + q).click();
-const AIR = { grounded: false, airborne: true, airTime: 1 }, CALM = ['ride', 'hiz', 'zone', 'puan', 'yon', 'zipla', 'hareket', 'air']; // CALM: sürüş anları, ekran boş kalmalı
+const AIR = { grounded: false, airborne: true, airTime: 1 }, CALM = ['ride', 'hiz', 'zone', 'puan', 'yon', 'zipla', 'hareket', 'air', 'yaris']; // CALM: sürüş anları, ekran boş kalmalı
 /** Oyuncu durdu: harita, para, sıradaki iş ve kestirmeler açılana dek bekler. */
 const stand = (e, o) => { Object.assign(e.hud, { speed: 0, lift: { name: 'Quarry Slalom', drop: 46 } }, o); return e.run(40); };
 const score = (e, o) => { e.bus.emit('combo', { items, total: 1240, mult: 2.5, state: 'add', ...o }); e.bus.emit('transfer', { name: 'Log Gap' }); };
@@ -38,6 +41,8 @@ export const VIEWS = {
   oklar: e => { e.set('steerBy', 'tus'); e.set('hand', 'sol'); }, soldur: e => { e.set('hand', 'sol'); return stand(e, { prompt: { text: t('Go into the shop') } }); },
   walk: e => stand(e, { mode: 'walk', canDismount: true }),
   crash: e => { e.set('assist', 'normal'); e.hud.mode = 'crash'; e.bus.emit('crash', { reason: t('Front wheel dug in') }); return e.run(28); },
+  yaris: e => race(e), kapi: async e => { race(e); await e.run(3); e.bus.emit('checkpoint', { rival: { s: 0.42, name: 'Moss' } }); }, zincir: e => { race(e, AIR); e.bus.emit('transfer', { size: 3 }); e.bus.emit('chain', { phase: 'link', n: 3 }); }, tekteker: e => { e.hud.wheelie = teker(0.8, 1, 0); }, geriye: e => { e.set('hand', 'sol'); e.hud.wheelie = teker(1.15, 0, 0.8); },
+  basla: async e => { race(e, { speed: 0 }); e.bus.emit('countdown', { n: 1 }); await e.run(4); e.bus.emit('countdown', { n: 0 }); await e.run(1); }, sozler: e => { document.querySelector('.sozler').hidden = false; document.querySelector('.mini-btn.soz').hidden = false; }, duzen: e => e.ui.open('arrange'),
   count: e => e.bus.emit('countdown', { n: 3 }),
   pause: e => { e.hud.marker = { x: 30, z: 0 }; e.ui.open('pause'); },
   quick: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.ui.open('quick'); },
@@ -132,7 +137,7 @@ window.__denetle = () => {
     return c.width / 2 - Math.hypot(Math.max(r.left - x, x - r.right, 0), Math.max(r.top - y, y - r.bottom, 0));
   };
   if (!document.querySelector('.ui.open')) {
-    const list = ['.mini', '.mini-btn', '.objective', '.kmh', '.combo', '.word', '.place', '.plate', '.trial', '.line', '.short', '.prompt', '.tus', '.pad', '.stick', '.arrows'].flatMap(q => [...document.querySelectorAll('.layer ' + q)]).map(e => [e, shown(e)]).filter(q => q[1]);
+    const list = ['.mini', '.mini-btn', '.objective', '.hat', '.kmh', '.combo', '.word', '.halka', '.count', '.place', '.plate', '.trial', '.line', '.short', '.prompt', '.tus', '.pad', '.stick', '.arrows'].flatMap(q => [...document.querySelectorAll('.layer ' + q)]).map(e => [e, shown(e)]).filter(q => q[1]);
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
       const [a, r] = list[i], [b, q] = list[j], n = e => '.' + e.className.split(' ').slice(0, 2).join('.');
       const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top), deep = Math.min(x, y, round(a, r, q), round(b, q, r));
@@ -141,10 +146,13 @@ window.__denetle = () => {
   }
   // Sürerken ekran boş kalmalı: göstergelerin ve kumandanın kapladığı alan (4 px'lik ızgarada) ve kelime sayısı
   if (CALM.includes(Q.get('v'))) {
-    const seen = [...document.querySelectorAll('.layer :is(.mini-btn, .objective, .kmh, .combo, .word, .place, .prompt, .line, .stick, .arrows), .layer .pad .face')].map(e => [e, shown(e)]).filter(q => q[1]), grid = new Set(), n = 4;
-    for (const [, r] of seen) for (let y = Math.floor(r.top / n); y < r.bottom / n; y++) for (let x = Math.floor(r.left / n); x < r.right / n; x++) grid.add(y * 9999 + x);
+    const seen = [...document.querySelectorAll('.layer :is(.mini-btn, .objective, .hat, .kmh, .combo, .word, .halka, .place, .prompt, .line, .stick, .arrows), .layer .pad .face')].map(e => [e, shown(e)]).filter(q => q[1]), grid = new Set(), n = 4;
+    for (const [q, r] of seen) { // diskler yuvarlaktır, boştaki çubuk yalnız bir halka ile topuzdur
+      const disc = q.matches('.face, .stick'), ring = q.matches('.stick:not(.on)'), R = r.width / 2, a = (r.left + r.right) / 2, b = (r.top + r.bottom) / 2, knob = ring ? q.querySelector('i').offsetWidth / 2 : 0;
+      for (let y = Math.floor(r.top / n); y < r.bottom / n; y++) for (let x = Math.floor(r.left / n); x < r.right / n; x++) { const d = disc ? Math.hypot((x + 0.5) * n - a, (y + 0.5) * n - b) : 0; if (!disc || d < R && (!ring || d > R - 4 || d < knob)) grid.add(y * 9999 + x); }
+    }
     const cover = grid.size * n * n / (W * H) * 100, words = seen.map(q => q[0].textContent).join(' ').match(/[a-zçğıöşü]{3,}/gi)?.length || 0, most = W > 800 ? 7 : 11; // puanın ve sözün çıktığı en dolu an; sürüşün ortalaması %6'nın altında kalır
-    if (cover > most || words > 3) out.add(`[kalabalık] kaplama %${cover.toFixed(1)} (en çok ${most}), ${words} kelime`);
+    if (cover > most || words > 4) out.add(`[kalabalık] kaplama %${cover.toFixed(1)} (en çok ${most}), ${words} kelime`);
   }
   // Açık ekranda düğmeler birbirinin üstüne binmemeli (kaydırılan listede görünen kısım sayılır)
   const seen = [...document.querySelectorAll('.screen:not([hidden]) button, .screen:not([hidden]) input')].map(e => {

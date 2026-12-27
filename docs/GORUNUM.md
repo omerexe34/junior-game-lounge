@@ -40,6 +40,7 @@ Ortak parçanın görünüşü yalnız `temel.css`'te değişir; ekran dosyası 
 | yazı kutusu, altındaki söz, kod | `.kutu`, `.uyari` (`.iyi`), `.kodu` |
 | zaman çizelgesi | `.cizelge` > `*` > `b` yer, ad, `small`, `b` süre; oyuncu `.sen` |
 | sayı ve birim, değişim | `sayi(n, birim, fark)` (`ui/oge.js`): `.sayi`, `.fark`, `.fark.az` |
+| yan yana ölçüler | `olculer([[ad, sayı, birim]])` (`ui/oge.js`): `.olculer` |
 | ilerleme | `ilerle(k)` (`ui/oge.js`): `.ilerle` (`--k`) |
 | kutusuna sığmayan iri yazı (uzun dil, iri para) | `sigdir(el…)` (`ui/oge.js`), ekran açılınca ve boy değişince |
 | yarış bandı | `bant()` (`ui/oge.js`): `.bant`, asıl işin hemen üstünde ya da bitişte |
@@ -63,5 +64,7 @@ Hâller: basılı `.bas` (`ui.js` koyar; yazılı olan ters döner, resimli olan
 - Hap rozet, emoji, her satıra simge, resmin üstünde zeminsiz yazı, kimsenin okumadığı açıklama.
 - Her şeyi ortalamak: yazı sola yaslanır, sayı sağa.
 - İkinci sarı düğme. Ekranda birden çok iş aynı ağırlıkta duruyorsa biri küçülür.
+
+**Harita** (`ui/pafta.js`): zemin gri tonları, basamak koyu, hat mürekkep, seçili hat ve oyuncu sarı; işaret yatık levhada beyaz çizim. Sürüşte köşedeki harita aynı çizimin koyu boyasıdır (`koyu`).
 
 Kuralları `tests/ui-cizim.test.mjs` denetler. Ad ve simge: `tools/arayuz/logo.svg` → `node tools/arayuz/logo.mjs`; `tools/android/icon.svg` → `node tools/android/icons.mjs`. Yalnız dolgu, yazı öğesi yok.

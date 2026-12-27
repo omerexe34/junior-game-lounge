@@ -177,23 +177,14 @@ input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0;
 .para.gold { --p1: #e9ab00; }
 .foto { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--hucre); -webkit-user-drag: none; }
 .kesit { display: block; width: 100%; height: auto; }
-.kesit .yer { fill: var(--hucre); }
-.kesit .iz { fill: none; stroke: var(--metin); stroke-width: 1.6; stroke-linejoin: miter; }
-.kesit .bas { fill: none; stroke: var(--metin); stroke-width: 4; stroke-linejoin: miter; }
-.gresim { position: relative; min-height: 0; overflow: hidden; }
-.gkare { position: relative; height: max(48px, 3.4rem); overflow: hidden; }
-.gkare .para { position: absolute; right: .25rem; bottom: .25rem; }
-.gkare[aria-pressed=true] { box-shadow: 0 0 0 2px var(--zemin), 0 0 0 5px var(--metin); }
-.gliste { padding-right: .5rem; }
+.kesit .yer { fill: var(--cizgi); }
+.kesit .bas { fill: var(--metin); }
 .plaka { position: absolute; left: 0; top: 0; padding: .4rem 1.1rem .3rem 1rem; font: 700 var(--d2)/.9 var(--iri); clip-path: polygon(0 0, 100% 0, calc(100% - .5rem) 100%, 0 100%); }
-.durak { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: max(48px, 3rem); padding: 0 1rem; background: var(--hucre); }
-.durak b { font: 700 var(--d2)/.9 var(--iri); }
 /* Seçilenin kartı: resim solda, sözü ve işi sağda */
 .mkart { position: absolute; right: 0; bottom: 0; display: grid; grid-auto-flow: column; align-items: center; gap: 1rem; max-width: 36rem; min-height: 5.5rem; padding: .7rem var(--sag) calc(.7rem + var(--sb)) 1.1rem; animation: gel var(--orta) ease-out; }
 .mkart h3 { font: 700 var(--d3)/.95 var(--iri); }
 .mkart p { line-height: 1.25; }
 .mkart .foto { height: 6.25rem; }
-.rekor { display: flex; align-items: center; gap: .4rem; font-weight: 700; }
 
 /* ---------- Soru ve bildirim ---------- */
 .soru { max-width: 38rem; padding: 1.75rem 1.75rem 1.5rem; color: var(--metin); background: var(--zemin); }
@@ -213,7 +204,7 @@ input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0;
 .ui .geri.bas { color: var(--ink); background: var(--ak); }
 .ui .btn.bos.bas, .ui .short.bas { color: var(--ink); background: var(--ak); }
 .ui .gad.bas span, .ui .gbolge.bas span, .ui .levha.bas small, .ui .seg.bas small { color: inherit; }
-.ui .kesik.bas, .ui .gkare.bas, .ui .hkart.bas .foto, .ui .urun.bas, .ui .renk.bas { box-shadow: inset 0 0 0 4px var(--metin); }
+.ui .kesik.bas, .ui .hkart.bas .foto, .ui .urun.bas, .ui .renk.bas { box-shadow: inset 0 0 0 4px var(--metin); }
 
 @media (prefers-reduced-motion: reduce) {
   .ui *, .ui *::before, .ui *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

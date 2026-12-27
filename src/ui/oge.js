@@ -12,3 +12,5 @@ export const bant = () => h('div.bant', { 'aria-hidden': 'true' });
 export function sigdir(...els) {
   for (const el of els) { el.style.fontSize = ''; const w = el.clientWidth, s = el.scrollWidth; if (w && s > w) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * Math.max(0.4, w / s) * 0.985).toFixed(1)}px`; }
 }
+/** Yan yana ölçüler: [ad, sayı, birim]. Ad küçük, sayı iri. */
+export const olculer = list => h('dl.olculer', null, list.filter(Boolean).map(([name, n, unit]) => h('div', null, h('dt', null, name), h('dd', null, sayi(n, unit)))));
