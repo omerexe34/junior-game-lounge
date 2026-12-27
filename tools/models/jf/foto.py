@@ -10,8 +10,8 @@ from .dokum import Cast, LEVEL
 from .tektac import SINK, kavis, ince, kemer, kol, lengthen, torna
 from .marka import mark
 
-SEG = (48, 28, 13, 8)  # bacağın dilimleri
-BAND = (40, 19, 9, 5)  # köprünün durakları
+SEG = (48, 25, 13, 8)  # bacağın dilimleri
+BAND = (40, 18, 9, 5)  # köprünün durakları
 TOL = (0.0, 0.0002, 0.0008, 0.0026)  # torna profilinin düzeylerdeki sadeliği
 
 
@@ -185,7 +185,7 @@ def delik(d, r):
 TAC_KOL = (30, 18, 9, 4)
 
 
-def tac(p, d, R, y1, base, keys, section, low=-0.0312, k=0.0045, bevel=(), smooth=(), hubtop=0.0, cuts=(), bore=0.0143, lip=0.0, extra=()):
+def tac(p, d, R, y1, base, keys, section, low=-0.0294, k=0.0045, bevel=(), smooth=(), hubtop=0.0, cuts=(), bore=0.0143, lip=0.0, extra=()):
     """Dövme tek taç: ölçülen kol (şerit), torna yatak tablası ve boru yuvaları, aralarında kavis. section(a): kolun kesiti (serit.arm), y1: yuvanın üstü, base: tablanın yarıçapı."""
     X, Z, b, c, y0 = d.X, d.Z, base, (d.X, 0, d.Z), d.low
     q = serit.arm(keys, section, 0.0035)
@@ -196,8 +196,8 @@ def tac(p, d, R, y1, base, keys, section, low=-0.0312, k=0.0045, bevel=(), smoot
     for L, keep in enumerate(LEVEL):
         p.ready += [(m, a, keep) for m, a in q.mesh(TAC_KOL[L], list(bevel) if L < 3 else False)]
     for e in (1, -1):
-        tor(p, sock, (e * X, 0, Z), 'crown', seg=(48, 30, 14, 8), crease=30)
-    tor(p, hub, (0, 0, 0), 'crown', seg=(56, 36, 16, 9), crease=30)
+        tor(p, sock, (e * X, 0, Z), 'crown', seg=(48, 24, 14, 8), crease=30)
+    tor(p, hub, (0, 0, 0), 'crown', seg=(56, 26, 16, 9), crease=30)
     p.lathe([(0, low + 0.0008), (bore, low + 0.0008)], (0, 0, 0), (0, 1, 0), 'dark', (18, 10, 7, 5), False)
     solid_ = lambda f: [(0, f[0][1])] + [w for w in f if w[0] > 0][1:] + [(0, f[-1][1])]
     kat = lambda f: S.S(lambda v: f(v) + SINK, f.lo, f.hi)
