@@ -1,4 +1,5 @@
 import { FACTORY, ITEMS, SLOTS, byId, choices, deriveStats, partClass, sameModel, stock, withBike, worn } from '../data/catalog.js';
+import { gozOf } from '../game/aksiyon-goz.js';
 import { BRAND } from '../data/markalar.js';
 import { coins, num, t } from '../i18n/index.js';
 import { pictureOf, stockName } from '../models/bike-kit.js';
@@ -41,6 +42,7 @@ export function specs({ geo: G }) {
 /** Parçanın değişmeyen ölçüleri: [ad, sayı, birim]. Hepsi modelin kendi verisidir. */
 const FACTS = {
   fork: (i, b) => [[t('Travel|suspension'), mm(b.geo.travelF), t('mm')], [t('Legs|fork tube'), mm(makeSpec(b, { fork: i }).stanchion * 2), t('mm')]], shock: (i, b) => [[t('Travel|suspension'), mm(b.geo.travelR), t('mm')]],
+  camera: i => { const g = gozOf(i); return g ? [[t('View|lens'), g.aci, '°'], [t('Shake|camera'), Math.round(g.sars * 50), '%']] : []; }, // mercek ne kadar geniş, darbenin ne kadarı görüntüye geçer
   brakes: i => (i.rotor ? [[t('Disc'), mm(i.rotor), t('mm')]] : []), hub: i => (i.voice?.pts ? [[t('Clicks a turn'), i.voice.pts]] : []), rims: (i, b) => [[t('Wheel'), inch(b.geo.wheelR), t('inch')]],
 };
 /** Raf gözüne sığan ad: marka düşer (resimde ve künyede yazar), uzun adın ayırt eden sonu kalır. */

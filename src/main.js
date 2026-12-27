@@ -158,6 +158,8 @@ async function boot() {
   const arrows = scene.getObjectByName('yol-oklari') || {}; // yoldaki yön okları çekime girmez
   const tel = createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album: createAlbum(), sound: () => audio.tap(), draw: () => drawWorld(), grain: mp => pacer.grain(mp), others: load => (load ? drawOthers() : others), friends: () => net?.riders, moveTo: (q, then) => teleport(q.x, q.y, q.z, q.yaw, () => { ph.dismount(); P.pos.set(q.x, q.y, q.z); then(); }), place: () => zone });
   const kask = createKaskKayit({ store, bus, album: tel.album, player: P, tel, sound: () => audio.tap(), place: () => zone, level: quality.level }), goz = createGoz(renderer, quality.level); // kasktaki kamera ve onun gözü
+  /** "Aksiyon" görünümü takılı kamerasız kalmaz: kayıt açılınca, kamera ya da tam kask çıkınca takip kamerasına döner ve öyle saklanır. */
+  const unmount = () => { if ((store.data.settings.cam || 0) === ACTION && !kask.camera) { cam.mode = 0; store.setting('cam', 0); } }; unmount(); for (const e of ['equip', 'gift', 'reset', 'load']) bus.on(e, unmount);
   const actions = {
     portrait, wear: () => wearOf(store.data),
     /** Dükkândaki bisikleti almadan dener. */
@@ -275,7 +277,7 @@ async function boot() {
       if (P.mode === 'crash' && assist.recover(inp, avatar.settled)) actions.respawn();
       if (trial && (trial.left -= real) <= 0) endTry(); guide.update(dt, marker); kutu.lap(1);
       pose(dt); fx.update(dt, P, 1 - 0.75 * (world.env.nightFactor || 0));
-      cam.goz = goz.on ? gozOf(kask.camera) : null; cam.chin = kask.chin || (cam.mode === ACTION && !!kask.camera); cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside && !tel.up; rider.see(view.inside ? camera : null, cam.chin); rider.group.visible = view.inside || shots.busy || !cam.near; tel.update(dt, real); if (view.filming !== tel.lens) arrows.visible = !(view.filming = tel.lens); kutu.lap(2);
+      cam.goz = gozOf(kask.camera, !goz.on); cam.chin = kask.chin || (cam.mode === ACTION && !!kask.camera); cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside && !tel.up; rider.see(view.inside ? camera : null, cam.chin, cam.stick); rider.group.visible = view.inside || shots.busy || !cam.near; tel.update(dt, real); if (view.filming !== tel.lens) arrows.visible = !(view.filming = tel.lens); kutu.lap(2);
       if (!scr && !veiled) { if (finale.ready) ui.open('kart', missions.result()); else if (finale.over) ashore(); }
     }
     kask.update(real, !!scr || !!demo); rider.filming = kask.on && kask.time % 1 < 0.55; pacer.film(kask.rec.on || tel.rec.on); if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
@@ -291,8 +293,8 @@ async function boot() {
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); view.near = others?.list; audio.update(real, { player: P, view, paused, title: demo, lesson: demo ? null : lessons.now }); kutu.lap(6);
     if (asleep) { rest = true; return; } paint = drawWorld;
   }
-  const lens = () => (goz.on && cam.chin && view.inside && !shots.busy ? gozOf(kask.camera) : null); // aksiyon kamerasından bakılıyor
-  const drawWorld = () => { lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff(); const g = lens(), z = g && stage.size; if (g) goz.draw(g, z.width, z.height, z.full); };
+  const lens = () => (goz.on && cam.film && !tel.up && !shots.busy ? gozOf(kask.camera) : null); // aksiyon kamerasından bakılıyor
+  const drawWorld = () => { lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff(); const g = lens(), z = g && stage.size; if (g) goz.draw(g, z.width, z.height, z.full, world.env.nightFactor || 0); };
   const drawRoom = () => { shopRoom.show?.render(); keepPrograms(renderer); }; // parça değişince atılan gölgelendirici yeniden derlenmesin
   /** İlerletilmiş kareyi çizer; çizilecek bir şey yoksa false. */
   function draw() { if (!paint) { if (rest && !lens() && ++turnNo % 2) stage.sharpen(camera, drawWorld); /* mercek resmin bütününü büker, karo karo çizilmez */ return false; } size(); stage.draw(paint); return true; }

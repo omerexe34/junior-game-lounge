@@ -97,7 +97,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     if (lod) yield* wear(hard, 3, true); else yield* wear(soft, level); yield* kit(level); if (shade && !lod) { hard.shadow(); if (game) yield* wear(hard, shade, true); yield* kit(shade, true); }
     const G = yield* hard.pour(), C = lod ? null : yield* soft.pour(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, spec } of list) pal[slot] = () => spec; const memo = {};
     if (!lod) { yield; yield* cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); yield* art.paint(list.filter(e => e.item)); }
-    if (eyes) { sortOwn(G); sortOwn(C); yield; }
+    if (eyes) { sortOwn(G, g.camera?.model === 'yuvar' ? new Set(hard.mats.flatMap((n, i) => (n.startsWith('aksiyon:') ? [i] : []))) : null); sortOwn(C); yield; }
     // --- değişim: buradan sonrası tek adım
     key = k; full = g.helmet.style === 'full'; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0; cloth?.show(); art?.show();
     info = lod ? { g, J, Pn, list, names: hard.mats, spec: name => { const [slot, mat] = name.split(':'); return (memo[slot] ??= pal[slot]())[mat] || {}; } } : null;
@@ -127,8 +127,8 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     /** Üstündeki çamur: MUD ya da CLEAN (mud-map.js). */ set soil(v) { soil.value = v; if (lights) lights.soil = v; },
     apply, dressing, update(p) { if (doll) return; pose.update(p); growRider(rig, full); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.5)) % 6283; w.y = 0.038 * Math.max(sat((v - 2) / 8), 0.6 * sat(((p.airTime || 0) - 0.15) * 3)); },
     /** Takılı kamera şu an çekiyor mu: lambası yanar. */ set filming(v) { if (v === lit) return; lit = v; if (lamp) yak(v); },
-    /** Kask kamerasındayken her kare: camera verilirse yalnız kendi gördüğü yerleri (kollar, bacaklar, siperliğin ucu) çizilir, boşsa bütün beden. */
-    see(camera, bare) { eyes?.see(camera, bare); },
+    /** Kask kamerasındayken her kare: camera verilirse yalnız kendi gördüğü yerleri (kollar, bacaklar, siperliğin ucu) çizilir, boşsa bütün beden. stick: 360 kamerasının kendi görüntüsü, tepedeki cihaz çizilmez. */
+    see(camera, bare, stick) { eyes?.see(camera, bare, stick); },
     /** Geçiş yumuşatmasını atla (ışınlanma, vitrin, ilk kare). */
     snap() { pose.snap(); },
     startRagdoll(o) { doll = new Ragdoll(rig, o); doll.write(); growRider(rig, full); const p = doll.pelvis; sphere(p.x, p.y, p.z); trackHead(); stance(); },

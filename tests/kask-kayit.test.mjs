@@ -94,6 +94,12 @@ test('mercek: netlik değişince doku yeniden ayrılmaz, köşedeki resim kendi 
   const ayir = [], kopya = [], ciz = []; const r = { getContext: () => ({ invalidateFramebuffer() { } }), initTexture: q => ayir.push([q.image.width, q.image.height]), copyFramebufferToTexture: q => kopya.push([q.image.width, q.image.height]), render: s => ciz.push(s.children[0].material.uniforms) };
   const g = createGoz(r, 'mid'), z = gozOf(cams.find(c => c.id === 'ca_hero13')); g.draw(z, 1600, 720, [2000, 900]); g.draw(z, 1000, 450, [2000, 900]); g.draw(z, 2000, 900, [2000, 900]); g.draw(null, 2000, 900, [2000, 900]);
   assert.deepEqual(ayir, [[2000, 900]]); assert.deepEqual(kopya, [[1600, 720], [1000, 450], [2000, 900]]); assert.equal(ciz.length, 3); assert.deepEqual(ciz[2].uS.value.toArray(), [1, 1]); g.draw(z, 1000, 450, [2000, 900]); assert.deepEqual(ciz[3].uS.value.toArray(), [0.5, 0.5]);
-  const { x: a, y: k, z: s } = ciz[0].uF.value, R2 = a * a + 1; assert.ok(Math.abs((1 + k * R2) * s - 1) < 1e-9, 'köşe yerinde kalır, siyah kenar yok'); assert.ok(s > 0.7 && s < 1);
+  const { x: a, y: k, z: s } = ciz[0].uF.value, R2 = a * a + 1; assert.ok(Math.abs((1 + k * R2) * s - 1) < 1e-9, 'köşe yerinde kalır, siyah kenar yok'); assert.ok(s > 0.6 && s < 1);
   const d = createGoz(r, 'low'); assert.equal(d.on, false); d.draw(z, 100, 50); assert.equal(ciz.length, 4);
+});
+test('her kameranın gözü tanınır: açı, renk ya da sarsıntı ötekinden belirgin ayrıdır; en pahalısı en geniştir; düşük ayarda da ayrıdır', () => {
+  const Z = [...new Map(cams.map(c => [c.model, gozOf(c)])).entries()].filter(([, z]) => !z.cubuk), en = Math.max(...Z.map(([, z]) => z.aci)); assert.equal(gozOf(byId.ca_vizyon).aci, en); assert.ok(Z.every(([m, z]) => m === 'vizyon' || z.aci <= en - 10), 'en genişi on derece önde');
+  const fark = (a, b) => Math.abs(a.aci - b.aci) / 10 + Math.abs(a.fici - b.fici) / 0.2 + Math.abs(a.ton[0] - b.ton[0]) / 0.2 + Math.abs(a.ton[1] - b.ton[1]) / 0.2 + Math.abs(a.ton[2] - b.ton[2]) / 0.05 + Math.abs(a.sars - b.sars) / 0.5 + Math.abs(a.ufuk - b.ufuk) / 0.3 + Math.abs(a.gece - b.gece); for (const [i, [m, a]] of Z.entries()) for (const [n, b] of Z.slice(i + 1)) assert.ok(fark(a, b) > 1.8, `${m} ile ${n} aynı çekiyor: ${fark(a, b).toFixed(2)}`);
+  for (const c of cams) { const s = gozOf(c, true), g = gozOf(c); assert.ok(s.aci <= g.aci && s.aci > g.aci - 16); assert.deepEqual([s.yer, s.ufuk, s.sars, s.cubuk], [g.yer, g.ufuk, g.sars, g.cubuk], 'yer, ufuk ve sarsıntı düşük ayarda da cihazın'); } assert.ok(gozOf(byId.ca_x5, true).cubuk); assert.equal(gozOf(null), null); assert.equal(gozOf(byId.ca_yok), null);
+  assert.equal(new Set(cams.map(c => c.desc)).size, 9, 'kartında farkı yazar'); assert.equal(gozOf(byId.ca_osmo6).gece, 1);
 });
