@@ -8,7 +8,7 @@ import { clamp, rng, sat } from '../core/math.js';
  *
  * Göbeğin sesi (data/parts.js, VOICE):
  *   pts bir turdaki vuruş; sets sırayla vuran takım sayısı; pawls takımda birlikte düşen tırnak; odd dişler arası düzensizlik; snap darbenin keskinliği (yay sert, gres az: 1); hop tırnağın sekme payı
- *   shell [yarıçap, et] ve ring [yarıçap, et] (mm; ring çelik dişli gövdesi), live tınının uzunluğu (1: çıplak alüminyum, 0,5: gresli), fan ana kovan kipinin yayıldığı pay (yoksa tek kip; düzgün vuran göbekte tek kip belli hızda ıslık çalar), side kovanın yan kipi, ease hızlı çalınan döngüye geri verilen güç (0,36-0,97: iki döngü geçişte eşit gürlükte olsun diye ölçülür), root modelin ana rengi (öbür renkler onun çevresinde az oynar), mix [pes gövde, kovan, halka, hava, kuru vuruş] payları, top en üst sıklık, loud düzey.
+ *   shell [yarıçap, et] ve ring [yarıçap, et] (mm; ring çelik dişli gövdesi), live tınının uzunluğu (1: çıplak alüminyum, 0,5: gresli), fan ana kovan kipinin yayıldığı pay (yoksa tek kip; düzgün vuran göbekte tek kip belli hızda ıslık çalar), side kovanın yan kipi, ease hızlı çalınan döngüye geri verilen güç (0,5-1: iki döngü geçişte eşit gürlükte olsun diye ölçülür), root modelin ana rengi (öbür renkler onun çevresinde az oynar), mix [pes gövde, kovan, halka, hava, kuru vuruş] payları, top en üst sıklık, loud düzey.
  */
 export const HZ = 48000, TURN = 2.1, BANDS = Array.from({ length: 11 }, (_, i) => 0.5 * 2 ** (i / 2)), RISE = 0.4; // döngülerin örnek hızı; m: tekerin çevresi; m/s: döngünün kendi hızı; gücün hızla artışı (iki kat hızda 2,4 dB)
 const NONE = { pts: 0 }, TAU = 2 * Math.PI, GRAINS = 24, OVER = 4, GLIDE = 0.025;
@@ -70,7 +70,7 @@ export const demoSpeed = t => 11 * Math.exp(-1.45 * t);
 const made = new Map(), hash = s => { let h = 7; for (const c of s || '') h = (h * 31 + c.charCodeAt(0)) % 9973; return h; }; // ses -> döngüler: göbeğin renkleri ve aynı göbekli iki sürücü onları paylaşır
 function buffers(ctx, voice, whole) {
   let q = made.get(voice); if (q?.ctx !== ctx) q = null; made.delete(voice); if (made.size > 3) made.delete(made.keys().next().value);
-  if (!q) { const wrap = (d, hz = HZ) => { const b = ctx.createBuffer(1, d.length, hz); b.copyToChannel(d, 0); return b; }, loops = [], bodies = new Map(), rate = ctx.sampleRate || HZ, grains = hubGrains(voice, rate); let hit = null; q = { ctx, at: b => (loops[b] ||= wrap(hubLoop(voice, b, undefined, grains))), get clack() { return hit ||= wrap(clack(voice, grains, q.at(8).getChannelData(0).reduce((m, x) => Math.max(m, Math.abs(x)), 0))); }, body(id) { let b = bodies.get(id); if (!b) bodies.set(id, b = wrap(hubBody(voice, rate, hash(id), hash(voice.root || id)), rate)); return b; } }; } made.set(voice, q);
+  if (!q) { const wrap = (d, hz = HZ) => { const b = ctx.createBuffer(1, d.length, hz); b.copyToChannel(d, 0); return b; }, loops = [], bodies = new Map(), rate = ctx.sampleRate || HZ, grains = hubGrains(voice, rate); let hit = null, top = 0; const loop = b => { const d = hubLoop(voice, b, undefined, grains); if (b === 8) for (const x of d) top = Math.max(top, Math.abs(x)); return wrap(d); }; q = { ctx, at: b => (loops[b] ||= loop(b)), get clack() { q.at(8); return hit ||= wrap(clack(voice, grains, top)); }, body(id) { let b = bodies.get(id); if (!b) bodies.set(id, b = wrap(hubBody(voice, rate, hash(id), hash(voice.root || id)), rate)); return b; } }; } made.set(voice, q);
   if (whole) { for (let b = 0; b < BANDS.length; b++) q.at(b); q.clack; } return q;
 }
 

@@ -25,17 +25,17 @@ export const stockHub = bike => HUBS[bike.id] || 'hu_24';
  * Ucuz teneke kovan küçük ve ince çınlar, iri iniş kovanı tok ve sert, halka dişliler düzgün ve vızıltılı, çok dişliler ince ince öter. 3-5 kHz arası kulağı yorar: hiçbirinin asıl tınısı orada değildir.
  */
 const VOICE = {
-  f18: { pts: 18, pawls: 2, odd: 0.1, snap: 0.45, hop: 0.45, shell: [24, 2.6], ring: [16.5, 3], live: 1.1, mix: [0.5, 0.8, 1, 0.7, 0.6], top: 9500, ease: 0.41, loud: 0.92 },
-  f24: { pts: 24, pawls: 2, odd: 0.08, snap: 0.4, hop: 0.4, shell: [26, 2.8], ring: [17, 3.1], live: 1, mix: [0.6, 0.8, 0.85, 0.7, 0.6], top: 9500, ease: 0.47, loud: 0.91 },
-  faith4: { root: 'hu_faith4_siyah', pts: 44, pawls: 4, odd: 0.045, snap: 1, hop: 0.35, shell: [30, 3.4], ring: [17.5, 3.4], live: 1.05, mix: [1, 1, 0.8, 0.8, 0.5], top: 13000, ease: 0.65, loud: 1.44 },
-  faith5: { root: 'hu_faith5_siyah', pts: 108, sets: 2, pawls: 3, odd: 0.045, snap: 0.9, hop: 0.3, shell: [29, 3.4], ring: [17, 3.4], live: 0.95, mix: [1, 1, 0.8, 0.8, 0.5], top: 12500, ease: 0.36, loud: 1.43 },
-  kris: { root: 'hu_kris_siyah', pts: 72, pawls: 3, odd: 0.03, snap: 0.75, hop: 0.15, shell: [30, 3.5], ring: [18, 3.8], live: 1.3, fan: 0.11, mix: [0.7, 1.1, 1.2, 0.6, 0.4], top: 10500, ease: 0.68, loud: 1.24 },
-  hydro: { root: 'hu_hydro_siyah', pts: 690, sets: 6, odd: 0.05, snap: 0.85, hop: 0, shell: [28, 3.3], ring: [17, 3.7], live: 1.1, fan: 0.12, mix: [1, 1, 0.9, 0.8, 0.4], top: 12500, ease: 0.6, loud: 1.38 },
-  dt18: { pts: 18, pawls: 3, odd: 0.012, snap: 0.55, hop: 0.2, shell: [30, 3.1], ring: [18, 3.7], live: 0.95, mix: [0.7, 1, 0.85, 0.7, 0.4], top: 9500, ease: 0.97, loud: 1.08 },
-  dt36: { pts: 36, pawls: 3, odd: 0.012, snap: 0.62, hop: 0.18, shell: [29, 3.2], ring: [18, 3.8], live: 0.95, fan: 0.12, mix: [0.6, 1, 1.05, 0.7, 0.4], top: 10000, ease: 0.68, loud: 1.15 },
-  dt54: { pts: 54, pawls: 3, odd: 0.012, snap: 0.7, hop: 0.15, shell: [28, 3.3], ring: [17.5, 3.8], live: 1, fan: 0.12, mix: [0.55, 1, 1.3, 0.75, 0.4], top: 11000, ease: 0.49, loud: 0.96 },
-  hadlow: { pts: 72, sets: 2, pawls: 2, odd: 0.03, snap: 0.75, hop: 0.2, shell: [27, 3], ring: [16.5, 3.5], live: 0.55, mix: [0.8, 0.8, 0.6, 0.9, 0.6], top: 11000, ease: 0.73, loud: 0.96 },
-  profila: { root: 'hu_profila_siyah', pts: 204, sets: 2, pawls: 3, odd: 0.035, snap: 1, hop: 0.2, shell: [25, 3], ring: [16, 3.3], live: 1, fan: 0.12, side: 0.3, mix: [0.8, 1, 1, 0.7, 0.4], top: 13000, ease: 0.5, loud: 1.48 },
+  f18: { pts: 18, pawls: 2, odd: 0.1, snap: 0.45, hop: 0.45, shell: [24, 2.6], ring: [16.5, 3], live: 1.1, mix: [0.5, 0.8, 1, 0.7, 0.6], top: 9500, ease: 0.53, loud: 0.94 },
+  f24: { pts: 24, pawls: 2, odd: 0.08, snap: 0.4, hop: 0.4, shell: [26, 2.8], ring: [17, 3.1], live: 1, mix: [0.6, 0.8, 0.85, 0.7, 0.6], top: 9500, ease: 0.62, loud: 0.93 },
+  faith4: { root: 'hu_faith4_siyah', pts: 44, pawls: 4, odd: 0.045, snap: 1, hop: 0.35, shell: [30, 3.4], ring: [17.5, 3.4], live: 1.05, mix: [1, 1, 0.8, 0.8, 0.5], top: 13000, ease: 0.75, loud: 1.47 },
+  faith5: { root: 'hu_faith5_siyah', pts: 108, sets: 2, pawls: 3, odd: 0.045, snap: 0.9, hop: 0.3, shell: [29, 3.4], ring: [17, 3.4], live: 0.95, mix: [1, 1, 0.8, 0.8, 0.5], top: 12500, ease: 0.52, loud: 1.46 },
+  kris: { root: 'hu_kris_siyah', pts: 72, pawls: 3, odd: 0.03, snap: 0.75, hop: 0.15, shell: [30, 3.5], ring: [18, 3.8], live: 1.3, fan: 0.11, mix: [0.7, 1.1, 1.2, 0.6, 0.4], top: 10500, ease: 0.77, loud: 1.27 },
+  hydro: { root: 'hu_hydro_siyah', pts: 690, sets: 6, odd: 0.05, snap: 0.85, hop: 0, shell: [28, 3.3], ring: [17, 3.7], live: 1.1, fan: 0.12, mix: [1, 1, 0.9, 0.8, 0.4], top: 12500, ease: 0.72, loud: 1.41 },
+  dt18: { pts: 18, pawls: 3, odd: 0.012, snap: 0.55, hop: 0.2, shell: [30, 3.1], ring: [18, 3.7], live: 0.95, mix: [0.7, 1, 0.85, 0.7, 0.4], top: 9500, ease: 1, loud: 1.1 },
+  dt36: { pts: 36, pawls: 3, odd: 0.012, snap: 0.62, hop: 0.18, shell: [29, 3.2], ring: [18, 3.8], live: 0.95, fan: 0.12, mix: [0.6, 1, 1.05, 0.7, 0.4], top: 10000, ease: 0.75, loud: 1.17 },
+  dt54: { pts: 54, pawls: 3, odd: 0.012, snap: 0.7, hop: 0.15, shell: [28, 3.3], ring: [17.5, 3.8], live: 1, fan: 0.12, mix: [0.55, 1, 1.3, 0.75, 0.4], top: 11000, ease: 0.59, loud: 0.98 },
+  hadlow: { pts: 72, sets: 2, pawls: 2, odd: 0.03, snap: 0.75, hop: 0.2, shell: [27, 3], ring: [16.5, 3.5], live: 0.55, mix: [0.8, 0.8, 0.6, 0.9, 0.6], top: 11000, ease: 0.78, loud: 0.98 },
+  profila: { root: 'hu_profila_siyah', pts: 204, sets: 2, pawls: 3, odd: 0.035, snap: 1, hop: 0.2, shell: [25, 3], ring: [16, 3.3], live: 1, fan: 0.12, side: 0.3, mix: [0.8, 1, 1, 0.7, 0.4], top: 13000, ease: 0.61, loud: 1.51 },
   sessiz: { pts: 0 },
 };
 
