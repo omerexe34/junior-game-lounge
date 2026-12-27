@@ -301,7 +301,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     filter(input, dt = 1 / 60) {
       out.steer = input.steer; out.pitch = input.pitch; out.moveY = input.moveY; out.pedal = input.pedal; out.brake = input.brake; out.jump = input.jump; out.press = input.press; out.manual = input.manual; out.nose = input.nose || 0; out.undo = !!input.undo; out.ready = input.ready || null; out.gas = (!!input.pedal || !!input.auto && !!input.manual) && !(input.brake > 0.2); /* yardım ayağı durdursa da oyuncunun niyeti budur; kendi pedallayan bisiklette tek teker disk basılıyken sürer */ out.run = input.run; out.auto = !!input.auto; out.hold = !!(input.hold || input.jump);
       const brief = out.hold && P.airborne && P.landing && P.airTime + P.landing.t < REAL; // basılı tutulan Zıpla uzun uçuşta harekettir; kısa zıplayışta yalnız yükselmek istenmiştir. Hareket düğmesi her uçuşta harekettir
-      out.trick = oto.pick(dt, input.trick || (rules.pop && input.jump && !brief && P.airborne && P.airTime > 0.1 ? 'oto' : null), L.push);
+      out.trick = oto.pick(dt, input.trick || (rules.pop && input.jump && !brief && P.airborne && P.airTime > 0.1 ? 'oto' : null), L.push, level === 'pro');
       out.hop = out.leap = out.push = out.pivot = 0; out.rescue = out.loft = out.brace = out.wind = false; cruise = level === 'pro' ? 99 : clamp(P.vmax * CRUISE[0], CRUISE[1], CRUISE[2]);
       if (out.undo) { buffer = owed = 0; saved = false; } // parmak bakışa döndü: bekletilen basış da düşer
       if (P.mode !== 'crash') keys = bits(input); if (P.mode !== 'ride') { was = parked = twice = false; return out; }
