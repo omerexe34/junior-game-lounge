@@ -1,5 +1,6 @@
 import { FACTORY, ITEMS, SLOTS, byId, choices, deriveStats, fits, partClass, sameModel, stock, whyNot, withBike, worn } from '../data/catalog.js';
 import { BRAND } from '../data/markalar.js';
+import { kitOf } from '../data/takim.js';
 import { coins, num, t } from '../i18n/index.js';
 import { pictureOf, stockName } from '../models/bike-kit.js';
 import { makeSpec } from '../models/bike-spec.js';
@@ -12,7 +13,7 @@ import { thumb, warmThumbs } from './thumbs.js';
 
 /** Takma sözü: pantolon takılmaz, giyilir. Yazmayanlar bisikletin parçasıdır. */
 const PUT = t('Wear|clothes'), STRAP = t('Wear|helmet, goggles, guards'), WORE = t('Wearing');
-const VERB = { bike: t('Ride this'), paint: t('Paint it'), paint2: t('Paint it'), jersey: PUT, pants: PUT, gloves: PUT, shoes: PUT, helmet: STRAP, goggles: STRAP, camera: STRAP, armor: STRAP, pads: STRAP }, WORN = { bike: t('Riding|the bike you ride now'), jersey: WORE, pants: WORE, gloves: WORE, shoes: WORE, helmet: WORE, goggles: WORE, camera: WORE, armor: WORE, pads: WORE };
+const VERB = { bike: t('Ride this'), paint: t('Paint it'), paint2: t('Paint it'), jersey: PUT, pants: PUT, gloves: PUT, shoes: PUT, helmet: STRAP, goggles: STRAP, camera: STRAP, armor: STRAP, pads: STRAP, neck: STRAP, bag: STRAP, socks: PUT }, WORN = { bike: t('Riding|the bike you ride now'), jersey: WORE, pants: WORE, gloves: WORE, shoes: WORE, helmet: WORE, goggles: WORE, camera: WORE, armor: WORE, pads: WORE, neck: WORE, bag: WORE, socks: WORE };
 /** Künyedeki sayılar: [ad, sürüş istatistiğinden değer]. Bisiklet beşini de gösterir, parça en çok değiştirdiği ikisini. */
 const STAIRS = [t('Stairs'), s => s.susp + s.calm * 12], JUMPS = [t('Jumps'), s => s.jump], CLIMB = [t('Climbing'), s => s.accel], SPEED = [t('Speed'), s => s.speed], TRICKS = [t('Tricks'), s => (s.air + s.agility) / 2], GUARD = [t('Protection'), s => s.guard], GRIP = [t('Grip'), s => s.grip];
 const RIDE = [STAIRS, JUMPS, CLIMB, SPEED, TRICKS], FEEL = [STAIRS, JUMPS, CLIMB, SPEED, [t('Tricks'), s => s.air], [t('Turning'), s => s.agility], [t('Braking'), s => s.brake], GRIP, GUARD];
@@ -57,7 +58,7 @@ export const misfit = (i, bike) => WHY[whyNot(i, bike)] || t('Fits: {bikes}', { 
 /** Boya kartının rengi: [renk, ikinci renk, yüzey]. bike: fabrika renginin sahibi. */
 function shade(i, bike, frame) {
   const c = bike.colors; if (i.slot === 'paint') return [i.color || c.frame, null, i.metal ? 'metal' : i.flake ? 'sim' : i.matte || i.satin ? '' : 'cila']; if (i.slot === 'paint2') return [i.tonal ? frame : i.color || c.accent, null, i.tonal ? 'ton' : i.metal ? 'metal' : 'cila'];
-  if (i.slot === 'fork') return [i.lowers, TUBE[i.tube]?.[0], 'cila']; if (i.slot === 'shock') return [i.spring || i.can, i.trim, 'cila']; if (i.slot === 'mech') return [i.color || i.cogs, i.trim, 'cila']; if (i.slot === 'chain') return [i.color, i.inner, 'metal']; if (i.slot === 'tires') return ['#26272a', i.wall, '']; return [i.color, null, i.carbon ? 'karbon' : i.metal ? 'metal' : 'cila'];
+  if (i.slot === 'fork') return [i.lowers, TUBE[i.tube]?.[0], 'cila']; if (i.slot === 'shock') return [i.spring || i.can, i.trim, 'cila']; if (i.slot === 'mech') return [i.color || i.cogs, i.trim, 'cila']; if (i.slot === 'chain') return [i.color, i.inner, 'metal']; if (i.slot === 'tires') return ['#26272a', i.wall, '']; return [i.color, i.look === 'yag' ? '#12a0b0' : i.slot === 'rims' && i.ink !== i.color ? i.nipple || i.ink || null : null, i.carbon ? 'karbon' : i.metal ? 'metal' : 'cila'];
 }
 
 /**
@@ -67,20 +68,20 @@ function shade(i, bike, frame) {
  */
 export function createGarage(ctx) {
   const store = () => ctx.store, L = () => store().data.loadout, bare = s => ITEMS.find(i => i.slot === s && /_yok$/.test(i.id)), nameOf = id => t(SLOTS.find(s => s.id === id).name);
-  const WALLS = { parca: SLOTS.filter(s => s.group === 'parca'), surucu: SLOTS.filter(s => /koruma|kiyafet/.test(s.group)) }, wallOf = s => (WALLS.parca.some(q => q.id === s) ? 'parca' : WALLS.surucu.some(q => q.id === s) ? 'surucu' : s === 'paint2' ? 'paint' : s);
-  let place = t('Garage'), slot = 'bike', sel = null, tried = {}; // slot: açık yuva ya da duvarın adı; tried: boya sekmesinde denenen iki renk, biri seçilirken öbürü bisiklette kalır
+  const WALLS = { parca: SLOTS.filter(s => s.group === 'parca'), ek: SLOTS.filter(s => s.group === 'ek'), surucu: SLOTS.filter(s => /koruma|kiyafet/.test(s.group)) }, wallOf = s => Object.keys(WALLS).find(w => WALLS[w].some(q => q.id === s)) || (s === 'paint2' ? 'paint' : s);
+  let place = t('Garage'), slot = 'bike', sel = null, tried = {}, kit = null; // slot: açık yuva ya da duvarın adı; tried: boya sekmesinde denenen iki renk, biri seçilirken öbürü bisiklette kalır; kit: denenen tam takımın ürünleri (data/takim.js)
   const sign = h('span', null, place), money = ctx.btn('cuzdan', '', () => ctx.open('coins')), soap = ctx.btn('btn.bos', t('Wash|the muddy bike'), rinse), fill = ilerle(), wait = h('div.kurulum', { hidden: true }, h('b', null, t('Turning the lights on')), fill.el), stage = h('div.sahne', { 'aria-hidden': 'true' }, wait);
   const names = h('nav.raf.scroll', { role: 'tablist', 'aria-label': t('Garage') }), items = h('div.asili.scroll'), swatches = h('div.renkler.scroll', { role: 'listbox', 'aria-label': t('Colour') }), shelf = h('h3'), head = h('div.gozbas', null, shelf, swatches), coat = h('div.yuzler'), acts = h('div.yap'), board = h('div.pano', null, names, head, coat, items, acts);
   const el = h('section.screen.garaj', { role: 'dialog', 'aria-label': t('Garage') }, stage, h('header.ust', null, ctx.btn('geri', sign, () => { if (!up()) ctx.back(); }, { 'aria-label': t('Back'), 'data-sfx': 'close' }), soap, money), board);
   /** Çamur yarım saniyede akıp gider. */
   function rinse() { soap.hidden = true; const step = () => { MUD.multiplyScalar(0.88); if (MUD.x + MUD.y + MUD.z > 0.02) requestAnimationFrame(step); else MUD.set(0, 0, 0); }; step(); }
-  const tabs = [['bike', t('Bike')], ['paint', t('Paint')], ['parca', t('Parts')], ['surucu', t('Rider')], ['beceri', t('Skills')]].map(([id, name]) => { const b = ctx.btn('rad', name, () => go(id), { role: 'tab' }); b._s = id; return b; }); names.append(...tabs);
+  const tabs = [['bike', t('Bike')], ['paint', t('Paint')], ['parca', t('Parts')], ['ek', t('Extras')], ['surucu', t('Rider')], ['beceri', t('Skills')]].map(([id, name]) => { const b = ctx.btn('rad', name, () => go(id), { role: 'tab' }); b._s = id; return b; }); names.append(...tabs);
 
   // Künye: yüksek basamakta adı, alçağında en önemli tek söz ve açıklaması, altında sayılar. Yapılacak iş künyede değil, panonun dibinde: her ekrandaki gibi sağ başparmağın altında
   const title = h('h3'), lead = h('b'), more = h('p'), chart = h('div.rakamlar'), label = h('div.kunye', null, title, h('div.yani', null, lead, more), chart); el.append(label); const school = createSkillShelf(ctx, { items, acts, title, lead, more, chart }), skills = () => slot === 'beceri';
 
   /** Bisiklette denenen hâl. Satın alınmamış bisiklet fabrika donanımıyla, alınmış olan kendi kurulumuyla görünür. */
-  const preview = () => (slot === 'bike' ? (sel === L().bike ? L() : withBike(L(), sel, store().data.builds[sel])) : WALLS[slot] || skills() ? L() : { ...L(), ...tried, [slot]: sel });
+  const preview = () => (slot === 'bike' ? (sel === L().bike ? L() : withBike(L(), sel, store().data.builds[sel])) : WALLS[slot] || skills() ? L() : { ...L(), ...tried, ...(kit && Object.fromEntries(kit.map(k => [byId[k].slot, k]))), [slot]: sel });
   const bike = () => bikeOf(L()), on = id => (worn(L(), byId[id].slot).id === id) || L()[byId[id].slot] === id, smooth = () => (reduced() ? 'auto' : 'smooth');
   /** Panoda asılı modeller: aynı parçanın renkleri tek kancadadır. Bu bisiklete olmayan ama senin olan parçalar en sonda, soluk durur. */
   function models() {
@@ -98,12 +99,12 @@ export function createGarage(ctx) {
 
   /** Sekme, kanca ya da dokunulan parça: s bir yuva ya da duvar. */
   function go(s, id) {
-    const wall = wallOf(s); if (wall !== 'paint') tried = {}; if (skills() && s !== 'beceri') school.leave(); slot = s; sel = WALLS[s] || skills() ? null : id || tried[s] || L()[s]; if (sel && /_yok$/.test(sel)) sel = range(s, bike())[0].id; text(sign, place); ctx.act('focus', skills() ? school.scene : s); ctx.act('preview', preview()); render(); items.scrollTop = 0; seek();
+    const wall = wallOf(s); kit = null; if (wall !== 'paint') tried = {}; if (skills() && s !== 'beceri') school.leave(); slot = s; sel = WALLS[s] || skills() ? null : id || tried[s] || L()[s]; if (sel && /_yok$/.test(sel)) sel = range(s, bike())[0].id; text(sign, place); ctx.act('focus', skills() ? school.scene : s); ctx.act('preview', preview()); render(); items.scrollTop = 0; seek();
     for (const b of tabs) { b.setAttribute('aria-selected', b._s === wall); if (b._s === wall) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   }
   /** Yuvadan duvara döner; duvardaysa false. */
   function up() { const w = wallOf(slot); if (w === slot || !WALLS[w]) return false; const from = slot; go(w); if (!ctx.touch) [...items.children].find(c => c._id === from)?.focus(); return true; }
-  function select(id) { sel = id; if (/^paint/.test(slot)) tried[slot] = id; ctx.act('preview', preview()); if (slot === 'hub') ctx.act('spinHub', id); render(); seek(true); }
+  function select(id) { sel = id; kit = null; if (/^paint/.test(slot)) tried[slot] = id; ctx.act('preview', preview()); if (slot === 'hub') ctx.act('spinHub', id); if (slot === 'bell') ctx.bus.emit('bell-try', { kind: byId[id].model }); render(); seek(true); }
 
   const locked = i => !store().owned(i.id) && !store().open(i), price = i => { const c = store().cost(i.id); return h('span.fiyat' + (store().purse < c ? '.az' : ''), null, i.slot === 'bike' && c < i.price && h('s', null, num(i.price)), num(c)); };
   /** Gözün alt satırı: takılı, senin, kilitli ya da fiyatı. */
@@ -134,8 +135,19 @@ export function createGarage(ctx) {
   /** Parçanın tam adı: fabrikanınki bisikletin taşıdığı modeldir, rengi olan parçanın rengi de yazar (plain: yazmaz). */
   function fullName(i, plain) { if (i.id === FACTORY[i.slot]) { const s = stock(bike(), i.slot); return s !== i ? t(s.name) : (isPart(i.slot) && stockName(bike(), i.slot)) || t(i.name); } return t(i.name) + (i.tone && !plain ? `, ${t(i.tone)}` : ''); }
 
+  /** Tam takım: hepsi birden sürücünün üstünde; alınacak olan, tutarı ve kaçının dolapta olduğu ödemeden önce yazar. */
+  function describeKit() {
+    const D = store().data, miss = kit.filter(id => !store().owned(id)), sum = store().rich ? 0 : miss.reduce((n, id) => n + store().cost(id), 0), level = Math.max(0, ...miss.filter(id => !store().open(byId[id])).map(id => byId[id].level)), all = !miss.length && kit.every(on), short = !level && store().purse < sum;
+    text(title, t('Full kit')); cls(title, 'uzun', false); cls(label, 'boylu', false); text(lead, all ? t('Your whole kit') : t('{n} of {all} are yours', { n: kit.length - miss.length, all: kit.length })); text(more, t(byId[kit[0]].name)); lead.hidden = more.hidden = false;
+    chart.replaceChildren(...figures('surucu', L(), preview()).map(([name, a, b]) => h('div', null, h('span', null, name), sayi(num(b), '', a !== b && (b > a ? '+' : '-') + num(Math.abs(b - a)))))); chart.hidden = false;
+    const back = ctx.btn('btn', t('One item only'), () => { kit = null; ctx.act('preview', preview()); describe(); }), why = (level || short) && h('p.eksik', null, level ? t('Opens at level {n}', { n: level }) : t('You need {money} more', { money: coins(sum - D.money) }));
+    const set = !all && !why && ctx.btn('ok', [h('b', null, miss.length ? t('Buy {n} items', { n: miss.length }) : t('Wear it all')), miss.length > 0 && h('span.fiyat', null, coins(sum))], () => { for (const id of miss) if (!store().buy(id).ok) { ctx.sfx('error'); replay(acts, 'shake'); render(); return; } if (miss.length) { ctx.sfx('buy'); ctx.buzz(25); } for (const id of kit) store().equip(id); ctx.act('preview', preview()); render(); }, { 'data-focus': true });
+    acts.replaceChildren(...[why, back, short && ctx.btn('btn', t('Get coins'), () => ctx.open('coins')), set].filter(Boolean)); cls(acts, 'cift', !!set); seek();
+  }
+
   /** Seçilenin künyesi: adı, en önemli tek söz, sayıları. Yapılacak bir şey yoksa düğmesi de yoktur. */
   function describe() {
+    if (kit) return describeKit();
     const wall = WALLS[slot], i = wall ? bike() : byId[sel], D = store().data, own = store().owned(i.id), here = wall || on(i.id), off = here && !wall && bare(slot), fit = wall || suits(i), price = own || wall ? 0 : store().cost(i.id), chk = own || wall ? { ok: true } : store().canBuy(i.id), high = (i.level || 1) > D.level;
     const [name, tone = i.tone && t(i.tone)] = wall && slot === 'surucu' ? [t('Your gear')] : fullName(i, true).split(', '), big = (cls_, label, fn, ...rest) => ctx.btn(cls_, [h('b', null, label), ...rest], fn), desc = i.desc && slot !== 'surucu' ? t(i.desc) : ''; text(title, name); cls(title, 'uzun', name.length > 17); cls(label, 'boylu', name.length > 23);
     // Kamera yalnız tam kaska takılır: açık kaskta raf bunu söyler ve tam kasklara götürür. Alınan kamera sahibinde bekler
@@ -150,7 +162,8 @@ export function createGarage(ctx) {
     const why = !chk.ok && h('p.eksik', null, high ? t('Opens at level {n}', { n: i.level }) : t('You need {money} more', { money: coins(price - D.money) }));
     const set = off ? ctx.btn('btn', t('Take off'), () => take(off)) : !here && fit && chk.ok && ctx.btn('ok', [h('b', null, own ? VERB[slot] || t('Fit|part') : t('Buy')), !own && h('span.fiyat', null, price < i.price && i.slot === 'bike' && h('s', null, num(i.price)), coins(price))], () => take(i), { 'data-focus': true });
     const earn = why && !high && ctx.btn('btn', t('Get coins'), () => ctx.open('coins'));
-    acts.replaceChildren(...[why, earn, full, films, ride, set].filter(Boolean)); cls(acts, 'cift', ride && set); if (!wall) seek(); // düğme gelince liste kısalır, seçilen altında kalmasın
+    const mate = !wall && kitOf(i.id, L()), suit = mate && ctx.btn('btn', t('Full kit'), () => { kit = mate; ctx.act('preview', preview()); describe(); });
+    acts.replaceChildren(...[why, earn, full, films, ride, suit, set].filter(Boolean)); cls(acts, 'cift', (ride || suit) && set); if (!wall) seek(); // düğme gelince liste kısalır, seçilen altında kalmasın
   }
   /** Tak; senin değilse önce satın al. */
   function take(i) {
@@ -177,7 +190,7 @@ export function createGarage(ctx) {
     el, resize, sync() { resize(); ctx.act('focus', skills() ? school.scene : slot); ctx.act('preview', preview()); }, esc: up,
     /** from 'beceri': beceri rafı. 'shop': sokaktaki dükkândan girildi, cebe göre sıradaki koruma parçası gösterilir. */
     open(from) { warmThumbs(); soap.hidden = MUD.x + MUD.y + MUD.z < 0.08; if (from) place = from === 'shop' ? t('Shop') : t('Garage'); const n = from === 'shop' && ctx.missions?.nextBuy, it = byId[from] || n && n.ok && byId[n.id]; go(from === 'beceri' ? from : it ? it.slot : slot, it?.id); resize(); },
-    close() { tried = {}; ctx.act('preview', null); items.replaceChildren(); swatches.replaceChildren(); }, // resimler bellekte kalmasın
+    close() { tried = {}; kit = null; ctx.act('preview', null); items.replaceChildren(); swatches.replaceChildren(); }, // resimler bellekte kalmasın
     /** Oda kuruluyor (0..1): sahnenin yerinde ne kadar kaldığı görünür, bitince kalkar. */
     wait(k) { fill.set(k); if (wait.hidden !== k >= 1) { wait.hidden = k >= 1; cls(stage, 'kapali', k < 1); } },
   };

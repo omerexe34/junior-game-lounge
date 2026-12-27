@@ -9,6 +9,7 @@ import { finish } from '../core/slice.js';
 import { inkUv, legUv, paintLeg } from './fork-art.js';
 import { CAP, GLYPH, HEAVY, LOGO } from './logos.js';
 import { MARK } from './marks.js';
+import { extrasArt, stickerArt } from './ek-art.js';
 
 export const W = 1024, H = 512, HW = W / 2;
 // Satırlar (piksel): kadro, çatal bacağı, lastik yanağı, jant
@@ -82,7 +83,7 @@ class Side {
 function compose(what, heavy) {
   const l = MARK[what] || LOGO[what]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of what.toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = heavy && HEAVY[c] || GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + CAP * 0.04; } return { w: x, list };
 }
-function strip(g, what, x, y, w, h, { size = 0.62, stretch = 1, ch = '#0f0' } = {}) { const r = compose(what), k = h * size / CAP, W0 = r.w * k * stretch, s = Math.min(1, w / W0); g.save(); g.translate(x + (w - W0 * s) / 2, y + h * (0.5 + size * 0.5)); g.scale(k * stretch * s, k); g.fillStyle = ch; for (const [d, dx] of r.list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
+function strip(g, what, x, y, w, h, { size = 0.62, stretch = 1, ch = '#0f0', heavy = false } = {}) { const r = compose(what, heavy), k = h * size / CAP, W0 = r.w * k * stretch, s = Math.min(1, w / W0); g.save(); g.translate(x + (w - W0 * s) / 2, y + h * (0.5 + size * 0.5)); g.scale(k * stretch * s, k); g.fillStyle = ch; for (const [d, dx] of r.list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
 
 /** Atlası yumuşatır: 1.2 piksellik geçiş, gölgelendiricide keskinleştirilince yakından da pürüzsüz kenar verir. */
 function soften(g) { if ('filter' in g) { const c = document.createElement('canvas'); c.width = g.canvas.width; c.height = g.canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); const k = c.getContext('2d'); k.drawImage(g.canvas, 0, 0); g.globalCompositeOperation = 'copy'; g.filter = 'blur(0.9px)'; g.drawImage(c, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'source-over'; c.width = 0; } }
@@ -96,11 +97,11 @@ export const paintLivery = (...a) => finish(liverySteps(...a));
 export function* liverySteps(o, art, kit, scale = 1) {
   if (typeof document === 'undefined' || typeof Path2D === 'undefined') return null;
   const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const g = c.getContext('2d'), M = sideMap(o); g.scale(scale, scale); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
-  for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); yield; }
+  for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); const q = new Side(g, o, M, left); art(q, o); if (kit.ek?.cikartma) stickerArt(q, o, kit.ek.cikartma); g.restore(); yield; }
   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
   const [fy, fh] = ROW.fork; if (o.fork.print) for (const left of [true, false]) paintLeg(g, left, [left ? 0 : HW, fy, HW, fh], o, kit.forkText); else for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
-  wallArt(g, kit.tire, kit.whole); rimArt(g, kit.rimText, kit.rimTag);
-  g.globalCompositeOperation = 'source-over'; yield; soften(g); yield;
+  wallArt(g, kit.tire, kit.whole); if (kit.rimDecal) rimDecal(g, kit.rimText, kit.rimDecal); else rimArt(g, kit.rimText, kit.rimTag);
+  g.globalCompositeOperation = 'source-over'; if (kit.ek) extrasArt(g, kit.ek, strip); yield; soften(g); yield;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return onceTexture(t); // boya değişince yeni tuval açılır
 }
 /** Bacakta: keçenin altında amblem ile model (40), aşağıda bacağı dolduran marka, en altta küçük yol. Ad kelime kelime okunur: 'Rox 40 203', 'Rokko Welter 200'. */
@@ -123,6 +124,13 @@ function wallArt(g, text, whole) {
   if (whole === 'karsi') { put(first, 0.25, 0.44, 0.84); g.save(); strip(g, T.slice(1).join(' '), W * 0.67, y, W * 0.12, h, { size: 0.32, stretch: 0.92 }); g.fillStyle = '#0f0'; for (const i of [0, 1, 2]) { g.beginPath(); g.arc(W * (0.802 + i * 0.0145), y + h * 0.5, h * 0.17, 0, 7); g.fill(); } g.restore(); return; } // marka sibopta, model tam karşısında, ardında üç küçük damga
   if (whole) { put(first, 0.25, 0.42, 0.86); strip(g, T.slice(1).join(' '), W * 0.60, y, W * 0.12, h, { size: 0.34, stretch: 0.80, ch: '#f00' }); strip(g, size ? size + ' x 2.5' : 'TUBELESS READY', W * 0.74, y, W * 0.12, h, { size: 0.17, stretch: 0.7, ch: '#f00' }); return; }
   put(known ? first : name, 0.5, 0.40, 1.12); if (known) put(T.slice(1).join(' '), 0.155, 0.24, 1.25); put(size ? size + ' x 2.5' : 'TUBELESS', 0.845, 0.22, 1.2);
+}
+/** Dükkân jantının çıkartması, yarım turda bir. kind: 'iri' derin yanağı dolduran harfler ve kesik çizgiler, 'cift' orta boy ad, ucunda ikinci renkte üç eğik çubuk ve uzun ince çizgi, 'ince' tek satır küçük künye. */
+function rimDecal(g, text, kind) {
+  const [y, h] = ROW.rim, cut = (x, w, a = 0.12, b = 0.88, q = h * 0.5) => { g.beginPath(); g.moveTo(x + q * (1 - a), y + h * a); g.lineTo(x + w + q * (1 - a), y + h * a); g.lineTo(x + w + q * (1 - b), y + h * b); g.lineTo(x + q * (1 - b), y + h * b); g.fill(); };
+  if (kind === 'iri') { strip(g, text, W * 0.05, y, W * 0.46, h, { size: 0.76, stretch: 1.55 }); g.fillStyle = '#f00'; for (let i = 0; i < 9; i++) cut(W * (0.60 + i * 0.020), W * (0.013 - i * 0.0011)); strip(g, text, W * 0.84, y, W * 0.11, h, { size: 0.30, stretch: 1.2 }); return; }
+  if (kind === 'cift') { strip(g, text, W * 0.12, y, W * 0.30, h, { size: 0.46, stretch: 1.35 }); g.fillStyle = '#f00'; for (let i = 0; i < 3; i++) cut(W * (0.445 + i * 0.018), W * 0.010, 0.2, 0.8); g.fillRect(W * 0.54, y + h * 0.44, W * 0.36, h * 0.12); return; }
+  strip(g, text, W * 0.36, y, W * 0.28, h, { size: 0.36, stretch: 1.3 });
 }
 /** Jant yanağı: yarım turda bir, küçük. tag: sibobun dibindeki eloksal künyenin sözü; o zaman şeridin sol yarısı jantın adı, sağ yarısı künyedir (wheel.js label). */
 function rimArt(g, text, tag) { const [y, h] = ROW.rim; if (tag) {
