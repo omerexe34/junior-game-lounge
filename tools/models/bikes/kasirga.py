@@ -166,12 +166,12 @@ def stay():
 
 # ---------------------------------------------------------------- üst kol
 def rock():
-    """Üst kol: pencerenin altındaki mafsaldan arka üçgenin omzuna dik inen dövme kol; iki yanağında birer pencere vardır, arkası görünür."""
-    r = part('rock', 1.2); mid = lambda t: P4 + (P3 - P4) * t; shape = K.fill(K.join(K.hull((P4, .0152), (mid(.22) + [0, 0, .001], .0100)), K.hull((mid(.15), .0092), (mid(.85), .0088)), K.hull((mid(.80), .0100), (P3, .0148))), .012); x = F.lerp_z([(P4[2], .0362), (P3[2], .0502)])
+    """Üst kol: pencerenin altındaki mafsaldan arka üçgenin omzuna dik inen dövme kol; iki yanağında birer uzun pencere vardır, arkası görünür; pencerenin pahı parlak alüminyumdur."""
+    r = part('rock', 1.2); mid = lambda t: P4 + (P3 - P4) * t; shape = K.fill(K.join(K.hull((P4, .0152), (mid(.22) + [0, 0, .001], .0100)), K.hull((mid(.15), .0136), (mid(.85), .0134)), K.hull((mid(.80), .0136), (P3, .0150))), .012); x = F.lerp_z([(P4[2], .0362), (P3[2], .0502)])
     y0, y1 = P4[1], P3[1]; fx = lambda y, z: .0502 + (.0362 - .0502) * np.clip((y - y1 - .018) / (y0 - y1 - .036), 0, 1)
-    holes = [slab(K.hull((mid(a), .0044), (mid(c), .0044)), -.05, .05) for a, c in ((.36, .50), (.63, .70))]
+    holes = [slab(K.hull((mid(a), .0062), (mid(c), .0062)), -.05, .05) for a, c in ((.30, .70),)]
     side = S.cut(S.union(slab(shape, -.0050, .0050, .0014), S.cyl(X(P3, -.0056), X(P3, .0054), .0138, round_=.0010), S.cyl(X(P4, -.0064), X(P4, .0054), .0146, round_=.0010), k=.0010), *holes, k=.0010)
-    r.add(M.solid(F.warp_x(side, fx, pad=.045).mirror(), .0011, half=True), 'link'); F.pivot_cap(r, P4, .0414, .0112, 'ano'); F.pivot_cap(r, P3, .0554, .0108, 'ano'); washer(r, P3, .0436, .0450, .0112); washer(r, P4, .0286, .0300, .0125); return r
+    r.add(M.solid(F.warp_x(side, fx, pad=.045).mirror(), .0011, half=True), 'link'); par = slab(K.hull((mid(.30), .0084), (mid(.70), .0084)).difference(K.hull((mid(.30), .0061), (mid(.70), .0061))), .0040, .0054, .0004); r.add(M.solid(F.warp_x(par, fx, pad=.045), .0009), 'alloy', 1); q = M.solid(F.warp_x(par, fx, pad=.045), .0009); r.add((q[0] * [-1, 1, 1], q[1] * [-1, 1, 1], q[2][:, ::-1]), 'alloy', 1); F.pivot_cap(r, P4, .0414, .0112, 'ano'); F.pivot_cap(r, P3, .0554, .0108, 'ano'); washer(r, P3, .0436, .0450, .0112); washer(r, P4, .0286, .0300, .0125); return r
 
 
 PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}
