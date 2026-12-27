@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBus } from '../src/core/events.js';
-import { createStore } from '../src/game/store.js';
+import { SAVE_VERSION, createStore } from '../src/game/store.js';
 import { packSave, readSave } from '../src/game/savecode.js';
 
 const rich = () => {
@@ -18,7 +18,7 @@ test('kayıt kodu: ilerleme eksiksiz gider gelir, ayar ve hayalet girmez', () =>
 });
 
 test('kayıt kodu: eski sürümde kopyalanmış kod da açılır ve yeni sürüme taşınır', () => {
-  const a = rich(); Object.assign(a.data, { v: 1, done: { tutorial: 5, dam: 1 }, best: { tepedenLimana: 40, gecitler: 61 } }); const b = readSave(packSave(a.data)); assert.equal(b.v, 4); assert.ok(a.data.money > 100); assert.equal(b.money, Math.ceil(a.data.money / 100), 'eski kodun parası bir kez çevrilir'); assert.equal(readSave(packSave(b)).money, b.money, 'yeni kod çevrilmez'); assert.deepEqual(b.owned, a.data.owned); assert.deepEqual(b.done, { dam: 1, 'md:tepedenLimana': 3, 'md:gecitler': 2 }); assert.deepEqual(b.best, {});
+  const a = rich(); Object.assign(a.data, { v: 1, done: { tutorial: 5, dam: 1 }, best: { tepedenLimana: 40, gecitler: 61 } }); const b = readSave(packSave(a.data)); assert.equal(b.v, SAVE_VERSION); assert.ok(a.data.money > 100); assert.equal(b.money, Math.ceil(a.data.money / 100), 'eski kodun parası bir kez çevrilir'); assert.equal(readSave(packSave(b)).money, b.money, 'yeni kod çevrilmez'); assert.deepEqual(b.owned, a.data.owned); assert.deepEqual(b.done, { dam: 1, 'md:tepedenLimana': 3, 'md:gecitler': 2 }); assert.deepEqual(b.best, {});
 });
 test('kayıt kodu: geri yüklemek günün hediyesini, görevi ve satın alınmış paketi ikinci kez vermez', () => {
   const s = createStore(createBus(), { storage: null, now: () => new Date(2027, 0, 5, 12).getTime() }); assert.ok(s.takeDaily() > 0); assert.equal(s.grant('coins_xl', 'fis'), 15000); s.adopt(readSave(packSave(s.data))); const m = s.data.money;

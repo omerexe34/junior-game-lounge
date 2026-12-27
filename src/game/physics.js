@@ -25,9 +25,9 @@ const GATHER = 0.19, SPARE = 0.05; // sn: yarım kalan hareketin yerde toplanma 
 const PRE = 0.045, HEAVE = 0.09, NOSE = 0.42; // zıplayış: PRE sn çömelir (yaylar kurulur), ön teker kalkar, arka teker HEAVE sn daha yerde iter (en çok NOSE rad şahlanır), sonra o da ayrılır
 /**
  * Elden zıplanan kenar (Maçka; input.el, input.edge): yardım uçuşa karışmaz, boyu basış belirler. KISA: anlık dokunuşun kalkış hızı payı, basış doldukça yumuşak bir eğriyle tam boya çıkar (yarım basış yarı boy); kenara varmadan (0,12-0,4 sn önce) zıplayan olağan boyunu kullanır.
- * GEC: ön teker kenarı geçtikten sonra bırakılan zıplayış ilk sayıya dek kenardan, ikincisinde artık basamaktan kalkar; arası yumuşak azalır (sn).
+ * GEC: ön teker kenarı geçtikten sonra bırakılan zıplayış ilk sayıya dek kenardan, ikincisinde artık basamaktan kalkar; arası yumuşak azalır (sn). SEK: dolu basışı merdivende bırakanın düşey hızı en az bu kadardır (m/s): transfer değil ama gözle görülür bir sekiş.
  */
-const KISA = 0.1, GEC = [0.1, 0.28];
+const KISA = 0.1, GEC = [0.1, 0.28], SEK = 0;
 /** Bisikletin yaklaşık ağırlığı (kg): süspansiyon yolu, çift taç ve teker boyu ağırlaştırır. */
 export const weightOf = g => 11.2 + 14 * (g.travelF + (g.travelR || 0)) + (g.fork === 'dual' ? 1 : 0) + (g.wheelR - 0.31) * 14;
 /** Düz yolda tam basılan zıplayışın boyu (m): ilk bisiklette 0,35, en iyisinde 0,73; ağır ve uzun yaylı bisiklet zor kalkar. Sürücünün ustalığı (0..5) her bisiklete aynı boyu ekler (basamakta 4 cm), tavan TOP_HOP'tur. Düzey (kolay, normal, pro) değiştirmez. */
@@ -166,7 +166,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     const R = P.rules, plain = !want && !leap, dosed = R.pop && plain, el = plain && !R.pop && elde, lip = plain && !R.pop && lipT > 0 && lipT < (el ? GEC[1] : R.late) && lipV < 0.5 && P.vel.y < lipV, late = lip || !P.grounded; P.squat = 0; if (!el) k = Math.max(k, R.low);
     const v = want || P.pop * (dosed ? 1 : el ? lerp(lerp(KISA, TAPPED, smooth(0.12, 0.4, kala)), 1, smooth(0.2, 1, k)) : lerp(TAPPED, 1, k)), s = 0.75 + 0.25 * n.y, sl = slopeAlong(n, P.yaw), down = sl * P.speed < 0 && !lip; // down: yokuş aşağı gidiyor
     // Bacak bisikleti yerden iter: hız, yokuş boyunca gidilen hızın ÜSTÜNE eklenir. Yokuş aşağıda itiş yüzeye diktir ve düşüş hızı silinmez: orada da düz yoldaki kadar yükselir
-    const vy = lip ? el ? lerp(lipV, P.vel.y, smooth(GEC[0], GEC[1], lipT)) : lipV : late && P.vel.y < 0 ? Math.min(P.takeoffVel.y, 0) : P.vel.y, dn = late ? 0 : Math.min(0, P.vel.dot(n)), base = leap ? 0 : lip ? vy : want || !down ? Math.max(vy, 0) : vy - dn * n.y, up = leap ? want : base + v * (want || !down ? s : Math.cos(sl)), side = down && plain ? -Math.sin(sl) * v : 0;
+    const vy = lip ? el ? lerp(lipV, P.vel.y, smooth(GEC[0], GEC[1], lipT)) : lipV : late && P.vel.y < 0 ? Math.min(P.takeoffVel.y, 0) : P.vel.y, dn = late ? 0 : Math.min(0, P.vel.dot(n)), base = leap ? 0 : lip ? vy : want || !down ? Math.max(vy, 0) : vy - dn * n.y, raw = leap ? want : base + v * (want || !down ? s : Math.cos(sl)), up = el && kala < 0 ? Math.max(raw, lerp(-9, SEK, smooth(0.5, 0.9, k))) : raw, side = down && plain ? -Math.sin(sl) * v : 0;
     if (leap) k = sat((up - P.vel.y) / P.pop); else { if (want) k = sat((want - 2) / 3); if (!side) { P.vel.x += n.x * v * 0.15; P.vel.z += n.z * v * 0.15; } }
     // Yerden: önce ön teker kalkar, arka teker HEAVE sn daha iter. Dudakta ve havada (geç basılan) hız hemen verilir: orada beklemek boyu kısaltır. Merdivene alçak uçuşta burun öne eğilir ki arka teker kenarı aşsın
     if (want || leap || late || el && kala < PRE + HEAVE || sinceContact > 0.02 || T2.on) { P.vel.y = up; P.vel.x += f.x * side; P.vel.z += f.z * side; P.pos.y += 0.02; clearT = leap ? Math.max(0.06, clear) : 0.06; noseRate = leap ? clamp((up - G / 2 * clearT - 0.05 / clearT) * 2.2, -1.6, 0.9) : down ? clamp(up * 0.5, -1.2, 0.9) : 0.9; } else { const w = up - base; heave = HEAVE; heaveS = side; heaveB = base + heaved(w); heaveA = dosed ? base + heaved(w * TAPPED) : heaveB; clearT = HEAVE + 0.035; }
