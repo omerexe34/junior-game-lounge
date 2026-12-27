@@ -6,6 +6,7 @@ import { LOOKS, OLCU, OWN_DYE, PARK, PHOTO, POSES, SEATED, STANDING, dyeOf, held
 import { parkPerson } from '../src/world/park-people.js';
 import { Sculpt } from '../src/world/kit-sculpt.js';
 import { FORM, rigMesh } from '../src/world/life-rig.js';
+import { people } from '../src/world/life-pack.js';
 
 const b = readFileSync(new URL('../assets/halk.bin', import.meta.url)), M = Object.fromEntries(JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()).kisi.map(k => [k.ad, k]));
 
@@ -25,4 +26,13 @@ test('kişiler: donmuşa verilen kendi rengi modelin rengidir, yarışta ikiz d�
 test('kişiler: köşeler karta gittikten sonra da canlının giysisi boyanır', () => {
   const points = Object.fromEntries(Object.entries(FORM).map(([k, [n]]) => [k, k === 'color' ? new Uint8Array(3 * n) : new Float32Array(3 * n)])), ix = Uint16Array.of(0, 1, 2), m = rigMesh({ bones: 1, points, levels: [[ix, ix, ix, ix]], dyes: { 0: { v: Uint32Array.of(1), shade: Uint8Array.of(200, 100, 50) } } }, 'sınav', null);
   for (const a of Object.values(m.geometry.attributes)) a.onUploadCallback(); m.dye(0, [1, 0.5, 1]); assert.deepEqual([...m.geometry.attributes.color.array.slice(4, 7)], [200, 50, 50]); assert.equal(m.geometry.attributes.position.array.length, 0);
+});
+test('kişiler: hiçbir kademede başın tepesi açık kalmaz', () => { // saçın ya da şapkanın üst sıraları düşerse kafa kesik durur, öteki sınavlar bunu görmez
+  const bad = [];
+  for (const [ad, k] of Object.entries(people())) if (!/^(kedi|marti|guv)/.test(ad)) k.kad.slice(0, 3).forEach(({ p, i }, d) => {
+    let top = 0; const x = k.piv[6], z = k.piv[8] - 0.02; // başın ortasından inen dik ışının değdiği en yüksek yer
+    for (let t = 0; t < i.length; t += 3) { const [a, b, c] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3], ux = p[b] - p[a], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vz = p[c + 2] - p[a + 2], q = ux * vz - uz * vx; if (Math.abs(q) < 1e-9) continue; const u = ((x - p[a]) * vz - (z - p[a + 2]) * vx) / q, v = (ux * (z - p[a + 2]) - uz * (x - p[a])) / q; if (u >= 0 && v >= 0 && u + v <= 1) top = Math.max(top, p[a + 1] + u * (p[b + 1] - p[a + 1]) + v * (p[c + 1] - p[a + 1])); }
+    if (top < k.boy * 0.97) bad.push(`${ad} ${d}: ${(top / k.boy).toFixed(2)}`);
+  });
+  assert.deepEqual(bad, []);
 });
