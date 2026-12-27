@@ -14,7 +14,7 @@ import { MIN_SPEED, createStoppie } from './stoppie.js';
  * pitch + burun yukarı, lean + sola yatış, yaw + sola dönüş.
  */
 export const G = 12;
-const COM = 0.92, STEP = 0.28, DEG = Math.PI / 180, LIE = 1.25, CLIMB = 7, STEEP = -0.2; // LIE: devrilmiş bisikletin yatıklığı; CLIMB: damın kenarına takılan bisikletin yukarı çıkma hızı (m/s)
+const BRINK = 0.42, COM = 0.92, STEP = 0.28, DEG = Math.PI / 180, LIE = 1.25, CLIMB = 7, STEEP = -0.2; // LIE: devrilmiş bisikletin yatıklığı; CLIMB: damın kenarına takılan bisikletin yukarı çıkma hızı (m/s)
 const POP = 0.15; // sn: tekerler yerden bu kadar önce kesildiyse ya da bu kadar sonra değecekse Zıpla yine geçerlidir
 const FULL = 0.86, HELD = 0.1; // havada tur isteyen çubuk: bu kadar itilmiş, bu kadar tutulmuş (sn)
 const TAPPED = 0.76, LONG = [0.03, 0.1]; // kısa dokunuşun kalkış hızı (tam boyun payı; boyu yarısı eder), basışın tam boya vardığı süre (sn). Karar tekerler yerdeyken verilir: havada kaldıran bir şey yoktur, uçuş hep yer çekiminindir
@@ -133,12 +133,14 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     if (!S.on) return; offT += dt; if (offT > 0.75 || airborne || P.mode !== 'ride') { S.on = false; S.rate = 0; bus.emit('stairs', { phase: 'end', n: S.n, drop: S.drop, t: S.t, air: airborne }); }
   }
 
+  /** Dudakta tam zamanında patlayan hızlı sürücü yolun bastırdığı yayı da kalkışa katar: 9,5 m/s'den sonra, yalnız kenarın bir buçuk metre içinde, en çok BRINK kadar. Düz yolda ve yavaşta yoktur; Maçka'nın kaba tuğlasında da yoktur, orada üçlüyü hız ve tam basış geçirir (macka-plan.js AYAR). */
+  function brink() { const v = Math.abs(P.speed), q = smooth(9.5, 12.5, v); if (!q || P.mat === 'brick') return 1; const d = 2; return P.pos.y - ground.height(P.pos.x + f.x * d, P.pos.z + f.z * d, P.pos.y + 0.6) > 0.42 ? 1 + BRINK * q * (1 + 0.08 * (P.rules.skill?.transfer || 0)) : 1; }
   /**
    * k: 0..1 kurulma; want: yardımın istediği kalkış hızı (m/s), verilirse k yerine geçer.
    * leap: want hesaplanmış uçuşun düşey hızıdır, olduğu gibi verilir (assist-fit.js; 1 oyuncu bastı, 2 yardım kendiliğinden); clear: ayrılan tekerler bu süre kenara takılmaz (sn).
    */
   function hop(k, want = 0, leap = 0, clear = 0) {
-    const R = P.rules, base = Math.max(P.vel.y, 0), s = 0.75 + 0.25 * n.y; P.squat = 0; k = Math.max(k, R.low); const dosed = R.pop && !want && !leap, v = want || P.pop * (dosed ? 1 : lerp(TAPPED, 1, k)), up = leap ? want : base + v * s;
+    const R = P.rules, base = Math.max(P.vel.y, 0), s = (0.75 + 0.25 * n.y) * (want || leap ? 1 : brink()); P.squat = 0; k = Math.max(k, R.low); const dosed = R.pop && !want && !leap, v = want || P.pop * (dosed ? 1 : lerp(TAPPED, 1, k)), up = leap ? want : base + v * s;
     if (leap) k = sat((up - P.vel.y) / P.pop); else { if (want) k = sat((want - 2) / 3); P.vel.x += n.x * v * 0.15; P.vel.z += n.z * v * 0.15; }
     // Yerden: önce ön teker kalkar, arka teker HEAVE sn daha iter. Dudakta ve havada (geç basılan) hız hemen verilir: orada beklemek boyu kısaltır. Merdivene alçak uçuşta burun öne eğilir ki arka teker kenarı aşsın
     if (want || leap || !P.grounded || sinceContact > 0.02 || T2.on) { P.vel.y = up; P.pos.y += 0.02; clearT = leap ? Math.max(0.06, clear) : 0.06; noseRate = leap ? clamp((up - G / 2 * clearT - 0.05 / clearT) * 2.2, -1.6, 0.9) : 0.9; } else { heave = HEAVE; heaveB = base + heaved(v * s); heaveA = dosed ? base + heaved(v * s * TAPPED) : heaveB; clearT = HEAVE + 0.035; }
