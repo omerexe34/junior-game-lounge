@@ -1,0 +1,9 @@
+// fotoğrafla karşılaştırma ve arama (geçici)
+import { Quaternion, Vector3, Matrix4 } from 'three'; import { createBike } from '../src/models/bike.js'; import { createRider } from '../src/models/rider.js'; import { PRO_LOADOUT } from '../src/data/catalog.js'; import { LAY, TOP, layBar } from '../src/models/trick-shape.js'; import { B } from '../src/models/rider-rig.js';
+export const T={F:[-.145,.624],R:[.07,-.287],H:[-.61,.46],G:[-.945,.427],S1:[-.63,.59],S0:[-.28,.68],E0:[-.10,.485],W0:[-.34,.49],E1:[-.777,.503],C:[-.54,.88],HP:[-.21,.31],K1:[-.58,.24],K0:[-.24,.30],A1:[-.30,-.02],A0:[.06,.12]};
+export const phi=+(process.env.PHI||45)/57.3, rh=new Vector3(Math.cos(phi),0,-Math.sin(phi)), vh=new Vector3(Math.sin(phi),0,Math.cos(phi));
+export function rig(id,lo={}){const l={...PRO_LOADOUT,bike:id,helmet:'he_yarim_kor',...lo};return{b:createBike(l,{lod:1}),r:createRider(l,{lod:1})};}
+export const R=(b,t,o={})=>({dt:1/60,mode:'ride',bike:b,crouch:0,fore:0,lean:0,steer:0,pitch:0,grounded:false,airTime:.4,speed:9,pedaling:false,brake:0,trick:t,look:0,impact:0,toLand:.8,gaze:-.3,...o});
+export function pose({b,r},k=1,n=14){r.snap();r.rig&&0;b.update({dt:0,table:0,steer:0,crank:0});for(let i=0;i<2;i++)r.update(R(b,null));const s=k*1.25;b.update({dt:1/60,crank:0,table:s,steer:layBar(s)});for(let i=0;i<n;i++)r.update(R(b,{id:'tabletop',k}));return pts({b,r});}
+export function pts({b,r}){const J=r.rig.J,P=b.points,f=x=>x.clone(),skull=f(r.rig.pos[B.head]).add(new Vector3(0,.1,.02).applyQuaternion(r.rig.quat[B.head]));return{bb:f(P.bb),F:f(P.axleF),R:f(P.axleR),H:f(P.head),G:f(P.gripR),GL:f(P.gripL),S0:f(J.S[0]),S1:f(J.S[1]),E0:f(J.E[0]),E1:f(J.E[1]),W0:f(J.W[0]),W1:f(J.W[1]),C:skull,HP:f(r.rig.pos[B.pelvis]),H0:f(J.H[0]),H1:f(J.H[1]),K0:f(J.K[0]),K1:f(J.K[1]),A0:f(J.A[0]),A1:f(J.A[1]),pL:f(P.pedalL),pR:f(P.pedalR),seat:f(P.seat)};}
+export const uv=(K,n)=>{const d=K[n].clone().sub(K.bb);return[d.dot(rh),d.y,d.dot(vh)];};

@@ -1,0 +1,1 @@
+import {T,rig,pose,uv} from './_foto.mjs'; const g=rig(process.argv[2]||'poyraz');console.time('p');const K=pose(g);console.timeEnd('p');for(const n in T)console.log(n,uv(K,n).map(x=>x.toFixed(2)).join(' '),'hedef',T[n].join(' '));for(const n of['K0','seat','W1','H0','H1'])console.log(n,uv(K,n).map(x=>x.toFixed(2)).join(' '));

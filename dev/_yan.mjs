@@ -1,0 +1,6 @@
+// foto yönünden tek kare: node _yan.mjs bike k out
+import { Matrix4, Vector3 } from 'three'; import { createBike } from '../src/models/bike.js'; import { createRider } from '../src/models/rider.js'; import { PRO_LOADOUT } from '../src/data/catalog.js'; import { Kare, bikeMesh, riderMesh } from './serit-ciz.mjs'; import { pose, vh, rh } from './_foto.mjs';
+const [,, id='poyraz', ks='1', out='/dev/null', size='620', arm='']=process.argv, S=+size, l={...PRO_LOADOUT,bike:id,helmet:'he_yarim_kor',...(arm?JSON.parse(arm):{armor:'ar_yok',pads:'pa_yok'})};
+const K=ks.split(','),V=(process.env.AZ||'').split(',').filter(Boolean).map(Number),dirs=[vh.clone(),...V.map(a=>new Vector3(Math.sin(a/57.3),0.12,Math.cos(a/57.3)).normalize())],F=new Kare(S*dirs.length,S*K.length);
+K.forEach((k,j)=>{const g={b:createBike(l,{quality:{level:'low'},game:true}),r:createRider(l,{quality:{level:'low'},game:true})};const p=pose(g,+k),M=new Matrix4(),D=8,f=508/920; // px/m oranı fotoğrafınki
+dirs.forEach((d,i)=>{const at=p.bb.clone().addScaledVector(new Vector3(0,1,0).cross(d).normalize(),i?-.25:-(460-318)/508).add(new Vector3(0,(622-480)/508,0)),fov=2*Math.atan(.5/f/D)*57.2958;F.look([S*i,S*j,S,S],at.clone().addScaledVector(d,D),at,fov);const W=[bikeMesh(g.b,M),...riderMesh(g.r,M)];for(const q of W)F.mesh(...q);});});F.save(out);
