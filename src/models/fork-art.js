@@ -65,7 +65,7 @@ const ART = {
     if (o.wrap) { // Oyuncunun fotoğrafındaki düzen: önde bacak başına bir rakam, altta dış yanda dev marka, önünde kuşak, ince çizgi ve küçük seri adı
       const k = L.r / 0.0235, d = String(w.model)[L.left ? 1 : 0], T = 0.166 + up * 0.4; L.digit(d, 0.2185 + up, 0, 0.0480, 0.0345 * k, w.ch);
       L.along('roxv', T, 0.103, 0.0215 * k, 0.0400 * k); L.sweep([[T + 0.018, 0.0085], [T + 0.0165, 0.0015], [T + 0.006, -0.0110], [T - 0.018, -0.0230], [T - 0.034, -0.0230], [T - 0.030, -0.0215], [T - 0.004, -0.0085], [T + 0.0080, 0.0030], [T + 0.018, 0.0085]]);
-      L.bar(T - 0.098, T - 0.030, -0.0108, -0.0094); L.fat = 9; L.along(w.line, T - 0.034, 0.064, -0.0162, 0.0066); L.fat = 0; return;
+      L.bar(T - 0.098, T - 0.030, -0.0108, -0.0094); L.fat = 9; L.along(w.line, T - 0.034, w.line.length > 3 ? 0.064 : 0.017, -0.0162, 0.0066); L.fat = 0; return;
     }
     // Tek taçlıda bacak incedir: yazı bacağın genişliğine göre küçülür; boru kalınlığı ile seri markanın altında yan yana durur
     const k = o.r / 0.019, m = 0.036 * k, t = (o.kind === 'dirt' ? 0.232 : 0.250) + up; L.up('shard', t, m * 0.72, 0.036 * k, { mirror: true });
