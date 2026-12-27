@@ -112,7 +112,7 @@ def takma(p, d, q, mat='plate'):
     q = np.column_stack([q, np.full((len(q), 4), (0.0028, 0.0028, 0.0016, 0.0016))])
     k = omuz(d, q, soft=0.0008, bevel=0.0007, mat=mat, cap=True)
     for L, keep in enumerate(LEVEL):
-        p.ready += [(m, a, keep) for m, a in k.mesh((14, 9, 7, 4)[L], L < 2)]
+        p.ready += [(m, a, keep) for m, a in k.mesh((12, 7, 5, 3)[L], L < 2)]
 
 
 SPLIT = dict(leg=(0.004, 0.004, 0.0088), up=(-0.004, 0.004, 0.0105), split=True)

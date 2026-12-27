@@ -7,7 +7,6 @@ from jf.catal import F, M, S
 from jf import serit
 from jf.dokum import *
 from jf.tektac import *
-from jf.tektac import tac as tac_eski
 from jf.foto import *
 
 LIBS = ('jf/serit.py', 'jf/dokum.py', 'jf/tektac.py', 'jf/foto.py')
@@ -191,129 +190,10 @@ def rox40_top():
 HOSE40 = (0.215, 212, 0.0254)
 
 
-# ---------------------------------------------------------------- tek taçlılar: ortak iskelet, ölçüsü, köprüsü ve tacı gövdenin
-# Köprünün önden izi: iç kenar bacağın iç yüzünden kesintisiz çıkıp lastiği sarar, dış kenar bacağın dışından içeri döner, dizde kırılır, ortada hafif çöker. Sütunlar dokum.py ARCH ile aynı.
-DIZ = np.array(
-    [
-        (0, 0.4150, 0, 0.3905, 0.0640, 0.0415, 0.0034, 0.0034, 0.0026, 0.0034, 0.0060, 0.0060, 0.0030, 0.012),
-        (0.0200, 0.4156, 0.0165, 0.3896, 0.0640, 0.0415, 0.0034, 0.0034, 0.0026, 0.0034, 0.0060, 0.0060, 0.0030, 0.012),
-        (0.0370, 0.4182, 0.0275, 0.3856, 0.0638, 0.0415, 0.0036, 0.0036, 0.0026, 0.0034, 0.0062, 0.0062, 0.0036, 0.012),
-        (0.0500, 0.4165, 0.0358, 0.3790, 0.0632, 0.0410, 0.0040, 0.0040, 0.0028, 0.0036, 0.0066, 0.0064, 0.0060, 0.010),
-        (0.0635, 0.3965, 0.0425, 0.3678, 0.0620, 0.0395, 0.0042, 0.0042, 0.0030, 0.0038, 0.0066, 0.0064, 0.0074, 0.007),
-        (0.0748, 0.3715, 0.0468, 0.3510, 0.0606, 0.0375, 0.0044, 0.0044, 0.0032, 0.0040, 0.0066, 0.0066, 0.0072, 0.004),
-        (0.0830, 0.3440, 0.0490, 0.3290, 0.0568, 0.0340, 0.0050, 0.0050, 0.0036, 0.0044, 0.0070, 0.0070, 0.0056, 0),
-        (0.0866, 0.3130, 0.0508, 0.3020, 0.0506, 0.0240, 0.0062, 0.0064, 0.0044, 0.0054, 0.0080, 0.0076, 0.0024, 0),
-        (0.0874, 0.2820, 0.0530, 0.2745, 0.0430, 0.0150, 0.0080, 0.0084, 0.0056, 0.0066, 0.0096, 0.0084, 0, 0),
-        (0.0866, 0.2520, 0.0560, 0.2465, 0.0350, 0.0100, 0.0096, 0.0100, 0.0070, 0.0080, 0.0110, 0.0096, 0, 0),
-        (0.0850, 0.2250, 0.0595, 0.2205, 0.0280, 0.0060, 0.0096, 0.0100, 0.0070, 0.0080, 0.0110, 0.0096, 0, 0),
-    ]
-)
-
-
-# 36'nın kafes köprüsü: dıştaki kiriş dizde kırılır, içteki kemer lastiği sarar; ortada ve kökte birleşirler, arası boydan boya açıktır. Sütunlar: dış x, dış y, iç x, iç y, ön z, arka z, pah
-KIRIS = np.array(
-    [
-        (0, 0.4140, 0, 0.4030, 0.0635, 0.0430, 0.0024),
-        (0.0180, 0.4146, 0.0165, 0.4034, 0.0635, 0.0430, 0.0024),
-        (0.0360, 0.4172, 0.0315, 0.4058, 0.0634, 0.0430, 0.0024),
-        (0.0495, 0.4152, 0.0418, 0.4050, 0.0630, 0.0428, 0.0024),
-        (0.0622, 0.3955, 0.0530, 0.3895, 0.0620, 0.0415, 0.0024),
-        (0.0735, 0.3705, 0.0640, 0.3660, 0.0600, 0.0395, 0.0024),
-        (0.0815, 0.3430, 0.0710, 0.3390, 0.0562, 0.0360, 0.0026),
-        (0.0848, 0.3120, 0.0690, 0.3080, 0.0500, 0.0250, 0.0040),
-        (0.0856, 0.2810, 0.0670, 0.2760, 0.0425, 0.0150, 0.0060),
-        (0.0850, 0.2510, 0.0670, 0.2460, 0.0345, 0.0100, 0.0070),
-        (0.0835, 0.2240, 0.0670, 0.2200, 0.0275, 0.0060, 0.0070),
-    ]
-)
-KEMER = np.array(
-    [
-        (0, 0.4050, 0, 0.3905, 0.0612, 0.0425, 0.0024),
-        (0.0165, 0.4044, 0.0150, 0.3895, 0.0612, 0.0425, 0.0024),
-        (0.0298, 0.3985, 0.0262, 0.3856, 0.0612, 0.0425, 0.0024),
-        (0.0405, 0.3878, 0.0345, 0.3795, 0.0610, 0.0422, 0.0024),
-        (0.0496, 0.3735, 0.0418, 0.3680, 0.0602, 0.0410, 0.0024),
-        (0.0556, 0.3555, 0.0463, 0.3515, 0.0584, 0.0390, 0.0024),
-        (0.0598, 0.3340, 0.0486, 0.3300, 0.0548, 0.0350, 0.0026),
-        (0.0690, 0.3060, 0.0505, 0.3020, 0.0490, 0.0240, 0.0040),
-        (0.0710, 0.2770, 0.0528, 0.2740, 0.0418, 0.0150, 0.0060),
-        (0.0720, 0.2480, 0.0555, 0.2460, 0.0340, 0.0100, 0.0060),
-        (0.0730, 0.2230, 0.0590, 0.2205, 0.0272, 0.0060, 0.0060),
-    ]
-)
-
-
-def diz(d, slim=0.0, bar=0.0, front=0.0, groove=1.0, back=1.0, q=DIZ):
-    """Dizli köprü bu gövdeye göre. slim: kolun dıştan incelmesi, bar: bağın üstten alçalması, front: önün geri çekilmesi (m); groove, back: ön oluğun ve arka oyuğun derinlik çarpanı."""
-    q = q.copy()
-    t = np.clip((0.4150 - q[:, 1]) / (0.4150 - 0.3440), 0, 1)
-    up, r = d.R - 0.374, d.S0 - (d.R - 0.374) - 0.3379
-    q[:, 0] += (d.X - 0.0705) * t - slim * np.minimum(t * 2, 1)
-    q[:, 1] += r * t - bar * (1 - t)
-    q[:, 2] += (d.X - 0.0705 + slim * 0.35) * t
-    q[:, 3] += r * t
-    q[:, [1, 3]] += up
-    q[:, 4] -= front
-    if q.shape[1] > 12:
-        q[:, 12] *= groove
-        q[:, 13] *= back
-    return q
-
-
-def solo(id, hose, leg, ear, keys, canal=None, pinch=(-1,), axle=0.01008, tip=0.0984, collar=0.0016, mount={}, out=None, join=0.010, nut=0.0150, braces=()):
-    """Tek taçlı alt bacak. leg: [(y, dış ölçü)]; ear: dingil kulağının yarıçapı; keys: -> köprünün şeridi ya da şeritleri; out: ayağın bacak ekseninden dışa taşması; canal: hava kanalı (açı, alt, üst, yarıçap, çıkıntı); pinch: sıkma cıvatalı bacaklar."""
-    p = Cast(id + '.lowers')
-    d = Dim(id)
-    S0, X, Z = d.S0, d.X, d.Z
-    D = leg[-1][1]
-    c = D / 2 + collar
-    x1 = X + (out or leg[0][1] / 2 + 0.0030)
-    feet = boot((0, d.rake, ear), (-0.0040, Z + 0.004, leg[0][1] * 0.40), (0.0500, Z + 0.004, leg[0][1] * 0.36), 0.0554, x1, 0.0055, 0.017).mirror()
-    cuts, bolts = [], []
-    for e in pinch:
-        jaw = prism(shapely.box(-0.0105, d.rake - 0.001, 0.0105, d.rake + ear + 0.0050).buffer(-0.0035).buffer(0.0035), *sorted((e * 0.0568, e * (x1 - 0.0010))), 'x', 0.0026)
-        feet = S.union(feet, jaw, k=0.005)
-        cuts.append(S.box((e * X, 0, d.rake + 0.02), (0.03, 0.0011, 0.020)))
-        bolts += [(e * x, d.rake + ear - 0.0020) for x in ((0.0635, 0.0800) if len(pinch) > 1 else (0.0690,))]
-    extra = []
-    if canal:  # sırttaki hava kanalı: bacağa paralel, iki yanı belirgin dar kabartı, uçları uzun uzun bacağa batar
-        a, y0, y1, r, h = canal
-        q = [d.at(y, a, D / 2 + k - r) for y, k in ((y0, -0.0050), (y0 + 0.030, h * 0.70), (y0 + 0.056, h), (y1 - 0.040, h), (y1 - 0.016, h * 0.70), (y1, -0.0050))]
-        extra = [(S.Tube(q, 2 * r, 2 * r, 2.6, n=60, flat=False).mirror(), 0.0030)]
-    post, holes = brake_mount(d, **{**dict(leg=(0.008, 0.012, 0.0100), up=(0.058, 0.018, 0.0125)), **mount})
-    br = keys(d)
-    alt(p, d, c, [feet, post], leg, br if isinstance(br, list) else [br], *bore(d, axle, -0.0205, 0.0112), *cuts, *holes, *[S.cyl((x, 0.0072, z), (x, 0.03, z), 0.0052) for x, z in bolts], extra=extra, leg=round(D / 2, 4), join=join, **(dict(braces=braces, faces=KENAR) if braces else {}))
-    wiper(p, d)
-    axle_ends(p, d, 0.0500, x1 + 0.0004, r=axle - 0.00008, ri=axle - 0.0031, flange=axle + 0.0026, xr=x1 + 0.0030, mat='cap')
-    foot(p, d, -0.0205, 0.0092, nut)
-    bleeder(p, d, S0 - 0.0088, 150, out=c - 0.0004)
-    hose_guide(p, d, *hose)
-    for x, z in bolts:
-        screw(p, (x, 0.0072, z), (0, 1, 0), 0.0045, 0.0046)
-    return p.done()
-
-
-# ---------------------------------------------------------------- 38, 36, 34: tek taçlı üçlü
+# ---------------------------------------------------------------- tek taçlılar: fotoğraftan ölçülen köprü ve taç (jf/foto.py)
 HOSE38, HOSE36, HOSE34, HOSEDJ = (0.215, 212, 0.0226), (0.212, 192, 0.0221), (0.210, 212, 0.0196), (0.190, 212, 0.0216)
 MOUNT = dict(leg=(0.012, 0.004, 0.0098), up=(0.066, 0.006, 0.0112))
 POSTS = dict(leg=(0.004, 0.004, 0.0088), up=(-0.004, 0.004, 0.0104), split=True)  # fren kulakları: bacaktan yatay çıkan iki ayrı ayak
-
-
-def solo_top(id, R, base, keys, y1=-0.0145, k=0.0045, lip=0.0008, under=0.0080):
-    """Üçlünün tacı: yatak tablasından aşağı ve öne inen, önü pahlı kollar; üstü ve altı oluklu, yuvanın ağzı bilezikli."""
-    p = Cast(id + '.crown')
-    d = Dim(id)
-    tac_eski(p, d, R, d.low, y1, base, keys, k=k, lip=lip, under=under)
-    caps(p, d, y1, 0.0016, d.r * 0.70, True)
-    return p.done()
-
-
-def kafes(d):
-    return [serit.bridge(diz(d, q=q), kiris, soft=0.0030) for q in (KIRIS, KEMER)]
-
-
-def kopru(q, soft=0.0040):
-    return serit.bridge(q, plate(), soft=soft)
 
 
 def mavi(p, d, y, c0='knob', c1='cap'):

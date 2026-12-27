@@ -10,9 +10,9 @@ from .dokum import Cast, LEVEL
 from .tektac import SINK, kavis, ince, kemer, kol, lengthen, torna
 from .marka import mark
 
-SEG = (52, 34, 16, 9)  # bacağın dilimleri
-BAND = (46, 26, 13, 6)  # köprünün durakları
-TOL = (0.0, 0.00012, 0.0006, 0.0024)  # torna profilinin düzeylerdeki sadeliği
+SEG = (48, 28, 13, 8)  # bacağın dilimleri
+BAND = (44, 22, 10, 5)  # köprünün durakları
+TOL = (0.0, 0.0002, 0.0008, 0.0026)  # torna profilinin düzeylerdeki sadeliği
 
 
 def sade(q, tol):
@@ -115,9 +115,10 @@ def govde(p, d, prof, dip, bands, feet, cuts=(), extra=(), print_=0.022, seam=No
         tor(p, full, (e * X, 0, Z), 'lowers')
         solids.append(lambda k, q=full, e=e: turn([(max(r - k, 0), min(max(y, y0 + k), S0 - k)) for r, y in q] + [(0, S0 - k)], (e * X, 0, Z)))
     seams = [durak(q, seam) if seam else None for q in bands]
+    say = 1 if len(bands) < 2 else 0.72  # iki kollu köprüde durak kol başına azalır
     for q, s in zip(bands, seams):
         for L, keep in enumerate(LEVEL):
-            p.ready += [(m, a, keep) for m, a in q.mesh(BAND[L], bevel if L < 3 else False, s if L < 2 else None)]
+            p.ready += [(m, a, keep) for m, a in q.mesh(max(5, round(BAND[L] * say)), bevel if L < 3 else False, s if L < 2 else None)]
     K = [kemer(q) for q in bands]
     upper = [S.S(lambda v, f=f, y=seam: np.maximum(f(v), y - v[:, 1]), f.lo, f.hi) if seam else f for f in K]
     raw = lengthen([s(0) for s in solids] + upper)
