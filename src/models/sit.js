@@ -7,7 +7,7 @@ import { damp, lerp, sat, smooth } from '../core/math.js';
  */
 export const HIP = 0.5, ACTS = ['rest', 'back', 'lean', 'look', 'drink', 'phone', 'wave', 'clap'];
 export const act = Object.fromEntries(ACTS.map((n, i) => [n, i + 1]));
-const DOWN = 1.05, UP = 0.8, FLESH = 0.1, TRUNK = 0.468, SHOULDER = 0.187; // sn: oturma, kalkma; m: kalça kemiğinin oturaktan yüksekliği, leğenden omuza, omzun yanı
+const DOWN = 1.05, UP = 0.8, FLESH = 0.1, TRUNK = 0.468, SHOULDER = 0.187, PALM_UP = 0.112; // sn: oturma, kalkma; m: kalça kemiğinin oturaktan yüksekliği, leğenden omuza, omzun yanı; avucu uyluğa değen bileğin uyluk ekseninden yüksekliği
 export const RISE = UP;
 
 /** Oturanın hâli. code: istenen tavır (act), look ve tilt: baktığı yön (rad, bedene göre), h: oturağın yerden yüksekliği, back: arkalık var. */
@@ -24,7 +24,10 @@ export function createSit() {
 }
 
 /** Eli bedenin yerelinde bir noktaya götürür (kollar omza göre yazılır, omuz gövdenin eğimiyle gezer). */
-function reach(P, s, x, y, z, w, hy, hz, cp) { P.hand(s, x - SHOULDER, y - hy - TRUNK * Math.cos(cp), z - hz - TRUNK * Math.sin(cp) + 0.02, w); }
+function reach(P, s, x, y, z, w, hy, hz, cp) { P.hand(s, x - SHOULDER, y - hy - TRUNK * Math.cos(cp), z - hz - TRUNK * Math.sin(cp) + 0.02, w); P.blend(P.Q.lp, s, 0, w); }
+
+/** Avucu uyluğun üstüne yatırır: f kalçadan dize giden yolda bileğin yeri. Uyluk oturağın boyuna göre eğilir, yeri iskeletin son karesinden okunur. */
+function lay(P, s, f, w, hy, hz, cp) { const { H, K } = P.rig.J, h = H[s], k = K[s], dy = k.y - h.y, dz = k.z - h.z, l = Math.hypot(dy, dz) || 1, up = PALM_UP + 0.04 * Math.max(0, -dy / l); /* eğik uylukta kol biraz kısa kalır */ reach(P, s, Math.abs(lerp(h.x, k.x, f)) + 0.01, lerp(h.y, k.y, f) + dz / l * up, lerp(h.z, k.z, f) - dy / l * up, w, hy, hz, cp); P.blend(P.Q.lp, s, 1, w); }
 
 /** Pose.walk'ın sonunda çağrılır: ayaktaki duruştan oturuşa k kadar geçer. Dönen: duruşun izlenme hızı. */
 export function sitting(P, q, rate) {
@@ -42,10 +45,10 @@ export function sitting(P, q, rate) {
     P.foot(s, lerp(0.15, 0.19, lean) + 0.012 * Math.sin(T * 0.17 + s * 2), 0, z, rest && s ? 0.0 : 0, u); P.t[P.Q.fy[s]] += up; P.knee(s, lerp(0.16, 0.24, lean), 0.55, 1, u); P.blend(P.Q.fw, s, 0.16, u); P.blend(P.Q.tb, s, 0, u);
     if (hang) P.blend(P.Q.ft, s, 0.18 * hang, u);
     const c = lerp(P.t[P.I.cp], cp, 0.5), x = lerp(0.15, 0.2, lean); // gövde eğilip doğrulurken eller dizde kalır
-    if (lean) { const side = s ? 1 : -1; reach(P, s, 0.035 + 0.01 * s, hy + 0.115 + 0.018 * side, hz + 0.57, arms, hy, hz, c); P.back(s, 0.5, 0.75, 0.25, arms); P.elbow(s, 0.45, -0.9, -0.25, arms); P.blend(P.Q.cu, s, 0.5, arms); }
-    else if (rest && !q.back) { reach(P, s, 0.3, q.h + 0.05, hz - 0.13, arms, hy, hz, c); P.back(s, 0.35, 0.6, 0.6, arms); P.elbow(s, 0.7, 0.1, -0.9, arms); P.blend(P.Q.cu, s, 0.1, arms); }
-    else if (rest) { reach(P, s, 0.06, hy + 0.1 + 0.02 * s, hz + 0.2, arms, hy, hz, c); P.back(s, 0.35, 0.85, 0.35, arms); P.elbow(s, 0.75, -0.55, -0.6, arms); P.blend(P.Q.cu, s, 0.4, arms); }
-    else { reach(P, s, x, hy + 0.082, hz + 0.355 + 0.02 * s, arms, hy, hz, c); P.back(s, 0.12, 1, 0.25, arms); P.elbow(s, 0.65, -0.35, -0.7, arms); P.blend(P.Q.cu, s, 0.3, arms); }
+    if (lean) { const side = s ? 1 : -1; reach(P, s, 0.035 + 0.01 * s, hy + 0.095 + 0.018 * side, hz + 0.555, arms, hy, hz, c); P.back(s, 0.5, 0.75, 0.25, arms); P.elbow(s, 0.45, -0.9, -0.25, arms); P.blend(P.Q.cu, s, 0.5, arms); }
+    else if (rest && !q.back) { reach(P, s, 0.29, q.h + 0.045, hz - 0.12, arms, hy, hz, c); P.blend(P.Q.lp, s, -1, arms); P.back(s, 0.35, 0.6, 0.6, arms); P.elbow(s, 0.7, 0.1, -0.9, arms); P.blend(P.Q.cu, s, 0.1, arms); }
+    else if (rest) { reach(P, s, 0.06, hy + 0.072 + 0.02 * s, hz + 0.2, arms, hy, hz, c); P.back(s, 0.35, 0.85, 0.35, arms); P.elbow(s, 0.75, -0.55, -0.6, arms); P.blend(P.Q.cu, s, 0.4, arms); }
+    else { lay(P, s, s ? 0.62 : 0.55, arms, hy, hz, c); P.back(s, 0.12, 1, 0.25, arms); P.elbow(s, 0.65, -0.35, -0.7, arms); P.blend(P.Q.cu, s, 0.06, arms); }
     P.blend(P.Q.sp, s, 0.15, arms);
   }
   // El işi

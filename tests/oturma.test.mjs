@@ -1,7 +1,7 @@
 // Bankta oturma: dünyanın bütün oturaklarında robot oturur ve kalkar; duvara girmez, düşmez; kamera hiçbir şeyin içinde kalmaz.
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
 import { makeWorld, IN } from './feel-world.mjs'; import { createBus } from '../src/core/events.js'; import { createPhysics } from '../src/game/physics.js'; import { DEFAULT_LOADOUT, byId, deriveStats } from '../src/data/catalog.js';
-import { createOturma } from '../src/game/oturma.js'; import { ACTS, HIP, act, createSit, sitting } from '../src/models/sit.js'; import { Pose } from '../src/models/rider-pose.js'; import { Rig } from '../src/models/rider-rig.js';
+import { createOturma } from '../src/game/oturma.js'; import { ACTS, HIP, act, createSit, sitting } from '../src/models/sit.js'; import { Pose } from '../src/models/rider-pose.js'; import { B as BONES, Rig, SIDE_N } from '../src/models/rider-rig.js';
 import { blankPose, poseOf, same } from '../src/net/pose.js';
 
 const { ground, world } = makeWorld(), DT = 1 / 60, st = deriveStats(DEFAULT_LOADOUT);
@@ -48,10 +48,10 @@ test('izleme: arkadaş izlenir, kaydırınca sıradaki; giden bırakılır', () 
   const q = good.find(o => o.tip === 'bank' && start(G.S, o)), a = start(G.S, q), R = (name, d) => ({ name, id: name, track: { shown: 1, view: { x: q.x + Math.sin(q.yaw) * d, y: q.sy, z: q.z + Math.cos(q.yaw) * d, vx: 0, vy: 0, vz: 0, mode: 'ride', hidden: false, fresh: false } } }), H = game({ riders: [R('Ada', 12), R('Mert', 20)] }); H.walk(a.x, a.y, a.z, q.yaw); H.S.begin(q); H.run(5, {}, () => H.S.sit.k >= 1);
   H.S.watch(); assert.equal(H.S.target.name, 'Ada'); H.run(2); assert.ok(H.S.eye.zoom > 1.2, 'yaklaşır'); H.S.next(1); assert.equal(H.S.target.name, 'Mert'); H.others.list.pop(); H.run(2.5); assert.equal(H.S.target.name, 'Ada'); H.S.watch(); assert.equal(H.S.watching, false); H.run(1.2); assert.equal(H.view.star, null); assert.ok(Math.abs(H.view.zoom - 1) < 0.05);
 });
-test('duruş: kalça oturakta, ayaklar yerde, eller dizde; hiçbir karede sıçramaz', () => {
-  for (const [h, back] of [[0.46, 1], [0.52, 0], [0.4, 0]]) { const rig = new Rig(), pose = new Pose(rig), sit = createSit(), rp = { dt: DT, mode: 'walk', walk: { speed: 0, grounded: true, turn: 0, vy: 0 }, sit: null }; sit.h = h; sit.back = back; let step = 0; const was = new THREE.Vector3(), foot = new THREE.Vector3();
+test('duruş: kalça oturakta, ayaklar yerde, avuçlar uylukta; hiçbir karede sıçramaz', () => {
+  for (const [h, back] of [[0.46, 1], [0.6, 0], [0.4, 0]]) { const rig = new Rig(), pose = new Pose(rig), sit = createSit(), rp = { dt: DT, mode: 'walk', walk: { speed: 0, grounded: true, turn: 0, vy: 0 }, sit: null }; sit.h = h; sit.back = back; let step = 0; const was = new THREE.Vector3(), foot = new THREE.Vector3();
     for (let i = 0; i < 60; i++) pose.update(rp); was.copy(rig.pos[4]); rp.sit = sit; const go = (sec, on, code) => { for (let t = 0; t < sec; t += DT) { sit.update(DT, on, code); pose.update(rp); step = Math.max(step, was.distanceTo(rig.pos[4])); was.copy(rig.pos[4]); } };
-    go(2.5, true, act.rest); for (let s = 0; s < 2; s++) { assert.ok(Math.abs(rig.J.A[s].y - 0.088) < 0.03, 'ayak yerde ' + rig.J.A[s].y.toFixed(3)); assert.ok(rig.J.W[s].distanceTo(rig.J.K[s]) < 0.27, 'el dizde ' + rig.J.W[s].distanceTo(rig.J.K[s]).toFixed(2)); assert.ok(rig.J.K[s].y > h - 0.04, 'diz'); } assert.ok(Math.abs(rig.pos[0].y - h - 0.1) < 0.03);
+    go(2.5, true, act.rest); for (let s = 0; s < 2; s++) { assert.ok(Math.abs(rig.J.A[s].y - 0.088) < 0.03, 'ayak yerde ' + rig.J.A[s].y.toFixed(3)); { const u = rig.J.K[s].clone().sub(rig.J.H[s]).normalize(), w = rig.J.W[s].clone().sub(rig.J.H[s]), f = w.dot(u), up = w.addScaledVector(u, -f).length(); assert.ok(up > 0.1 && up < 0.125, 'avuç uylukta ' + up.toFixed(3)); assert.ok(f > 0.15 && f < 0.3); const along = new THREE.Vector3(0, 1, 0).applyQuaternion(rig.quat[BONES.hand + s * SIDE_N]).dot(u); assert.ok(along > 0.95, 'el uyluk boyunca yatar ' + along.toFixed(2)); } assert.ok(rig.J.K[s].y > Math.min(h, 0.5) - 0.04, 'diz ' + rig.J.K[s].y.toFixed(2)); } assert.ok(Math.abs(rig.pos[0].y - h - 0.1) < 0.03);
     for (const c of ACTS) go(4, true, act[c]); go(1.6, false, act.rest); assert.ok(step < 0.05, 'baş bir karede ' + step.toFixed(3)); }
 });
 test('oturanın karesi yürüyenin karesinden çok çöp üretmez', { skip: !globalThis.gc }, () => {

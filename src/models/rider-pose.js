@@ -13,7 +13,7 @@ import { TURN, WHIP_POSE as W } from './whip-shape.js';
  * Uzunluklar metre, açılar radyan. Konumlar grup yerelinde (sürüşte araç çerçevesi). Yan değerler SOL için yazılır, sağda x aynalanır.
  */
 const NAMES = ['hx', 'hy', 'hz', 'pp', 'pr', 'py', 'cp', 'cr', 'cy', 'np', 'nr', 'ny',
-  ...[0, 1].flatMap(s => ['ga', 'gx', 'gy', 'gz', 'ox', 'oy', 'oz', 'ex', 'ey', 'ez', 'cu', 'sp', 'fa', 'fx', 'fy', 'fz', 'ft', 'fw', 'fb', 'kx', 'ky', 'kz', 'tb'].map(n => n + s))];
+  ...[0, 1].flatMap(s => ['ga', 'gx', 'gy', 'gz', 'ox', 'oy', 'oz', 'ex', 'ey', 'ez', 'cu', 'sp', 'fa', 'fx', 'fy', 'fz', 'ft', 'fw', 'fb', 'kx', 'ky', 'kz', 'tb', 'lp'].map(n => n + s))];
 const K = Object.fromEntries(NAMES.map((n, i) => [n, i])), SIDE = K.ga1 - K.ga0;
 /** Yan başına parametrelerin yeri [sol, sağ]: her karede metin birleştirip aramak pahalıdır, çöp de üretir. */
 const Q = Object.fromEntries(NAMES.filter(n => n.endsWith('0')).map(n => [n.slice(0, -1), [K[n], K[n.slice(0, -1) + '1']]]));
@@ -262,7 +262,7 @@ const q = smoothK(k), arc = Math.sin(Math.PI * q); m('hx', -0.17 - 0.06 * arc, q
       const up = smooth(-1.5, 2.5, vy), f = smooth(-3, -9, vy); this.mix('cp', lerp(0.14, 0.05, up) + 0.15 * f, air); this.mix('hy', 0.95, air);
       for (let s = 0; s < 2; s++) { const l = s ? 0.6 : 1; this.foot(s, 0.11 + 0.1 * f, lerp(0.12, 0.2 + 0.14 * l, up), lerp(0.1 - 0.16 * s, 0.24 - 0.4 * s, up), lerp(0.35, 0.5 + 0.35 * s, up), air); this.hand(s, lerp(0.42, 0.2, up), lerp(0.02 + 0.22 * f, -0.05, up), lerp(0.12, 0.33, up), air); this.elbow(s, 0.8, -0.6, -0.7, air); this.back(s, 0.4, 0.9, 0, air); this.blend(Q.cu, s, 0.1, air); this.blend(Q.sp, s, 1, air); }
     }
-    let rate = this.since > 0.3 ? lerp(12, 45, m * (1 - air)) : 12; if (p.sit) rate = sitting(this, p.sit, rate); /* bankta: models/sit.js */ if (p.phone) return filming(this, p.phone, idle, rate); // telefon elindeyken kollar ve gövde oradan (models/phone.js)
+    let rate = this.since > 0.3 ? lerp(12, 45, m * (1 - air)) : 12; this.both('lp', 0); if (p.sit) rate = sitting(this, p.sit, rate); /* bankta: models/sit.js */ if (p.phone) return filming(this, p.phone, idle, rate); // telefon elindeyken kollar ve gövde oradan (models/phone.js)
     return rate; // adım eğrileri zaten sürekli: gecikmesiz izle
   }
 
@@ -300,7 +300,7 @@ const q = smoothK(k), arc = Math.sin(Math.PI * q); m('hx', -0.17 - 0.06 * arc, q
       const o = s * SIDE, x = s ? -1 : 1, ga = ride ? c[K.ga0 + o] : 0, W = this.W[s], gk = smoothK(ga);
       W.copy(J.S[s]).add(a.set(x * c[K.gx0 + o], c[K.gy0 + o], c[K.gz0 + o])); if (gk > 0) { this.grip(s, P, p.bike); W.lerp(this.gw[s], gk); }
       this.pole.set(x * c[K.ex0 + o], c[K.ey0 + o], c[K.ez0 + o]).normalize(); if (ride) this.pole.applyQuaternion(this.q2.identity().slerp(this.qc, 0.35)); if (this.keep) this.pole.lerp(J.armPole[s], this.keep); rig.armIK(s, W, this.pole);
-      frameYZ(this.q1, a.copy(J.W[s]).sub(J.E[s]), b.set(x * c[K.ox0 + o], c[K.oy0 + o], c[K.oz0 + o])); if (gk > 0) this.q1.slerp(this.qg[s], gk); rig.armJoints(s, this.q1);
+      frameYZ(this.q1, a.copy(J.W[s]).sub(J.E[s]), b.set(x * c[K.ox0 + o], c[K.oy0 + o], c[K.oz0 + o])); const lp = ride ? 0 : c[K.lp0 + o]; if (Math.abs(lp) > 0.01) { if (lp > 0) { a.copy(J.K[s]).sub(J.H[s]).normalize(); a.x -= x * 0.12; } else a.set(x * 0.75, 0, -0.65); this.q1.slerp(frameYZ(this.q2, a, b.set(x * 0.1, 1, 0.05)), Math.abs(lp)); } /* oturanın avucu uyluğun (+) ya da oturağın (-) üstüne yatar: sit.js */ if (gk > 0) this.q1.slerp(this.qg[s], gk); rig.armJoints(s, this.q1);
       this.pole.set(x * c[K.kx0 + o], c[K.ky0 + o], c[K.kz0 + o]).normalize(); if (ride) {
         // arka teker bacakların arasındaysa bükülü diz dışa açılır (düz bacak açılmaz: dizin arkasındaki bol kumaş lastiğe dönerdi)
         const R = this.F.R, w = smooth(0.84, 0.72, J.H[s].distanceTo(this.A[s])); rig.solve(J.H[s], a.copy(this.A[s]), b.copy(this.pole), L.thigh, L.shin, d); a.copy(d).sub(P.axleR).applyQuaternion(this.qb);
