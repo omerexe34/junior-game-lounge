@@ -8,7 +8,7 @@ def arr(q): o, n, t = q; d = np.dtype(TY[t]); return np.frombuffer(raw[o:o + n *
 def unit(a): return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 
 
-@njit(cache=True)
+@njit
 def dol(X, Y, Z, I, W, H, zb, tb, bb, k0, tek):
     for t in range(len(I)):
         a, b, c = I[t]

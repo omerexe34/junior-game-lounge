@@ -17,7 +17,7 @@ export function createTasks(ctx) {
   const line = s => s && h('p', null, s), left = (l, f) => l.filter(i => !f(i)).length;
   /** Üç derece: alınanlar dolu, alınmayanlar kendi renginde boş halka. */
   const steps = (medal, vals, fmt) => h('div.gderece', null, [3, 2, 1].map(m => h('span' + (medal >= m ? '.var' : ''), null, coin(m, medal >= m), fmt(vals[MEDAL[m]]))));
-  /** Sıradaki derecenin parası. */
+  /** Sıradaki derecenin parası: alınmışın üstüne ödenecek fark (missions-econ.js medalPay). */
   const prize = (medal, pay) => (medal > 2 ? t('All medals won') : medal ? t('{medal}: {value}', { medal: t(MEDAL_NAME[MEDAL[medal + 1]]), value: coins(pay(medal + 1)) }) : t('First time: {money}', { money: coins(pay(1)) }));
 
   const lines = {
@@ -29,11 +29,11 @@ export function createTasks(ctx) {
   };
   const zones = {
     name: t('Trick jams'), items: () => (W().scoreZones || []).map(z => { const id = missionId(ctx, 'zone', z.id), m = (ctx.missions?.list || []).find(q => q.id === id); return { id, name: t(z.name), pic: 'm_' + z.id, medal: m?.medal || 0, z }; }),
-    facts({ id, z, medal }) { const b = best(ctx, id); return [line(t('Most points in 60 seconds')), steps(medal, z.target, num), line(b == null ? '' : t('Your best: {best}', { best: num(b) })), line(prize(medal, m => ZONE_PAY.money[m])), go(t('Go there'), () => start(id))]; },
+    facts({ id, z, medal }) { const b = best(ctx, id); return [line(t('Most points in 60 seconds')), steps(medal, z.target, num), line(b == null ? '' : t('Your best: {best}', { best: num(b) })), line(prize(medal, m => ZONE_PAY.money[m] - ZONE_PAY.money[medal])), go(t('Go there'), () => start(id))]; },
   };
   const metres = v => t('{m} m', { m: num(v) }), miles = {
     name: t('Wheelie miles'), items: () => (ctx.missions?.list || []).filter(q => q.kind === 'mile').map(q => ({ id: q.id, name: t(q.name), pic: q.id, medal: q.medal, q })),
-    facts({ id, q, medal }) { const b = best(ctx, id); return [line(t('Front wheel up at the line, then as far as you can')), steps(medal, q.src.target, metres), line(b == null ? '' : t('Your best: {best}', { best: metres(b) })), line(prize(medal, m => ZONE_PAY.money[m])), go(t('Go there'), () => start(id))]; },
+    facts({ id, q, medal }) { const b = best(ctx, id); return [line(t('Front wheel up at the line, then as far as you can')), steps(medal, q.src.target, metres), line(b == null ? '' : t('Your best: {best}', { best: metres(b) })), line(prize(medal, m => ZONE_PAY.money[m] - ZONE_PAY.money[medal])), go(t('Go there'), () => start(id))]; },
   };
   const transfers = {
     name: t('Transfers'), regions: true, all: () => W().transfers || [], done: q => isDone(ctx, q.id), at: q => q.from,

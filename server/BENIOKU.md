@@ -21,7 +21,10 @@ Sunucunun adresini telefonun tarayıcısında aç (adresi Claude'a sor, oyunda �
 | 2 arkadaş, 1 saat | yüzde 2 |
 | 4 arkadaş, 3 saat | yüzde 10 |
 | 8 arkadaş, 4 saat | yüzde 25 |
-| 30 kişi, 4 saat | hepsi |
+| 30 kişi, 4 saat (kodlu odalarda) | hepsi |
+| açık şehirde 45 kişi, 4 saat | hepsi |
+
+Bedava sunucuda açık şehir 64 kişiliktir. 300 kişilik şehir için kiralık sunucu gerekir.
 
 Hak her gece **03:00**'te (Türkiye saati) baştan başlar.
 
@@ -48,13 +51,13 @@ Her yeni oturumda bir kez: `npm ci --prefix server/bulut`.
 
 ## 2. Kiralık sunucu (oyun büyürse)
 
-Her gün 30 kişiden çok oynuyorsa. Aylık ücretlidir.
+300 kişinin tek şehirde sürmesi için ya da her gün 30 kişiden çok oynuyorsa. Aylık ücretlidir. Oyunun sahibi için kısa anlatım: `docs/KIRALIK-SUNUCU.md`.
 
-1. **Kirala:** bir VDS ya da KVM VPS. Ubuntu 24.04, 2 çekirdek, 4 GB bellek, oyunculara yakın bir şehir. Panel (cPanel, Plesk) alma.
-2. **Dosyayı koy:** Claude `node server/derle.mjs` ile `junior-kur.sh` dosyasını hazırlar ve sunucuya gönderir.
+1. **Kirala:** bir VDS ya da KVM VPS. Ubuntu 24.04, 2 çekirdek, 4 GB bellek, ayda 5 TB trafik, oyunculara yakın bir şehir. Panel (cPanel, Plesk) alma.
+2. **Dosyayı koy:** Claude `node server/derle.mjs` ile `junior-kur.sh` dosyasını hazırlar ve herkese açık bir bağlantıya koyar (içinde parola ya da anahtar yoktur). Sunucunun konsoluna yazılacak satır: `curl -fsSLo junior-kur.sh BAĞLANTI && bash junior-kur.sh ADRES`.
 3. **Tek komut:** `bash junior-kur.sh SUNUCUNUN_ADRESI`. Beş dakika sürer, sonunda adresi yazar. Bir adım olmazsa nedenini söyler. Aynı komutu yeniden çalıştırmak zarar vermez.
-4. **Oyuncuları taşı:** bedava sunucudan yedek al, dosyayı kiralık sunucuya koy, `junior geri-yukle dosya.db.gz.kilit` yaz. Yedeğin parolasını sorar. Herkesin hesabı, kaydı ve derecesi yerindedir. Oyun giriş isterse eski ad ve parola geçer.
-5. Oyun yeni adresle derlenir. Bedava sunucuya dönmek için `junior yedek` al, dosyayı `--yukle` ile geri koy.
+4. **Oyuncuları taşı:** bedava sunucudan yedek al, dosyayı kiralık sunucuya koy, `junior geri-yukle dosya.db.gz.kilit` yaz. Dosyanın yeri yerine `https://` bağlantısı da olur. Yedeğin parolasını sorar. Herkesin hesabı, kaydı ve derecesi yerindedir. Oyun giriş isterse eski ad ve parola geçer.
+5. Yeni adres herkese açık adres dosyasına (`online.json`) yazılır: telefonlar kendileri bulur, yeni sürüm gerekmez. Önce hesaplar taşınır, sonra adres yazılır. Bedava sunucuya dönmek için `junior yedek` al, dosyayı `--yukle` ile geri koy.
 
 | Komut | Ne yapar |
 |---|---|
@@ -62,4 +65,5 @@ Her gün 30 kişiden çok oynuyorsa. Aylık ücretlidir.
 | `junior yedek` | şimdi yedek alır (her gece kendisi de alır, 14 gün saklar) |
 | `junior geri-yukle DOSYA` | yedeğe döner |
 | `junior guncelle DOSYA` | yeni sürümü kurar |
+| `junior sehir SAYI` | açık şehir kaç kişilik (300) |
 | `junior yardim` | hepsini yazar |

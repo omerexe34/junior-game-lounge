@@ -11,7 +11,7 @@ import { createCasters } from './sun-casters.js';
  * Çizim düzlemi ışığa değil zemine paraleldir (ışık boyunca kaydırılmış izdüşüm): alçak güneşte de zemindeki doku noktası hep aynı boydadır.
  */
 const SET = {
-  low: { near: 640, half: 34, far: [768, 1024], turn: 0.6, slice: 15e3, most: 12, player: 0, lift: [0.13, 0.7] },
+  low: { near: 640, half: 34, far: [768, 1024], turn: 0.6, slice: 15e3, most: 12, player: 256, lift: [0.13, 0.7] },
   mid: { near: 1024, half: 46, far: [1280, 1536], turn: 0.4, slice: 42e3, most: 24, player: 320, lift: [0.11, 0.5] },
   rich: { near: 1536, half: 46, far: [1792, 2048], turn: 0.4, slice: 60e3, most: 24, player: 512, lift: [0.11, 0.5] },
 };
@@ -46,7 +46,7 @@ export function lightWindow(L, c, h, deep, out) {
 const _x = new THREE.Vector3(), _y = new THREE.Vector3();
 const CLIP = new THREE.Matrix4().set(2, 0, 0, -1, 0, 2, 0, -1, 0, 0, 2, -1, 0, 0, 0, 1);
 
-export function createSunMaps({ renderer, level, rich = false, world }) {
+export function createSunMaps({ renderer, level, own = true, rich = false, world }) {
   const K = SET[rich ? 'rich' : level] || SET.mid, want = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), fwd = new THREE.Vector3();
   const target = (w, h) => {
     const depth = new THREE.DepthTexture(w, h, THREE.UnsignedShortType); depth.compareFunction = THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
@@ -54,7 +54,7 @@ export function createSunMaps({ renderer, level, rich = false, world }) {
   };
   /** Kenar halkası hep boş kalır: haritanın dışına düşen her okuma "güneşli" döner. */
   const wipe = t => { t.scissorTest = false; const c = renderer.getRenderTarget(), auto = renderer.autoClear; renderer.setRenderTarget(t); renderer.clear(true, true, false); renderer.setRenderTarget(c); renderer.autoClear = auto; t.scissor.set(1, 1, t.width - 2, t.height - 2); t.scissorTest = true; };
-  const near = [target(K.near, K.near), target(K.near, K.near)], far = [target(...K.far), target(...K.far)], mine = K.player ? target(K.player, K.player) : null, all = [...near, ...far, ...(mine ? [mine] : [])];
+  const near = [target(K.near, K.near), target(K.near, K.near)], far = [target(...K.far), target(...K.far)], mine = own ? target(K.player, K.player) : null, all = [...near, ...far, ...(mine ? [mine] : [])];
   const paint = renderer.render; // denemeler oyunu çizmeden ilerletirken renderer.render'ı susturur; haritalar yine de çizilmeli
   const stage = new THREE.Scene(), cam = new THREE.Camera(); stage.matrixWorldAutoUpdate = false; cam.matrixAutoUpdate = cam.matrixWorldAutoUpdate = false; stage.name = 'gunes-haritasi';
   let casters = null, ground = null, job = null, nearAt = 0, farAt = 0, fresh = false, player = null, tick = 0, scan = 0, size = 1, spot = null; const plane = { y0: 0, sx: 0, sz: 0 }, pts = [], anchor = new THREE.Vector3(), back = new THREE.Vector3(), _c = new THREE.Vector3(), stats = { near: 0, far: 0, slices: 0 };

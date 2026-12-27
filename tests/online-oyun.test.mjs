@@ -29,7 +29,7 @@ test('haritanın sürümü: son hanesi oynayan açı değiştirmez, yolu değiş
 
 test('kayıt kodu birlikte sürüş kimliğini taşımaz, değiştiremez', () => {
   const bus = createBus(), store = createStore(bus, { storage: null }); store.data.net = { at: 'wss://a.b', token: 'gizli', id: 'X' }; assert.ok(!atob(packSave(store.data).split('.')[1]).includes('gizli'));
-  const body = btoa(JSON.stringify({ v: 2, money: 9, net: { server: 'wss://kotu.adres', token: 'x' } })); let k = 2166136261; for (const c of body) k = Math.imul(k ^ c.charCodeAt(0), 16777619); const raw = readSave(`JF1.${body}.${(k >>> 0).toString(36)}`); assert.ok(raw); store.adopt(raw); assert.equal(store.data.money, 9); assert.equal(store.data.net.token, 'gizli'); store.reset(); assert.equal(store.data.net.token, 'gizli');
+  const body = btoa(JSON.stringify({ v: 4, money: 9, net: { server: 'wss://kotu.adres', token: 'x' } })); let k = 2166136261; for (const c of body) k = Math.imul(k ^ c.charCodeAt(0), 16777619); const raw = readSave(`JF1.${body}.${(k >>> 0).toString(36)}`); assert.ok(raw); store.adopt(raw); assert.equal(store.data.money, 9); assert.equal(store.data.net.token, 'gizli'); store.reset(); assert.equal(store.data.net.token, 'gizli');
 });
 
 test('giysi: bisiklet, bütün parçalar, iki renk, kask ve giysiler gidip gelir; tanınmayan ürün başlangıç donanımına düşer', () => {

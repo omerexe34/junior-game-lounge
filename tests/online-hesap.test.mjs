@@ -49,7 +49,7 @@ test('girişte misafirin dereceleri hesaba geçer, misafir silinir', async () =>
   await g.A.login('Esas', PASS, ADDR, ub); assert.deepEqual(g.db.all('SELECT race, ms FROM best WHERE user = ? ORDER BY race', ua.id).map(r => [r.race, r.ms]), [['cam', 45000], ['dag', 30000], ['kaz', 40000]]); assert.equal(g.A.who(b.token), null); assert.equal(g.count('user'), 1); assert.equal(g.count('best'), 3); assert.equal(g.A.who(a.token).steps, 200);
 });
 test('silinen hesaptan geriye bir şey kalmaz', async () => {
-  const g = setup(), a = g.A.guest(), b = g.A.guest(), u = g.A.who(a.token); await g.A.register(u, 'Gidici', PASS); g.db.run('INSERT INTO save VALUES (?, 1, 1, 1, 1, ?)', u.id, '{}'); g.db.run('INSERT INTO best VALUES (?, ?, 1, 1)', 'cam', u.id); g.A.report(g.A.who(b.token), a.id, 'cheat'); g.A.report(g.A.who(a.token), b.id, 'name');
+  const g = setup(), a = g.A.guest(), b = g.A.guest(), u = g.A.who(a.token); await g.A.register(u, 'Gidici', PASS); g.db.run('INSERT INTO save (user, rev, at, money, time, body) VALUES (?, 1, 1, 1, 1, ?)', u.id, '{}'); g.db.run('INSERT INTO best VALUES (?, ?, 1, 1)', 'cam', u.id); g.A.report(g.A.who(b.token), a.id, 'cheat'); g.A.report(g.A.who(a.token), b.id, 'name');
   assert.equal(await wait(g.A.remove(g.A.who(a.token), 'yanlis parola')), 'wrong'); await g.A.remove(g.A.who(a.token), PASS); for (const t of ['save', 'best', 'report']) assert.equal(g.count(t), 0, t); assert.equal(g.A.who(a.token), null); assert.equal(await wait(g.A.login('Gidici', PASS, ADDR)), 'wrong'); await g.A.remove(g.A.who(b.token)); assert.equal(g.count('user') + g.count('token'), 0);
 });
 test('ad değişimi sınırlı; üç kişi şikâyet edince ad sıfırlanır ve kilitlenir', () => {

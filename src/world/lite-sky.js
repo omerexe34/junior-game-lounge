@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { whole } from '../core/keskin.js';
 import { GLSL_HORIZON } from './materials.js';
 /**
  * Telefon yolunun gökyüzü, denizi, uzak karası ve yansıma dokusu. Görüntü masaüstüyle aynı formüllerden çıkar (environment.js), hesap yer değiştirir:
@@ -161,7 +162,7 @@ ${GLSL_LAND}
 ${GLSL_LAND_UV}
 void main() {
   gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); ${FAR_Z} gl_Position.z -= gl_Position.w * 5e-5; vM = landUv( position ); vM.z = aLand.x;
-  vec3 light = landLight( normal ) * aLand.z, haze = landHaze( position - cameraPosition ); vOpen = toScreen( mix( landOpen( aLand.y ) * light, haze, aLand.w ) ); vPine = toScreen( mix( PINE * light, haze, aLand.w ) );
+  vec3 light = landLight( normal ) * aLand.z, haze = landHaze( position - cameraPosition ); vOpen = toScreen( mix( landOpen( aLand.y ) * light, haze, aLand.w * .68 ) ); vPine = toScreen( mix( PINE * light, haze, aLand.w * .68 ) );
 }`;
 const LAND_F = `precision mediump float; in vec3 vOpen, vPine; in highp vec3 vM; uniform sampler2D uMacro; out vec4 o; void main() { o = vec4( mix( vOpen, vPine, smoothstep( - .26, .26, vM.z - texture( uMacro, vM.xy ).g ) ), 1. ); }`;
 
@@ -176,7 +177,7 @@ export function createPhoneSky({ renderer, root, U, level, landGeometry, seaGeom
   const litScene = new THREE.Scene(), litQuad = new THREE.Mesh(quad.geometry, raw('gok-pisir', `precision highp float; ${CLOUD_V}`, LIT_F, V, { depthTest: false, depthWrite: false })); litQuad.frustumCulled = false; litScene.add(litQuad);
   const sky = add(domeGeometry(), raw('gokyuzu', DOME_V, DOME_F, V, { side: THREE.DoubleSide, depthWrite: false }), 60, 'gokyuzu'); sky.onBeforeRender = faceDome;
   add(discGeometry(), raw('gunes', DISC_V, DISC_F, V, { side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), 62, 'gunes');
-  const stars = add(starGeometry(), raw('yildiz', STAR_V, STAR_F, V, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 61, 'yildizlar', THREE.Points); stars.visible = false; const vp = new THREE.Vector4(); stars.onBeforeRender = r => { V.uPx.value = Math.max(1, r.getCurrentViewport(vp).w / 540); };
+  const stars = add(starGeometry(), raw('yildiz', STAR_V, STAR_F, V, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 61, 'yildizlar', THREE.Points); stars.visible = false; const vp = new THREE.Vector4(); stars.onBeforeRender = r => { V.uPx.value = Math.max(1, (whole.h || r.getCurrentViewport(vp).w) / 540); };
   const land = add(landGeometry, raw('uzak-kara', LAND_V, LAND_F, U, { side: THREE.DoubleSide }), 50, 'uzak-kara'); land.onBeforeRender = faceLand; const L = landGeometry.attributes.position; for (let i = 0; i < L.count; i++) if (L.getY(i) < 0 && L.getZ(i) > 0) L.setY(i, 0); // ada etekleri su çizgisinde biter: piksel atmaya gerek kalmaz
   const ramp = rampTexture();
   // Karıştırmalı ama opak sırada: karadan sonra, gökten önce. Böylece denizin arkasındaki gök hiç boyanmaz
