@@ -21,21 +21,21 @@ export const FACTORY = { paint: 'p_orj', paint2: 'c2_orj', fork: 'ma_orj', shock
 const HUBS = { marti: 'hu_18', kaya: 'hu_18', yoruk: 'hu_24', keci: 'hu_24', cakal: 'hu_24', ari: 'hu_faith5_mor', taklaci: 'hu_profila_siyah', poyraz: 'hu_dt36', sahin: 'hu_dt36', boran: 'hu_dt36', devran: 'hu_dt36', kartal: 'hu_faith4_siyah', yaman: 'hu_faith5_siyah', lodos: 'hu_faith4_siyah', sis: 'hu_hydro_siyah', firtina: 'hu_dt54', kackar: 'hu_hydro_siyah', kasirga: 'hu_hydro_siyah', ida: 'hu_kris_siyah' };
 export const stockHub = bike => HUBS[bike.id] || 'hu_24';
 /**
- * Göbeklerin sesi (alanların anlamı audio/hub.js'te): vuruş sayısı, takım, düzensizlik, keskinlik, kovanın tınıları [Hz, Q, pay], üst sınır, düzey. Diş sayıları gerçektir, tınılar kulakla ayarlandı:
- * ucuz teneke kovan ince ve uzun çınlar, iri alüminyum kovan tok ve sert, halka dişliler düzgün ve vızıltılı, çok dişliler ıslık gibi öter.
+ * Göbeklerin sesi (alanların anlamı audio/hub.js'te). Diş ve tırnak sayıları gerçektir; kovan ve halka ölçüleri (mm) tınıyı verir. mix: pes gövde, kovan, halka, hava, kuru vuruş.
+ * Ucuz teneke kovan küçük ve ince çınlar, iri iniş kovanı tok ve sert, halka dişliler düzgün ve vızıltılı, çok dişliler ince ince öter. 3-5 kHz arası kulağı yorar: hiçbirinin asıl tınısı orada değildir.
  */
 const VOICE = {
-  f18: { pts: 18, odd: 0.11, snap: 0.35, shell: [[3700, 20, 2.4], [5300, 26, 1.6], [2100, 9, 0.8]], top: 8000, loud: 1.5 },
-  f24: { pts: 24, odd: 0.09, snap: 0.42, shell: [[3100, 16, 2.2], [4700, 22, 1.7], [1900, 8, 0.9]], top: 8200, loud: 1.4 },
-  faith4: { pts: 44, odd: 0.07, snap: 1, shell: [[2500, 9, 2.6], [4100, 12, 2.2], [1500, 6, 1.3]], top: 11000, loud: 2.3 },
-  faith5: { pts: 108, sets: 2, odd: 0.06, snap: 0.95, shell: [[2900, 10, 2.5], [4600, 13, 2.3], [1700, 6, 1.1]], top: 11500, loud: 1.75 },
-  kris: { pts: 72, odd: 0.016, snap: 0.7, shell: [[1900, 7, 2.6], [3300, 10, 1.7], [5200, 12, 0.6]], top: 8500, loud: 1.3 },
-  hydro: { pts: 690, sets: 6, odd: 0.05, snap: 0.9, shell: [[4300, 8, 2.4], [3000, 7, 1.7], [6100, 10, 1.4]], top: 12000, loud: 1.15 },
-  dt18: { pts: 18, odd: 0.012, snap: 0.55, shell: [[1650, 9, 2.6], [2900, 11, 1.7], [4300, 14, 0.7]], top: 7000, loud: 1.45 },
-  dt36: { pts: 36, odd: 0.012, snap: 0.6, shell: [[2000, 9, 2.6], [3400, 11, 1.7], [4900, 14, 0.7]], top: 7600, loud: 1.2 },
-  dt54: { pts: 54, odd: 0.012, snap: 0.68, shell: [[2350, 9, 2.6], [3900, 11, 1.8], [5500, 14, 0.8]], top: 8600, loud: 1.05 },
-  hadlow: { pts: 72, sets: 2, odd: 0.03, snap: 0.8, shell: [[3600, 4, 1.8], [2200, 4, 1.3], [5400, 5, 1.1]], top: 9500, loud: 0.72 },
-  profila: { pts: 204, sets: 2, odd: 0.04, snap: 1, shell: [[5000, 11, 2.6], [3300, 9, 1.8], [2300, 7, 0.8]], top: 12000, loud: 1.2 },
+  f18: { pts: 18, pawls: 2, odd: 0.1, snap: 0.45, hop: 0.45, shell: [24, 2.6], ring: [16.5, 3], live: 1.1, mix: [0.5, 0.8, 1, 0.7, 0.6], top: 9500, loud: 2.19 },
+  f24: { pts: 24, pawls: 2, odd: 0.08, snap: 0.4, hop: 0.4, shell: [26, 2.8], ring: [17, 3.1], live: 1, mix: [0.6, 0.8, 0.85, 0.7, 0.6], top: 9500, loud: 1.74 },
+  faith4: { pts: 44, pawls: 4, odd: 0.045, snap: 1, hop: 0.35, shell: [30, 3.4], ring: [17.5, 3.4], live: 1.05, mix: [1, 1, 0.8, 0.8, 0.5], top: 13000, loud: 2.06 },
+  faith5: { pts: 108, sets: 2, pawls: 3, odd: 0.045, snap: 0.9, hop: 0.3, shell: [29, 3.4], ring: [17, 3.4], live: 0.95, mix: [1, 1, 0.8, 0.8, 0.5], top: 12500, loud: 1.91 },
+  kris: { pts: 72, pawls: 3, odd: 0.014, snap: 0.75, hop: 0.15, shell: [30, 3.5], ring: [18, 3.8], live: 1.3, mix: [0.7, 1.1, 1.2, 0.6, 0.4], top: 10500, loud: 1.43 },
+  hydro: { pts: 690, sets: 6, odd: 0.05, snap: 0.85, hop: 0, shell: [28, 3.3], ring: [17, 3.7], live: 1.1, mix: [1, 1, 0.9, 0.8, 0.4], top: 12500, loud: 1.65 },
+  dt18: { pts: 18, pawls: 3, odd: 0.012, snap: 0.55, hop: 0.2, shell: [30, 3.1], ring: [18, 3.7], live: 0.95, mix: [0.7, 1, 0.85, 0.7, 0.4], top: 9500, loud: 1.95 },
+  dt36: { pts: 36, pawls: 3, odd: 0.012, snap: 0.62, hop: 0.18, shell: [29, 3.2], ring: [18, 3.8], live: 0.95, mix: [0.6, 1, 1.05, 0.7, 0.4], top: 10000, loud: 1.62 },
+  dt54: { pts: 54, pawls: 3, odd: 0.012, snap: 0.7, hop: 0.15, shell: [28, 3.3], ring: [17.5, 3.8], live: 1, mix: [0.55, 1, 1.3, 0.75, 0.4], top: 11000, loud: 1.45 },
+  hadlow: { pts: 72, sets: 2, pawls: 2, odd: 0.03, snap: 0.75, hop: 0.2, shell: [27, 3], ring: [16.5, 3.5], live: 0.55, mix: [0.8, 0.8, 0.6, 0.9, 0.6], top: 11000, loud: 1.33 },
+  profila: { pts: 204, sets: 2, pawls: 3, odd: 0.035, snap: 1, hop: 0.2, shell: [25, 3], ring: [16, 3.3], live: 1, mix: [0.8, 1, 1, 0.7, 0.4], top: 13000, loud: 1.66 },
   sessiz: { pts: 0 },
 };
 
