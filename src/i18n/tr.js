@@ -1416,7 +1416,7 @@ export default {
   // Beceriler
   'Skills': 'Beceri', 'Bunny hop': 'Zıplama', 'Landing': 'İniş', 'Learned': 'Tamam', 'Learn': 'Öğren', 'Learn, {money}': 'Öğren, {money}', 'Level {n}: {what}': 'Seviye {n}: {what}', '{skill}, level {n}': '{skill}, seviye {n}', 'You learned it by riding': 'Sürerek öğrendin',
   'Practice makes it cheaper, a full bar is free': 'Sürdükçe ucuzlar, çubuk dolunca bedava',
-  'Balance zone {n} wider': 'denge bölgesi {n} daha geniş', 'Rolls {n} further': '{n} daha uzağa gider', 'Hops {n} higher': '{n} daha yükseğe zıplar', '{n} more room for mistakes': 'hataya {n} daha çok pay', 'Tricks {n} faster': 'hareketler {n} daha hızlı', 'Takes drops {n} higher': '{n} daha yüksekten iner',
+  'Balance zone {n} wider': 'denge bölgesi {n} daha geniş', 'Rolls {n} further': '{n} daha uzağa gider', 'Hops {n} higher': '{n} daha yükseğe zıplar', '{n} higher off a fast edge': 'hızlıyken kenardan {n} daha yüksek', 'Tricks {n} faster': 'hareketler {n} daha hızlı', 'Takes drops {n} higher': '{n} daha yüksekten iner',
   'Ride on the back wheel': 'Arka tekerde git', 'Ride on the front wheel': 'Ön tekerde git', 'Hop and land it': 'Zıpla ve in', 'Jump from stair to stair': 'Merdivenden merdivene atla', 'Land your tricks': 'Hareketi yapıp in', 'Land perfectly': 'Kusursuz in',
   'Lift the front, then keep pedalling': 'Önü kaldır, sonra pedala devam et', 'Pull back twice and hold': 'İki kez geri çek ve tut', 'Hold hop for the full height': 'Tam boy için zıplayı basılı tut', 'Hop at the edge of the stairs': 'Merdivenin kenarında zıpla', 'Hold a trick in the air': 'Havada hareketi basılı tut', 'Level the bike before you land': 'İnmeden önce bisikleti düzelt',
   'Bikes': 'Bisiklet',

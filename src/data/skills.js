@@ -15,9 +15,9 @@ const GAIN = {
   wheelie: [0, 0.09, 0.18, 0.27, 0.36, 0.45], // denge bölgesinin genişliği (wheelie.js learn)
   stoppie: [0, 0.1, 0.25, 0.4, 0.6, 0.8], // gidilen yol (stoppie.js learn, ölçülmüş)
   hop: [0, 0.05, 0.1, 0.15, 0.2, 0.25], // tam zıplayışın boyu
-  transfer: [0, 0.12, 0.25, 0.4, 0.55, 0.7], // dudakta ve inişte affedilen hata
-  tricks: [0, 0.06, 0.12, 0.18, 0.24, 0.3], // hareketin hızı
-  landing: [0, 0.1, 0.2, 0.32, 0.45, 0.6], // devrilmeden inilen yükseklik
+  transfer: [0, 0.05, 0.1, 0.15, 0.2, 0.25], // hızlı girilen dudakta zıplayışın boyu (physics.js brink: 0,42 pay, basamakta %8 artar)
+  tricks: [0, 0.02, 0.04, 0.06, 0.08, 0.1], // hareketin hızı (physics.js trickStep: basamakta 0,05 bisiklet havası)
+  landing: [0, 0.06, 0.12, 0.19, 0.25, 0.32], // devrilmeden inilen yükseklik (physics.js: çarpma hızı basamakta %3, yükseklik karesi)
 };
 /** Becerinin o basamaktaki payı; beceri yoksa 0. */
 export const gain = (id, level) => GAIN[id][level | 0] || 0;
@@ -30,7 +30,7 @@ export const SKILLS = [
   { id: 'wheelie', name: mark('Wheelie'), unit: 'm', most: 250, need: [250, 1000, 2800, 6000, 12000], next: mark('Balance zone {n} wider'), learn: mark('Ride on the back wheel'), hint: mark('Lift the front, then keep pedalling') },
   { id: 'stoppie', name: mark('Stoppie'), unit: 'm', most: 25, need: [40, 150, 420, 900, 1800], next: mark('Rolls {n} further'), learn: mark('Ride on the front wheel'), hint: mark('Pull back twice and hold') },
   { id: 'hop', name: mark('Bunny hop'), most: 1, need: [200, 600, 1600, 3200, 6400], next: mark('Hops {n} higher'), learn: mark('Hop and land it'), hint: mark('Hold hop for the full height') },
-  { id: 'transfer', name: mark('Transfers'), most: 1, need: [40, 120, 320, 640, 1280], next: mark('{n} more room for mistakes'), learn: mark('Jump from stair to stair'), hint: mark('Hop at the edge of the stairs') },
+  { id: 'transfer', name: mark('Transfers'), most: 1, need: [40, 120, 320, 640, 1280], next: mark('{n} higher off a fast edge'), learn: mark('Jump from stair to stair'), hint: mark('Hop at the edge of the stairs') },
   { id: 'tricks', name: mark('Tricks'), most: 1, need: [150, 500, 1300, 2600, 5200], next: mark('Tricks {n} faster'), learn: mark('Land your tricks'), hint: mark('Hold a trick in the air') },
   { id: 'landing', name: mark('Landing'), most: 1, need: [120, 400, 1000, 2000, 4000], next: mark('Takes drops {n} higher'), learn: mark('Land perfectly'), hint: mark('Level the bike before you land') },
 ];
