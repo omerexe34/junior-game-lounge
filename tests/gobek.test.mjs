@@ -74,3 +74,7 @@ test('döngü değişirken ritim kaymaz: yeni döngü iki dişin arasında kalı
   const it = loud.find(i => i.voice.pts === 18), H = createHub(ctx, M.bus.ride); H.use(it); let beat = 0, v = 2.0, n = 0; H.set(v, 0.5); for (let i = 0; i < 400; i++) { ctx.currentTime += 0.025; beat += H.rate * 0.025; v *= 1.004; H.set(v, 0.5); if (starts.length > n + 1) { n++; let b = 0; while (b < 12 && v > BANDS[b] * 1.19) b++; const at = starts[n] * rateOf(it.voice, BANDS[b]), d = Math.abs(at % 1 - beat % 1); assert.ok(Math.min(d, 1 - d) < 0.02, `${at} ${beat}`); } } assert.ok(n >= 3);
   taus.length = 0; H.set(0, 0); assert.ok(taus.some(([v, tau]) => v === 0 && tau <= 0.01));
 });
+test('dar sokakta ve köprü altında göbek yankılanır, açıkta neredeyse hiç', () => {
+  const { ctx, M } = lab(), gain = ctx.createGain, wet = []; ctx.createGain = () => { const g = gain(); g.connect = to => { if (to === M.send) wet.push(g); }; return g; }; const R = createRide(M, () => byId.firtina, { hub: () => byId.hu_faith4_siyah }), P = { mode: 'ride', pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 8 }, speed: 8, grounded: true, airborne: false, mat: 'asphalt', brake: 0, pedaling: false, crank: 0 }, at = (wall, roof) => { for (let i = 0; i < 5; i++) { ctx.currentTime += 0.03; R.update(0.03, P, true, wall, 1, 0, roof); } return wet[0].gain.value; };
+  assert.equal(wet.length, 1); const free = at(0, 0), alley = at(1, 0), arch = at(0, 1); assert.ok(free < 0.08 && alley > 4 * free && arch > 4 * free, [free, alley, arch].join());
+});

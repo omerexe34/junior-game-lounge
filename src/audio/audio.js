@@ -43,7 +43,7 @@ export function createEngine(ctx, bus, state, o) {
   let near = null, last = null, pan = null, far0 = 0, shift = 1; const friends = (list, P, on, dt, cam) => {
     let b = null, bd = 12, far = 0; if (on && P?.pos && list) for (const s of list) if (s.free && s.hub) { const d = Math.hypot(s.x - P.pos.x, s.y - P.pos.y, s.z - P.pos.z), q = s === last ? d * 0.7 : d; if (d < 12 && q < bd) { bd = q; far = d; b = s; } } // yan yana iki arkadaş arasında gidip gelmez
     if (b) {
-      if (!near) { pan = ctx.createStereoPanner?.(); pan?.connect(M.bus.ride); near = createHub(ctx, pan || M.bus.ride, { whole: false, send: M.send }); near.echo(0.12); } near.use(b.hub); const go = b === last && dt > 0 ? clamp((far0 - far) / dt, -30, 30) : 0; shift += (1 / (1 - go / 343) - shift) * 0.2; far0 = far; last = b; // yaklaşırken ince, geçince pes
+      if (!near) { pan = ctx.createStereoPanner?.(); pan?.connect(M.bus.ride); near = createHub(ctx, pan || M.bus.ride, { whole: false, send: M.send }); } near.use(b.hub); near.echo(0.12); const go = b === last && dt > 0 ? clamp((far0 - far) / dt, -30, 30) : 0; shift += (1 / (1 - go / 343) - shift) * 0.2; far0 = far; last = b; // yaklaşırken ince, geçince pes
       const e = cam?.matrixWorld?.elements; if (e && pan) { const dx = b.x - e[12], dy = b.y - e[13], dz = b.z - e[14]; pan.pan.setTargetAtTime(clamp((dx * e[0] + dy * e[1] + dz * e[2]) / (Math.hypot(dx, dy, dz) || 1), -0.85, 0.85), ctx.currentTime, 0.06); }
     } if (near) near.set(last.v * shift, b ? (state.vol.hub ?? 1) * 0.3 * b.k * hubGain(b.v) * sat(1.15 - far / 12) : 0, 0.08);
   };
