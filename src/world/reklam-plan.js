@@ -17,24 +17,24 @@ const PI = Math.PI;
 export const YERLER = [
   // Şehir: hatların baktığı köşeler (sokak eşyasından sonra konur, town-decor.js)
   { id: 'tepe', tur: 'cit', bez: 'uzun2', bag: ['e10', 'bas', 12, -3], yon: -PI / 2 },
-  { id: 'zipper', tur: 'cit', bez: 'uzun1', bag: ['z9a', 'bas', -7, -4], yon: 0.75 * PI },
+  { id: 'zipper', tur: 'cit', bez: 'uzun1', bag: ['z9a', 'bas', -12, -1], yon: 0.7 * PI },
   { id: 'fener', tur: 'cit', bez: 'uzun3', bag: ['c7', 'bas', 11, -2], yon: PI },
   { id: 'ust-gecit', tur: 'yelken', bez: 'yelken2', h: 4.2, bag: ['o8', 'bas', 5.5, -2.6], yon: PI },
   { id: 'dukkan', tur: 'levha', bez: 'afis', h: 2, bag: { yapi: 'dukkan', dx: -8.5, dz: 6 }, yon: 0.75 * PI },
   { id: 'saat', tur: 'cit', bez: 'uzun2', bag: ['c3', 'ayak', 10, 5], yon: -0.75 * PI },
-  { id: 'carsi', tur: 'cit', bez: 'uzun3', bag: ['e2', 'ayak', -12, 7], yon: 0.75 * PI },
+  { id: 'carsi', tur: 'cit', bez: 'uzun3', bag: ['e2', 'ayak', -10.5, 8], yon: 0.75 * PI },
   { id: 'cati', tur: 'cati', bez: 'pano1', h: 2.6, bag: { ev: 6, x: 53.7, z: 12.6 }, yon: PI },
-  { id: 'liman-bati', tur: 'cit', bez: 'uzun1', bag: ['z1b', 'ayak', -10, 9], yon: 0.75 * PI },
-  { id: 'mavna', tur: 'yelken', bez: 'yelken1', h: 4.4, bag: ['o1', 'ayak', 8.5, 11.5], yon: PI },
-  // Maçka: yalnız yolun kıyısında, bordürün dışında; merdivenler boş kalır
-  { id: 'macka-teras', tur: 'cit', bez: 'uzun1', bag: { macka: 'teras', n: 0, u: 0.6, s: 0 }, aci: 0.5, dis: 1.7 },
-  { id: 'macka-dip', tur: 'cit', bez: 'uzun3', bag: { macka: 'gezinti', n: 0, u: 0.5, s: 1 }, aci: 0.5, dis: 1.9 },
+  { id: 'liman-bati', tur: 'cit', bez: 'uzun1', bag: ['z1b', 'ayak', -3, 14], yon: 0.95 * PI },
+  { id: 'mavna', tur: 'yelken', bez: 'yelken3', h: 4.4, bag: ['o1', 'ayak', 11.5, 11], yon: PI },
+  // Maçka: yalnız yolun kıyısında, bordürün dışında; merdivenler boş kalır. Çalılar alçak bezi örter, bu yüzden yelken bayrak
+  { id: 'macka-teras', tur: 'yelken', bez: 'yelken1', h: 4.6, bag: { macka: 'teras', n: 0, u: 0.6, s: 0 }, aci: 1.1, dis: 0.7 },
+  { id: 'macka-dip', tur: 'yelken', bez: 'yelken3', h: 4.6, bag: { macka: 'gezinti', n: 0, u: 0.5, s: 1 }, aci: 1.1, dis: 0.7 },
   // Taş ocağı parkı ve dağ
-  { id: 'park-inis', tur: 'cit', bez: 'uzun2', bag: { hat: 'buyuk', atla: 'devGap', son: 9, yan: -1 }, aci: 0.9, dis: 2.6 },
+  { id: 'park-inis', tur: 'levha', bez: 'pano1', h: 1.9, bag: { hat: 'buyuk', atla: 'devGap', son: 9, yan: -1 }, aci: 0.9, dis: 2.6 },
   { id: 'park-mega', tur: 'levha', bez: 'pano2', h: 1.9, bag: { hat: 'mega', atla: 'mega', son: 6, yan: -1 }, aci: 0.8, dis: 2.8 },
   { id: 'park-slalom', tur: 'cit', bez: 'uzun1', bag: { hat: 'kucuk', s: 92, yan: -1 }, aci: 0.7 },
-  { id: 'dag-bitis', tur: 'cit', bez: 'uzun1', bag: { meydan: 'dag', dx: -9.5, dz: 13.5 }, yon: PI },
-  { id: 'dag-kaz', tur: 'yelken', bez: 'yelken3', h: 4.2, bag: { hat: 'kaz', atla: 'dam', son: 6, yan: -1 }, aci: 0.9, dis: 3 },
+  { id: 'dag-bitis', tur: 'cit', bez: 'uzun1', bag: { meydan: 'dag', dx: -14, dz: 13.5 }, yon: PI },
+  { id: 'dag-kaz', tur: 'yelken', bez: 'yelken1', h: 4.2, bag: { hat: 'kaz', atla: 'dam', son: 6, yan: -1 }, aci: 0.9, dis: 3 },
 ];
 const BOY = { cit: 0.86, levha: 2, yelken: 4.2, cati: 2.6 }, FAR = { cit: 130, levha: 130, yelken: 170, cati: 240 }, DIREK = '#dfe3e8';
 /** Yakından uzağa denenecek kaymalar (m). */
