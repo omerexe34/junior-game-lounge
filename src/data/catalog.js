@@ -60,11 +60,11 @@ export const ITEMS = [
   B('poyraz', 'DR Ibex', 100000, 'Pedal up, fly down',
     { speed: 80, accel: 80, jump: 70, air: 70, susp: 78, agility: 78 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.254, hta: 64, travelF: 0.17, travelR: 0.167, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#26282b', accent: '#141517', text: '#dcdcd8', fork: '#121316' }),
   B('taklaci', 'DR Dirt Crush', 110000, 'Flips and tailwhips',
-    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#141517', accent: '#e8622a', text: '#f5b53c', fork: '#17181a' }),
+    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#0c0d0f', accent: '#e8622a', text: '#f5b53c', fork: '#17181a' }),
   B('firtina', 'DR Monday', 90000, 'Steep, rocky, race ready',
-    { speed: 88, accel: 68, jump: 70, air: 64, susp: 94, agility: 60 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }),
+    { speed: 88, accel: 68, jump: 70, air: 64, susp: 94, agility: 60 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#efede3', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }),
   B('kackar', 'Santa Luz Drifter', 150000, 'Light, goes anywhere',
-    { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#9a2217', accent: '#17181b', text: '#ece0c4', fork: '#141518' }),
+    { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#9c1407', accent: '#17181b', text: '#ece0c4', fork: '#141518' }),
   B('kasirga', 'Santa Luz V12', 240000, 'Calm at full speed',
     { speed: 93, accel: 74, jump: 76, air: 72, susp: 98, agility: 72 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.293, hta: 63.4, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#3f4703', accent: '#e9ff17', text: '#e9ff17', fork: '#17181a' }),
   B('boran', 'Radion Loop', 170000, 'Big wheels, rough ground',
@@ -74,7 +74,7 @@ export const ITEMS = [
   B('yaman', 'Commensal FRX', 280000, 'Built for huge drops',
     { speed: 84, accel: 72, jump: 92, air: 86, susp: 95, agility: 70 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.3207, hta: 63.4, travelF: 0.203, travelR: 0.18, fork: 'dual', shock: true, bars: 0.8, rise: 0.042, stem: 0.05 }, { frame: '#e8edf1', accent: '#17181b', text: '#17181b', fork: '#f04a10' }),
   B('ida', 'Kubik 220', 400000, 'Fastest on race day',
-    { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#3b5666', accent: '#17181c', fork: '#c9a03c', text: '#c9d2d6' }),
+    { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#314959', accent: '#17181c', fork: '#c9a03c', text: '#c9d2d6' }),
 
   ...PARTS,
 

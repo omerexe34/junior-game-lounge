@@ -14,13 +14,13 @@ from jf.kabartma import CODE  # 9-12: ağ o düzey için kurulmuştur, sadeleşt
 from parts import shocks_ortak  # noqa: F401 ('dar' harfleri)
 
 ID = 'kaya'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR; CX = o.chainX
-HR0, HR1 = .0275, .0245; ST0, ST1 = b(0, .004), b(.362, -.1185); DIR = M.unit(ST1 - ST0); st = lambda s: ST0 + DIR * s; STR = .0162; SU = float(np.linalg.norm(ST1 - ST0))
+HR0, HR1 = .0275, .0245; ST0, ST1 = b(0, .004), b(.368, -.1205); DIR = M.unit(ST1 - ST0); st = lambda s: ST0 + DIR * s; STR = .0162; SU = float(np.linalg.norm(ST1 - ST0))
 dr = lambda y, z, x=0.0: ax + V(x, y, z)  # dingile göre nokta
 
 # ---------------------------------------------------------------- ön üçgen (noktalar göbeğe göre [y, z])
 KAFA, KAFAT = kafa(o, HR0, HR1, (.0255, .0238, .0232), .0125, .0110)
 ALT = Hidro(bukum([h(.043, .0), b(.5180, .3230), b(.4640, .2695), b(.0170, .0010)], [.050, .080], 160), [(0, .043), (.12, .046), (.30, .048), (.85, .048), (1, .056)], [(0, .0262), (.14, .0262), (.30, .0246), (.85, .0246), (1, .0255)], eu=2.7, tap=-.05, kir=1.62, n=160)  # kafadan göbeğe
-UST = Hidro([h(.0770, -.004), b(.4985, .2120), b(.4213, .0620), b(.3430, -.0880)], [(0, .0375), (.35, .0345), (1, .0318)], [(0, .0187), (.35, .0168), (1, .0158)], eu=2.9, kir=1.60, n=120)  # kafadan sele borusuna, sırtı düz
+UST = Hidro([h(.0770, -.004), b(.4985, .2120), b(.4213, .0620), b(.3430, -.0880), b(.3316, -.1100)], [(0, .0375), (.35, .0345), (1, .0318)], [(0, .0187), (.35, .0168), (1, .0158)], eu=2.9, kir=1.60, n=120)  # kafadan sele borusuna, sırtı düz
 SELE = S.union(S.cyl(st(.010), st(SU), STR, round_=.0004), S.cyl(st(.0), st(.120), .0185, STR), k=.004)
 GOBEK = S.cyl(X(o.bb, -HALF), X(o.bb, HALF), .0235, round_=.0014)
 LASTIK = S.cyl(X(ax, -.0350), X(ax, .0350), o.Rr + .0060, round_=.020)

@@ -36,7 +36,7 @@ const RADION = 0.222 / 0.056 * CAP / MARK.radion[0];
 const ART = {
   /** DR Monday: tertemiz kırık beyaz; kafanın yanında siyah amblem, zincir kolunda küçük, açık aralıklı ad. */
   firtina(s, dt, tt, ss, b, cs) {
-    s.along('dr', tt, 0.468, 0.0300, { off: -0.0060, ch: '#f00' }); s.along('monday core', cs, 0.082, 0.0080, { off: -0.0075, ch: '#f00' });
+    s.along('dr', tt, 0.468, 0.0300, { off: -0.0060, ch: '#f00' }); s.along('monday core', cs, 0.065, 0.0105, { off: -0.0105, ch: '#f00' });
   },
   /** Kubik 220: baştan sona parlak koyu petrol; alt borunun alt yarısını dolduran gümüş ad, gerisi boyanın bir ton açığıyla fısıldar. */
   ida(s, dt, tt, ss) {
