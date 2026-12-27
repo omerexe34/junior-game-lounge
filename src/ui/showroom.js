@@ -5,7 +5,7 @@ import { clamp, damp, lerp, smooth, wrap } from '../core/math.js';
 import { demoSpeed } from '../audio/hub.js';
 import { keepPrograms, prewarm } from '../core/prewarm.js';
 import { advance, WAIT } from '../core/slice.js';
-import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { byId, DEFAULT_LOADOUT, missing } from '../data/catalog.js';
 import { createBike } from '../models/bike.js';
 import { isLite } from '../models/lite-model.js';
 import { CLEAN, MUD } from '../models/mud-map.js';
@@ -92,10 +92,11 @@ export function createShowroom({ renderer, quality = {} }) {
   const bike = createBike(loadout, { quality, shade: dark, lazy: true, light, planted: true }), rider = createRider(loadout, { quality, shade: dark, lazy: true, light }); bikeSlot.add(bike.group); scene.add(rider.group); rider.group.add(...sole);
 
   // Toplama: kadro tezgâhtadır (held), seçilen parça yerinin yanında bekler (part), takılınca kayıp oturur (bs.slip). Sonuncusu da oturunca bisiklet tekerlerinin üstüne düşer
-  let held = false, part = null, was = null, lift = 0, fall = 0, bump = 0;
+  let held = false, part = null, was = null, near = 1, lift = 0, fall = 0, bump = 0;
   function settle(l) {
     const same = was?.bike === l.bike && was.frame === l.frame, s = bike.points.seat; was = l; if (!same) { lift = held ? LIFT : 0; fall = 0; bs.slip = null; }
-    bench.position.z = s.z + 0.025; jaw.position.y = s.y - 0.1 + LIFT; pole.scale.y = jaw.position.y + 0.04; ground();
+    near = missing(l).includes('rims') ? 0.74 : 1; bench.position.z = s.z + 0.025; // tekersiz kadro küçüktür, kamera yaklaşır
+     jaw.position.y = s.y - 0.1 + LIFT; pole.scale.y = jaw.position.y + 0.04; ground();
   }
   /** Tezgâhtayken yerde lastik izi, arkada dingil sehpası yoktur. */
   const ground = () => { const up = lift > 0.01; bench.visible = up && held; stand.visible = !up; for (const m of tread) m.visible = !up; };
@@ -143,8 +144,8 @@ export function createShowroom({ renderer, quality = {} }) {
     g.position.copy(pt); g.rotation.y = g.rotation.y + wrap(want - g.rotation.y) * (1 - Math.exp(-(step ? 8 : 6) * dt)); if (aside === 0 && Math.abs(wrap(rest - g.rotation.y)) < 0.3) g.rotation.y += wrap(rest - g.rotation.y) * Math.min(1, dt * 14);
     rs.dt = dt; rs.walk.speed = rs.speed = damp(rs.speed, step ? 1.7 : 0, 8, dt); rs.look = clamp(wrap(-g.rotation.y) * 0.5, -0.6, 0.6); rider.update(rs); manShade.position.set(pt.x, pt.y + 0.005, pt.z); for (const [i, m] of sole.entries()) { const a = rider.rig.pos[B.foot + i * SIDE_N], b = rider.rig.pos[B.toe + i * SIDE_N], h = Math.max(0, a.y - 0.095); m.position.x = (a.x + b.x) / 2; m.position.z = (a.z + b.z) / 2 + 0.02; m.rotation.z = Math.atan2(b.x - a.x, b.z - a.z); const o = 0.85 * Math.max(0, 1 - h * 9); if (lite) m.material.uniforms.uInk.value.w = o; else m.material.opacity = o; }
     // kamera: sürücü yürürken onu geniş kadrajla izler, yerine varınca yaklaşır
-    if (home[slot]) { bikeSlot.updateMatrix(); tgt.copy(home[slot]), tgt.y += lift, tgt.applyMatrix4(bikeSlot.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, table.rotation.y); } else if (V.at === 'el') tgt.copy(rider.rig.pos[B.hand + SIDE_N]).applyAxisAngle(THREE.Object3D.DEFAULT_UP, g.rotation.y).add(g.position); else tgt.set(asideGoal ? MID * s * c : pt.x, V.at + DECK + (asideGoal ? lift * 0.6 : 0), asideGoal ? 0 : pt.z);
-    const q = E.busy ? 14 : 5.5, wide = asideGoal ? 1 : 1 + 0.8 * k; cur.x = damp(cur.x, tgt.x, q, dt); cur.y = damp(cur.y, tgt.y, q, dt); cur.z = damp(cur.z, tgt.z, q, dt); cur.w = damp(cur.w, V.w * wide, q, dt); cur.h = damp(cur.h, V.h * wide, q, dt); cur.zoom = damp(cur.zoom, zoomGoal, 9, dt); cur.pitch = damp(cur.pitch, clamp(V.pitch + pitchOff, ...PITCH), 8, dt);
+    if (home[slot]) { bikeSlot.updateMatrix(); tgt.copy(home[slot]), tgt.y += lift, tgt.applyMatrix4(bikeSlot.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, table.rotation.y); } else if (V.at === 'el') tgt.copy(rider.rig.pos[B.hand + SIDE_N]).applyAxisAngle(THREE.Object3D.DEFAULT_UP, g.rotation.y).add(g.position); else tgt.set(asideGoal ? MID * s * c : pt.x, V.at + DECK + (asideGoal && lift ? lift * 0.6 + (near < 1 ? 0.06 : 0) : 0), asideGoal ? 0 : pt.z);
+    const q = E.busy ? 14 : 5.5, wide = asideGoal ? (lift && !home[slot] ? near : 1) : 1 + 0.8 * k; cur.x = damp(cur.x, tgt.x, q, dt); cur.y = damp(cur.y, tgt.y, q, dt); cur.z = damp(cur.z, tgt.z, q, dt); cur.w = damp(cur.w, V.w * wide, q, dt); cur.h = damp(cur.h, V.h * wide, q, dt); cur.zoom = damp(cur.zoom, zoomGoal, 9, dt); cur.pitch = damp(cur.pitch, clamp(V.pitch + pitchOff, ...PITCH), 8, dt);
     const fw = Math.max(80, W - inset.left - inset.right), fh = Math.max(80, H - inset.top - inset.bottom), T = Math.tan(FOV * Math.PI / 360), d = clamp(Math.max(cur.h * H / fh, cur.w * H / fw) / (2 * T) * cur.zoom, 0.62, 8.5);
     const ox = damp(cur.ox, (inset.right - inset.left) / 2, 8, dt), oy = damp(cur.oy, (inset.bottom - inset.top) / 2, 8, dt); if (Math.abs(ox - cur.ox) + Math.abs(oy - cur.oy) > 0.01) { cur.ox = ox; cur.oy = oy; camera.setViewOffset(W, H, ox, oy, W, H); }
     camera.position.set(cur.x, Math.max(0.1, cur.y + Math.sin(cur.pitch) * d), cur.z + Math.cos(cur.pitch) * d); camera.lookAt(cur.x, cur.y, cur.z);

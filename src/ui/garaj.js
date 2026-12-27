@@ -122,7 +122,7 @@ export function createGarage(ctx) {
   function build(id) { desk = id; fresh = null; go('parca'); }
   /** Tezgâhtaki tamamlandıysa binilen o olur ve yere iner. */
   function done() { if (!desk || gaps().length) return false; const id = desk; if (!store().equip(id)) return false; desk = null; fresh = id; go('parca'); ctx.buzz(40); return true; }
-  const listed = list => list.map(nameOf).join(', ');
+  const listed = list => list.map(k => (k === 'rims' ? t('Wheels') : nameOf(k))).join(', ');
 
   const locked = i => !mine(i) && !store().open(i), price = i => { const c = store().cost(i.id); return h('span.fiyat' + (store().purse < c ? '.az' : ''), null, i.slot === 'bike' && c < i.price && h('s', null, num(i.price)), num(c)); };
   /** Gözün alt satırı: takılı, senin, kilitli ya da fiyatı. */
@@ -168,7 +168,7 @@ export function createGarage(ctx) {
     text(lead, say || desc); text(more, i.slot === 'bike' && (slot === 'bike' || slot === 'parca') ? specs(i) : say ? desc : ''); lead.hidden = !lead.textContent; more.hidden = !more.textContent;
     const facts = !wall && fit && FACTS[slot] ? FACTS[slot](worn(preview(), slot), bike()) : [];
     chart.replaceChildren(...(fit && !loose ? figures(slot, L(), preview()) : []).map(([name, a, b]) => h('div', null, h('span', null, name), sayi(num(b), '', a !== b && (b > a ? '+' : '-') + num(Math.abs(b - a))))), ...facts.map(([name, n, unit]) => h('div', null, h('span', null, name), sayi(typeof n === 'number' ? num(n) : n, unit)))); chart.hidden = !chart.childElementCount;
-    const trying = ctx.trial?.id === i.id, ride = slot === 'bike' && !own && ctx.has('tryBike') && (chk.ok ? ctx.btn : big)(chk.ok ? 'btn' : 'ok', trying ? t('Back to the ride') : t('Try it'), () => ctx.ride(() => { if (!trying) ctx.act('tryBike', i.id); }));
+    const trying = ctx.trial?.id === i.id, ride = slot === 'bike' && !own && !(loose && chk.ok) && ctx.has('tryBike') && (chk.ok ? ctx.btn : big)(chk.ok ? 'btn' : 'ok', trying ? t('Back to the ride') : t('Try it'), () => ctx.ride(() => { if (!trying) ctx.act('tryBike', i.id); }));
     const why = !chk.ok && h('p.eksik', null, high ? t('Opens at level {n}', { n: i.level }) : t('You need {money} more', { money: coins(price - D.money) }));
     const next = desk && gaps().filter(k => k !== slot), able = miss.length && wall && Object.keys(store().bestOf(L().bike)), rest = own && slot === 'bike' && store().frame(i.id) && store().cost(i.id);
     const whole = rest > 0 && ctx.btn('btn', [t('Make it complete'), ' ', h('b', null, '+' + num(rest))], () => (store().purse < rest ? ctx.open('coins') : finish(i)));
