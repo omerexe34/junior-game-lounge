@@ -23,7 +23,7 @@ export const YERLER = [
   { id: 'dukkan', tur: 'levha', bez: 'afis', h: 2.6, bag: { yapi: 'dukkan', dx: -8.5, dz: 7 }, yon: 0.35 * PI },
   { id: 'saat', tur: 'cit', bez: 'uzun2', bag: ['c3', 'ayak', 10, 5], yon: -0.75 * PI },
   { id: 'carsi', tur: 'cit', bez: 'uzun3', bag: ['e2', 'ayak', -10.5, 8], yon: 0.75 * PI },
-  { id: 'cati', tur: 'cati', bez: 'pano1', h: 2.6, bag: { ev: 6, x: 53.7, z: 12.6 }, yon: PI },
+  { id: 'cati', tur: 'cati', bez: 'pano1', h: 2.6, bag: { ev: 1, x: 20, z: 141 }, yon: PI },
   { id: 'liman-bati', tur: 'cit', bez: 'uzun1', bag: ['z1b', 'ayak', -1, 11], yon: 0.95 * PI },
   { id: 'mavna', tur: 'yelken', bez: 'yelken3', h: 4.8, bag: ['o1', 'ayak', 11.5, 11], yon: PI },
   // Maçka: yalnız yolun kıyısında, bordürün dışında; merdivenler boş kalır. Çalılar alçak bezi örter, bu yüzden yelken bayrak

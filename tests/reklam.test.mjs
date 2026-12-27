@@ -33,7 +33,7 @@ test('hiçbiri katı cismin içinde değil, seyircinin ve öteki bezlerin üstü
   }
 });
 test('her pankart en az bir gerçek hattan 4 metre boyunca bütün okunur: önü açık, ekranın içinde, harfleri yeterince iri', () => {
-  for (const b of list) { const o = okunur(b); if (process.env.YAZ) console.log(b.c.padEnd(11), orta(b).map(v => v.toFixed(1)).join(' '), JSON.stringify(o)); assert.ok(o.metre >= 4, `${b.c} ${orta(b).map(Math.round)} ${JSON.stringify(o)}`); }
+  const kotu = []; for (const b of list) { const o = okunur(b); if (process.env.YAZ) console.log(b.c.padEnd(11), orta(b).map(v => v.toFixed(1)).join(' '), JSON.stringify(o)); if (o.metre < 4) kotu.push(`${b.c} ${orta(b).map(Math.round)} ${JSON.stringify(o)}`); } assert.deepEqual(kotu, []);
 });
 test('iki yüzü de soldan sağa okunur; hepsi yarışın tek ağındadır ve birkaç bin üçgendir', () => {
   const art = clothAtlas([{ key: 'finish', style: 'finish', text: 'Finish' }]), sade = world.bezler.filter(b => !list.includes(b)), ucgen = l => raceCloth(l, art, null, 90).mesh.geometry.attributes.position.count; assert.ok(ucgen(world.bezler) - ucgen(sade) < 4000);
