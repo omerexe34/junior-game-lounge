@@ -66,7 +66,7 @@ def elcanta(I, s=0, renk='deri', yuva=0, boy=1.):
     for d in (1, -1): K.boru([q + [d * .026 * (1 - .7 * np.sin(x)), .080 * boy + .170 * boy * np.sin(x), np.cos(x) * .072] for x in t], .0060, 3, renk, yuva, .3, kad=2)
 def flama(I, s=1, boy=.58):
     """Sapı yumrukta duran yarış flaması: gövdesi boyanır (EK), ucu damalıdır."""
-    K, c, a, u, n = el(I, s); d = unit(u * .80 + a * .60); e = unit(np.cross(n, d)); e = e if e @ u < 0 else -e; K.boru([c - d * .08, c + d * boy], [.0085, .0075], 4, 'tahta', parlak=.2, kad=3); P = c + d * boy; L, H = .42, .27
+    K, c, a, u, n = el(I, s); d = unit(u * .80 + a * .60); e = unit(np.cross(n, d)); e = e if e @ u < 0 else -e; K.boru([c - d * .08, c + d * boy], [.0085, .0075], 4, 'tahta', parlak=.2, kad=4); P = c + d * boy; L, H = .42, .27
     for x0, x1, ad, yv, m in ((0, .7, 'beyaz', 3, 3), (.7, 1., 'dama', 0, 1)): X = np.linspace(x0, x1, m + 1); K.serit([P + e * (x * L) + n * (.030 * np.sin(x * 7.5) * min(1, x * 2.2)) - d * .01 for x in X], [P + e * (x * L) + n * (.030 * np.sin(x * 7.5 + 1.2) * min(1, x * 2.2)) - d * H for x in X], ad, yv, .1, kad=4)
 def can(I, s=1):
     K, c, a, u, n = el(I, s); d = -u; o = c + d * .055; K.torna(o, d, [(0, 0), (.028, .003), (.046, .080), (.053, .092), (.0, .060)], 8, 'pirinc', parlak=.7, kad=((None, 1), (None, 2), (None, 2))); K.boru([c - d * .045, o + d * .004], .0125, 4, 'tahta', kad=2)

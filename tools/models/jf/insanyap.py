@@ -56,10 +56,10 @@ class Insan:
         def kir(q):
             f = [SC.ortu(b, pay=(.012, .020, .034, .05)[q]) for b in (s.sacb, b2) if b]; return (lambda *a: any(g(*a) for g in f)) if f else None
         at = k.get('basat') or kir; R = lambda *o: [BS[x] for x in o]
-        s.ekle('bas', g, [(list(range(bas, 19)), None), (([0] if not bas else []) + R('boyunalt', 'ceneici', 'cene', 'agiz', 'burun', 'goz', 'kas', 'sac', 'tepe', 'tac'), tum([0, 2, 4, 6, 8, 9], 9)), (R('boyunalt', 'ceneici', 'cene', 'kas', 'tepe', 'tac'), tum([0, 3, 6, 9], 9)), (R('boyunalt', 'cene', 'kas', 'tac'), tum([0, 5, 9], 9))], 'yuz', parlak=.16, at=at)
+        s.ekle('bas', g, [(list(range(bas, 19)), None), (([0] if not bas else []) + R('boyunalt', 'ceneici', 'cene', 'agiz', 'burun', 'goz', 'kas', 'sac', 'tepe', 'tac'), tum([0, 2, 4, 6, 8, 9], 9)), (R('boyunalt', 'ceneici', 'cene', 'kas', 'tepe', 'tac'), tum([0, 3, 6, 9], 9)), (R('boyunalt', 'ceneici', 'cene', 'kas', 'tac'), tum([0, 5, 9], 9))], 'yuz', parlak=.16, at=at)
         if not k.get('kulaksiz'):
             for q in s.kulak: s.ekle('kulak', q, [([0, 1, 2], None), ([1, 2], [0, 1, 3, 5, 6]) if False else ([0, 2], [0, 2, 4, 6]), None, None], 'yuz', parlak=.12, sis=False)
-        if h: st = SC.ortu(b2, pay=.02) if bl else None; s.ekle('sac', s.sac_, [SC.kademe(q) for q in range(4)] if not bl else [(['ic', 'uc', 'yan', 'orta'], None), (['ic', 'uc', 'orta'], [0, 2, 4, 6, 8, 9]), (['uc', 'orta'], [0, 3, 5, 6, 9]) if h in ('uzun', 'bob') else None, None], 'sac', SAC, .22, yon=eksen)
+        if h: st = SC.ortu(b2, pay=.02) if bl else None; s.ekle('sac', s.sac_, [SC.kademe(q, s.sacb) for q in range(4)] if not bl else [(['ic', 'uc', 'yan', 'orta'], None), (['ic', 'uc', 'orta'], [0, 2, 4, 6, 8, 9]), (['uc', 'orta'], [0, 3, 5, 6, 9]) if h in ('uzun', 'bob') else None, None], 'sac', SAC, .22, yon=eksen)
         if h and bl:
             f = lambda x: [SC.SATIR.index(a) for a in x]; s.P[-1].kad = [(f(q[0]), sorted({9 - i for i in q[1]} | {9 + i for i in q[1]}) if q[1] else None) if q else None for q in s.P[-1].kad]
         if h and bl:  # şapkanın altındaki saç başa yapışıktır
@@ -71,7 +71,7 @@ class Insan:
         if k.get('kupe'):
             for a in (1, -1): s.ekle('kupe', SC.kupe(S, a), [(None, None), None, None, None], 'altin', 0, .6, sis=False, yon=orta)
         if bl:
-            s.ekle('baslik', s.bas2, [SC.kademe(q) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08)
+            s.ekle('baslik', s.bas2, [SC.kademe(q, b2) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08)
             if 'siper' in b2: s.ekle('siper', SC.siper(S, s.bas2, b2), [SC.siper_kad(b2, q) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08, sis=False, yon=orta)
         if k.get('gozluk'):
             cer, cam = SC.gozluk(S, k['gozluk'])

@@ -54,8 +54,8 @@ def sac(S, ad, kat=1.):
 def _bagla(y):
     """Sarkan saçın ucu gövdeyle, kökü başla döner."""
     k = float(smooth(1.42, 1.58, y)); w = np.zeros(13); w[2] = .35 + .65 * k; w[1] = 1 - w[2]; return w
-def kademe(k):
-    r, c = KAD[k]; return ([SATIR.index(x) for x in r] if r else None, sorted({9 - i for i in c} | {9 + i for i in c}) if c else None)
+def kademe(k, b=None):
+    r, c = KAD[2 if k == 3 and b and b.get('dip') else k]  # sarkan saç ve örtü en uzakta da alnı ve şakağı açık bırakır; return ([SATIR.index(x) for x in r] if r else None, sorted({9 - i for i in c} | {9 + i for i in c}) if c else None)
 def ortu(b, uv=None, pay=.012):
     """Başın, saçın altında kalan gözleri (kisi.bas ızgarası için at işlevi)."""
     from .kisi import BAS_SATIR
@@ -90,7 +90,7 @@ def siper(S, g, b):
         for r, a, w, v in zip(R, q, uv, (.02, .10, .10, .02)): r.append(a); w.append((u, v))
     return Izgara(R, uv, ayna=len(C) // 2)
 def siper_kad(b, k):
-    n = 19 if b['siper'][1] == 9 else 2 * b['siper'][1] - 1; o = n // 2; return [(None, None), ([0, 1, 2, 3], sorted({0, o, n - 1} | {o + i for i in (-6, -3, 3, 6, 2, -2) if 0 < o + i < n - 1 and (n > 10) == (abs(i) != 2)})), ([0, 1], [0, o // 2, o, o + (o + 1) // 2, n - 1]), None][k]
+    n = 19 if b['siper'][1] == 9 else 2 * b['siper'][1] - 1; o = n // 2; return [(None, None), ([0, 1, 2, 3], sorted({0, o, n - 1} | {o + i for i in (-6, -3, 3, 6, 2, -2) if 0 < o + i < n - 1 and (n > 10) == (abs(i) != 2)})), ([0, 1], [0, o // 2, o, o + (o + 1) // 2, n - 1]), ([0, 1], [0, o // 2, o, o + (o + 1) // 2, n - 1] if n == 19 else [0, o, n - 1])][k]
 def kuyruk(S, yol, yar, n=6):
     """Bağlanmış saç: yol boyunca (şablonda m) yarıçapı değişen kapalı boru; başla döner, ucu tek noktadır."""
     yol = np.array(yol, float); ids, uv = [], []; kok = S.yakin(yol[0], 'bas')

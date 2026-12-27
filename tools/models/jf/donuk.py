@@ -5,6 +5,7 @@ from scipy.spatial import cKDTree
 from .kisi import BS, tum
 from .mesh import unit
 from .orgu import Izgara
+from .sac import SATIR
 
 lin = lambda h: np.array([int(h[i:i + 2], 16) / 255. for i in (1, 3, 5)]) ** 2.2
 BUTCE = {'s_foto': (960, 384, 96), 's_baba': (238, 96, 72), 's_bebe': (146, 72, 26)}  # çocuk babasının omzundadır: ikisi bir biçimdir
@@ -18,7 +19,7 @@ def _uzak(I, p, sade=False, otur=False):
     if g == 'bas': return halka(p, i, [BS['boyunalt'] if not I.kim.get('acik') else 0, BS['alin']], dort)
     if g == ('baslik' if I.kim.get('baslik') else 'sac') and p.kad[3] or (g == 'sac' and I.kim.get('baslik') and I.kim['sac'] == 'uzun'):
         if g == 'sac' and I.kim.get('baslik'): return None
-        a, b = p.kad[3][0][0], p.kad[3][0][1]; T = halka(p, i, [a, b], dort); q = [i[b][c] for c in dort]; K = np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]]]); return np.concatenate([T, _yukari(I, K)])
+        a, b = p.kad[3][0][0], SATIR.index('ust'); T = halka(p, i, [a, b], dort); q = [i[b][c] for c in dort]; K = np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]]]); return np.concatenate([T, _yukari(I, K)])
     if g == 'ust' and i.shape[1] == 13: T = p.g.ucgen([1, 9], [0, 2, 4, 6, 8, 10, 12], at=p.at(3))[0]; T = T[:, ::-1] if p.ters else T; return T if sade else np.concatenate([T, _kapak(I, i)])
     if g == 'ust': return halka(p, i, [0, n - 2], [0, 3, 5])
     if g == 'kol': return halka(p, i, [0, n - 1], [0, 3, 5])
@@ -111,6 +112,7 @@ def bicim(I, butce, otur=False):
         if not len(t): continue
         V = O.V + I.kay[c]
         if uz and p.grup == 'alt' and p.g.id.shape[1] == 9: V = V.copy(); V[p.g.id[0], 1] = np.maximum(V[p.g.id[0], 1] + .055, bel)  # kalça çizilmez: bacak gömleğin içine uzanır
+        if p.grup == 'bas' and not np.isin(p.g.id[BS['cene']], t).any(): V = V.copy(); b = p.g.id[BS['boyunalt'] if not I.kim.get('acik') else 0]; o = V[b].mean(0) * [1, 0, 1]; V[b] = o + (V[b] - o) * [.58, 1, .62]  # çenesiz baş boyna doğru daralır: direk gibi inmez
         v, c, t2 = boya(I, p, V, I.N[p.grup], t); X['V'].append(V[v]); X['N'].append(I.N[p.grup][v]); X['W'].append(O.W[v]); X['C'].append(c); X['S'].append(np.full(len(v), p.yuva)); X['T'].append(t2 + n); n += len(v)
     j = next(i for i, p in enumerate(I.P) if p.grup == 'bas')
     for P, c in levhalar(I, L, O.V + I.kay[kd[j]], T[j]): X['V'].append(P); X['N'].append(unit(P * [6, 0, 0] + [0, .1, 1])); X['W'].append(np.tile(np.eye(13)[2], (4, 1))); X['C'].append(np.tile(c, (4, 1))); X['S'].append(np.zeros(4, int)); X['T'].append(np.array([[0, 1, 2], [0, 2, 3]]) + n); n += 4
