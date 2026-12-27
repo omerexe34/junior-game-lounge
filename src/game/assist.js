@@ -143,7 +143,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   function early(input, dt) {
     if (!rules.pop) { pressed = !!input.jump; return; } if (owed > 0) { owed -= dt; if (P.lift.t > 0.2) launch(1); else owed = 0; } const lip = Math.min(sure < 90 ? sure - (L.fly >= 1 ? dt * 1.5 : EDGE) : 99, L.fly >= 1 ? fit.edge(P.speed) - dt * 1.2 : 99), far = lines.cur?.kind === 'transfer' && lines.w * grip > 0.25, near = lip > 0 && !(P.squat > 0) && !(saved && waited > HOLD) && lip < (far ? HOLD : SAVE), press = buffer > 0 || input.jump && !pressed;
     pressed = !!input.jump; buffer = 0; if (P.squat > 0) { if (P.squat <= dt * 1.01 || lip < dt * 1.5) launch(1); return; } /* çömeldi: uçuş, tekerlerin kalkacağı yerden hesaplanır */ if (twice && P.lift.t > 0.32) { twice = false; saved = true; waited = 0; }
-    if (press && near) { if (far && lip > SAVE && launch(1)) return; saved = true; waited = 0; } waited += dt; if (!saved) { if (press && P.crouch > 0.4) launch(1); return; }
+    if (press && near) { if (far && lip > SAVE && launch(1)) return; saved = true; waited = 0; } waited += dt; if (!saved) { if (press && (P.crouch > 0.4 || lip < dt * 1.5)) launch(1); return; } // dudağın üstünde çömelmeye yer yok
     saved = near; out.jump = !near; out.brace = near; if (!near) launch(1);
   }
   /** Zıplayış başlıyor: merdivene inilecekse kalkış hızını seçilen basamak belirler. Transferin rampasında erken basan ya buradan kutuya uçar ya da rampaya inecek kadar alçak zıplar, dudakta bir daha (twice). lo: arka tekeri kenardan aşıran en alçak zıplayış. */

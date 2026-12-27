@@ -1,5 +1,5 @@
 import { clamp, damp, smooth } from '../core/math.js';
-import { faceStairs, PUSH } from './assist-fit.js';
+import { faceStairs, PUSH, SWAY } from './assist-fit.js';
 import { sea } from './assist-look.js';
 import { TUTUS } from '../world/macka-plan.js';
 
@@ -100,8 +100,8 @@ export function createFlight({ ground, player: P, lines, fit }) {
 
   /** Merdivene oturan uçuş: kalan yol planlanan sürede alınır. Hızın yetmediği yerde süreyi yol belirler; sürücü bisikleti bastırarak ya da hafifletip bekleyerek aynı anda basamağa değdirir. */
   function ride(p, dt) {
-    const x = p.x - P.pos.x, z = p.z - P.pos.z, D = Math.hypot(x, z), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.05; P.aim.left = Math.max(left, 0); P.aim.nx = p.F.nx; P.aim.ny = p.F.cos; P.aim.nz = p.F.nz; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (D < 0.35 || x * vx + z * vz < 0) return;
-    const u = clamp(D / Math.max(left, 0.05), v0 * (1 - ALONG * much), v0 * (1 + ALONG * much)), T = D / u, g = 2 * (P.vel.y * T + P.pos.y - p.y) / (T * T); steer(x / D * u - P.vel.x, z / D * u - P.vel.z, dt);
+    const x = p.x - P.pos.x, z = p.z - P.pos.z, R = Math.hypot(x, z), D = R + SWAY * (p.F.sin + Math.sin(clamp(P.pitch, -0.8, 0))) * (Math.abs(P.flip) < 1 ? 1 : 0), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.05; P.aim.left = Math.max(left, 0); P.aim.nx = p.F.nx; P.aim.ny = p.F.cos; P.aim.nz = p.F.nz; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (R < 0.35 || x * vx + z * vz < 0) return;
+    const u = clamp(D / Math.max(left, 0.05), v0 * (1 - ALONG * much), v0 * (1 + ALONG * much)), T = D / u, g = 2 * (P.vel.y * T + P.pos.y - p.y) / (T * T); steer(x / R * u - P.vel.x, z / R * u - P.vel.z, dt);
     if (F.line && g < G * LIGHT && maxLift > lift && P.airTime < 0.45 && u * (T - (P.vel.y + Math.sqrt(Math.max(0, P.vel.y ** 2 + 2 * G * LIGHT * (P.pos.y - p.y)))) / G / LIGHT) > p.b - LIP) {
       const need = (p.y - P.pos.y) / T + 0.5 * G * LIGHT * T - P.vel.y; if (need < maxLift - lift && v0 > 7) { const up = Math.max(0, need) * (1 - Math.exp(-11 * dt)); lift += up; P.vel.y += up; } // hızlı gelinen transferde kısa basış seçilen kolun başına bile yetmiyor: sahanlığa burnu aşağıda çakılmasın diye ilk anlarda biraz kaldırılır
     }
