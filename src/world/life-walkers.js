@@ -2,7 +2,7 @@ import { rng, clamp, damp, dampAngle, sat, wrap, TAU } from '../core/math.js';
 import { posePerson, BONES, stride } from './life-people.js';
 import { hide } from './life-rig.js';
 /** Birlikte yürüyenler: ilki yolu seçer, ikincisi yanından gelir. */
-const PAIRS = [['turist', 'turistK'], ['teyze', 'kiz'], ['bey', 'memur'], ['delikanli', 'gencK2'], ['amca', 'hanim']], BESIDE = 0.88;
+const PAIRS = [['turist', 'turistK'], ['teyze', 'kiz'], ['yerel', 'yerelK'], ['uzunboy', 'gencK2'], ['amca', 'hanim'], ['bey', 'memur'], ['kayikci', 'komsu']], BESIDE = 0.88;
 /** Dururken kollarını nasıl tutar (crowd-pose.js ACTS); boş: yanında. */
 const IDLE = { cocuk: ['', '', 'bel'], genc: ['cep', 'kavus', 'bel', ''], teyze: ['kavus', 'bel', ''], amca: ['arka', 'bel', 'kavus', 'cep'], dede: ['arka', ''], turist: ['bel', 'siper', 'siper', ''], esnaf: ['', 'bel'] };
 /**

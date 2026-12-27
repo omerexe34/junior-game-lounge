@@ -32,12 +32,12 @@ export const TYPES = {
   memur: { voice: 'teyze', speed: 1.2, held: [null, 'canta'], skirt: 1 },
   satici: { voice: 'esnaf', speed: 1.05 },
   kayikci: { voice: 'amca', speed: 1.1 },
-  yerel: { voice: 'amca', speed: 1.0 },
-  yerelK: { voice: 'teyze', speed: 0.95, skirt: 0.6 },
-  uzunboy: { voice: 'genc', speed: 1.25 },
+  yerel: { voice: 'amca', speed: 1.1 },
+  yerelK: { voice: 'teyze', speed: 1.2, skirt: 0.6 },
+  uzunboy: { voice: 'genc', speed: 1.35 },
   komsu: { voice: 'teyze', speed: 0.95, skirt: 0.7 },
 };
-export const CAST = ['firinci', 'teyze', 'amca', 'cocuk', 'turist', 'gencK', 'dede', 'garson', 'hanim', 'kiz', 'yerelK', 'balikci', 'turistK', 'bey', 'satici', 'uzunboy', 'yerel', 'komsu', 'delikanli', 'memur', 'gencK2', 'kayikci', 'cocuk', 'turist', 'hanim', 'gencK'];
+export const CAST = ['firinci', 'teyze', 'amca', 'cocuk', 'turist', 'gencK', 'dede', 'garson', 'hanim', 'kiz', 'uzunboy', 'balikci', 'turistK', 'yerel', 'yerelK', 'gencK2', 'satici', 'komsu', 'delikanli', 'memur', 'bey', 'kayikci', 'cocuk', 'turist', 'hanim', 'gencK'];
 
 const _c = new Color(), rgb = hex => (_c.set(hex), [_c.r, _c.g, _c.b]);
 /** Giysi dokuda ve köşede boyasızdır, rengi yuvasından gelir: kişinin giydiği, yoksa modelin kendi rengi. */
