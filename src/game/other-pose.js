@@ -2,6 +2,7 @@ import { Euler, Matrix4, Object3D, Vector3 } from 'three';
 import { clamp, damp, dampAngle, sat, smooth, wrap } from '../core/math.js';
 import { byId } from '../data/catalog.js';
 import { createWheels, raise } from './wheels.js';
+import { layBar } from '../models/trick-shape.js';
 
 const SAG = 0.006, G = 12, GEAR = 1 / 2.4, CADENCE = 11; // avatar.js: lastiğin yayılan payı; physics.js: yerçekimi; krankın tekere oranı ve en çok dönüşü (rad/sn)
 const _e = new Euler(0, 0, 0, 'YXZ'), _m = new Matrix4(), _v = new Vector3(), ONE = new Vector3(1, 1, 1);
@@ -49,7 +50,7 @@ export function createOtherPose({ ground, deck }) {
       if (v.air) { if (!up) lift = 0; air += dt; } else if (up && ride) { const k = Math.max(0, -vyP); Q.slam.n++; Q.slam.v = k; impact = sat(k / 14); } if (!v.air) air = 0; up = v.air; lift += dt; impact = damp(impact, 0, 5, dt); vyP = v.air ? v.vy : 0;
       if (!v.air) toLand = 9; else if (near) { if ((landT -= dt) <= 0) { landT = 0.1; const h = v.y - ground.height(v.x + v.vx * 0.3, v.z + v.vz * 0.3, v.y + 0.4); toLand = h > 0 ? (v.vy + Math.sqrt(v.vy * v.vy + 2 * G * h)) / G : 0; } else toLand = Math.max(0, toLand - dt); }
       sway = near && turning ? damp(sway, sat((8.5 - hs) / 6) * 0.055 * clamp((bike.points.pedalL.z - bike.points.pedalR.z) / 0.34, -1, 1), 12, dt) : damp(sway, 0, 7, dt);
-      const T = v.trick; bp.steer = v.steer + (bp.bar || 0) + (T === 'xup' ? v.k * 2.5 : 0) + (w ? 0.45 : 0) + (crash ? clamp(v.lean / 1.2, -1, 1) * 0.45 : 0); bp.barspin = T === 'barspin' ? v.spin : 0; bp.whip = T === 'tailwhip' ? v.spin : 0; bp.table = T === 'tabletop' ? v.spin : 0;
+      const T = v.trick; bp.steer = v.steer + (bp.bar || 0) + (T === 'xup' ? v.k * 2.5 : T === 'tabletop' ? layBar(v.spin) : 0) + (w ? 0.45 : 0) + (crash ? clamp(v.lean / 1.2, -1, 1) * 0.45 : 0); bp.barspin = T === 'barspin' ? v.spin : 0; bp.whip = T === 'tailwhip' ? v.spin : 0; bp.table = T === 'tabletop' ? v.spin : 0;
       bp.crank = crank; bp.wheelF = wheelF; bp.wheelR = wheelR; bp.brakeF = bp.brakeR = v.brake ? 0.8 : 0; if (w) bp.compF = bp.compR = 0.12; bike.update(bp);
       if (crash) return A.fall(v, dt, dolls); crashV = false; if (doll) { undoll(); fresh = true; }
       rp.mode = v.mode; rp.bike = bike; rp.vel.set(v.vx, v.vy, v.vz); rp.yaw = v.yaw; rp.pitch = rp.level ?? v.pitch; rp.lean = v.lean; rp.steer = v.steer; rp.turn = clamp(v.steer / clamp(0.62 - hs * 0.045, 0.1, 0.62), -1, 1); rp.speed = hs; rp.grounded = !v.air; rp.airTime = air; rp.toLand = toLand; rp.lip = 9; rp.crouch = v.crouch; rp.manual = v.manual; rp.nose = Q.stoppie.k;
