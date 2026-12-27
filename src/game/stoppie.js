@@ -16,8 +16,9 @@ export const LEVELS = {
   normal: { zone: 0.15, top: 0.32, fall: 0.7, back: 0.36, wob: 0.5, save: true },
   pro: { zone: 0.12, top: 0.34, fall: 1.5, back: 0.4, wob: 0.8, save: false },
 };
-/** Öğrenilmiş stoppie (data/skills.js, 0..5): bölge genişler, yalpa azalır, dibine çekilen çubuk sınırın gerisinde kalır (top), ağırlığını önde tutan bedenin freni daha az yer (bite): yol uzar. 0 düzeyin kendisidir. */
-const learn = (L, k) => ({ ...L, zone: L.zone * (1 + 0.1 * k), top: L.top < 0.1 ? L.top : L.top * (1 - 0.02 * k), back: L.back * (1 + 0.01 * k), fall: L.fall * (1 - 0.03 * k), wob: L.wob * (1 - 0.12 * k), bite: 1 - 0.07 * k });
+const SLIP = [1, 0.79, 0.62, 0.49, 0.38, 0.29]; // sınıra gidişin hızı
+/** Öğrenilmiş stoppie (data/skills.js, 0..5): bölge genişler, yalpa azalır, denge noktasını geçen arka sınıra her basamakta daha ağır gider (slip): elin düzeltmeye daha çok vakti olur, dibine çekilen çubuk da ustalaştıkça geç devirir. Ağırlığını önde tutan bedenin freni daha az yer (bite): yol uzar. 0 düzeyin kendisidir. */
+const learn = (L, k) => ({ ...L, zone: L.zone * (1 + 0.1 * k), slip: SLIP[k], back: L.back * (1 + 0.01 * k), fall: L.fall * (1 - 0.03 * k), wob: L.wob * (1 - 0.12 * k), bite: 1 - 0.07 * k });
 const LEARNT = Object.fromEntries(Object.entries(LEVELS).map(([id, L]) => [id, [0, 1, 2, 3, 4, 5].map(k => learn(L, k))]));
 /** Düzeyin ve becerinin sayıları. */
 export const levelAt = (level, skill) => (LEARNT[level] || LEARNT.pro)[skill | 0] || LEARNT[level][0];
@@ -57,6 +58,7 @@ export function createStoppie({ bus }) {
     const soon = c.nose <= 0 && W.t < BRIEF; // hemen bırakan el fren pompalıyordur: arka yalnız hafiflemiş olur
     if (c.gas || c.down || soon) rate = -FAST; else if (drop || c.nose <= 0) rate = -SOFT[0] - SOFT[1] * W.a;
     else { const aim = x < MID ? BALANCE * Math.sqrt(x / MID) : BALANCE + L.top * (x - MID) / (1 - MID); rate = clamp((aim - W.a) * 6.5, -2.6, lerp(LIFT[0], LIFT[1], c.agile) * (W.land ? 1 : 0.3 + 0.7 * smooth(0.04, 0.3, W.t))) + (W.a > 0.35 ? wob * 0.35 + clamp(lean * L.fall, -0.5, 0.9) : 0); }
+    if (e > 0 && rate > 0) rate *= L.slip;
     W.v = damp(W.v, rate, c.gas || c.down || soon ? 22 : QUICK, dt); W.a += W.v * dt; if (L.top < 0.1) W.a = Math.min(W.a, BALANCE + L.zone * 0.8);
     // Savruluş: hafif arka çubuğu izler; hızlıyken bırakınca toplanır, durmaya yakınken yarıyı geçen dönüş kendisi tamamlanır
     const up = smooth(0.1, 0.38, W.a), most = lerp(SWING[0], SWING[1], slow) * (0.35 + 0.65 * up) * up, half = Math.abs(W.turn) > 1.75;
