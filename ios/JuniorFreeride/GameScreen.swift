@@ -22,7 +22,7 @@ final class GameScreen: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(named: "Emaye")
+        view.backgroundColor = UIColor(named: "Ink")
         web.frame = view.bounds
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(web)
@@ -47,7 +47,7 @@ final class GameScreen: UIViewController {
         if cover == nil {
             let image = UIImageView(image: UIImage(named: "Splash"))
             image.contentMode = .center
-            image.backgroundColor = UIColor(named: "Emaye")
+            image.backgroundColor = UIColor(named: "Ink")
             image.frame = view.bounds
             image.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             view.addSubview(image)

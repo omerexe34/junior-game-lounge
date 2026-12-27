@@ -32,5 +32,6 @@ Bunlar da **tek seferlik ürün**dür (App Store'da "Consumable"), **abonelik de
   - `room_l`: "Friend rooms for 30 riders. Does not renew" · "30 kişilik arkadaş odası. Yenilenmez"
   - `room_xl`: "Friend rooms for 100 riders. Does not renew" · "100 kişilik arkadaş odası. Yenilenmez"
 - App Store'un inceleme notu (İngilizce, üçüne de): "Online > New room for friends. The player who opens the room buys it, friends join for free. The pass works for 30 days and never renews by itself. Rooms for 5 riders are free."
+- Satış **kiralık sunucuda** açılır: bedava bulut sunucusu geçiş satmaz, oyun orada "Not on sale yet" yazar (`docs/ONLINE.md` "Oda geçişi"). İlk gerçek deneme alışverişi de oraya karşı yapılır.
 - App Store inceleme için bir ekran resmi ister: oyunda Online > "Arkadaşlara yeni oda" sayfası.
 - Sunucuda o mağazanın anahtarı yokken oyun bunları satmaz (docs/ONLINE.md "Satış").

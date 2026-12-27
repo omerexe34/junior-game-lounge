@@ -27,7 +27,7 @@ final class GameWeb: WKWebView, WKNavigationDelegate, WKUIDelegate, WKScriptMess
         setup.userContentController.add(Ear(self), name: "jf")
 
         isOpaque = false // sayfa boyanana kadar beyaz parlamasın
-        backgroundColor = UIColor(named: "Emaye")
+        backgroundColor = UIColor(named: "Ink")
         scrollView.backgroundColor = backgroundColor
         // Oyunda sayfa davranışı istenmez: kaydırma, esneme, bağlantı önizleme, kenardan sayfa değiştirme
         scrollView.isScrollEnabled = false
