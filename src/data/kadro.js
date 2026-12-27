@@ -1,4 +1,4 @@
-import { FACTORY, fits, partClass, stockHub, wheelKey } from './parts.js';
+import { FACTORY, fits as goes, partClass, stockHub, wheelKey } from './parts.js';
 
 /**
  * Kendi bisikletini toplama. Dükkânda her bisikletin iki fiyatı vardır: komple ve yalnız kadro.
@@ -10,6 +10,8 @@ import { FACTORY, fits, partClass, stockHub, wheelKey } from './parts.js';
 export const NEED = ['fork', 'shock', 'rims', 'brakes'];
 /** Kadroyla gelen sade lastik ve göbek. Öteki küçük parçalar bisikletin kendi sade parçasıdır (fabrika kimliği). */
 const PLAIN = { tires: 'ti_std', hub: 'hu_18' };
+/** Elden takılacak parça bu bisiklete olur mu? lend: telli fren iniş ve enduro bisikletini durduramaz. */
+export const fits = (it, bike) => goes(it, bike) && (!it.lend || it.lend.includes(partClass(bike)));
 export const frameOf = bike => 'kadro.' + bike;
 /** Kimliği bisikletinkiyle değişen fabrika parçaları. */
 const TAKEN = ['fork', 'shock', 'rims', 'bar', 'grips', 'saddle', 'pedals'];

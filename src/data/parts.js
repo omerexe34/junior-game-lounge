@@ -145,7 +145,7 @@ export const PARTS = [
 
   // Fren. stop: gücü; model: biçimi ve yüzeyleri (models/brake-kit.js); rotor: disk çapı (m); color: kaliper ve kol eloksalı
   brake('br_orj', 'Factory brakes', null, 0, { desc: 'Came with the bike' }),
-  brake('br_tel', 'Cable discs', null, 0, { desc: 'Stops late', fits: ['trail', 'dirt'], stop: 40, model: 'mech', rotor: 0.16, color: '#4a4d50' }),
+  brake('br_tel', 'Cable discs', null, 0, { desc: 'Stops late', lend: ['trail', 'dirt'], stop: 40, model: 'mech', rotor: 0.16, color: '#4a4d50' }),
   brake('br_h2', 'Shimada Duo', 'Black', 1500, { desc: 'Stops with one finger', stop: 65, model: 'hyd2', rotor: 0.18, color: '#22252a' }),
   brake('br_m5', 'Magma M5', 'Black', 2300, { desc: 'Four pistons, long lever', stop: 77, model: 'm5', rotor: 0.203, color: '#22252a' }, 3),
   brake('br_guild', 'Stram Guild R', 'Black', 2400, { desc: 'Strong, light on the finger', stop: 74, model: 'guild', rotor: 0.18, color: '#22252a' }, 2),

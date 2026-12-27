@@ -1,4 +1,4 @@
-import { FACTORY, ITEMS, NEED, SLOTS, byId, choices, deriveStats, fits, frameOf, missing, plainOf, sameModel, stock, withBike, worn } from '../data/catalog.js';
+import { FACTORY, ITEMS, NEED, SLOTS, byId, choices, deriveStats, frameOf, missing, plainOf, sameModel, stock, suits as suitable, withBike, worn } from '../data/catalog.js';
 import { BRAND } from '../data/markalar.js';
 import { coins, num, t } from '../i18n/index.js';
 import { lookOf, pictureOf, stockName } from '../models/bike-kit.js';
@@ -97,11 +97,11 @@ export function createGarage(ctx) {
   function parts() {
     const b = bike(), frame = L().frame, plain = byId[plainOf(slot)], seen = new Map(), same = byId[`${FACTORY[slot]}.${b.id}`], own = !frame && same ? twin(same) : '';
     for (const i of store().spares(b.id, slot)) if (i.from && i.from !== b.id) { const k = twin(i), had = seen.get(k); if (k !== own && (!had || !on(had.id) && (on(i.id) || i.worth > had.worth))) seen.set(k, i); }
-    const list = frame ? ITEMS.filter(i => i.slot === slot && fits(i, b) && (i.price > 0 || i === plain && !NEED.includes(slot))) : choices(b, slot); for (const i of store().spares(b.id, slot)) if (!i.from && !list.includes(i) && stock(b, slot) !== i) list.push(i);
+    const list = frame ? ITEMS.filter(i => i.slot === slot && suitable(i, b) && (i.price > 0 || i === plain && !NEED.includes(slot))) : choices(b, slot); for (const i of store().spares(b.id, slot)) if (!i.from && !list.includes(i) && stock(b, slot) !== i) list.push(i);
     const rank = i => (i === plain || i.id === FACTORY[slot] ? 0 : mine(i) ? 1 : 2); return list.concat(...seen.values()).sort((p, q) => rank(p) - rank(q) || p.price - q.price);
   }
   /** Modelin kancadaki rengi: takılı olan, yoksa seçili olan, yoksa senin olan. */
-  const face = g => g.find(i => on(i.id)) || g.find(i => i.id === sel) || g.find(mine) || g[0], suits = i => !isPart(slot) || fits(i, bike());
+  const face = g => g.find(i => on(i.id)) || g.find(i => i.id === sel) || g.find(mine) || g[0], suits = i => !isPart(slot) || suitable(i, bike());
   const chosen = () => items.querySelector('[aria-selected=true]');
   /** Seçilen görünmüyorsa liste ona gider. Sıra başından hizalanır ve üstünde bir sıra daha kalır; dipteki pay son sırada da hizayı korur: hiçbir göz sekmenin altında kesik durmaz. */
   function seek(soft) {

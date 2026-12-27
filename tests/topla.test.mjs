@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { DEFAULT_LOADOUT, FACTORY, ITEMS, NEED, PRO_LOADOUT, byId, deriveStats, fits, frameOf, missing, partClass, poolOf, stock, withBike, worn } from '../src/data/catalog.js';
+import { DEFAULT_LOADOUT, FACTORY, ITEMS, NEED, PRO_LOADOUT, byId, deriveStats, fits, frameOf, missing, partClass, suits, poolOf, stock, withBike, worn } from '../src/data/catalog.js';
 import { factoryId, worthOf } from '../src/data/kadro.js';
 import { SALES_FROM, saleAt } from '../src/data/market.js';
 import { createBus } from '../src/core/events.js';
@@ -48,7 +48,7 @@ test('fabrika parçası da takılır: ucuz çatal pahalı kadroyu düşürür, p
   for (const b of bikes) for (const slot of ['fork', 'shock', 'rims', 'bar', 'grips', 'saddle', 'pedals', 'brakes', 'tires', 'hub']) {
     const id = factoryId(b, slot); if (slot === 'shock' && !b.geo.shock) { assert.equal(id, null); continue; } const it = byId[id]; assert.ok(it?.slot === slot, `${b.id} ${slot} ${id}`); assert.ok(fits(it, b), `${b.id} kendi parçası olmalı: ${id}`); assert.equal(worn(withBike(DEFAULT_LOADOUT, b.id, { [slot]: id }), slot), stock(b, slot));
   }
-  for (const b of bikes) for (const q of bikes) for (const slot of ['fork', 'rims']) if (partClass(b) !== partClass(q)) assert.ok(!fits(byId[factoryId(b, slot)], q), `${b.id} ${slot} ${q.id}`); assert.ok(!fits(byId['ri_orj.lodos'], byId.kartal), '29 arka teker 27.5 kadroya girmez'); assert.ok(!fits(byId.br_tel, byId.kartal) && fits(byId.br_tel, byId.keci));
+  for (const b of bikes) for (const q of bikes) for (const slot of ['fork', 'rims']) if (partClass(b) !== partClass(q)) assert.ok(!fits(byId[factoryId(b, slot)], q), `${b.id} ${slot} ${q.id}`); assert.ok(!fits(byId['ri_orj.lodos'], byId.kartal), '29 arka teker 27.5 kadroya girmez'); assert.ok(!suits(byId.br_tel, byId.kartal) && suits(byId.br_tel, byId.keci));
 });
 
 test('toplama: eksikken binilmez, sırayla takılır, biten binilir; öteki bisiklet hiç bozulmaz', () => {
