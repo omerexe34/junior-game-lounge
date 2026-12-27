@@ -14,6 +14,7 @@ import { READ, thing } from './telefon.js';
 const PACE = 1.35, LATE = 3.6, STILL = 1, FAR = 2.7, SIDE = 0.42, WIDE = 54 * Math.PI / 180, ORBIT = 1.7; // m/s; sn; m/s: bundan yavaş süren de oturabilir; m: kameranın uzaklığı, yana payı; rad: dikey görüş; parmağın döndürme gücü
 const SEE = 150, CROWD = 32, SUN = 5; // m: izlenecek sürücü, izlenecek kasabalı; dinlenirken güneş bu kadar kat hızlı yürür
 const LIFT = 0.32, PITCH = -0.2; // m, rad: kamera bankın arkasındaki çitin üstünden bakar
+const ASIDE = 1.8, BODY = 0.4, TALL = 1.8; // m: kameranın yanında açık olması istenen; kameranın girmediği insanın yarıçapı, boyu
 const WIDER = 1.3; // bundan çok yaklaştırınca oturanın gözünden bakılır
 
 export function createOturma({ camera, ground, world, life, player: P, ph, avatar, cam, bus, view, tel, others, room, closed = () => false, cat = life?.cats }) {
@@ -67,23 +68,29 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
 
   /* ---- Kamera ---- */
   /** Bakışın başı: oturanın omzunun üstünden, arkası en açık yandan. Her yan kapalıysa kendi gözünden. */
-  function frame0() { let best = 0, top = -1; hinge(); for (const o of [0.5, -0.5, 0.95, -0.95, 0.15, 1.6, -1.6, 2.6, -2.6]) { const d = Math.min(FAR, back(q.yaw + o, PITCH, FAR)) - Math.abs(o) * 0.35; if (d > top) { top = d; best = o; } } eye.aspect = camera.aspect; eye.start(q.yaw + best, PITCH); room0 = Math.max(0.3, top); }
+  function frame0() { let best = 0, top = -1; hinge(); for (const o of [0.5, -0.5, 0.95, -0.95, 0.15, 1.6, -1.6, 2.6, -2.6]) { const f = Math.min(FAR, back(q.yaw + o, PITCH, FAR)), d = f - Math.abs(o) * 0.35 - cramped(q.yaw + o, f); if (d > top) { top = d; best = o; } } eye.aspect = camera.aspect; eye.start(q.yaw + best, PITCH); room0 = clamp(back(eye.yaw, PITCH, FAR), 0.3, FAR); }
+  /** Kameranın iki yanı: dibindeki direk, bez ya da insan görüşün yarısını kapatacaksa o yan ucuza gitmez. */
+  function cramped(yaw, d) { const c = Math.cos(PITCH), u = d / FAR, x = pivot.x - Math.sin(yaw) * c * d - Math.cos(yaw) * SIDE * u, y = pivot.y - Math.sin(PITCH) * d + LIFT * u, z = pivot.z - Math.cos(yaw) * c * d + Math.sin(yaw) * SIDE * u; let k = 0; for (const a of [0.62, 0.34, -0.34, -0.62]) { const dx = Math.sin(yaw + a) * c, dy = Math.sin(PITCH), dz = Math.cos(yaw + a) * c; k += 1 - Math.min(ASIDE, ground.ray(x, y, z, dx, dy, dz, ASIDE, 0.05), leaves(x, y, z, dx, dy, dz, ASIDE)) / ASIDE; } return k * 0.6; }
   const hinge = () => { pivot.x = q.x + Math.sin(q.yaw) * 0.1; pivot.y = q.sy + q.h + 0.78; pivot.z = q.z + Math.cos(q.yaw) * 0.1; };
-  /** Yerin çevresindeki çalılar otururken bir kez toplanır: çarpışmazlar ama kamera yaprağın içinde kalmasın. */
-  const leafy = []; function gather() { leafy.length = 0; for (const b of world.calilar || []) if (Math.hypot(b.x - q.x, b.z - q.z) < FAR + SIDE + b.r + 0.3 && Math.abs(b.y - q.sy) < 2.5) leafy.push(b); }
-  /** Başın yanından (dx, dy, dz) yönünde l kadar giderken ilk çalıya uzaklık. */
-  function leaves(dx, dy, dz, l) {
-    const f = dx * dx + dz * dz; if (f < 1e-6) return l; for (let i = 0; i < leafy.length; i++) { const b = leafy[i], ox = pivot.x - b.x, oz = pivot.z - b.z, h = (ox * dx + oz * dz) / f, c = (ox * ox + oz * oz - b.r * b.r) / f, D = h * h - c; if (D <= 0) continue; const R = Math.sqrt(D), out = Math.min(l, -h + R), top = b.y + b.h + 0.12; let a = Math.max(0, -h - R); if (out <= a) continue;
-      if (pivot.y + dy * a > top) { if (pivot.y + dy * out > top) continue; a = (top - pivot.y) / dy; } if (a < l) l = a; } return l;
+  /** Yerin çevresindeki çalılar ve duran seyirciler otururken bir kez toplanır: çarpışmazlar ama kamera yaprağın ya da birinin içinde kalmasın. */
+  const leafy = []; function gather() { leafy.length = 0; for (const b of world.calilar || []) if (Math.hypot(b.x - q.x, b.z - q.z) < FAR + SIDE + b.r + 0.3 && Math.abs(b.y - q.sy) < 2.5) leafy.push(b); for (const c of world.seyirci || []) if (Math.hypot(c.x - q.x, c.z - q.z) < FAR + ASIDE && Math.abs(c.y - q.sy) < 3) leafy.push({ x: c.x, y: c.y, z: c.z, r: BODY, h: TALL }); }
+  /** (px, py, pz)'den (dx, dy, dz) yönünde l kadar giderken ilk çalıya ya da insana uzaklık. */
+  function leaves(px, py, pz, dx, dy, dz, l) {
+    for (let i = 0; i < leafy.length; i++) { const b = leafy[i]; l = past(px, py, pz, dx, dy, dz, l, b.x, b.y, b.z, b.r, b.h); } const W = life?.walkers?.list; if (W) for (let i = 0; i < W.length; i++) { const w = W[i]; if (!w.gone && Math.abs(w.x - px) < 5 && Math.abs(w.z - pz) < 5) l = past(px, py, pz, dx, dy, dz, l, w.x, w.y, w.z, BODY, TALL); } return l;
+  }
+  /** Dik bir silindire (x, y, z; r, h) kadar yol; önünde değilse l. */
+  function past(px, py, pz, dx, dy, dz, l, x, y, z, r, tall) {
+    const f = dx * dx + dz * dz; if (f < 1e-6) return l; const ox = px - x, oz = pz - z, h = (ox * dx + oz * dz) / f, c = (ox * ox + oz * oz - r * r) / f, D = h * h - c; if (D <= 0) return l; const R = Math.sqrt(D), out = Math.min(l, -h + R), top = y + tall + 0.12; let a = Math.max(0, -h - R); if (out <= a || Math.max(py + dy * a, py + dy * out) < y) return l;
+    if (py + dy * a > top) { if (py + dy * out > top) return l; a = (top - py) / dy; } return a < l ? a : l;
   }
   /** Başın yanından geriye, engele kadar. */
-  function back(yaw, pitch, max) { const c = Math.cos(pitch), rx = -Math.cos(yaw) * SIDE, rz = Math.sin(yaw) * SIDE; let dx = -Math.sin(yaw) * c * max + rx, dy = -Math.sin(pitch) * max + LIFT, dz = -Math.cos(yaw) * c * max + rz; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; return Math.max(0, Math.min(ground.ray(pivot.x, pivot.y, pivot.z, dx, dy, dz, l + 0.3, 0.16), leaves(dx, dy, dz, l + 0.3)) - 0.3) / l * max; }
+  function back(yaw, pitch, max) { const c = Math.cos(pitch), rx = -Math.cos(yaw) * SIDE, rz = Math.sin(yaw) * SIDE; let dx = -Math.sin(yaw) * c * max + rx, dy = -Math.sin(pitch) * max + LIFT, dz = -Math.cos(yaw) * c * max + rz; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; return Math.max(0, Math.min(ground.ray(pivot.x, pivot.y, pivot.z, dx, dy, dz, l + 0.3, 0.16), leaves(pivot.x, pivot.y, pivot.z, dx, dy, dz, l + 0.3)) - 0.3) / l * max; }
   /** cam.update'ten sonra, telefondan önce: kamerayı oturanın yanına alır. */
   function look(dt, real) {
     if (phase !== 'seat' && phase !== 'rise') return; const down = phase === 'seat', L = tel?.up; blend = clamp(blend + (down ? real / 1 : -real / (RISE * 0.9)), 0, 1); hinge(); if (down) track(real);
     const near = following || want || eye.want > WIDER; inn = clamp(inn + (near && down ? real / 0.55 : -real / 0.55), 0, 1); const k = smooth(0, 1, inn), b = smooth(0, 1, blend);
     eye.aspect = camera.aspect; eye.update(real, following && seen ? target : null, pivot.x, pivot.y, pivot.z, 0); const cp = Math.cos(eye.lookPitch), sy = Math.sin(eye.lookYaw), cy = Math.cos(eye.lookYaw), sp = Math.sin(eye.lookPitch), free = Math.min(FAR, back(eye.lookYaw, eye.lookPitch, FAR)); room0 = free < room0 ? damp(room0, free, 26, real) : damp(room0, free, 2.4, real); const d = Math.min(room0, free) * (1 - k), u = d / FAR;
-    let x = pivot.x - sy * cp * d - cy * SIDE * u, y = pivot.y - sp * d + LIFT * u, z = pivot.z - cy * cp * d + sy * SIDE * u; const g = ground.height(x, z, y + 0.4) + 0.22; if (y < g) y = g; if (ground.inside(x, y, z)) { x = pivot.x; y = pivot.y; z = pivot.z; room0 = 0; }
+    let x = pivot.x - sy * cp * d - cy * SIDE * u, y = pivot.y - sp * d + LIFT * u, z = pivot.z - cy * cp * d + sy * SIDE * u; const g = ground.height(x, z, Math.max(y + 0.02, Math.min(y + 0.4, pivot.y + 0.25))) + 0.22; /* başının üstündeki tente yer sayılmaz */ if (y < g) y = g; if (ground.inside(x, y, z)) { x = pivot.x; y = pivot.y; z = pivot.z; room0 = 0; }
     const C = camera.position; C.set(lerp(C.x, x, b), lerp(C.y, y, b), lerp(C.z, z, b)); aim.set(eye.lookPitch, eye.lookYaw + Math.PI, 0); quat.setFromEuler(aim); camera.quaternion.slerp(quat, b); camera.fov = lerp(camera.fov, lerp(WIDE, eye.fov, k) * 57.2958, b); camera.updateProjectionMatrix();
     const head = Math.hypot(C.x - pivot.x, C.y - pivot.y, C.z - pivot.z); avatar.rider.group.visible = head > 0.62; if (!L) { const zoom = down ? Math.max(1, lerp(1, eye.zoom, k)) : 1; view.zoom = zoom; world.setZoom?.(zoom); view.star = following && target.kind === 'rider' ? target.ref : null; }
     const a = wrap((L ? tel.eye.yaw : eye.yaw) - q.yaw); sit.look = damp(sit.look, Math.abs(a) > 2.1 ? 0 : clamp(a, -1.1, 1.1), 5, dt); sit.tilt = damp(sit.tilt, Math.abs(a) > 2.1 ? 0 : clamp(L ? tel.eye.pitch : eye.pitch, -0.6, 0.6), 5, dt);
