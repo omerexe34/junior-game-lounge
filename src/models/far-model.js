@@ -22,7 +22,7 @@ import { openWorker } from '../core/worker.js';
 import { boil } from './far-soup.js';
 import code from './far-worker.js?isci';
 
-export const TARGET = 2900, LOW = 1900, TINY = 1000, CROWDED = [760, 340]; // düşük ayarda sahnenin bütün bütçesi 140 bin üçgendir. CROWDED: kalabalığın ortak ağının iki düzeyi (far-crowd.js)
+export const TARGET = 2900, LOW = 1900, TINY = 1000, CROWDED = [800, 400]; // düşük ayarda sahnenin bütün bütçesi 140 bin üçgendir. CROWDED: kalabalığın ortak ağının iki düzeyi (far-crowd.js)
 const NB = Object.keys(BONE).length, CORE = B.clav, ARM = B.f0a - B.clav, CLOTH = 24, ART = 96; // ARM: bir yanın parmaksız kemik sayısı; CLOTH, ART: örneklenen tuvaller (px): küçük, çünkü her örnek çevresinin ortalaması olsun
 /** Sürücü kemiği -> uzak ağın kemiği. Parmaklar ele katılır. */
 const TO = Array.from({ length: BONE_COUNT }, (_, i) => { if (i < CORE) return NB + i; const s = i >= CORE + SIDE_N ? 1 : 0, k = i - CORE - s * SIDE_N; return NB + CORE + s * ARM + (k < ARM ? k : B.hand - CORE); }), FROM = TO.flatMap((to, i) => (TO.indexOf(to) === i ? [i] : []));
