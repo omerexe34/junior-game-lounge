@@ -42,8 +42,9 @@ const CIZ = {
   serit1(g, w, h) { yaz(g, [[YAZI.site, beyaz]], w / 2, h * 0.46, h * 0.92, w * 0.5); cizgi(g, 18, 0, h, 5, 14, 27, acik); cizgi(g, w - 176, 0, h, 5, 14, 27, acik); },
   serit2(g, w, h) { cizgi(g, -14, 0, h, 3, 14, 27, mavi); cizgi(g, w - 88, 0, h, 3, 14, 27, mavi); const q = yaz(g, ad(beyaz, acik), 106, h * 0.47, h * 0.92, w * 0.5, -1); yaz(g, [[YAZI.site, beyaz]], w - 106, h * 0.48, h * 0.76, w - 106 - q - 30, 1); },
 };
-/** Dikey bayrak: yazı aşağıdan yukarı okunur; direk soldadır, direğin tepede kıvrılıp örttüğü sol üst köşeye yazı girmez (cloth.js feather). */
-const yelken = (P, S, alt) => (g, w, h) => { g.fillStyle = alt; g.fillRect(0, h - 46, w, 46); g.save(); g.translate(w * 0.5, h * 0.53); g.rotate(-Math.PI / 2); yaz(g, P, 0, -w * 0.06, w * 0.5, h * 0.66); yaz(g, [[YAZI.site, S]], 0, w * 0.3, w * 0.23, h * 0.66); g.restore(); };
+/** Dikey bayrak: yazı aşağıdan yukarı okunur; direk soldadır. Yazı bezin %23'ü ile %79'u arasındadır: altında bez daralır (harf ezilir), üstünde direk kıvrılıp örter (cloth.js feather). */
+export const YELKEN_EN = 0.56;
+const yelken = (P, S, alt) => (g, w, h) => { g.fillStyle = alt; g.fillRect(0, h - 46, w, 46); g.save(); g.translate(w * 0.5, h * 0.49); g.rotate(-Math.PI / 2); yaz(g, P, 0, -w * 0.06, w * 0.5, h * YELKEN_EN); yaz(g, [[YAZI.site, S]], 0, w * 0.3, w * 0.23, h * YELKEN_EN); g.restore(); };
 Object.assign(CIZ, { yelken1: yelken(ad(beyaz), beyaz, acik), yelken2: yelken(ad(beyaz, acik), beyaz, mavi), yelken3: yelken(ad(mavi, acik), kara, kara) });
 const ZEMIN = { uzun1: mavi, uzun2: kara, uzun3: beyaz, pano1: mavi, pano2: kara, afis: beyaz, serit1: mavi, serit2: kara, yelken1: mavi, yelken2: kara, yelken3: beyaz };
 

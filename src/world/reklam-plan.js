@@ -19,24 +19,24 @@ export const YERLER = [
   { id: 'tepe', tur: 'cit', bez: 'uzun2', bag: ['e10', 'bas', 12, -3], yon: -PI / 2 },
   { id: 'zipper', tur: 'cit', bez: 'uzun1', bag: ['z9a', 'bas', -12, -1], yon: 0.7 * PI },
   { id: 'fener', tur: 'cit', bez: 'uzun3', bag: ['c7', 'bas', 11, -2], yon: PI },
-  { id: 'ust-gecit', tur: 'yelken', bez: 'yelken2', h: 4.2, bag: ['o8', 'bas', 5.5, -2.6], yon: PI },
+  { id: 'ust-gecit', tur: 'yelken', bez: 'yelken2', h: 4.6, bag: ['o8', 'bas', 5.5, -2.6], yon: PI },
   { id: 'dukkan', tur: 'levha', bez: 'afis', h: 2, bag: { yapi: 'dukkan', dx: -8.5, dz: 6 }, yon: 0.75 * PI },
   { id: 'saat', tur: 'cit', bez: 'uzun2', bag: ['c3', 'ayak', 10, 5], yon: -0.75 * PI },
   { id: 'carsi', tur: 'cit', bez: 'uzun3', bag: ['e2', 'ayak', -10.5, 8], yon: 0.75 * PI },
   { id: 'cati', tur: 'cati', bez: 'pano1', h: 2.6, bag: { ev: 6, x: 53.7, z: 12.6 }, yon: PI },
   { id: 'liman-bati', tur: 'cit', bez: 'uzun1', bag: ['z1b', 'ayak', -1, 11], yon: 0.95 * PI },
-  { id: 'mavna', tur: 'yelken', bez: 'yelken3', h: 4.4, bag: ['o1', 'ayak', 11.5, 11], yon: PI },
+  { id: 'mavna', tur: 'yelken', bez: 'yelken3', h: 4.8, bag: ['o1', 'ayak', 11.5, 11], yon: PI },
   // Maçka: yalnız yolun kıyısında, bordürün dışında; merdivenler boş kalır. Çalılar alçak bezi örter, bu yüzden yelken bayrak
-  { id: 'macka-teras', tur: 'yelken', bez: 'yelken1', h: 4.6, bag: { macka: 'teras', n: 0, u: 0.31, s: 0 }, aci: 1.1, dis: 0.7 },
-  { id: 'macka-dip', tur: 'yelken', bez: 'yelken3', h: 4.6, bag: { macka: 'gezinti', n: 0, u: 0.5, s: 1 }, aci: 1.1, dis: 0.7 },
+  { id: 'macka-teras', tur: 'yelken', bez: 'yelken1', h: 5.1, bag: { macka: 'teras', n: 0, u: 0.31, s: 0 }, aci: 1.1, dis: 0.7 },
+  { id: 'macka-dip', tur: 'yelken', bez: 'yelken3', h: 5.1, bag: { macka: 'gezinti', n: 0, u: 0.5, s: 1 }, aci: 1.1, dis: 0.7 },
   // Taş ocağı parkı ve dağ
   { id: 'park-inis', tur: 'levha', bez: 'pano1', h: 1.9, bag: { hat: 'buyuk', atla: 'devGap', son: 9, yan: -1 }, aci: 0.9, dis: 2.6 },
   { id: 'park-mega', tur: 'levha', bez: 'pano2', h: 1.9, bag: { hat: 'mega', atla: 'mega', son: 10, yan: -1 }, aci: 0.8, dis: 2.8 },
   { id: 'park-slalom', tur: 'cit', bez: 'uzun1', bag: { hat: 'kucuk', s: 92, yan: -1 }, aci: 0.7 },
   { id: 'dag-bitis', tur: 'cit', bez: 'uzun1', bag: { meydan: 'dag', dx: -9, dz: 11.5 }, yon: PI },
-  { id: 'dag-kaz', tur: 'yelken', bez: 'yelken1', h: 4.2, bag: { hat: 'kaz', atla: 'dam', son: 6, yan: -1 }, aci: 0.9, dis: 3 },
+  { id: 'dag-kaz', tur: 'yelken', bez: 'yelken1', h: 4.6, bag: { hat: 'kaz', atla: 'dam', son: 6, yan: -1 }, aci: 0.9, dis: 3 },
 ];
-const BOY = { cit: 0.86, levha: 2, yelken: 4.2, cati: 2.6 }, FAR = { cit: 130, levha: 130, yelken: 170, cati: 240 }, DIREK = '#dfe3e8';
+const BOY = { cit: 0.86, levha: 2, yelken: 4.6, cati: 2.6 }, FAR = { cit: 130, levha: 130, yelken: 170, cati: 240 }, DIREK = '#dfe3e8';
 /** Yakından uzağa denenecek kaymalar (m). */
 const KAY = []; for (let a = -8; a <= 8; a += 0.5) for (let b = -8; b <= 8; b += 0.5) KAY.push([a, b]); KAY.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
 
