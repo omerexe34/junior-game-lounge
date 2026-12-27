@@ -55,7 +55,7 @@ function shoes() { // önde sol tekin dış yanı, arkada sağ tek hafif dönük
 }
 const has = (...s) => (slot, name) => s.includes(slot) && !/^corap/.test(name);
 /** Kadronun ön üçgeni: çıkartmanın kartı. */
-const EK_DIR = { plate: [0.28, 0.12, 1], fender: [0.75, 0.42, 0.62], carry: [0.92, 0.30, 0.42], light: [0.55, 0.22, 0.85], bell: [0.55, 0.45, 0.75] }, extra = i => ({ ...partShot({ ...i, bike: i.model === 'kafes' ? 'marti' : 'kaya' }, EK_DIR[i.slot], (s, m, [, , z]) => s === i.slot && (i.slot !== 'light' || z > 0.2), { bring: i.model?.endsWith('+') ? (s, m, [, , z]) => (z < 0 ? [0, 0, 0.67] : null) : null }), env: i.krom ? 1.6 : 0 });
+const EK_DIR = { plate: [0.28, 0.12, 1], fender: [0.75, 0.42, 0.62], carry: [0.92, 0.30, 0.42], light: [0.55, 0.22, 0.85], bell: [0.55, 0.45, 0.75] }, extra = i => ({ ...partShot({ ...i, bike: i.model === 'kafes' ? 'marti' : 'kaya' }, EK_DIR[i.slot], (s, m, [, , z]) => s === i.slot && (i.slot !== 'light' || z > 0.2), { bring: i.model?.endsWith('+') ? (s, m, [, , z]) => (z < 0 ? [0, -0.06, 0.52] : null) : null }), env: i.krom ? 1.6 : 0 });
 const SHOT = {
   plate: extra, fender: extra, carry: extra, light: extra, bell: extra, sticker: i => ({ ...partShot({ ...i, bike: 'marti' }, [1, 0.16, 0.10], (s, m) => s === 'frame' && !/hose|kablo/.test(m)), crop: [0.50, -0.20, 0.17] }), // üst boruya yakın kare: kenarları söner
   neck: i => gearShot({ neck: i.id }, [0.35, 0.40, 0.90], slot => slot === 'boyun'), bag: i => gearShot({ bag: i.id }, i.style === 'bel' ? [-0.35, 0.22, -0.92] : [-0.45, 0.10, -0.88], slot => slot === 'canta'),
