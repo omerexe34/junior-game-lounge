@@ -9,7 +9,7 @@ import { DynamicDrawUsage, NormalBlending } from 'three';
 import { createRider } from '../src/models/rider.js';
 import aksiyon, { oturus, tutamak, yuz } from '../src/models/gear/aksiyon.js';
 import { KALIP } from '../src/models/gear/aksiyon-cihaz.js';
-import { createGoz, gozOf } from '../src/game/aksiyon-goz.js';
+import { createGoz, gozOf, tonOf } from '../src/game/aksiyon-goz.js'; import { createYuv } from '../src/game/film-cizim.js';
 import { kaskb } from '../src/models/gear/kaskb.js';
 import { pack } from '../src/models/packs.js';
 import { loadoutOf, wearOf } from '../src/net/wear.js';
@@ -114,6 +114,11 @@ test('mercek gölgelendiricisi: kullanılan her değişken bildirilmiş, bildiri
   let m; createGoz({ getContext: () => ({ invalidateFramebuffer() { } }), initTexture() { }, copyFramebufferToTexture() { }, render: s => { m = s.children[0].material; } }, 'mid').draw(gozOf(cams[0]), 800, 400, [800, 400]); const var1 = new Set();
   for (const kod of [m.vertexShader, m.fragmentShader]) { const adlar = [...kod.matchAll(/uniform\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+([^;]+);/g)].flatMap(x => x[1].split(',').map(y => y.trim())), geri = kod.replace(/uniform[^;]+;/g, ''); for (const [u] of geri.matchAll(/\bu[A-Z]\w*/g)) assert.ok(adlar.includes(u), `${u} bildirilmemiş`); for (const u of adlar) { var1.add(u); assert.ok(m.uniforms[u], `${u} verilmiyor`); } }
   assert.deepEqual([...var1].sort(), Object.keys(m.uniforms).sort());
+});
+test('saklanan film ekrandaki mercekle aynıdır: gölgelendiricide bildirilmemiş ad yok, renk ve gece aynı sayılardan', () => {
+  const kod = [], sayi = {}, gl = new Proxy({}, { get: (_, k) => (k === 'shaderSource' ? (q, m) => kod.push(m) : k === 'getUniformLocation' ? (q, n) => n : /^uniform\d/.test(k) ? (n, ...v) => { sayi[n] = v.flat(); } : k === 'getProgramParameter' ? () => true : k === 'isContextLost' ? () => false : typeof k === 'string' && k === k.toUpperCase() ? 1 : () => ({})) }), doc = { createElement: () => ({ getContext: () => gl }) };
+  const z = gozOf(byId.ca_osmo6), y = createYuv(1920, 1080, doc, { ...z, oran: 2.2 }), F = kod[1], adlar = [...F.matchAll(/uniform\s+\w+\s+([^;]+);/g)].flatMap(x => x[1].split(',').map(q => q.trim())); for (const [u] of F.replace(/uniform[^;]+;/g, '').matchAll(/\bu[A-Z]\w*/g)) assert.ok(adlar.includes(u), u + ' bildirilmemiş');
+  y.take({}, false); assert.ok(!sayi.uG, 'mercekten değilken kare olduğu gibi'); y.take({}, true, 0); assert.deepEqual([sayi.uC, sayi.uG], tonOf(z, 0)); assert.equal(sayi.uL[3], 1); y.take({}, true, 1); assert.deepEqual(sayi.uG, tonOf(z, 1)[1]); assert.ok(tonOf(z, 1)[1][3] > tonOf(z, 0)[1][3] + 1.5); y.take({}, false); assert.equal(sayi.uL[3], 0);
 });
 test('her kameranın gözü tanınır: açı, renk ya da sarsıntı ötekinden belirgin ayrıdır; en pahalısı en geniştir; düşük ayarda da ayrıdır', () => {
   const Z = [...new Map(cams.map(c => [c.model, gozOf(c)])).entries()].filter(([, z]) => !z.cubuk), en = Math.max(...Z.map(([, z]) => z.aci)); assert.equal(gozOf(byId.ca_vizyon).aci, en); assert.ok(Z.every(([m, z]) => m === 'vizyon' || z.aci <= en - 10), 'en genişi on derece önde');
