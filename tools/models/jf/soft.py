@@ -64,7 +64,7 @@ def agree(X, N, T, lim):
 
 
 def write(path, parts, rig, body=None, meta=None, rays=64, reach=0.14, pose='atak'):
-    """SPart.opt: scale (sadeleştirme payı; tek sayı ya da düzey başına dört sayı), floor (en koyu gölge 0..1), floors (malzeme adına göre floor), calm (gölge yumuşatma turu), dikissiz (yumuşatma resim dikişini aşar), ilk (paketteki en ince düzey; daha incesi yazılmaz, oyun meta.ilk'i kullanır), alone (gövdeden gölge almaz), own (her düzey yalnız kendi ağından gölge alır), morph (oyunda duruşa göre karışan alt adları: sadeleştirme onları da gözetir), uvw (dokunun bir biriminin metre karşılığı: sadeleştirme resmin kaymasını da hata sayar). parts: ad -> SPart. body: (v, tri) gövde (duruşta gölge düşürür). Ortam gölgesi 'pose' duruşunda hesaplanır."""
+    """SPart.opt: scale (sadeleştirme payı; tek sayı ya da düzey başına dört sayı), floor (en koyu gölge 0..1), floors (malzeme adına göre floor), calm (gölge yumuşatma turu), dikissiz (yumuşatma resim dikişini aşar), ilk (paketteki en ince düzey; daha incesi yazılmaz, oyun meta.ilk'i kullanır), alone (gövdeden gölge almaz), own (her düzey yalnız kendi ağından gölge alır), morph (oyunda duruşa göre karışan alt adları: sadeleştirme onları da gözetir), poz (sadeleştirmenin gözettiği ikinci duruş: dirsek bükülünce de yuvarlak kalır), uvw (dokunun bir biriminin metre karşılığı: sadeleştirme resmin kaymasını da hata sayar). parts: ad -> SPart. body: (v, tri) gövde (duruşta gölge düşürür). Ortam gölgesi 'pose' duruşunda hesaplanır."""
     J, Bl, total = {'mats': MATS, 'parts': {}, 'meta': meta or {}}, [], np.zeros(4, int)
     for name, p in parts.items():
         v, n, t, m, k = p.arrays()[:5]; uv, bi, bw, fx, alts = p.soft(); opt = getattr(p, 'opt', {}); sc = opt.get('scale', 1.0)
@@ -73,7 +73,7 @@ def write(path, parts, rig, body=None, meta=None, rays=64, reach=0.14, pose='ata
         floor = np.array([opt.get('floors', {}).get(a, opt.get('floor', 0.0)) for a in MATS])
         for L in range(4):
             if L < opt.get('ilk', 0): head['l'].append(None); info.append(0); continue
-            r = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, sc[L] if isinstance(sc, (list, tuple)) else sc, np.hstack([alts[a][0] - v for a in opt['morph']]) if opt.get('morph') else uv * opt['uvw'] if opt.get('uvw') else None)
+            r = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, sc[L] if isinstance(sc, (list, tuple)) else sc, np.hstack([alts[a][0] - v for a in opt['morph']]) if opt.get('morph') else B.skin(v, dense(bi, bw, rig.n), rig.poses[opt['poz']]) if opt.get('poz') else uv * opt['uvw'] if opt.get('uvw') else None)
             if len(r) == 0: head['l'].append(None); info.append(0); continue
             occ = bake.Occluder([(vp, np_, r)]) if opt.get('own') else occ; u, iv = np.unique(r, return_inverse=True); r = iv.reshape(-1, 3); ao = np.clip(calm(occ.ao(vp[u], np_[u], rays, reach), r, opt.get('calm', 0), (v[u], n[u]) if opt.get('dikissiz') else None), floor[m[u]], 1); raw = np.zeros((len(u), 24), np.uint8); raw[:, :6] = np.round((v[u] - lo) / s).clip(0, 65535).astype('<u2').view(np.uint8).reshape(-1, 6); raw[:, 6] = m[u]; raw[:, 7] = np.round(ao * 255); nr = agree(v[u], unit(n[u]), r, AGREE[L]); raw[:, 8:12] = bake.oct_encode(nr).astype('<i2').view(np.uint8).reshape(-1, 4)
             raw[:, 12:16] = np.round(np.clip(uv[u], 0, 1) * 65535).astype('<u2').view(np.uint8).reshape(-1, 4); raw[:, 16:20] = bi[u]; raw[:, 20:23] = bw[u, :3]; raw[:, 23] = np.round(np.clip(fx[u], 0, 1) * 255)
