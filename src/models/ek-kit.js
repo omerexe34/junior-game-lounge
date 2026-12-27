@@ -67,7 +67,7 @@ function plate(b, x, lv, L) {
 /** Tekerin üstündeki çamurluk: a0..a1 dingil çevresinde açı (0 direksiyon ekseni yönü, + ileri; radyan). */
 const FENDER = { kisa: { a: [-1.02, 0.34], w: 0.050, tip: 0.72 }, uzun: { a: [-1.36, 0.62], w: 0.053, tip: 0.86, flare: 1 } };
 function fender(b, x, lv, L) {
-  const { o, FM, set } = x, K = FENDER[set.fender.model.split('+')[0]], s = new Ink(), R = o.R + Math.max(0.0125, (o.gap || 0) * 0.55), hw = Math.min(K.w, o.legX - 0.026), nu = L(10, 7, 4, 4), nv = L(26, 15, 9, 7), [a0, a1] = K.a, zc = o.rake, print = uvIn(EK_BOX.print);
+  const { o, FM, set } = x, K = FENDER[set.fender.model.split('+')[0]], s = new Ink(), R = o.R + Math.max(0.0125, (o.gap || 0) * 0.55), hw = Math.min(K.w, o.legX - 0.026), nu = L(10, 7, 4, 4), nv = L(26, 15, 8, 7), [a0, a1] = K.a, zc = o.rake, print = uvIn(EK_BOX.print);
   const W = v => { const q = Math.min(1, v / 0.16), e = Math.min(1, (1 - v) / 0.12), k = 1 - (1 - q) ** 2.2 * 0.62, t = 1 - (1 - e) ** 2.2 * 0.55; return hw * k * t * (v < 0.42 ? 1 + (K.flare ? 0.34 : 0.10) * Math.sin(Math.PI * Math.min(1, v / 0.42)) : 1); }; // bacakların arkasında genişler
   const P = (u, v, side) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, X = q * W(v), r = R - 0.022 * Math.abs(q) ** 2.6 + 0.0035 * Math.exp(-((q / 0.16) ** 2)) - (side < 0 ? 0.0018 : 0); return [X, Math.cos(a) * r, zc + Math.sin(a) * r]; }, N = (u, v) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, t = 0.022 * 2.6 * Math.abs(q) ** 1.6 * Math.sign(q) / W(v), l = Math.hypot(1, t); return [t / l, Math.cos(a) / l, Math.sin(a) / l]; };
   // Çatalın kemeri tam üstünden geçer (a = 0): arkasına çizgiler, önüne enine yazılmış ad düşer; ad bölünmez, karşıdan bakınca düz okunur
