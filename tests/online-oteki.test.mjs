@@ -140,3 +140,9 @@ test('kareler yetişmeyince önce üçgen, uzun sürerse uzaktan dörder kişi a
     assert.ok(log[0][0] > 1 && log[0][1] === 1 && log[1][0] > 15, 'tempo beklenmeden kişi azaldı'); assert.ok(log.length <= 12, `on dakikada ${log.length} değişim`); assert.ok(O.list.filter(q => q.on).every(q => q.place < 16), 'yakındaki kayboldu'); const back = log.filter((e, i) => i && e[1] < log[i - 1][1]).map(e => e[0]); for (let i = 2; i < back.length; i++) assert.ok(back[i] - back[i - 1] > 1.5 * (back[i - 1] - back[i - 2]), 'sabrı uzamıyor');
   });
 });
+
+test('sade düzeylerde kurulan lastiğin yüzü dışarı bakar: ters olsa tekerin içi görünür, göğü yansıtıp açık gri olurdu', async () => {
+  const { BONE } = await import('../src/models/bike-spec.js'), far = createFarRider({ quality: { level: 'mid' }, toneOf: null }); finish(far.dressing(DEFAULT_LOADOUT)); const { index, attributes: { position: { array: p }, normal: { array: q }, aSkin } } = far.mesh.geometry, L = far.mesh.geometry.userData.levels; let n = 0, bad = 0;
+  for (let i = L[0]; i < L[0] + L[1]; i += 3) { const [a, b, c] = [0, 1, 2].map(k => index.getX(i + k) * 3); if (![BONE.wheelF, BONE.wheelR].includes(aSkin.array[a / 3 * 4])) continue; const u = [0, 1, 2].map(k => p[b + k] - p[a + k]), v = [0, 1, 2].map(k => p[c + k] - p[a + k]), g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const m = [0, 0, 0]; for (const t of [a, b, c]) { const x = q[t / 3 * 2] / 32767, y = q[t / 3 * 2 + 1] / 32767, z = 1 - Math.abs(x) - Math.abs(y), f = Math.max(-z, 0); m[0] += x + (x >= 0 ? -f : f); m[1] += y + (y >= 0 ? -f : f); m[2] += z; } n++; if (g[0] * m[0] + g[1] * m[1] + g[2] * m[2] <= 0) bad++; } assert.ok(n >= 120 && bad < n * 0.05, `${bad}/${n}`);
+});
