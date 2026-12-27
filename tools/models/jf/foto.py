@@ -77,7 +77,7 @@ def levha(p, poly, z, t, mat='lowers', b=0.0012, d=None, levels=(0, 1, 2, 3), bo
         j = (i + 1) % n
         s = np.array([m[i, 0], m[i, 1], 0.0])
         bev = M.unit(s * d + zn * b) if b else s
-        for q, nn in (((A[i], A[j], B[j], B[i]), bev), ((B[i], B[j], C[j], C[i]), s)):
+        for q, nn in (((A[i], A[j], B[j], B[i]), bev), ((B[i], B[j], C[j], C[i]), s))[0 if b else 1 :]:
             V.append(np.array(q))
             N.append(np.tile(nn, (4, 1)))
             K.append(np.array([[0, 1, 2], [0, 2, 3]]) + k)
@@ -86,6 +86,9 @@ def levha(p, poly, z, t, mat='lowers', b=0.0012, d=None, levels=(0, 1, 2, 3), bo
     if side < 0:
         mesh = M.mirror(mesh)
     for L in levels:
+        if L == 3 and b:  # uzakta pah yok
+            levha(p, poly, z, t, mat, 0.0, levels=(3,), both=both, side=side)
+            continue
         p.ready += [(q, mat, LEVEL[L]) for q in ((mesh, M.mirror(mesh)) if both else (mesh,))]
     return mesh
 
@@ -100,6 +103,36 @@ def yazi(p, name, h, at, u, n, mat='lowers', keep=HIGH, step=6.0):
     v = np.cross(n, u)
     q = np.asarray(at, float) + V[:, :1] / 1000 * u + V[:, 1:] / 1000 * v
     p.add(M._outward(q, np.tile(n, (len(q), 1)), T), mat, keep)
+
+
+def boru_yazi(p, name, h, x, y, ang, r, z, mat='dark', e=1, up=1):
+    """Dik borunun çevresine sarılan yazı. ang: 0 ön, 90 dış; e: hangi bacak, up -1: baş aşağı."""
+    from parts.shocks_ortak import dice
+
+    V, T = dice(mark(name, h * 1000), 0, 3.0)
+    a = np.radians(ang) + V[:, 0] / 1000 / r * up  # önden bakana soldan sağa
+    n = np.stack([np.sin(a), np.zeros(len(a)), np.cos(a)], 1)
+    p.add(M._outward(np.array([e * x, y, z]) + n * r + np.array([0, 1.0, 0]) * (V[:, 1:] / 1000 * up), n, T), mat, NEAR)
+
+
+def cizik(p, d, y, ang, w, h=0.0006, mat='steel', e=1):
+    """İç borudaki yol çizgisi: w derece genişliğinde ince yay."""
+    a = np.radians(np.linspace(ang - w / 2, ang + w / 2, 5))
+    n = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
+    c, r = np.array([e * d.X, y, d.Z]), d.r + 0.00025
+    v = np.vstack([c + n * r + [0, h / 2, 0], c + n * r - [0, h / 2, 0]])
+    t = np.array([q for i in range(4) for q in ((i, i + 5, i + 6), (i, i + 6, i + 1))])
+    p.add(M._outward(v, np.vstack([n, n]), t), mat, NEAR)
+
+
+def mil_yazi(p, d, name, h, x, dy=0.0, r=0.0072):
+    """Dingilin önündeki açık renk yazı; teker takılıyken göbeğin içinde kalır."""
+    yazi(p, name, h, (x, dy, d.rake + r), (1, 0, 0), (0, 0, 1), 'steel', NEAR)
+
+
+def kaburga(p, d, poly, z0, k, t=0.0120, b=0.0011, levels=(0, 1, 2, 3)):
+    """Ağzın altından bacağa inen keskin döküm kaburgası. poly: [(x, ağızdan y)]; ön yüzü z0 + k * y düzlemidir."""
+    levha(p, [(x, d.S0 + y) for x, y in poly], lambda x, y: d.Z + z0 + k * (y - d.S0), t, b=b, d=b, levels=levels)
 
 
 def govde(p, d, prof, dip, bands, feet, cuts=(), extra=(), print_=0.022, seam=None, bevel=(), foot=0.012, join=0.008, soft=0.004, root=0.030):

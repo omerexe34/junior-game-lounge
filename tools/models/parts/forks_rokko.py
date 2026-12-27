@@ -65,11 +65,11 @@ OMUZ = np.array(
         (0.0540, 0.0720, 0.0382, 0.0430, 0.0538, 0.0395, 0.0020, 0.0030, 0.0080, 0.0070),
         (0.0670, 0.0515, 0.0408, 0.0320, 0.0520, 0.0340, 0.0020, 0.0040, 0.0130, 0.0115),
         (0.0815, 0.0275, 0.0415, 0.0180, 0.0496, 0.0250, 0.0022, 0.0060, 0.0190, 0.0165),
-        (0.0945, 0.0060, 0.0416, 0.0020, 0.0470, 0.0120, 0.0040, 0.0100, 0.0240, 0.0210),
-        (0.0955, -0.0130, 0.0418, -0.0150, 0.0428, 0.0040, 0.0160, 0.0190, 0.0245, 0.0220),
-        (0.0920, -0.0330, 0.0440, -0.0340, 0.0360, 0.0020, 0.0150, 0.0170, 0.0210, 0.0190),
-        (0.0850, -0.0520, 0.0515, -0.0525, 0.0286, 0.0010, 0.0118, 0.0135, 0.0160, 0.0175),
-        (0.0790, -0.0680, 0.0600, -0.0682, 0.0218, 0.0000, 0.0080, 0.0060, 0.0090, 0.0070),
+        (0.0945, 0.0060, 0.0416, 0.0020, 0.0450, 0.0120, 0.0040, 0.0100, 0.0240, 0.0210),
+        (0.0955, -0.0130, 0.0418, -0.0150, 0.0382, 0.0040, 0.0160, 0.0170, 0.0245, 0.0200),
+        (0.0920, -0.0330, 0.0440, -0.0340, 0.0310, 0.0020, 0.0150, 0.0170, 0.0210, 0.0190),
+        (0.0850, -0.0520, 0.0515, -0.0525, 0.0250, 0.0010, 0.0118, 0.0135, 0.0160, 0.0175),
+        (0.0790, -0.0680, 0.0600, -0.0682, 0.0208, 0.0000, 0.0080, 0.0060, 0.0090, 0.0070),
     ]
 )
 
@@ -92,8 +92,19 @@ def plaka_z(d):
 
 def plaka(p, d, dis, ic):
     z = plaka_z(d)
-    levha(p, [(x, d.S0 + y) for x, y in dis], z, 0.0050, b=0.0014, d=0.0011)
-    levha(p, [(x, d.S0 + y) for x, y in ic], lambda x, y: z(x, y) - 0.0009, 0.0042, b=0.0010, d=0.0008)
+    levha(p, [(x, d.S0 + y) for x, y in dis], z, 0.0050, b=0.0016, d=0.0015)
+    levha(p, [(x, d.S0 + y) for x, y in ic], lambda x, y: z(x, y) - 0.0016, 0.0042, b=0.0012, d=0.0010, levels=(0, 1, 2))
+
+
+# Omuzun altından bacağın ortasına inen sivri kaburga ve onun iki yanındaki yatık yanaklar (bacak ekseninden x, ağızdan y)
+KABURGA = [(-0.0062, 0.0030), (0.0056, 0.0030), (0.0054, -0.0300), (0.0040, -0.0540), (0.0006, -0.0700), (-0.0034, -0.0560), (-0.0056, -0.0300)]
+
+
+def sirt(p, d, X, k, z=0.0478, e=0.371):
+    kaburga(p, d, [(X + x, y) for x, y in k], z, e)
+    # yanaklar: plakanın alt kenarından geriye yatan iki kısa yüz; altlarında cep başlar
+    for w, zx in (([(0.0050, 0.0030), (0.0248, 0.0010), (0.0256, -0.0100), (0.0236, -0.0132), (0.0050, -0.0132)], -1.02), ([(-0.0056, -0.0122), (-0.0200, -0.0122), (-0.0226, 0.0010), (-0.0056, 0.0030)], 0.95)):
+        levha(p, [(X + x, d.S0 + y) for x, y in w], lambda x, y, zx=zx, w=w: d.Z + z - 0.0022 + zx * (x - X - w[0][0]) + 0.20 * (y - d.S0), 0.0090, b=0.0010, d=0.0010, levels=(0, 1))
 
 
 # Bağın önüne geçen siyah parça: ortası düz ve en önde, iki ucu omuz plakalarına doğru kırılıp yatar, altı ağzın yuvarlağını izler
@@ -121,13 +132,18 @@ SPLIT = dict(leg=(0.004, 0.004, 0.0088), up=(-0.004, 0.004, 0.0105), split=True)
 def ayak_zek(d, e, x0, x1, r=0.0158):
     """Ayak: dingil yuvasından bacağa uzun düz bir perdeyle çıkan üçgen döküm, iç yanında ikinci kısa kaburga."""
     f = boot((0, d.rake, r), (-0.0040, d.Z + 0.006, 0.0110), (0.0100, d.Z + 0.0100, 0.0090), x0, x1, 0.0022, 0.008)
-    web = boot((0.0010, d.rake + 0.0002, r - 0.0008), (0.0, d.Z + 0.008, 0.0090), (0.0500, d.Z + 0.0180, 0.0040), x1 - 0.0085, x1 - 0.0010, 0.0014, 0.010)
-    small = boot((0.0010, d.rake - 0.0010, r - 0.0020), (0.0, d.Z + 0.008, 0.0090), (0.0260, d.Z + 0.0160, 0.0040), x0 + 0.0010, x0 + 0.0060, 0.0014, 0.010)
-    f = S.union(S.union(f, web, k=0.0030), small, k=0.0030)
     if e < 0:
         g, lo, hi = f, f.lo, f.hi
         f = S.S(lambda v: g(v * [-1, 1, 1]), [-hi[0], lo[1], lo[2]], [-lo[0], hi[1], hi[2]])
     return f
+
+
+def perde(p, d, r, k=1.0):
+    """Ayağın önündeki yüz: dingil yuvasının alnından bacağa yatık çıkan, içe doğru kırılan düz döküm perdesi."""
+    q = [(-0.0180, 0.0098), (-0.0056, 0.0292), (-0.0056, 0.0486), (-0.0030, 0.0500), (0.0046, 0.0430), (0.0056, 0.0310), (0.0048, 0.0040), (-0.0180, 0.0040)]
+    a = d.rake + r + 0.0030
+    b = (a - (d.Z + 0.0205 * k)) / 0.0495
+    levha(p, [(d.X + x, y) for x, y in q], lambda x, y: a - b * y, 0.0240, b=0.0012, d=0.0012, levels=(0, 1, 2))
 
 
 def taban(p, d, dip, k=1.0):
@@ -137,7 +153,8 @@ def taban(p, d, dip, k=1.0):
     p.add(M.lathe([(0.0118 * k, -0.002), (0.0118 * k, 0.0010), (0.0106 * k, 0.0018)], o, w, 30, crease=30), 'cap', NEAR)
     dial(p, o, 0.0010, -0.0162, 0.0106 * k, 'cap', 26, 0.0006, seg=12)
     o = np.array([d.X, dip[1], d.Z])
-    swap(p, M.hexa(o - [0, 0.0082, 0], (0, 1, 0), 0.0134 * k, 0.0070), peg(o + [0, 0.002, 0], o - [0, 0.0082, 0], 0.0130 * k, 6), 'cap', PLAY)
+    p.add(M.lathe([(0.0128 * k, -0.002), (0.0128 * k, 0.0012), (0.0118 * k, 0.0018)], o, w, 30, crease=30), 'cap', NEAR)
+    swap(p, M.hexa(o - [0, 0.0082, 0], (0, 1, 0), 0.0134 * k, 0.0082), peg(o + [0, 0.002, 0], o - [0, 0.0082, 0], 0.0130 * k, 6), 'cap', PLAY)
     p.add(M.lathe([(0.0120 * k, 0.0080), (0.0112 * k, 0.0104), (0.0050, 0.0108), (0, 0.0100)], o, w, 24, crease=30), 'cap', HIGH)
 
 
@@ -151,14 +168,12 @@ def zek_lowers():
     br = omuz(d, OMUZ)
     post, holes = brake_mount(d, **SPLIT)
     feet = [S.union(ayak_zek(d, -1, 0.0556, 0.0790), ayak_zek(d, 1, 0.0556, 0.0790), k=0.0001), post]
-    cep = []
-    for e in (1, -1):  # omuzun altında, dış yanda ve sırtın iki yanında döküm cepleri
-        for q in ([(X - 0.0185, S0 - 0.0050), (X - 0.0062, S0 - 0.0050), (X - 0.0040, S0 - 0.0520), (X - 0.0070, S0 - 0.0520)], [(X + 0.0062, S0 - 0.0120), (X + 0.0190, S0 - 0.0120), (X + 0.0120, S0 - 0.0500), (X + 0.0040, S0 - 0.0500)]):
-            c = shapely.affinity.scale(F.soften(shapely.Polygon(q), 0.0022), e, 1, origin=(0, 0))
-            cep.append(prism(c, lambda x, y: Z + np.interp(y, [S0 - 0.055, S0 - 0.033, S0 - 0.013, S0], [0.0262, 0.0322, 0.0384, 0.0420]), 0.09, 'z', 0.0012))
-    govde(p, d, prof, dip, [br], feet, [delik(d, 0.0076), *holes, *cep], print_=0.0222, seam=S0 - 0.0010, bevel=(1, 2, 3, 4), root=0.020, join=0.0040, foot=0.007)
+    govde(p, d, prof, dip, [br], feet, [delik(d, 0.0076), *holes], print_=0.0222, seam=S0 - 0.0010, bevel=(1, 2, 3, 4), root=0.020, join=0.0040, foot=0.007)
+    perde(p, d, 0.0158)
     plaka(p, d, PLAKA, KUSAK)
+    sirt(p, d, X, KABURGA)
     takma(p, d, TAKMA)
+    mil_yazi(p, d, 'rokkos', 0.0056, 0.0)
     wiper(p, d)
     axle_ends(p, d, 0.0460, 0.0794, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0806, mat='cap')
     taban(p, d, dip)
@@ -171,18 +186,20 @@ def zek_lowers():
     return p.done()
 
 
-def zek_yazi():
-    """Sağ omuz plakasındaki seri adı ve siyah parçaya gömük marka; yalnız Ultimate'te takılır."""
-    p = Cast('zek.yazi')
-    d = ZEK
-    a, b = np.array([0.0556, 0.0738]), np.array([0.0988, 0.0032])
+def omuz_yazi(d, dis, h, bag):
+    """Sağ omuz plakasındaki seri adı ve siyah parçaya gömük marka; yalnız Ultimate'te takılır. bag: markanın (x, y, z)'si ve boyu."""
+    p = Cast(d.id + '.yazi')
+    a, b = np.array(dis[0]), np.array(dis[-1])
     u = (a - b) / np.linalg.norm(a - b)
-    c = (a + b) / 2 + np.array([u[1], -u[0]]) * -0.0058 - u * 0.0035
+    c = (a + b) / 2 - np.array([u[1], -u[0]]) * h * 1.15 - u * 0.0035
     x, y = c[0], d.S0 + c[1]
-    n = np.array([0, -0.112, 1.0])
-    yazi(p, 'ultimate', 0.0050, (-x, y, plaka_z(d)(x, y) + 0.0003), (u[0], u[1], 0), n)
-    yazi(p, 'rokko', 0.0070, (0.0150, d.S0 + 0.0622, d.Z + 0.0648), (1, 0, 0), (0, 0, 1), 'dark')
+    yazi(p, 'ultimate', h, (-x, y, plaka_z(d)(x, y) + 0.0003), (-u[0], u[1], 0), np.array([0, -0.112, 1.0]))
+    yazi(p, 'rokko', bag[3], (bag[0], d.S0 + bag[1], d.Z + bag[2]), (1, 0, 0), (0, 0, 1), 'dark')
     return p.done()
+
+
+def zek_yazi():
+    return omuz_yazi(ZEK, PLAKA, 0.0054, (0.0150, 0.0622, 0.0648, 0.0070))
 
 
 def kol_zek(a):
@@ -222,6 +239,14 @@ def zek_kapak(p, d, y, q=1.0):
     p.add(M.solid(S.box(o + [0, 0.0058, 0], (0.0086, 0.0012, 0.0020), None, 0.0005), 0.0006), 'cap', NEAR)
 
 
+def olcek(p, d):
+    """Borunun yuvadan çıktığı yerde açık renk çökme payı çizgileri ve küçük marka."""
+    for a in (-52, 52):
+        for k, w in ((0.0030, 26), (0.0052, 18), (0.0074, 12)):
+            cizik(p, d, d.low - k, a, w)
+    boru_yazi(p, 'rokkos', 0.0026, d.X, d.low - 0.0080, 0, d.r + 0.00025, d.Z, 'steel', -1)
+
+
 def zek_crown():
     """Dövme taç: tablanın önünden iki yana düz inen kalın kiriş, üstünde işlenmiş oluk; derin yuvarlak yuvalar, iri siyah düğme, kırmızı yol halkası."""
     p = Cast('zek.crown')
@@ -230,6 +255,7 @@ def zek_crown():
     tac(p, d, 0.0210, top, 0.0284, KOL_ZEK, kol_zek, k=0.0042, bevel=(7, 8, 9, 10, 11), lip=0.0003)
     zek_kapak(p, d, top)
     halka(p, d, d.X, d.low - 0.0250, 0.0011, 'knobB', 0.0016)
+    olcek(p, d)
     return p.done()
 
 
@@ -372,6 +398,7 @@ def tac_rokko(d, R, base, top, e, oluk, halka_=0.0250):
     tac(p, d, R, top, base, esnet(KOL_ZEK, d, top, e=e, oluk=oluk), kol_zek, k=0.0040, bevel=(7, 8, 9, 10, 11), lip=0.0003)
     zek_kapak(p, d, top, d.r / 0.0190)
     halka(p, d, d.X, d.low - halka_, 0.0011, 'knobB', 0.0016)
+    olcek(p, d)
     return p.done()
 
 
@@ -390,6 +417,7 @@ def govde_rokko(d, prof, dip, br, cep, foot, hose, print_, kapak, seam=-0.0010, 
     govde(p, d, prof, dip, [br], feet, [delik(d, 0.0076), *holes, *cut], print_=print_, seam=None if seam is None else S0 + seam, bevel=bevel, **{'root': 0.020, 'join': 0.0040, 'foot': 0.007, **k})
     wiper(p, d)
     axle_ends(p, d, x0 - 0.0096, axle + 0.0004, r=0.0075, ri=0.0050, flange=0.0104, xr=axle + 0.0016, mat='cap')
+    perde(p, d, foot, 0.94)
     taban(p, d, dip, 0.94)
     bleeder(p, d, S0 - 0.0100, 180, r=0.0044, out=kapak)
     hose_guide(p, d, *hose)
@@ -413,14 +441,15 @@ OMUZ_LYR = [
     (0.0532, 0.0730, 0.0388, 0.0410, 0.0528, 0.0395, 0.0020, 0.0030, 0.0070, 0.0065),
     (0.0650, 0.0545, 0.0402, 0.0310, 0.0512, 0.0340, 0.0020, 0.0040, 0.0125, 0.0110),
     (0.0795, 0.0310, 0.0402, 0.0190, 0.0488, 0.0250, 0.0022, 0.0060, 0.0190, 0.0165),
-    (0.0935, 0.0080, 0.0402, 0.0040, 0.0462, 0.0120, 0.0040, 0.0100, 0.0240, 0.0210),
-    (0.0960, -0.0080, 0.0408, -0.0110, 0.0428, 0.0040, 0.0165, 0.0190, 0.0245, 0.0220),
-    (0.0935, -0.0230, 0.0432, -0.0240, 0.0375, 0.0020, 0.0170, 0.0180, 0.0220, 0.0190),
-    (0.0880, -0.0400, 0.0490, -0.0405, 0.0300, 0.0010, 0.0140, 0.0145, 0.0170, 0.0165),
+    (0.0935, 0.0080, 0.0402, 0.0040, 0.0440, 0.0120, 0.0040, 0.0100, 0.0240, 0.0210),
+    (0.0960, -0.0080, 0.0408, -0.0110, 0.0380, 0.0040, 0.0165, 0.0190, 0.0245, 0.0220),
+    (0.0935, -0.0230, 0.0432, -0.0240, 0.0325, 0.0020, 0.0170, 0.0180, 0.0220, 0.0190),
+    (0.0880, -0.0400, 0.0490, -0.0405, 0.0262, 0.0010, 0.0140, 0.0145, 0.0170, 0.0165),
     (0.0790, -0.0600, 0.0600, -0.0602, 0.0208, 0.0000, 0.0080, 0.0060, 0.0090, 0.0070),
 ]
 PLAKA_LYR = [(0.0540, 0.0737), (0.0508, 0.0737), (0.0508, 0.0462), (0.0752, 0.0108), (0.0942, 0.0062), (0.0955, 0.0080)]
 KUSAK_LYR = [(0.0510, 0.0737), (0.0418, 0.0737), (0.0418, 0.0456), (0.0650, 0.0100), (0.0751, 0.0103), (0.0510, 0.0458)]
+KABURGA_LYR = [(-0.0050, 0.0080), (0.0044, 0.0080), (0.0042, -0.0280), (0.0030, -0.0480), (0.0002, -0.0620), (-0.0032, -0.0490), (-0.0046, -0.0280)]
 TAKMA_LYR = [
     (0, 0.0757, 0, 0.0550, 0.0628, 0.0470),
     (0.0200, 0.0754, 0.0195, 0.0548, 0.0626, 0.0470),
@@ -435,14 +464,17 @@ def lyrix_lowers():
     """ZEK'in ince kardeşi: aynı siyah parçalı alçak bağ, ama omuz daha dik iner, yanağı dar, bacağı 41 mm."""
     d = LYR
     prof = [(0.0198, 0.0), (0.0200, 0.06), (0.0204, 0.14), (0.0208, 0.22), (0.0210, -0.0520), (0.0216, -0.0380), (0.0243, -0.0140), (0.0248, -0.0090), (0.0248, -0.0012)]
-    z = [0.0242, 0.0302, 0.0362, 0.0400, 0.0400]
-    X = d.X
-    cep = [([(X - 0.0190, -0.0010), (X - 0.0060, -0.0010), (X - 0.0040, -0.0480), (X - 0.0066, -0.0480)], z), ([(X + 0.0040, -0.0060), (X + 0.0185, -0.0060), (X + 0.0160, -0.0280), (X + 0.0090, -0.0480), (X + 0.0034, -0.0480)], z)]
-    p = govde_rokko(d, prof, (-0.0140, -0.0225), omuz(d, OMUZ_LYR), cep, 0.0152, HOSE_LYR, 0.0209, 0.0243, axle=0.0770)
+    p = govde_rokko(d, prof, (-0.0140, -0.0225), omuz(d, OMUZ_LYR), [], 0.0152, HOSE_LYR, 0.0209, 0.0243, axle=0.0770)
     plaka(p, d, PLAKA_LYR, KUSAK_LYR)
+    sirt(p, d, d.X, KABURGA_LYR, 0.0474, 0.395)
     takma(p, d, TAKMA_LYR)
+    mil_yazi(p, d, 'rokkos', 0.0056, 0.0)
     tutucu(p, d, 0.0770, 0.0020, 0.0440)
     return p.done()
+
+
+def lyrix_yazi():
+    return omuz_yazi(LYR, PLAKA_LYR, 0.0050, (0.0130, 0.0640, 0.0631, 0.0064))
 
 
 def lyrix_crown():
@@ -472,8 +504,7 @@ def spike_lowers():
     """Tek renk, tek parça: üstü hafif kavisli bağ, uzun yatık omuz, ortasından bacağın önüne inen keskin sırt."""
     d = SPI
     prof = [(0.0196, 0.0), (0.0197, 0.06), (0.0199, 0.14), (0.0201, 0.22), (0.0202, -0.0260), (0.0206, -0.0220), (0.0232, -0.0130), (0.0236, -0.0100), (0.0236, -0.0012)]
-    cep = [([(0.0655, 0.0270), (0.0765, 0.0270), (0.0865, 0.0060), (0.0905, -0.0120), (0.0660, -0.0230)], [0.0190, 0.0212, 0.0236, 0.0262, 0.0400])]
-    p = govde_rokko(d, prof, (-0.0130, -0.0160), omuz(d, OMUZ_SPI, soft=0.0036), cep, 0.0150, HOSE_SPI, 0.0202, 0.0232, seam=0.0290, axle=0.0770, root=0.046)
+    p = govde_rokko(d, prof, (-0.0130, -0.0160), omuz(d, OMUZ_SPI, soft=0.0036), [], 0.0150, HOSE_SPI, 0.0202, 0.0232, seam=None, axle=0.0770, root=0.030)
     tutucu(p, d, 0.0720, 0.0170, 0.0400, 0.0070, 0.0066)
     return p.done()
 
@@ -555,7 +586,7 @@ def altin35_crown():
 
 
 PARTS = {f'{b}.{q}': globals()[f'{b}_{q}'] for b, k in {'baxxer': 3, 'zek': 2, 'lyrix': 2, 'spike': 2, 'spikedj': 2, 'altin35': 2}.items() for q in ('lowers', 'crown', 'top')[:k]}
-PARTS['zek.yazi'] = zek_yazi
+PARTS |= {'zek.yazi': zek_yazi, 'lyrix.yazi': lyrix_yazi}
 META, OCCLUDERS, SCENE = wire(
     PARTS,
     {

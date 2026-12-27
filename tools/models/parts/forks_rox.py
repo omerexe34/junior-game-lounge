@@ -244,11 +244,9 @@ def yayla(d, q=YAYIM, dx=0.0, dy=0.0, dz=0.0):
     return q
 
 
-def ayak36(d, e, x0, x1, top=0.038, pinch=False, r=0.0150, ribs=((0.0010, 0.0050), (0.0128, 0.0046))):
-    """Ayak: kısa dingil yuvası, ondan bacağa üçgen iki ince kaburga çıkar; pinch: altta sıkma kulağı. e: hangi bacak. ribs: (iç yüzden uzaklık, kalınlık)."""
+def ayak36(d, e, x0, x1, top=0.038, pinch=False, r=0.0150):
+    """Ayak: kısa dingil yuvası, ondan bacağa üçgen iki ince kaburga çıkar; pinch: altta sıkma kulağı. e: hangi bacak."""
     f = boot((0, d.rake, r), (-0.0020, d.Z + 0.006, 0.0105), (0.0240, d.Z + 0.0140, 0.0070), x0, x1, 0.0030, 0.010)
-    for k, w in ribs:
-        f = S.union(f, boot((0.0015, d.rake + 0.0004, r - 0.0012), (0.0, d.Z + 0.008, 0.0090), (top, d.Z + 0.0165, 0.0045), x0 + k, x0 + k + w, 0.0016, 0.012), k=0.0030)
     if pinch:
         lug = prism(F.hull2([((0, -0.004, d.rake), 0.0120), ((0, -0.0195, d.rake + 0.0020), 0.0070)]), x0 + 0.0012, x1 - 0.0030, 'x', 0.0026)
         f = S.union(f, lug, k=0.004)
@@ -256,6 +254,16 @@ def ayak36(d, e, x0, x1, top=0.038, pinch=False, r=0.0150, ribs=((0.0010, 0.0050
         g, lo, hi = f, f.lo, f.hi
         f = S.S(lambda v: g(v * [-1, 1, 1]), [-hi[0], lo[1], lo[2]], [-lo[0], hi[1], hi[2]])
     return f
+
+
+def boynuz(p, d, x0=0.0556, r=0.0150, ribs=((0.0008, 0.0048), (0.0128, 0.0044)), leg=0.0213):
+    """Ayağın alnından bacağa yatık çıkan iki sivri kaburga; aralarında oluk. ribs: (iç yüzden uzaklık, kalınlık)."""
+    a = d.rake + r + 0.0018
+    for k, w in ribs:
+        x = x0 + k
+        h = d.Z + np.sqrt(leg**2 - min(d.X - x - w / 2, leg * 0.9) ** 2)
+        b = (a - h) / 0.0370
+        levha(p, [(x, 0.0050), (x + w, 0.0050), (x + w * 0.9, 0.0300), (x + w * 0.62, 0.0370), (x + w * 0.38, 0.0370), (x + w * 0.1, 0.0300)], lambda x, y: a - b * y, 0.0220, b=0.0009, d=0.0012, levels=(0, 1, 2))
 
 
 def dibi(p, d, dip, r=(0.0084, 0.0056), h=(0.0140, 0.0150), mat='cap'):
@@ -273,6 +281,11 @@ def tikac(p, d, y, x, z, n=(0, 0, 1)):
     """Köprünün iç kenarındaki siyah hortum tutucusu."""
     f = S.union(S.box((x, y, z), (0.0056, 0.0044, 0.0032), None, 0.0014), S.cyl((x - 0.0040, y - 0.0044, z + 0.0018), (x - 0.0040, y + 0.0044, z + 0.0018), 0.0042, round_=0.0008), k=0.0010)
     p.cast(M.solid(S.cut(f, S.cyl((x - 0.0044, y - 0.02, z + 0.0022), (x - 0.0044, y + 0.02, z + 0.0022), 0.0024), k=0.0003), 0.0008), 'plastic', HIGH)
+
+
+def mil(p, d):
+    mil_yazi(p, d, 'roxv', 0.0070, -0.0270)
+    mil_yazi(p, d, 'factory', 0.0024, 0.0240, 0.0010)
 
 
 def rox36_lowers():
@@ -297,12 +310,16 @@ def rox36_lowers():
     govde(p, d, prof, dip, [br], feet, cuts, [(b, 0.0030) for b in burun], print_=0.0220, seam=S0 + 0.0060)
     wiper(p, d)
     axle_ends(p, d, 0.0500, 0.0864, r=0.0100, ri=0.0062, flange=0.0112, xr=0.0776, mat='cap')
+    boynuz(p, d, leg=prof[0][0])
     dibi(p, d, dip)
     y, z = -0.0195, d.rake + 0.0020
     screw(p, (-0.0660, y, z + 0.0066), (0, 0, 1), 0.0040, 0.0016, 'flat', hexr=0.0020)
     for e in (1, -1):
         bleeder(p, d, S0 - 0.0330, 180, r=0.0044, out=0.0216) if e > 0 else None
     tikac(p, d, S0 + 0.0215, 0.0545, Z + 0.0480)
+    for x in (-0.0030, 0.0090):  # ceplerin arasındaki ve dışındaki keskin döküm sırtları
+        kaburga(p, d, [(X + x - 0.0020, 0.0040), (X + x + 0.0020, 0.0040), (X + x + 0.0016, -0.0290), (X + x, -0.0400), (X + x - 0.0016, -0.0290)], 0.0440 if x < 0 else 0.0428, 0.505, 0.0090, 0.0008, levels=(0, 1))
+    mil(p, d)
     hose_guide(p, d, *HOSE36)
     return p.done()
 
@@ -337,7 +354,16 @@ def rox36_crown():
     tac(p, d, 0.0217, top, 0.0288, KOL36, kol36, k=0.0050, bevel=(3, 4, 5, 6))
     mavi(p, d, top)
     halka(p, d, d.X, d.low - 0.0480, 0.0009)
+    tup(p, d)
     return p.done()
+
+
+def tup(p, d):
+    """Altın kaplamanın adı ve yol çizgileri: iki borunun iç yanında, yuvanın hemen altında."""
+    for e in (1, -1):
+        boru_yazi(p, 'kashiwa', 0.0034, d.X, d.low - 0.0130, e * -58, d.r + 0.00025, d.Z, 'dark', e)
+        for k, w in ((0.0070, 30), (0.0190, 20)):
+            cizik(p, d, d.low - k, -58, w, 0.0005, 'dark', e)
 
 
 def esnet(K, d, top, low=None, x0=0.0700, e=1.0):
@@ -355,6 +381,7 @@ def tac_rox(id, R, base, top=-0.0335, e=1.0, ring=True):
     mavi(p, d, top)
     if ring:
         halka(p, d, d.X, d.low - 0.0480, 0.0009)
+    tup(p, d)
     return p.done()
 
 
@@ -386,10 +413,12 @@ def kafesli(id, hose, prof, dip, dis, ic, bag, dy, k=1.0, dz=0.0, x1=(0.0750, 0.
     levha(p, [(a * k, y(b)) for a, b in bag], lambda a, b: Z + dz + np.interp(b, [S0, S0 + 0.030], [0.0350, 0.0466]), 0.0080, b=0.0012, d=0.0012)
     wiper(p, d)
     axle_ends(p, d, 0.0500, x1[1] + 0.0004, r=0.0100, ri=axle, flange=0.0112, xr=x1[0] + 0.0026, mat='cap')
+    boynuz(p, d, leg=prof[0][0])
     dibi(p, d, dip, h=(0.0200, 0.0100))
     screw(p, (-0.0660, -0.0195, d.rake + 0.0086), (0, 0, 1), 0.0040, 0.0016, 'flat', hexr=0.0020)
     bleeder(p, d, S0 - 0.0330, 180, r=0.0044, out=kulak - 0.0006)
     tikac(p, d, S0 + 0.0170 + clip[1], clip[0] * k, Z + dz + 0.0440)
+    mil(p, d)
     hose_guide(p, d, *hose)
     return p.done()
 
@@ -494,6 +523,7 @@ def rox36dj_lowers():
     govde(p, d, prof, dip, [br], feet, [delik(d, 0.0118), *holes], [(b, 0.0030) for b in burun], print_=0.0221, seam=S0 + 0.0060)
     wiper(p, d)
     axle_ends(p, d, 0.0500, 0.0796, r=0.0116, ri=0.0075, flange=0.0128, xr=0.0812, mat='cap')
+    boynuz(p, d, leg=prof[0][0])
     dibi(p, d, dip, h=(0.0150, 0.0100))
     for e in (1, -1):
         screw(p, (e * 0.0670, -0.0195, d.rake + 0.0086), (0, 0, 1), 0.0040, 0.0016, 'flat', hexr=0.0020)
