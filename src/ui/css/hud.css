@@ -177,6 +177,7 @@
 .face > u i { position: absolute; inset: 0; background: #fff; clip-path: polygon(0 12%, 45% 12%, 45% 0, 100% 0, 100% 100%, 0 100%); transform: scaleY(0); transform-origin: 50% 100%; } /* kurulan zıplama: beyaz basamak dipten yükselir */
 .pad.on, .pad.full { --dolu: #fff; --cizgi1: var(--ink); }
 .pad.on { opacity: 1; }
+.pads:not(.hava) .pad.jump.on:not(.full) { --dolu: var(--sari); } /* yerde basılı zıpla sarı kalır: dipten yükselen beyaz kurma görünsün */
 .slow .pad.left, .slow .pad.right { --dolu: var(--hata); }
 .sade .pad:not(.jump) .face { inset: 4%; } /* küçük işler asıl düğmeden küçük görünür; basılan yer aynıdır */
 .face > :not(u) { position: relative; }
