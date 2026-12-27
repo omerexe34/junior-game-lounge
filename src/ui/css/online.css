@@ -276,7 +276,7 @@
 .cbilgi { flex: 1; padding: 1rem 1.25rem; font: 700 var(--d2)/1.05 var(--iri); overflow-wrap: anywhere; }
 
 /* Odanın saati ve havası: iki satır, sayfanın dibinde beyaz levhada; üstünde aynı sokak */
-.gok > .scroll { align-self: end; max-height: 100%; padding: .5rem var(--sag) calc(1rem + var(--sb)) var(--sol); background: var(--zemin); }
+.gok > .scroll { position: relative; align-self: end; max-height: 100%; padding: .5rem var(--sag) calc(1rem + var(--sb)) var(--sol); background: var(--zemin); }
 .gok .sat:first-child { border: 0; }
 .gok p { padding-top: .5rem; color: var(--hafif); border-top: 1px solid var(--cizgi); }
 .gok .uyari { padding: 0; color: var(--hata); border: 0; }
