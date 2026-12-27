@@ -85,7 +85,7 @@ function compose(what, heavy) {
 function strip(g, what, x, y, w, h, { size = 0.62, stretch = 1, ch = '#0f0' } = {}) { const r = compose(what), k = h * size / CAP, W0 = r.w * k * stretch, s = Math.min(1, w / W0); g.save(); g.translate(x + (w - W0 * s) / 2, y + h * (0.5 + size * 0.5)); g.scale(k * stretch * s, k); g.fillStyle = ch; for (const [d, dx] of r.list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
 
 /** Atlası yumuşatır: 1.2 piksellik geçiş, gölgelendiricide keskinleştirilince yakından da pürüzsüz kenar verir. */
-function soften(g) { if ('filter' in g) { const c = document.createElement('canvas'); c.width = g.canvas.width; c.height = g.canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); const k = c.getContext('2d'); k.drawImage(g.canvas, 0, 0); g.globalCompositeOperation = 'copy'; g.filter = 'blur(0.9px)'; g.drawImage(c, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'source-over'; c.width = 0; } }
+function soften(g) { if ('filter' in g) { const c = document.createElement('canvas'); c.width = g.canvas.width; c.height = g.canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); const k = c.getContext('2d', g.getContextAttributes?.()); k.drawImage(g.canvas, 0, 0); g.globalCompositeOperation = 'copy'; g.filter = 'blur(0.9px)'; g.drawImage(c, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'source-over'; c.width = 0; } }
 
 /**
  * o: ölçü seti, art(side, o): kadro deseni, kit: { tire, rimText, forkText }
@@ -95,7 +95,7 @@ export const paintLivery = (...a) => finish(liverySteps(...a));
 /** Aynısı, üreteç olarak (core/slice.js). */
 export function* liverySteps(o, art, kit, scale = 1) {
   if (typeof document === 'undefined' || typeof Path2D === 'undefined') return null;
-  const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const g = c.getContext('2d'), M = sideMap(o); g.scale(scale, scale); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const g = c.getContext('2d', { willReadFrequently: scale < 0.5 }), /* uzak ağ bunu geri okur: ekran kartında çizilseydi okurken kare beklerdi */ M = sideMap(o); g.scale(scale, scale); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); yield; }
   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
   const [fy, fh] = ROW.fork; if (o.fork.print) for (const left of [true, false]) paintLeg(g, left, [left ? 0 : HW, fy, HW, fh], o, kit.forkText); else for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }

@@ -34,6 +34,7 @@ export function glow(g, x, y, rx, ry, col, a, rot = 0) { g.save(); g.translate(x
 const GRAIN = {};
 /** Dokuma greni: düz rengi kırar. dir: iplik yönü payı. */
 export function grain(g, x, y, w, h, { a = 0.5, kind = 'cotton' } = {}) {
+  if (g.canvas?.width < 256) return; // uzaktaki sürücünün küçük tuvalinde (far-model.js) gren görünmez, ama her giysi deseni baştan döşetir
   let c = GRAIN[kind]; if (!c) { c = GRAIN[kind] = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), d = q.createImageData(128, 128), r = rng(kind.length * 7 + 5); for (let i = 0; i < 128 * 128; i++) { const X = i % 128, Y = i >> 7, tw = kind === 'denim' ? ((X + Y * 2) % 4 < 2 ? 1 : -1) * 16 : 0, v = 128 + (r() - 0.5) * (kind === 'denim' ? 70 : 34) + tw; d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v > 128 ? 255 : 0; d.data[i * 4 + 3] = Math.abs(v - 128) * 0.9; } q.putImageData(d, 0, 0); }
   g.save(); g.globalAlpha = a; g.fillStyle = g.createPattern(c, 'repeat'); g.fillRect(x, y, w, h); g.restore();
 }
