@@ -83,7 +83,7 @@ const ART = {
   },
   /** Zerone G4: çıplak parlak alüminyumda alt boruyu boydan boya kaplayan kara, geniş harfler; kolun önünde küçük model adı. */
   sis(s, dt, tt, ss) {
-    s.along('zerone', dt, 0.268, 0.0365, { off: 0.0030, stretch: 1.66 }); s.along('g4', ss, 0.245, 0.0150, { stretch: 1.3 });
+    s.along('zerone', dt, 0.258, 0.0280, { off: 0.0030, stretch: 1.25 }); s.along('g4', ss, 0.245, 0.0150, { stretch: 1.3 });
   },
   /** Commensal FRX: üst boruda aralıklı, köşeli siyah harfler, üst kolda yatık model adı ile iki ince devre çizgisi. */
   yaman(s, dt, tt, ss) {
