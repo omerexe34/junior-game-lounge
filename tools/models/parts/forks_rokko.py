@@ -141,7 +141,7 @@ def ayak_zek(d, e, x0, x1, r=0.0158):
 def perde(p, d, r, k=1.0):
     """Ayağın önündeki yüz: dingil yuvasının alnından bacağa yatık çıkan, içe doğru kırılan düz döküm perdesi."""
     q = [(-0.0180, 0.0098), (-0.0056, 0.0292), (-0.0056, 0.0486), (-0.0030, 0.0500), (0.0046, 0.0430), (0.0056, 0.0310), (0.0048, 0.0040), (-0.0180, 0.0040)]
-    a = d.rake + r + 0.0030
+    a = d.rake + r + 0.0002
     b = (a - (d.Z + 0.0205 * k)) / 0.0495
     levha(p, [(d.X + x, y) for x, y in q], lambda x, y: a - b * y, 0.0240, b=0.0012, d=0.0012, levels=(0, 1, 2))
 
@@ -199,7 +199,7 @@ def omuz_yazi(d, dis, h, bag):
 
 
 def zek_yazi():
-    return omuz_yazi(ZEK, PLAKA, 0.0054, (0.0150, 0.0622, 0.0648, 0.0070))
+    return omuz_yazi(ZEK, PLAKA, 0.0054, (0.0150, 0.0638, 0.0648, 0.0070))
 
 
 def kol_zek(a):
