@@ -43,7 +43,7 @@ def bakla(m, L):
         q = [(-wb + .0040, -.0062), (wb - .0040, -.0062), (wb, -.0022), (wb, .0064), (wb - .0030, .0120), (wp - .0034, L - .0120), (wp, L - .0066), (wp, L + .0026), (wp - .0038, L + .0062), (-wp + .0038, L + .0062), (-wp, L + .0026), (-wp, L - .0066), (-wp + .0034, L - .0120), (-wb + .0030, .0120), (-wb, .0064), (-wb, -.0022)]
         g = shapely.Polygon(q); face = [(-.0060, .0070), (L * .5, .0086), (L + .0060, .0070)]; body = D.forged(g, -.0014, face, (.0034, 38), (.0006, 45), .0003); ek = [S.box((.0088, e * .0072, L * .5), (.0016, .0010, L * .24), None, .0003) for e in (1, -1)]
     yuva = [S.box((SKIN - .0200, 0, z), (.0200, w - D.LUG, .0062 + .0010), None, .0006) for z, w in ((-.0004, wb), (L + .0004, wp))]
-    return S.cut(body, *yuva, *ek, k=.0004), (L * .5, (L - .0060) if ev == 's' else L * .62)
+    return S.cut(body, *yuva, *ek, k=.0004), (L * (.58 if ev == 's' and L < .042 else .54), {'s': L - .0130, 'r': L * .52, 'k': L * .60}[ev])
 
 
 def capa(m, k): return m['H'][0] + k[0], m['H'][1] + k[1]
@@ -107,7 +107,7 @@ def yaz(name, text, font, boy, en=.94):
         q = shapely.geometry.polygon.orient(q.segmentize(.0022), 1.); R = [np.array(r.coords)[:-1] for r in (q.exterior, *q.interiors)]; W = np.vstack(R); t = ec.triangulate_float64(W, np.cumsum([len(r) for r in R]).astype(np.uint32)).reshape(-1, 3).astype(np.int64); V.append(W); T.append(t + n); n += len(W)
     W, T = np.vstack(V), np.vstack(T); Q = np.column_stack([np.full(len(W), .016), -W[:, 1], zc + W[:, 0]]); f = dis.fn
     for _ in range(60): Q[:, 0] -= np.clip(f(Q), -1e-3, 1e-3) * .8
-    G = np.stack([(f(Q + e) - f(Q - e)) for e in np.eye(3) * 2e-4], 1); N = M.unit(G); p.fix(M.rot(M._outward(Q + N * .00012, N, T), R0, b0), 'label', 0, 1); return p
+    G = np.stack([(f(Q + e) - f(Q - e)) for e in np.eye(3) * 2e-4], 1); N = M.unit(G); p.fix(M.rot(M._outward(Q + N * .00032, N, T), R0, b0), 'label', 0, 1); return p
 
 
 def kafes(name):
@@ -155,7 +155,7 @@ def pod():
     p.put(M.bolt((0, .0010, -.0142), (0, 0, -1.), .0030, h=.0020, hexr=.0014, kind='cap', seg=12), 'steel', '01'); p.put(M.rod((-.0190, -.0170, .0020), (-.0190, -.0170, -.0002), .0011, seg=8), 'label', '0'); return p
 
 
-YAZI = [('saynt', 'SAYNT', 'rox', .0072), ('saynt', 'ZEEZ', 'rox', .0072), ('saynt', 'TRQ', 'dar', .0090), ('deora', 'DEORA', 'rox', .0080), ('deora', 'SLK', 'rox', .0092), ('deora', 'XD', 'rox', .0100), ('deora', 'XDR', 'rox', .0098), ('gxdh', 'GXE DH', 'dar', .0080), ('gxdh', 'XO DH', 'dar', .0080), ('eagle', 'GXE', 'dar', .0110), ('eagle', 'XO', 'dar', .0110), ('eagle', 'XXO', 'dar', .0110), ('boks', 'BOKS', 'rox', .0088)]
+YAZI = [('saynt', 'SAYNT', 'rox', .0072), ('saynt', 'ZEEZ', 'rox', .0072), ('saynt', 'TRQ', 'exo', .0086), ('deora', 'DEORA', 'rox', .0080), ('deora', 'SLK', 'rox', .0092), ('deora', 'XD', 'rox', .0100), ('deora', 'XDR', 'rox', .0098), ('gxdh', 'GXE DH', 'dar', .0070), ('gxdh', 'XO DH', 'dar', .0070), ('eagle', 'GXE', 'dar', .0092), ('eagle', 'XO', 'dar', .0092), ('eagle', 'XXO', 'dar', .0092), ('boks', 'BOKS', 'rox', .0088)]
 LOOK = {**D.LOOK, 'crank': ('#33363b', .34, .75, 0), 'lever': ('#c9ccd0', .3, .9, 0), 'post': ('#1a1b1e', .38, .65, 0), 'label': ('#e9e6dc', .45, 0, 0)}
 GROUND, BAKE = None, {'reach': .07}
 
