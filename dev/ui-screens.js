@@ -23,7 +23,7 @@ const TABLE = (me = 1) => { const L = [['Moss', 'kartal', 54], ['June', 'keci', 
 const race = (e, o) => { e.missions.start('tepedenLimana'); Object.assign(e.hud, { player: { x: 12, y: 30, z: -52, yaw: 0.35 }, objective: { kind: 'race', title: 'Top to Harbour', place: 2, of: 6, time: 31.4, x: 20, y: 20, z: -20 } }, o); };
 const teker = (a, zone, edge) => ({ W: { on: true, a, half: 0.17, back: 0.5, n: 1, m: 23.4, zone, edge, e: 0, v: 0 }, x: innerWidth * 0.46, y: innerHeight * 0.72, mile: null });
 const click = q => document.querySelector('.screen:not([hidden]) ' + q).click();
-const AIR = { grounded: false, airborne: true, airTime: 1 }, CALM = ['ride', 'hiz', 'zone', 'puan', 'yon', 'zipla', 'hareket', 'air', 'yaris']; // CALM: sürüş anları, ekran boş kalmalı
+const AIR = { grounded: false, airborne: true, airTime: 1 }, CALM = ['ride', 'hiz', 'zone', 'puan', 'yon', 'zipla', 'ciftcek', 'hareket', 'air', 'yaris']; // CALM: sürüş anları, ekran boş kalmalı
 /** Oyuncu durdu: harita, para, sıradaki iş ve kestirmeler açılana dek bekler. */
 const stand = (e, o) => { Object.assign(e.hud, { speed: 0, lift: { name: 'Quarry Slalom', drop: 46 } }, o); return e.run(40); };
 const score = (e, o) => { e.bus.emit('combo', { items, total: 1240, mult: 2.5, state: 'add', ...o }); e.bus.emit('transfer', { name: 'Log Gap' }); };
@@ -35,7 +35,7 @@ export const VIEWS = {
   zone: e => { e.hud.zone = 'The Quarry'; }, puan: e => { Object.assign(e.hud, AIR); score(e); },
   dur: e => stand(e), kapida: e => stand(e, { prompt: { text: t('Pick up the parcels') } }), takildi: e => stand(e, { stuck: true }), hint: e => stand(e, { objective: null, hint: { text: t('Too hard? Pick Easy in the settings') } }),
   bildirim: async e => { await stand(e); e.bus.emit('toast', { text: t('This browser does not keep your save'), sub: t('Copy it before you leave: Settings, Save data') }); }, trial: e => stand(e, { trial: { id: 'keci', left: 151 }, lift: null }),
-  yon: e => { e.hud.lesson = 'steer'; }, zipla: e => { e.hud.lesson = 'hop'; }, hareket: e => { Object.assign(e.hud, AIR, { lesson: 'trick' }); }, yonsol: e => { e.set('hand', 'sol'); e.hud.lesson = 'steer'; }, yonok: e => { e.set('steerBy', 'tus'); e.hud.lesson = 'steer'; },
+  yon: e => { e.hud.lesson = 'steer'; }, zipla: e => { e.hud.lesson = 'hop'; }, ciftcek: e => { e.hud.lesson = 'stoppie'; }, hareket: e => { Object.assign(e.hud, AIR, { lesson: 'trick' }); }, yonsol: e => { e.set('hand', 'sol'); e.hud.lesson = 'steer'; }, yonok: e => { e.set('steerBy', 'tus'); e.hud.lesson = 'steer'; },
   air: e => { e.missions.start('saatli'); e.missions.update(0.1, e.P); e.hud.objective = e.missions.hud(); Object.assign(e.hud, AIR); },
   klasik: e => { e.set('controls', 'klasik'); e.hud.charge = 1; }, klasikhava: e => { e.set('controls', 'klasik'); Object.assign(e.hud, AIR); }, klasikdur: e => { e.set('controls', 'klasik'); return stand(e); },
   oklar: e => { e.set('steerBy', 'tus'); e.set('hand', 'sol'); }, soldur: e => { e.set('hand', 'sol'); return stand(e, { prompt: { text: t('Go into the shop') } }); },
