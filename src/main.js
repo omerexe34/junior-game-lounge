@@ -26,7 +26,7 @@ import { createRain } from './world/rain.js';
 import { MUD } from './models/mud-map.js';
 import { createPhysics } from './game/physics.js';
 import { createTricks } from './game/tricks.js';
-import { createCamera, CAM_MODES, HELMET } from './game/camera.js';
+import { ACTION, createCamera, CAM_MODES, HELMET } from './game/camera.js';
 import { createFx } from './game/fx.js';
 import { gather, wash } from './game/mud.js';
 import { createWeather } from './game/weather.js';
@@ -49,6 +49,7 @@ import { createUI } from './ui/ui.js';
 import { createLoadBar } from './ui/load-bar.js';
 import { freeImages } from './models/images.js';
 import { freePacks } from './models/packs.js';
+import { createGoz, gozOf } from './game/aksiyon-goz.js';
 import { createKaskKayit } from './game/kask-kayit.js';
 import { createTelefon } from './game/telefon.js';
 import { createSight } from './game/gorus.js';
@@ -119,7 +120,7 @@ async function boot() {
   let undressed = false, fitting = null, fromRoom = false, tidy = false; const calm = () => ui.screen || P.mode === 'walk' || (P.mode === 'ride' && Math.abs(P.speed) < 0.5);
   /** Bekleyen giysi değişimi: dükkândayken vitrinden artan zamanda, dışarıda sakin anlarda adım adım. Bitmeden dükkândan çıkılırsa kalanı perde arkasında. */
   /** Kamera sürücüye bir kol boyu yakınken ayrıntılı giyinir: öz çekimde ve kask kamerasında (orada kollarla eller hep ekrandadır, bedenin kalanı çizilmez). Telefon inmeye başlayınca ya da görünüş değişince eskisine döner; geçiş sürerken de biter, ayrıntılı ağ yola çıkmasın. */
-  let near = false, back2 = false, up0 = 0; function closeUp() { const f = avatar.tel?.f; if (!f) return; const eye = (cam.mode === HELMET || cam.chin) && P.mode !== 'walk', on = eye || f.k >= up0 && (f.self > 0.02 || near && f.k > 0.01); up0 = f.k; if (on !== near && rider.fine(near = on)) { undressed = true; fitting = null; back2 = eye || !on; } }
+  let near = false, back2 = false, up0 = 0; function closeUp() { const f = avatar.tel?.f; if (!f) return; const eye = (cam.mode === HELMET || cam.chin && !cam.pole) && P.mode !== 'walk', on = eye || f.k >= up0 && (f.self > 0.02 || near && f.k > 0.01); up0 = f.k; if (on !== near && rider.fine(near = on)) { undressed = true; fitting = null; back2 = eye || !on; } }
   function redress(room) {
     closeUp();
     if (undressed && !veiled) {
@@ -167,14 +168,16 @@ async function boot() {
   function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; dressSoon(); if (!silent) bus.emit('toast', { text: t('Test ride over'), sub: t('The {bike} is back in the shop', { bike: t(b.name) }), kind: 'info' }); }
   let portraits = null; const portrait = async wear => { portraits ||= import('./game/portre.js').then(m => m.createPortraits({ stage, renderer, quality, calm: () => !!ui.screen })); return (await portraits)(wear); }; // oda sayfasındaki sürücü resimleri
   const arrows = scene.getObjectByName('yol-oklari') || {}; // yoldaki yön okları çekime girmez
-  const album = createAlbum(), iz = createTrack({ scene, renderer, world, self: [avatar.bike.group, avatar.rider.group], look: () => avatar.dressed }), lensAt = {}; let filming = false; // filmin izi: kaydederken en iyi kalitede yeniden çizilsin diye (game/film-iz.js, game/film-cizim.js)
-  const track = { start: () => iz.start(), shot(t) { const f = camera.fov; iz.frame(t, camera, 2 * Math.atan(Math.tan(f / 114.592) * frameOf(innerWidth, innerHeight, lensAt).h / innerHeight) * 57.2958, view.zoom || 1, P, view.time, world.env); }, stop(ms) { const q = iz.stop(); if (q) q.ms = ms; return q; } };
+  const album = createAlbum(), iz = createTrack({ scene, renderer, world, self: [avatar.bike.group, avatar.rider.group], look: () => avatar.dressed }), lensAt = {}; let filming = false, eye = null; // filmin izi: kaydederken en iyi kalitede yeniden çizilsin diye (game/film-iz.js, game/film-cizim.js)
+  const track = { start: () => iz.start(), shot(t) { const g = cam.film && !tel.up && !shots.busy ? gozOf(kask.camera) : null, oran = innerWidth / innerHeight; if (g && (eye?.goz !== g || eye.oran !== oran)) eye = { ...g, goz: g, oran }; /* düşük ayarda ekranda mercek geçişi yoktur ama film onunla çizilir: açı da onunki olur */ const k = g && !goz.on ? 1 + g.fici / 2 : 1; iz.frame(t, camera, 2 * Math.atan(Math.tan(camera.fov / 114.592) * k * frameOf(innerWidth, innerHeight, lensAt).h / innerHeight) * 57.2958, view.zoom || 1, P, view.time, world.env, g && eye); }, stop(ms) { const q = iz.stop(); if (q) q.ms = ms; return q; } };
   /** Film çizilirken oyunun döngüsü durur, ekranda duran resim yerinde kalır. */ async function hold(on) { if (on) stage.sharpen(camera, drawWorld); filming = on; native.awake(on); }
   /** Film çekildiği donanımla çizilsin. Dönen işlev şimdikini geri giydirir. */ function wearFilm(look) { const was = avatar.dressed; if (!look || JSON.stringify(look) === JSON.stringify(was)) return null; fitting = null; avatar.dress(look); return () => { avatar.dress(was); tidy = true; pacer.excuse(0.6); }; }
   const studio = createStudio({ renderer, stage, scene, camera, world, view, player: P, draw: () => drawWorld(), hold, wear: wearFilm }), finish = createFinisher({ album, studio, aac, stamp: (...a) => kask.stamp(...a) });
   const sight = createSight({ ground, world }), tel = createTelefon({ scene, camera, ground, world, sight, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, track, finish, sound: () => audio.tap(), draw: () => drawWorld(), grain: mp => pacer.grain(mp), others: load => (load ? drawOthers() : others), friends: () => net?.riders, moveTo: (q, then) => teleport(q.x, q.y, q.z, q.yaw, () => { ph.dismount(); P.pos.set(q.x, q.y, q.z); then(); }), place: () => zone });
   avatar.carry(tel.mesh.material); const seat = createOturma({ camera, ground, world, sight, life, player: P, ph, avatar, cam, bus, view, tel, others: () => others, room: () => !!net?.room, closed: () => byId[wear().helmet]?.style === 'full' }); // bankta oturma ve izleme
-  const kask = createKaskKayit({ store, bus, album, track, finish, player: P, tel, sound: () => audio.tap(), place: () => zone, level: quality.level }); // kasktaki kamera
+  const kask = createKaskKayit({ store, bus, album, track, finish, player: P, tel, sound: () => audio.tap(), place: () => zone, level: quality.level }), goz = createGoz(renderer, quality.level); // kasktaki kamera ve onun gözü
+  /** "Aksiyon" görünümü takılı kamerasız kalmaz: kayıt açılınca, kamera ya da tam kask çıkınca takip kamerasına döner ve öyle saklanır. */
+  const unmount = () => { if ((store.data.settings.cam || 0) === ACTION && !kask.camera) { cam.mode = 0; store.setting('cam', 0); } }; unmount(); for (const e of ['equip', 'gift', 'reset', 'load']) bus.on(e, unmount);
   const actions = {
     portrait, wear: () => wearOf(store.data),
     /** Dükkândaki bisikleti almadan dener. */
@@ -208,7 +211,7 @@ async function boot() {
     if (!playing) return;
     if (a === 'film') return kask.toggle(); if (a === 'phone') { if (!P.airborne && P.mode !== 'crash') tel.toggle(); return; } if (tel.up) { if (a === 'pause' || a === 'dismount') tel.close(); return; } if (seat.on && (a === 'dismount' || a === 'interact')) return seat.stand(); if (seat.on && (a === 'camera' || a === 'marker')) return;
     if (a === 'pause' || a === 'map' || a === 'missions') return ui.open(a);
-    if (a === 'camera') { cam.mode = cam.mode + 1; store.setting('cam', cam.mode); return bus.emit('toast', { text: t('Camera: {view}', { view: t(CAM_MODES[cam.mode]) }), kind: 'info' }); }
+    if (a === 'camera') { cam.mode = cam.mode + 1; if (cam.mode === ACTION && !kask.camera) cam.mode = 0; store.setting('cam', cam.mode); return bus.emit('toast', { text: t('Camera: {view}', { view: t(CAM_MODES[cam.mode]) }), kind: 'info' }); }
     if (a === 'marker') return actions.setMarker(); if (a === 'goto') return actions.gotoMarker(); if (a === 'bell') { const { model: kind } = worn(store.data.loadout, 'bell'); return kind && bus.emit('bell', { pos: P.pos, kind }); } // zili olmayan çalamaz
     if (a === 'respawn') return actions.respawn(); if (P.mode === 'crash') return;
     if (a === 'dismount') { if (!ph.dismount() && P.mode === 'ride') bus.emit('toast', { text: t('Slow down to get off'), kind: 'info' }); return; }
@@ -284,7 +287,7 @@ async function boot() {
   function update(real) {
     paint = null; rest = false; const scr = ui.screen, room = roomScreens[scr]; if (scr !== behind && playing) { if (scr === 'kart') after = SHOW; else if (scr && !behind) missions.settle(); }
     const paused = !!scr && !(scr === 'kart' && (after -= real) > 0); let dt = real; redress(room); input.enabled = playing && !scr; if (scr && !demo) ph.letGo(); if (hitstop > 0) { hitstop -= real; dt *= 0.15; }
-    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow, REDUCED ? 1 : missions.beat(real)); if (P.mode === 'crash') { const d = avatar.heavy.step(real, dt); P.crashT += dt - d; dt = d; } else avatar.heavy.stop(); } net?.update(real, paused, demo); view.time += dt; view.hour = world.env.hour;
+    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow, REDUCED ? 1 : missions.beat(real)); if (P.mode === 'crash') { const d = avatar.heavy.step(real, dt); P.crashT += dt - d; dt = d; } else avatar.heavy.stop(); } net?.update(real, paused, demo); view.lag = pacer.raw * 1000 / pacer.every; view.time += dt; view.hour = world.env.hour;
     if (room) {
       if (manualStep) shopWork(); const showroom = shopRoom.ready && shopRoom.show; ui.update(hud); audio.update(real, { player: P, view, paused: true }); if (showroom) { showroom.soil(store.data.loadout); showroom.update(real, manualStep ? 1e9 : undefined); paint = drawRoom; } return;
     } shopRoom.rest(real);
@@ -296,10 +299,10 @@ async function boot() {
       if (P.mode === 'crash' && assist.recover(inp, avatar.settled, avatar.risen, avatar.broken.grade > 1 && !racing() ? avatar.broken.t : 9)) actions.respawn();
       if (trial && (trial.left -= real) <= 0) endTry(); guide.update(dt, marker); kutu.lap(1);
       pose(dt); fx.update(dt, P, 1 - 0.75 * (world.env.nightFactor || 0));
-      cam.chin = kask.chin; cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside && !tel.up; rider.see(view.inside ? camera : null, cam.chin); rider.group.visible = view.inside || shots.busy || !cam.near; if (seat.on) seat.look(dt, real); tel.update(dt, real); if (view.filming !== tel.lens) arrows.visible = !(view.filming = tel.lens); kutu.lap(2);
+      cam.goz = gozOf(kask.camera, !goz.on); cam.chin = kask.chin || (cam.mode === ACTION && !!kask.camera); cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside && !tel.up; rider.see(view.inside ? camera : null, cam.chin, cam.stick); rider.group.visible = view.inside || shots.busy || !cam.near; if (seat.on) seat.look(dt, real); tel.update(dt, real); if (view.filming !== tel.lens) arrows.visible = !(view.filming = tel.lens); kutu.lap(2);
       if (!scr && !veiled) { if (finale.ready) ui.open('kart', missions.result()); else if (finale.over) ashore(); }
     }
-    kask.update(real, !!scr || !!demo); pacer.film(kask.rec.on || tel.rec.on); if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
+    kask.update(real, !!scr || !!demo); rider.filming = kask.on && kask.time % 1 < 0.55; pacer.film(kask.rec.on || tel.rec.on); if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
     camera.updateMatrixWorld(); if (!asleep) { // başlık filmi hep açık havadadır
       weather.update(dt, demo); world.env.setWeather(weather); const drops = net?.sky && store.data.settings.weather === 'sunny' ? 0 : weather.rain; /* yağmuru kapatan telefon odada damlayı çizmez; gök, ıslak yol ve tutunma herkeste aynıdır */ rain.update(paused ? 0 : dt, drops, camera, !!view.inside, world.env); view.wet = weather.wet; view.rain = drops; view.open = rain.open; if (store.data.settings.mud === false) wash(); else if (!demo && !paused) gather(dt, Math.abs(P.speed), P.mat, P.grounded && P.mode === 'ride', weather.wet, weather.rain * rain.open, worn(store.data.loadout, 'fender').keep);
       if (drops > 0.01 && !paused && rain.open > 0.5) { const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; ahead.x = -e[8] / l; ahead.z = -e[10] / l; fx.rain(dt, drops, camera.position, ahead, P); }
@@ -312,10 +315,11 @@ async function boot() {
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); view.near = others?.list; audio.update(real, { player: P, view, paused, title: demo, lesson: demo ? null : lessons.now }); kutu.lap(6);
     if (asleep) { rest = true; return; } paint = drawWorld;
   }
-  const drawWorld = () => { lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff(); };
+  const lens = () => (goz.on && !filming && cam.film && !tel.up && !shots.busy ? gozOf(kask.camera) : null); // aksiyon kamerasından bakılıyor. Film çizilirken mercek bütün kareye sonra uygulanır (film-cizim.js)
+  const drawWorld = () => { lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff(); const g = lens(), z = g && stage.size; if (g) goz.draw(g, z.width, z.height, z.full, world.env.nightFactor || 0); };
   const drawRoom = () => { shopRoom.show?.render(); keepPrograms(renderer); }; // parça değişince atılan gölgelendirici yeniden derlenmesin
   /** İlerletilmiş kareyi çizer; çizilecek bir şey yoksa false. */
-  function draw() { if (!paint) { if (rest && ++turnNo % 2) stage.sharpen(camera, drawWorld); return false; } size(); stage.draw(paint); return true; }
+  function draw() { if (!paint) { if (rest && !lens() && ++turnNo % 2) stage.sharpen(camera, drawWorld); /* mercek resmin bütününü büker, karo karo çizilmez */ return false; } size(); stage.draw(paint); return true; }
   /** Araçlar ve denemeler için: tek kare, baştan sona. */
   const frame = real => { update(real); draw(); stage.show(); };
   /** Dükkânın odası yalnız dükkân ya da garaj açıkken kurulur; o sırada dünyanın son karesi ekranda durur, menü çalışır. */

@@ -203,4 +203,4 @@ for (const k in CARS) PROPS['car_' + k] = TASIT(k, 260, 18);
 /** Diz boyu bitkiler: uzakta zaten görünmez, erken sadeleşir ve kaybolur. */
 const ALCAK = new Set(['bush', 'lavender', 'oleander', 'cit', 'taflan', 'katir']);
 const PARK_AGACI = new Set(['guz', 'dokuk', 'ulu']);
-for (const k in TREES) for (const v of [0, 1]) PROPS[`tree_${k}${v}`] = P((S, far) => TREES[k].build(S, far, v), ALCAK.has(k) ? 170 : 420, { far: true, far2: k === 'palm' || PARK_AGACI.has(k), lod: k === 'plane' ? 50 : ALCAK.has(k) ? 20 : 34, shadow: k !== 'lavender' });
+for (const k in TREES) for (const v of [0, 1]) PROPS[`tree_${k}${v}`] = P((S, far) => TREES[k].build(S, far, v), ALCAK.has(k) ? 170 : 420, { far: true, far2: k === 'palm' || PARK_AGACI.has(k), trim: PARK_AGACI.has(k), lod: k === 'plane' ? 50 : ALCAK.has(k) ? 20 : 34, shadow: k !== 'lavender' });

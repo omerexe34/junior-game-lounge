@@ -2,7 +2,7 @@
 /** Kademe başlangıç uzaklıkları (m). */
 export const STEPS = [0, 14, 30, 55, 90, 140, 210, 310];
 /** Piksel karşılığı (radyan): bundan ince görünen parça çizilmez. */
-const PIXEL = { low: 0.0068, mid: 0.0021, high: 0.001 };
+const PIXEL = { low: 0.0082, mid: 0.0021, high: 0.001 };
 export const pixelOf = quality => PIXEL[quality?.level] || PIXEL.high;
 /** Düşük ayarda 55 m'den ötesi daha da sadedir. */
 const COARSE = [1, 1, 1, 1.7, 1.7, 1.7, 1.7, 1.7];

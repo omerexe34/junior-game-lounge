@@ -49,7 +49,7 @@ New bikes from the player's photos (`gorev-birebir.md`): kasirga = Santa Luz V12
 
 Derailleurs (slot `mech`): Shimada Zeez, Saynt, Deora, SLK, XD, XDR; Stram GXE DH, XO DH, GXE / XO / XXO Eaglet, GXE / XXO Transmission; TRQ DH7 Evo; Boks Prime 9; Sunrise Shift 9; DMX Single Speed Kit, DMX Single 14T, Profila Elite 13T, Wolf Fang 11T; gearbox Pinyon C9. Chains (slot `chain`): KMX X, KMX SL, KMX Oil Slick, Shadow Street Link.
 
-Kask kameraları (yuva Camera, `gorev-kaskkam.md`): Goride Hero 13, Goride Hero 12 White, DGI Osmo Act 5, Instant 360 Ace, Instant 360 Mini. Logolar bizimdir.
+Kask kameraları (yuva Camera, `gorev-kaskkam.md`): Goride Hero 13, Goride Hero 12 White, DGI Osmo Act 5, Instant 360 Ace, Instant 360 Mini; sonradan uydurulanlar: DGI Pebble, DGI Act 6, Instant 360 Puck, Instant 360 Twin (kaskın tepesinde), Goride Vision One. Logolar bizimdir.
 
 ## The phone in the game
 - **Papaya 16 Pro**: the rider's phone, papaya orange, a halved papaya on the back. Its camera screen is our own design.

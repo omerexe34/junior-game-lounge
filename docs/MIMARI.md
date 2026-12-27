@@ -127,7 +127,15 @@ Görüntü sürücünün gözündendir. Ayrı kol modeli yoktur: `createRider(�
 - Film geçici bir yüktür: `pacer.film(true)` iken (`core/tempo.js`) telefon için hız ve kalite öğrenilmez, bitince önceki kare hızına dönülür.
 - Ses `audio.tap()`'tır: arkadaşların sesi (`net/voice.js`) doğrudan hoparlöre gider, filme girmez. Mikrofon da girmez.
 - Ayarlar (Settings > Camera, `kayit` ayrıca garajda kameranın künyesinde): `kayit` ('gor' ekranda görünen, 'kask' çekim boyunca ekran çeneye geçer: `cam.chin`), `kayitsayi` (filmde hız ve yükseklik), `anlar` (arkada dönen film, iyi bir andan sonra dört saniye saklama düğmesi; olağanı kapalı, oyunu yavaşlatırsa kendini kapatır, düşük kalitede hiç yoktur).
-- Bakış: `CENE=1` ile `dev/kask-kamera.mjs`, garaj ve gerçek kayıt `dev/kask-kayit.mjs`.
+- Dosyalar: `gear/aksiyon-cihaz.js` cihazların milimetreleri (KALIP: gövde, mercek, ekran, ad), `gear/aksiyon-boya.js` yazı, ekran ve kaplama resmi, `gear/kur.js` küçük parçaların kurucusu. Yeni kamera: KALIP'a bir satır, `aksiyon-goz.js` GOZ'a bir satır, katalogda bir satır. 360 kamerası (`yer: 'tepe'`) kaskın tepesine oturur.
+- Ayağı: büyük cihaz menteşeli kolda durur; tokanın eğimi `oturus`, altındaki dolu etek `takoz`: araya ışık sızmaz (sınaması bütün kabuklarda 1,5 mm). Küçükler (KALIP `kucuk`) alt dudaktaki alçak mıknatıslı ayaktadır. Ekranda kayıt işareti yazmaz, çektiğini yalnız lamba söyler.
+- Saklanan film de cihazın gözüyle çizilir: iz her karede merceği yazar (`main.js` track.shot), `film-cizim.js` bütün kareye aynı renk satırını (`aksiyon-goz.js` TON, tonOf) ve aynı fıçıyı uygular; o sırada ekrandaki mercek geçişi durur. Düşük ayarda ekranda geçiş yoktur, film yine onunla çizilir.
+- 360 çubuğu tek tekerde geriye yaslanan başın ardına kayar (`camera.js` poleB), yoksa sürücü karenin altından çıkardı.
+- Gözü: `game/aksiyon-goz.js`. Kamera düğmesinin beşinci görünümü (`ACTION`) ve `kayit: 'kask'` çekimi bu gözdedir. Her ailenin kartında yazan bir huyu vardır (GOZ: açı, fıçı, renk, ufuk, sarsıntı, gece); yeni kamera eskisiyle aynı çekemez, `tests/kask-kayit.test.mjs` farkı ölçer. Bitmiş resmin bir kopyası ve bir tam ekran çizim; düşük ayarda yalnız bu çizim yoktur, yer, açı, ufuk ve sarsıntı orada da cihazındır. Kopyanın dokusu tuval boyunda bir kez ayrılır. Mercek resmin bütününü büktüğü için bu görünümde duran resim karo karo netleştirilmez (`main.js` lens).
+- 360 kamerası (GOZ `cubuk`) sürücüyü görünmez çubukla arkadan ve yukarıdan çeker (`camera.js` stick): ufuk hep düz, parmak çevresinde döndürür, duvar çubuğu kısaltır, tepedeki cihaz kendi görüntüsünde çizilmez (`rider-own.js` stick). `cam.film`: ekran şu an kameranın çektiği; `cam.inside` 360'ta doğru değildir, sürücü bütün çizilir.
+- Aksiyon görünümü takılı kamerasız kalmaz: ayarda soluk durur, kayıt açılınca ve kamera ya da tam kask çıkınca takip kamerasına döner (`main.js` unmount).
+- Kayıt lambası çekerken yanıp söner (`rider.filming`): sürüşte köşe boyası, masaüstünde palet satırı değişir.
+- Bakış: `CENE=1` (ya da kamera kimliği) ve `KAMERALAR=ca_hero13,ca_x5` ile `dev/kask-kamera.mjs`, garaj ve gerçek kayıt `dev/kask-kayit.mjs`.
 
 ## Oyuncu durumu (physics çıktısı, herkes okur, kimse yazmaz)
 `player = {mode:'ride'|'walk'|'crash', pos:Vector3, vel:Vector3, yaw, pitch, lean, speed, grounded, airTime, height, mat, onStairs, brake, pedaling, steer, crouch, charge, trick, spin, flip}`
@@ -242,7 +250,7 @@ Telefon kademelerinde (low, mid) kasaba ve dağ her açılışta yeniden hesapla
 - **Yayımlamak:** iki dosya sayfayla aynı klasörde, `www/` içinde durur; APK, AAB ve Gradle bu klasörü olduğu gibi alır (`docs/ANDROID.md`). iOS kabuğu da aynı klasörü paketler: dosyalar kendi adresinden (`WKURLSchemeHandler`) ve doğru türle (`text/html`, `text/javascript`, `image/webp`, kalanı `application/octet-stream`) verilmelidir; `file://` olmaz, orada sayfa komşu dosya okuyamaz.
 
 ## Canlılar ve taşıtlar (`world/life*.js`)
-- `life-rig.js`: bütün canlılar TEK `SkinnedMesh`, bütün araç ve tekneler ikincisidir. Kemik matrisleri doğrudan dokuya yazılır. `Rig.ready(kök, kademeler, tint)` hazır modeli üç kademesiyle ekler; dizin tamponu yalnız görünenlerden yeniden dizilir.
+- `life-rig.js`: bütün canlılar TEK `SkinnedMesh`, bütün araç ve tekneler ikincisidir. Kemik matrisleri doğrudan dokuya yazılır. `Rig.ready(kök, kademeler, tint)` hazır modeli üç kademesiyle ekler, dördüncüsü (70 m'den sonra 100-150 üçgen) üçüncünün köşeleri kümelenerek kendiliğinden çıkar; dizin tamponu yalnız görünenlerden yeniden dizilir.
 - `life-pack.js` kasabalı, kedi ve martı paketini (`assets/halk.bin` + `halk.webp`) açar; `life.ready` dokusu çözülünce biter, yükleme bunu bekler. `life-people.js` yürüyüş ve jestler, `life-animals.js` kedi ve martı, `life-walkers.js` davranış, `life-talk.js` söz balonları. Yürüyen kişinin tabanı yere bağlıdır (`crowd-pose.js` `plant`): evre `stride(D, P)` ile ilerler, ikisi birlikte değişir, yoksa ayak kayar.
 - **FreeriderX pankartları:** oyunun sahibinin kendi uygulaması, yalnız yazı (logo konmaz). Yazı, renk ve çizim `world/reklam.js`, yerler `world/reklam-plan.js` (`YERLER`): her pankart bir merdivene, eve, Maçka'nın parçasına ya da dağ hattına bağlıdır, yer doluysa yakına kayar. Yarış bezlerinin ağında ve atlasındadır, ek çizim ve çarpışma yoktur. Yeni semte pankart eklemek bir satırdır. Sınav `tests/reklam.test.mjs`.
 - **Yarış seyircisi:** `town-race.js` öbek öbek yerleştirir (ikizler uzak düşer, yaslananlar şeridin dibinde), donmuş hâli kitin sürüsündedir (`park-people.js`, `kit.fan`). Yaklaşınca yerini `life-fans.js`'teki canlısı alır: aynı pozda belirir, başıyla sürücüyü izler, numarada coşar, kazada irkilir. Her görünümden (LOOKS) tek canlı vardır, çizimi kasabalılarınkiyle birdir.
@@ -427,8 +435,8 @@ Her yarışta beş rakip (düşük ayarda üç) oyuncuyla iner: Juno, Dex, Moss,
 ## Bütçe
 | kademe | çizim | üçgen | gölge |
 |---|---|---|---|
-| low | ≤ 80 | ≤ 190 bin (2 GB telefon, `quality.lean`: ≤ 165 bin; limandan yukarı bakış aşar: 216 bin, ayrıntılı modelden önce 189) | dünya gölgesi tek doku okuması; sürücünün gölgesi güneşin tersine uzanan yumuşak bir leke, iki tekerin değdiği yerde koyu birer leke (`life.js`) |
-| mid | ≤ 120 | ≤ 300 bin (limandan yukarı bakışta 315) | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
+| low | ≤ 80 | ≤ 190 bin (2 GB telefon, `quality.lean`: ≤ 165 bin; limandan yukarı bakış 179 - 193 bin, çevrede 24 sürücüyle 198 - 214 bin) | dünya gölgesi tek doku okuması; sürücünün gölgesi güneşin tersine uzanan yumuşak bir leke, iki tekerin değdiği yerde koyu birer leke (`life.js`) |
+| mid | ≤ 120 | ≤ 300 bin (limandan yukarı bakış 271 - 286 bin, çevrede 24 sürücüyle 299 - 320 bin) | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
 | high (`rich`) | ≤ 140 | ≤ 420 bin | mid'in aynısı, haritalar daha ince |
 
 **Telefonda modelin ayrıntısı nerede yitiyordu (ölçüldü, `play.mjs --size 914x411 --dpr 2.625`):** gölgelendirici yolu masaüstüyle yan yana ayırt edilmez; yiten şey piksel ve düzeydi. Bu yüzden:
@@ -455,6 +463,8 @@ Orta telefon 60, zayıf telefon 30 kare. Kare başına çöp üretme yok (Vector
 Derlenmiş oyunu başsız tarayıcıda sınayan araçlar (`node tools/play.mjs <betik> --size 844x390 --touch --q mid [--url dosya.html]`):
 | betik | ne ölçer |
 |---|---|
+| `dev/liman-ucgen.mjs` | tarayıcısız, 20 saniyede: bir bakışta hangi ağ, hangi eşya, hangi uzaklık bandı kaç üçgen; kademe ayarlarken bununla dene |
+| `dev/kare-profil.mjs` | karenin işlemci zamanı hangi işlevde (küçültülmemiş derleme ister) |
 | `tools/perf.mjs` | sabit bakışlarda çizim ve üçgen, sürüşte JS süresi ve çöp |
 | `tools/hitch.mjs --part dongu\|kasaba\|dag\|ekran` | takılan her kare ve nedeni |
 | `tools/cekim.mjs` | oyunun bütün resimlerini yeniden çeker |

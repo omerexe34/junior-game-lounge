@@ -21,7 +21,7 @@ export function createOtherPose({ ground, deck, wrecks = null }) {
   /** Tek teker giden arkadaşın altındaki yolun eğimi (ağdan gelmez): arka teker yere ona göre oturur. */
   const under = v => { const x = Math.sin(v.yaw) * 0.55, z = Math.cos(v.yaw) * 0.55, y = v.y + 0.45; return clamp(Math.atan2(ground.height(v.x + x, v.z + z, y) - ground.height(v.x - x, v.z - z, y), 1.1), -0.9, 0.9); };
   const Q = { pos: new Vector3(), vel: new Vector3(), yaw: 0.5, turn: 0, pitch: 0.5, speed: 0.5, lean: 0.5, grounded: true, airborne: false, mat: 'stone', stair: { on: false, k: 0.001 }, slam: { n: 0, v: 0.5, f: 0.5, air: true }, wheelie: { on: false, k: 0.001, slope: 0.001 }, stoppie: { k: 0.001, slope: 0.001 } }, wheels = createWheels({ ground, player: Q }), lying = createLying(ground), spin = new Vector3(), bikeAt = { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, on: false };
-  let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, swing = 0.001, flat = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
+  let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, swing = 0.001, flat = 0.001, pushed = 0.001, coverT = 0.001, lid = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, by = { f: 0.001, r: 0.001, k: 0.001 }, turns = { f: 0.001, r: 0.001, k: 0.001 }, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
 
   /** Bankta oturan arkadaş (game/oturma.js): yayanın çömelme baytı tavrın sırasıdır; oturağın boyunu bu telefon kendi dünyasından ölçer. Matarası ve telefonu görünmez, o sırada düz oturur. */
   const Z = createSit(), wall = {}; let clapped = false, tone = 0, toneT = 0.001;
@@ -35,7 +35,7 @@ export function createOtherPose({ ground, deck, wrecks = null }) {
   /** Arkadaşın bisikleti de onunkiyle aynı yerinden kırılır. */
   function smash(v) { const c = Math.round(v.k * 15); hurt.grade = c & 3; hurt.part = c >> 2; hurt.seed = Math.round(v.crouch * 15); if (!wrecks?.on || !hurt.grade) return; for (const w of wrecks.list) if (!w.busy) { wreck = w; w.busy = true; w.use(pair.bike); w.start(vf, _v.set(v.vx, v.vy, v.vz), hurt); return; } }
   const A = {
-    vf, body, rp, /** Yürüyenin bisikletinin yeri bilinmiyorsa çizilmez. */ get bikeless() { return rp.mode === 'walk' && !bikeAt.on; }, get doll() { return doll; }, /** Bu karede alkışa başladı. */ clap: false, get rag() { return A.at; }, at: new Vector3(),
+    vf, body, rp, /** Tekerlerin ve krankın açısı, son duruşta döndükleri (other-flow.js). */ turns, by, /** Yürüyenin bisikletinin yeri bilinmiyorsa çizilmez. */ get bikeless() { return rp.mode === 'walk' && !bikeAt.on; }, get doll() { return doll; }, /** Bu karede alkışa başladı. */ clap: false, get rag() { return A.at; }, at: new Vector3(),
     /** Işınlandı, yeni belirdi: hiçbir yay eskiyi hatırlamaz. keep: bıraktığı bisikletin yeri ve savrulan bedeni kalsın. */
     reset(keep = false) { fresh = true; if (!keep) { undoll(); bikeAt.on = false; } },
     /** Görüşten çıktı: yayları bekleyecek kimse yok, savrulan bedenin yeri başkasına kalır; bıraktığı bisiklet durur. */
@@ -44,7 +44,7 @@ export function createOtherPose({ ground, deck, wrecks = null }) {
     release() { undoll(); pair = null; },
     /** Yeri: her karede. near: teker basamağa kadar oturur. */
     place(v, dt, near, bike) {
-      const w = v.mode === 'walk', hs = Math.abs(v.speed), k = 1 - Math.exp(-dt * (8 + 4 * hs)), h = near ? ground.height(v.x, v.z, v.y + 0.4) : v.y, up = v.air ? 0 : ground.cover(v.x, v.z, h); rise = fresh ? up : rise + (up - rise) * k;
+      const w = v.mode === 'walk', hs = Math.abs(v.speed), k = 1 - Math.exp(-dt * (8 + 4 * hs)), h = near ? ground.height(v.x, v.z, v.y + 0.4) : v.y, up = v.air ? 0 : near || fresh || (coverT -= dt) < 0 ? (coverT = 0.06, lid = ground.cover(v.x, v.z, h)) : lid; /* yolun örtüsü: uzaktakinde saniyede on altı kez sorulur, yay zaten yumuşatır */ rise = fresh ? up : rise + (up - rise) * k;
       if (w) { body.compose(_v.set(v.x, v.y + rise, v.z), o3.quaternion.setFromEuler(_e.set(0, v.yaw, 0)), ONE); if (bikeAt.on) { o3.position.set(bikeAt.x, bikeAt.y, bikeAt.z); o3.quaternion.setFromEuler(_e.set(0, bikeAt.yaw, 0.13)); o3.updateMatrix(); } return; }
       bikeAt.on = true; bikeAt.x = v.x + Math.cos(v.yaw) * 0.5; bikeAt.z = v.z - Math.sin(v.yaw) * 0.5; bikeAt.y = v.y + rise - SAG; bikeAt.yaw = v.yaw; o3.position.set(v.x, v.y + rise - SAG, v.z); o3.quaternion.setFromEuler(_e.set(-v.pitch, v.yaw, -v.lean));
       if (v.manual > 0.02) Q.wheelie.slope = under(v);
@@ -60,14 +60,15 @@ export function createOtherPose({ ground, deck, wrecks = null }) {
     pose(v, dt, near, dolls) {
       const { bike, rider } = pair, ride = v.mode === 'ride', crash = v.mode === 'crash', w = v.mode === 'walk', hs = Math.abs(v.speed), S = bike.spec, turning = v.pedal && !v.air && hs > 0.2; bp.dt = rp.dt = dt;
       // Hattan gelmeyenler: tekerin ve krankın dönüşü, havada geçen süre, inişin yükü
-      wheelF = wrap(wheelF + v.speed / S.R * dt); wheelR = wrap(wheelR + (v.skid && hs > 1 ? 0.15 : 1) * v.speed / S.Rr * dt); coast = turning ? 0 : coast + dt;
+      by.f = v.speed / S.R * dt; by.r = (v.skid && hs > 1 ? 0.15 : 1) * v.speed / S.Rr * dt; const was = crank; wheelF = wrap(wheelF + by.f); wheelR = wrap(wheelR + by.r); coast = turning ? 0 : coast + dt;
       if (turning) crank = wrap(crank + Math.min(CADENCE, v.speed / S.Rr * GEAR) * dt); else if (coast > 0.1) crank = dampAngle(crank, !v.air && Math.abs(v.lean) > 0.35 ? -Math.sign(v.lean) * Math.PI / 2 : Math.round(crank / Math.PI) * Math.PI, 9, dt);
+      by.k = turning ? Math.min(CADENCE, v.speed / S.Rr * GEAR) * dt : wrap(crank - was); turns.f = wheelF; turns.r = wheelR; turns.k = crank;
       if (v.air) { if (!up) lift = 0; air += dt; } else if (up && ride) { const k = Math.max(0, -vyP); Q.slam.n++; Q.slam.v = k; impact = sat(k / 14); } if (!v.air) air = 0; up = v.air; lift += dt; impact = damp(impact, 0, 5, dt); vyP = v.air ? v.vy : 0;
       if (!v.air) toLand = 9; else if (near) { if ((landT -= dt) <= 0) { landT = 0.1; const h = v.y - ground.height(v.x + v.vx * 0.3, v.z + v.vz * 0.3, v.y + 0.4); toLand = h > 0 ? (v.vy + Math.sqrt(v.vy * v.vy + 2 * G * h)) / G : 0; } else toLand = Math.max(0, toLand - dt); }
       sway = near && turning ? damp(sway, sat((8.5 - hs) / 6) * 0.055 * clamp((bike.points.pedalL.z - bike.points.pedalR.z) / 0.34, -1, 1), 12, dt) : damp(sway, 0, 7, dt);
       const T = v.trick; bp.steer = v.steer + (bp.bar || 0) + (T === 'xup' ? v.k * 2.5 : T === 'tabletop' ? layBar(v.spin) : 0) + (w ? 0.45 : 0) + (crash ? clamp(v.lean / 1.2, -1, 1) * 0.45 : 0); bp.barspin = T === 'barspin' ? v.spin : 0; bp.whip = T === 'tailwhip' ? v.spin : 0; bp.table = T === 'tabletop' ? v.spin : 0;
       const thrown = T === 'whip'; swing = fresh ? (thrown ? v.spin : 0) : damp(swing, thrown ? v.spin : 0, thrown ? 30 : 13, dt); if (!thrown && Math.abs(swing) < 0.004) swing = 0; flat = v.air || !swing ? 0 : damp(flat, 1, 22, dt); bp.swing = swing; bp.flat = flat; bp.steer += swingBar(swing); // yamuk inen arkadaşın bisikleti de kısa bir kayışla düzelir
-      bp.crank = swingCrank(crank, swing); bp.wheelF = wheelF; bp.wheelR = wheelR; bp.brakeF = bp.brakeR = v.brake ? 0.8 : 0; if (w) bp.compF = bp.compR = 0.12; bike.update(bp);
+      bp.crank = swingCrank(crank, swing); { const k = wrap(bp.crank - crank); by.k += k - pushed; pushed = k; turns.k = bp.crank; } bp.wheelF = wheelF; bp.wheelR = wheelR; bp.brakeF = bp.brakeR = v.brake ? 0.8 : 0; if (w) bp.compF = bp.compR = 0.12; bike.update(bp);
       if (crash) return A.fall(v, dt, dolls); crashV = false; if (doll) { undoll(); fresh = true; }
       rp.mode = v.mode; rp.bike = bike; rp.vel.set(v.vx, v.vy, v.vz); rp.yaw = v.yaw; rp.pitch = rp.level ?? v.pitch; rp.lean = v.lean; rp.steer = v.steer; rp.turn = clamp(v.steer / clamp(0.62 - hs * 0.045, 0.1, 0.62), -1, 1); rp.speed = hs; rp.grounded = !v.air; rp.airTime = air; rp.toLand = toLand; rp.lip = 9; rp.crouch = v.crouch; rp.manual = v.manual; rp.nose = Q.stoppie.k;
       if (T) { trick.id = T; trick.k = v.k; trick.swing = swing; if (thrown) trick.k = Math.min(1, Math.abs(swing) / TURN); } rp.trick = T ? trick : null; rp.impact = impact; rp.flipRate = v.air && dt > 0 && Math.abs(v.pitch) > 0.7 ? wrap(v.pitch - pitchP) / dt : 0; pitchP = v.pitch; rp.slams = Q.slam.n; rp.slamV = Q.slam.v; rp.lift = lift; rp.stairs = damp(rp.stairs || 0, v.stairs && ride ? 1 : 0, 8, dt);

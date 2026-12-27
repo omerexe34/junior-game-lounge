@@ -112,7 +112,7 @@ export function createGulls({ ground, D, mesh, sound, center = { x: -10, y: 14, 
   flock.update = (frameDt, P, cam, t) => {
     const far = Math.sqrt((cam.x - center.x) ** 2 + (cam.z - center.z) ** 2), seen = far < 210, vx = P.vel?.x || 0, vz = P.vel?.z || 0, flee = 5.5 + Math.sqrt(vx * vx + vz * vz) * 0.5;
     for (const g of G) {
-      if (!seen || g.id >= flock.limit) { show(g, 0); continue; } g.wait += frameDt; if (g.wait < (far > 90 ? 0.045 : far > 40 ? 0.02 : 0)) continue; const dt = g.wait; g.wait = 0; g.t += dt; show(g, far > 60 ? 3 : 1); mesh.touch();
+      if (!seen || g.id >= flock.limit) { show(g, 0); continue; } g.wait += frameDt; if (g.wait < (far > 90 ? 0.045 : far > 40 ? 0.02 : 0)) continue; const dt = g.wait; g.wait = 0; g.t += dt; { const d = Math.hypot(cam.x - g.x, cam.y - g.y, cam.z - g.z); show(g, d > (g.lod > 2 ? 40 : 44) ? 3 : d > (g.lod > 1 ? 15 : 17) ? 2 : 1); } mesh.touch();
       if (g.perch && !g.air && (P.pos.x - g.x) ** 2 + (P.pos.z - g.z) ** 2 < flee * flee) { g.air = 0.001; g.back = r.range(18, 40); g.a = Math.atan2(g.x - center.x, g.z - center.z); sound('kanat', g.x, g.y, g.z, 1); }
       if (g.air) { g.back -= dt; fly(g, dt, t); continue; }
       if (Math.sin(g.t * 0.6) > 0.7) g.yaw += Math.sin(g.t * 3) * dt * 0.8; poseGull(mesh.boneData, g.d, g, 0.173, 0, 1);
