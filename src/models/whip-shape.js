@@ -23,8 +23,8 @@ export function swing(s, flat = 0) {
   v.set(0, p.y * (1 - flat), p.z).applyQuaternion(q).negate(); v.y += p.y * (1 - flat) + p.up * k; v.z += p.z + p.back * k; return m.compose(v, q, one);
 }
 
-/** Tam whip'te bedenin yeri (models/rider-pose.js): arka SOLA savrulurken yazılır, öbür yanda aynalanır. h: kalça göbeğin dinlenme yerinden, p/c/n: leğen, göğüs, baş açıları; e/k: dirsek ve diz yönleri, f: ayağın pedalda dönüşü (o: dıştaki, i: içteki yan). */
+/** Tam whip'te bedenin yeri (models/rider-pose.js): arka SOLA savrulurken yazılır, öbür yanda aynalanır. h: kalça göbeğin dinlenme yerinden, p/c/n: leğen, göğüs, baş açıları; e/k: dirsek ve diz yönleri (km: yarı yolda dıştaki diz üst borunun dışından dolaşır, kq payı), f: ayağın pedalda dönüşü (o: dıştaki, i: içteki yan). */
 export const WHIP_POSE = {
   hx: -0.05, hy: 0.92, hz: -0.18, my: 0.88, ax: -0.02, ay: 0.12, az: -0.03, pp: 0.26, pr: 0.34, py: -0.3, cp: 0.38, cr: 0.14, cy: -0.3, np: 0.22, nr: 0, ny: 0,
-  eo: [0.5, -0.35, 0.8], ei: [0.9, 0.2, -0.6], ko: [-0.9, 0.35, 0.8], ki: [-0.4, 0, 1], fo: 1.1, fi: 0,
+  eo: [0.5, -0.35, 0.8], ei: [0.9, 0.2, -0.6], ko: [-0.9, 0.35, 0.8], km: [1, 0, 0.5], kq: 0.7, ki: [-0.4, 0, 1], fo: 1.1, fi: 0,
 };
