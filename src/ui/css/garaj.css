@@ -34,7 +34,7 @@
 .kanca.bos { background: var(--hucre); }
 .bos .thumb { place-items: center start; font: 700 var(--d5)/1 var(--iri); color: var(--hafif); }
 .eksigi { font-weight: 700; color: var(--hata); }
-.yarim .thumb img { opacity: .38; filter: grayscale(1); } /* kadrosu alınmış, daha toplanmamış bisiklet */
+.yarim .thumb img { opacity: .38; } /* kadrosu alınmış, daha toplanmamış bisiklet */
 .ikili { flex: none; }
 .ikili .seg { flex: 1 1 0; min-height: max(48px, 3rem); text-align: left; padding: .2rem .5rem 0 .75rem; }
 .ikili small { font: 700 var(--d1)/1 var(--iri); }
