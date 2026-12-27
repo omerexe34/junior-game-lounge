@@ -1,4 +1,4 @@
-import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT, kamerali } from '../data/catalog.js';
+import { FACTORY, ITEMS, NEED, SLOTS, byId, deriveStats, frameOf, factoryId, cheapest, missing, needOf, plainOf, poolOf, sameModel, suits as fits, stock, tidy, withBike, DEFAULT_LOADOUT, kamerali } from '../data/catalog.js';
 import { GIFTS, PACKS, ROOMS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
 import { TOP, priceAt, skillById, skillsOf } from '../data/skills.js';
 import { SESLI } from '../audio/dost.js';
@@ -7,9 +7,10 @@ import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
 /**
  * Kalıcı oyuncu kaydı: para, seviye, dolap, istatistik, ayarlar.
  * loadout: şu an takılı olan her şey. builds[bisiklet]: o bisiklete takılmış, fabrikanınkinden farklı parçalar; binilen bisikletinkiler loadout'ta da durur, equip ikisini birlikte yazar.
+ * Yalnız kadrosu alınan bisiklet owned'da 'kadro.<bisiklet>' diye durur (data/kadro.js). Eksik kadro toplanırken builds'te bekler, binilen bisiklet hiç eksik olmaz.
  * `store.data` nesnesinin kimliği hiç değişmez (reset dahil); başka modüller referansını saklayabilir.
  */
-export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 5, START_MONEY = 5, MAX_LEVEL = 50;
+export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 6, START_MONEY = 5, MAX_LEVEL = 50;
 const AUTOSAVE_MS = 5000;
 
 /** Bir seviyeye ulaşmak için gereken TOPLAM deneyim: 2→500, 3→1500, 5→5000, 7→10500, 10→22500. */
@@ -41,8 +42,12 @@ const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, own
 function marketOf(m) { const o = isObj(m) ? m : {}, L = (a, f) => (Array.isArray(a) ? a.filter(f) : []); return { step: num(o.step) % GIFTS.length | 0, got: num(o.got), day: num(o.day), base: nums(o.base), paid: L(o.paid, i => i === 0 || i === 1 || i === 2), bought: num(o.bought), starter: o.starter === true, seen: L(o.seen, s => typeof s === 'string').slice(-1000) }; }
 
 const known = id => (typeof id === 'string' && Object.hasOwn(byId, id) ? byId[id] : null);
-/** Bisikletin kurulumunda kalabilecek parçalar: sahip olunan, ona uyan, fabrikadan gelmeyen. */
-function buildOf(raw, bike, owned) { const r = {}; if (isObj(raw)) for (const slot in FACTORY) { const it = known(raw[slot]); if (it?.slot === slot && it.price > 0 && owned.includes(it.id) && fits(it, bike) && it !== stock(bike, slot)) r[slot] = it.id; } return r; }
+/** Bisikletin kurulumunda kalabilecek parçalar: eldeki (pool), ona uyan; komple bisiklette fabrikadan gelmeyen, kadroda sadesinden başka olan. */
+function buildOf(raw, bike, pool, bare) { const r = {}; if (isObj(raw)) for (const slot in FACTORY) { const it = known(raw[slot]); if (it?.slot === slot && pool.has(it.id) && fits(it, bike) && (it.price > 0 || pool.lent.has(it.id)) && it.from !== bike.id && (bare ? it.id !== plainOf(slot, bike) : it !== stock(bike, slot))) r[slot] = it.id; } return r; }
+/** Donanımın tek sayıya inmiş gücü: en iyi parçayı seçmek için. */
+const score = l => { const s = deriveStats(l); return s.speed + s.accel + s.jump + s.air + s.susp + s.agility + s.calm * 12 + (s.brake + s.grip) / 2; };
+/** Takılabilecek her parça; lent: komple bisikletlerin fabrikasından gelenler. */
+function pooled(owned) { const p = poolOf(owned); p.lent = new Set(); for (const id of p) if (!FREE.includes(id) && !owned.includes(id)) p.lent.add(id); for (const id of poolOf(owned.filter(i => byId[i]?.slot === 'bike'))) if (byId[id].slot !== 'bike') p.lent.add(id); return p; }
 /** Baştan yapılan şehirde yolu değişen hatlar -> eski yolda kolay düzeyin altın, gümüş ve bronz süresi (sn). */
 const OLD_LINES = { tepedenLimana: [43, 59.4, 102], gecitler: [44, 61.6, 105], batiHatti: [56, 78.4, 133.5] };
 
@@ -84,6 +89,10 @@ const MIGRATE = {
     return { ...raw, money: newCoins(raw.money), stats: at(at(raw.stats, 'earned'), 'spent'), best: at(raw.best, 'teslimat'), ...(isObj(net) && { net: Array.isArray(net.then) ? { ...net, then: [newCoins(net.then[0]), ...net.then.slice(1)] } : net }) };
   },
   4: yeniMacka,
+  /** Kendi bisikletini toplama: bedava lastik ve fren artık gerçekten takılabilen parçalardır. Eskiden yazılmış olanı fabrika parçası demekti, öyle kalır. */
+  5(raw) {
+    const clean = o => (isObj(o) ? Object.fromEntries(Object.entries(o).filter(([k, id]) => !FACTORY[k] || known(id)?.price > 0)) : o); return { ...raw, loadout: clean(raw.loadout), ...(isObj(raw.builds) && { builds: Object.fromEntries(Object.entries(raw.builds).map(([k, b]) => [k, clean(b)])) }) };
+  },
 };
 
 /** Ne gelirse gelsin geçerli bir kayıt döndürür; tanınmayan ve bozuk alanlar varsayılana düşer. */
@@ -92,8 +101,10 @@ export function repairSave(raw) {
   for (let v = num(raw.v, SAVE_VERSION, 0); v < SAVE_VERSION; v++) raw = MIGRATE[v]?.(raw) || raw;
   d.money = Math.round(num(raw.money, START_MONEY)); d.xp = Math.round(num(raw.xp)); d.level = levelForXp(d.xp);
   if (Array.isArray(raw.owned)) d.owned = [...new Set([...FREE, ...raw.owned.filter(id => typeof id === 'string' && Object.hasOwn(byId, id))])];
+  d.owned = d.owned.filter(id => byId[id].slot !== 'frame' ? !byId[id].from : !d.owned.includes(byId[id].bike)); // fabrika parçası dolaba yazılmaz; komplesi olanın kadrosu ayrıca durmaz
   if (isObj(raw.loadout)) for (const { id: slot } of SLOTS) { const id = raw.loadout[slot]; if (!FACTORY[slot] && d.owned.includes(id) && byId[id].slot === slot) d.loadout[slot] = id; }
-  const { bike } = d.loadout, builds = isObj(raw.builds) ? raw.builds : { [bike]: raw.loadout }; for (const id of d.owned) if (byId[id].slot === 'bike') { const b = buildOf(builds[id], byId[id], d.owned); if (Object.keys(b).length) d.builds[id] = b; } d.loadout = withBike(d.loadout, bike, d.builds[bike]);
+  const builds = isObj(raw.builds) ? raw.builds : { [d.loadout.bike]: raw.loadout }, pool = pooled(d.owned); for (const own of d.owned) { const it = byId[own], id = it.bike || own; if (it.slot !== 'bike' && it.slot !== 'frame') continue; const b = buildOf(builds[id], byId[id], pool, !!it.bike); if (Object.keys(b).length) d.builds[id] = b; }
+  const wish = isObj(raw.loadout) && known(raw.loadout.bike), frame = wish && d.owned.includes(frameOf(wish.id)), bike = frame && !missing(withBike(d.loadout, wish.id, d.builds[wish.id], true)).length ? wish.id : d.loadout.bike; d.loadout = withBike(d.loadout, bike, d.builds[bike], bike === wish?.id && frame);
   d.done = nums(raw.done); d.best = nums(raw.best);
   if (Array.isArray(raw.found)) d.found = [...new Set(raw.found.filter(i => Number.isInteger(i) && i >= 0))];
   if (isObj(raw.ghosts)) for (const k of Object.keys(raw.ghosts)) { const g = raw.ghosts[k]; if (isObj(g) && Array.isArray(g.o) && typeof g.d === 'string') d.ghosts[k] = g; }
@@ -133,30 +144,59 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   /** Seyreltilmiş kayıt: art arda gelen değişiklikler tek yazmada toplanır. */
   const touch = () => { if (!timer) { timer = setTimeout(save, autosave); timer.unref?.(); } };
 
-  const owned = id => data.owned.includes(id);
+  const owned = id => data.owned.includes(id); let pool = null, count = 0, list = null; /** Takılabilecek her parça; dolap değişince yeniden toplanır. */
+  const hand = () => { if (list !== data.owned || count !== data.owned.length) { list = data.owned; count = list.length; pool = pooled(list); } return pool; };
+  /** Eldeki parça: alınmış ya da komple bir bisikletinin fabrikasından. */ const has = id => hand().has(id), /** Bu bisikletin yalnız kadrosu mu var? */ frame = id => owned(frameOf(id)), /** Kadrosu da olsa onun. */ mine = id => owned(id) || frame(id);
+  /** Bisikletin üstündekilerle donanım; id verilmezse binilen. */ const dress = (id = data.loadout.bike) => (id === data.loadout.bike ? data.loadout : withBike(data.loadout, id, data.builds[id], frame(id))), /** Binmek için eksik yuvalar. */ needs = id => (frame(id) ? missing(dress(id)) : []);
   /** Sınırsız para: alışveriş kasadan bir şey eksiltmez, seviye kilidi de yoktur. Sürerken kazanılan yine birikir; kapatınca o para görünür, alınanlar dolapta kalır. */
   const rich = () => data.settings.bol === 'acik', /** Seviyesi yetiyor mu? */ open = it => rich() || (it.level || 1) <= data.level;
   /** Bugünkü fiyatı. Satın alınmış bir parçanın başka rengi dörtte birine gelir: aynı çatala iki kez tam para verilmez. Rengi daha pahalıysa aradaki fark da ödenir, ucuzunu alıp pahalısına dörtte birle geçilmez. */
-  function cost(id) { const it = byId[id], had = FACTORY[it.slot] ? Math.max(0, ...data.owned.map(o => (sameModel(byId[o], it) ? byId[o].price : 0))) : 0; return had ? tidy(Math.max(it.price / 4, it.price - had)) : it.slot === 'bike' ? dealPrice(it.price, saleAt(now())?.off(id)) : it.price; }
+  function cost(id) { const it = byId[id], had = FACTORY[it.slot] ? Math.max(0, ...data.owned.map(o => (sameModel(byId[o], it) ? byId[o].price : 0))) : 0; return had ? tidy(Math.max(it.price / 4, it.price - had)) : it.slot === 'bike' ? deal(it.price, id) - (frame(id) ? deal(byId[frameOf(id)].price, id) : 0) : it.slot === 'frame' ? deal(it.price, it.bike) : it.price; }
+  /** Bisikletin o günkü fiyatı. Kadrosu olan, komplesine aradaki farkı verir; fark da kadro da aynı indirimi görür: parça parça almak hiçbir gün tek seferden ucuza gelmez. */
+  const deal = (price, bike) => dealPrice(price, saleAt(now())?.off(bike));
   /** Alınabilir mi? { ok, code: 'ok' | 'unknown' | 'owned' | 'level' | 'money' } */
   function canBuy(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null;
-    const code = !it ? 'unknown' : owned(id) ? 'owned' : !open(it) ? 'level' : !rich() && cost(id) > data.money ? 'money' : 'ok'; return { ok: code === 'ok', code };
+    const code = !it ? 'unknown' : (it.slot === 'frame' ? mine(it.bike) : it.slot === 'bike' ? owned(id) : owned(id) || it.from) ? 'owned' : !open(it) ? 'level' : !rich() && cost(id) > data.money ? 'money' : 'ok'; return { ok: code === 'ok', code };
   }
-  function buy(id) { const r = canBuy(id); if (!r.ok) return r; const price = rich() ? 0 : cost(id); data.owned.push(id); data.stats.spent += price; money(-price, byId[id].name); touch(); bus.emit('buy', { id }); return r; }
+  function buy(id) { const r = canBuy(id); if (!r.ok) return r; const price = rich() ? 0 : cost(id); own(id); data.stats.spent += price; money(-price, byId[id].name); touch(); bus.emit('buy', { id }); return r; }
+  /** Dolaba girer. Komplesi gelen kadronun yerini alır: her yuvada iyi olan kalır, fabrika parçasından zayıf olan (telli fren) iner; alınmış parça dolapta durur, eşitse üstünde kalır. */
+  function own(id) {
+    data.owned.push(id); const { slot } = byId[id], f = data.owned.indexOf(frameOf(id)); if (slot !== 'bike' || f < 0) return; data.owned.splice(f, 1); count = -1;
+    const b = buildOf(data.builds[id], byId[id], hand()); for (const k in b) { const gap = score(withBike(data.loadout, id, b)) - score(withBike(data.loadout, id, { ...b, [k]: FACTORY[k] })); if (owned(b[k]) && byId[b[k]].price ? gap < -1e-6 : gap <= 1e-6) delete b[k]; } if (Object.keys(b).length) data.builds[id] = b; else delete data.builds[id]; if (data.loadout.bike === id) { delete data.loadout.frame; Object.assign(data.loadout, withBike(data.loadout, id, b)); bus.emit('equip', { id, slot: 'bike' }); }
+  }
   /** Hediye: bedelsiz dolaba girer; o yuvada hâlâ başlangıç parçası varsa hemen takılır. Zaten varsa false. */
   function gift(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null; if (!it || owned(id)) return false;
-    data.owned.push(id); touch(); bus.emit('gift', { id }); if (!byId[data.loadout[it.slot]]?.price) equip(id); return true;
+    own(id); touch(); bus.emit('gift', { id }); if (!byId[data.loadout[it.slot]]?.price) equip(id); return true;
   }
-  /** Bisiklet kendi kurulumuyla gelir; parça binilen bisiklete takılır ve onda kalır. Uymayan parça takılmaz; fabrikadan gelenin aynısı fabrika parçasıdır. */
-  function equip(id) {
-    if (!owned(id)) return false; const it = byId[id], { slot } = it, l = data.loadout, bike = byId[l.bike];
-    if (FACTORY[slot]) { if (!fits(it, bike)) return false; if (!it.price || it === stock(bike, slot)) id = FACTORY[slot]; } if (l[slot] === id) return true;
-    if (slot === 'bike') Object.assign(l, withBike(l, id, data.builds[id])); else l[slot] = id;
-    if (FACTORY[slot]) { const b = data.builds[bike.id] = { ...data.builds[bike.id], [slot]: id }; if (id === FACTORY[slot]) delete b[slot]; if (!Object.keys(b).length) delete data.builds[bike.id]; }
-    touch(); bus.emit('equip', { id, slot }); return true;
+  /**
+   * Bisiklet kendi kurulumuyla gelir; parça binilen bisiklete, verilirse on bisikletine takılır ve onda kalır. Uymayan parça takılmaz; fabrikadan gelenin aynısı fabrika parçasıdır.
+   * Eksik kadroya binilmez. Tezgâhtaki kadroya takılan parça yalnız onun kurulumuna yazılır, 'fit' olayını yayar.
+   */
+  function equip(id, on) {
+    const it = known(id); if (!it || it.slot === 'frame' || (it.slot === 'bike' ? !mine(id) || needs(id).length : !has(id) && id !== FACTORY[it.slot])) return false; const { slot } = it, l = data.loadout, bid = on || l.bike, bike = byId[bid], bare = frame(bid);
+    if (FACTORY[slot]) { if (!mine(bid) || !fits(it, bike) && !(it.lend && !bare) || bare && id === FACTORY[slot] && NEED.includes(slot)) return false; if (bare && !it.price && id !== FACTORY[slot] && id !== plainOf(slot, bike) && !hand().lent.has(id)) return false; if (id === FACTORY[slot] ? bare : bare ? id === plainOf(slot, bike) : it === stock(bike, slot) || it.from === bid || !fits(it, bike) || FREE.includes(id) && !hand().lent.has(id)) id = bare ? plainOf(slot, bike) : FACTORY[slot]; }
+    const now = FACTORY[slot] ? dress(bid) : l; if (now[slot] === id) return true;
+    if (slot === 'bike') { delete l.frame; Object.assign(l, dressed(id)); } else if (bid === l.bike) l[slot] = id;
+    if (FACTORY[slot]) { const b = data.builds[bid] = { ...data.builds[bid], [slot]: id }; if (id === (bare ? plainOf(slot, bike) : FACTORY[slot])) delete b[slot]; if (!Object.keys(b).length) delete data.builds[bid]; }
+    touch(); bus.emit(FACTORY[slot] && bid !== l.bike ? 'fit' : 'equip', { id, slot }); return true;
   }
+  const dressed = id => withBike(data.loadout, id, data.builds[id], frame(id));
+  /** Yuvaya elden takılabilecekler. */
+  const spares = (bid, slot) => [...hand()].map(i => byId[i]).filter(i => i.slot === slot && fits(i, byId[bid]) && i.id !== FACTORY[slot] && (i.price > 0 || hand().lent.has(i.id)));
+  /** Eldeki en iyi parçalar: { yuva: sürüşü en çok iyileştiren }. Üstündekinden iyisi olmayan yuva yazılmaz. */
+  function bestOf(bid = data.loadout.bike) {
+    const l = { ...dress(bid) }, r = {}; for (const slot in FACTORY) { if (/^paint/.test(slot)) continue; let top = score(l); for (const i of spares(bid, slot)) { const v = score({ ...l, [slot]: i.id }); if (v > top + 1e-6) { top = v; r[slot] = i.id; } } if (r[slot]) l[slot] = r[slot]; } return r;
+  }
+  /** Yalnız kadrosu alınırsa: { have: yuvaları elindekilerle dolan, lack: alınacak olan, total: kadro ve eksiklerin en ucuzu, dear: komplesi bundan pahalı değil }. */
+  function bill(bid) {
+    const have = [], lack = [], b = byId[bid]; let total = cost(frameOf(bid)); for (const slot of needOf(b)) if (spares(bid, slot).length) have.push(slot); else { lack.push(slot); total += cheapest(b, slot).price; } return { have, lack, total, dear: total >= cost(bid) };
+  }
+  /** Onları takar, takılanların yuvalarını döndürür. */
+  const fitBest = bid => { const r = bestOf(bid); return Object.keys(r).filter(slot => equip(r[slot], bid)); };
+  /** Alınmamış parça hangi bisikletinden geliyor? */
+  const origin = id => (owned(id) && byId[id].price > 0 ? null : data.owned.find(o => byId[o].slot === 'bike' && factoryId(byId[o], byId[id].slot) === id) || null);
   /* Beceriler (data/skills.js) */
   /** Sıradaki basamak: { level: şimdiki, top, need, at: o yolda yapılan, done: 0..1, cost, ok: parası yetiyor }. */
   function lesson(id) {
@@ -184,7 +224,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   function takeTask(i) { const q = tasks()[i]; if (!q?.done || q.paid) return 0; M().paid.push(i); money(q.money, 'daily'); save(); return q.money; }
   /** Alınmayı bekleyen hediye ve görev sayısı. */
   const waiting = () => +daily().ready + tasks().filter(q => q.done && !q.paid).length;
-  const starter = () => !M().starter && data.stats.time >= STARTER.after && !owned(STARTER.items[0]);
+  const starter = () => !M().starter && data.stats.time >= STARTER.after && !mine(STARTER.items[0]); // kadrosunu alana sunulmaz: ödediği kadro boşa gitmesin
   /** Mağazanın onayladığı satın alma. receipt: mağazanın fişi; aynı fiş bir kez işlenir. İlk Coin paketi iki kat gelir. Verilen Coin'i döndürür, tanınmayan ya da işlenmiş fişte 0. Oda geçişinin (ROOMS) yalnız fişi yazılır: Coin değildir, ilk paketin iki katını da harcamaz; geçişi sunucu verir. */
   function grant(id, receipt) {
     const p = PACKS.find(q => q.id === id) || (id === STARTER.id && STARTER), m = M(); if (receipt && !m.seen.includes(receipt) && ROOMS.some(q => q.id === id)) { m.seen.push(receipt); save(); return 0; } if (!p || !receipt || m.seen.includes(receipt)) return 0; const pack = p !== STARTER, n = p.coins * (pack && !m.bought ? 2 : 1); m.seen.push(receipt);
@@ -205,7 +245,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   /** İlerlemenin yerine next geçer; ayarlar ve birlikte sürüş kimliği telefonda kalır (kayıt kodu kimseyi başka sunucuya götüremesin). */
   function swap(next) {
     const { settings, loadout, net } = data; Object.assign(data, next, { settings, net }); save(); bus.emit('reset', {});
-    for (const slot in data.loadout) if (data.loadout[slot] !== loadout[slot]) bus.emit('equip', { id: data.loadout[slot], slot }); // modeller eski donanımda kalmasın
+    for (const { id: slot } of SLOTS) if (data.loadout[slot] !== loadout[slot]) bus.emit('equip', { id: data.loadout[slot], slot }); // modeller eski donanımda kalmasın
   }
   const reset = () => swap(fresh()), /** Başka aygıttan taşınan kaydı alır (savecode.js). */ adopt = raw => swap(repairSave(raw));
 
@@ -214,7 +254,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, magaza, lesson, learn, practise, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
+  return { data, magaza, has, frame, mine, dress, needs, spares, origin, bill, bestOf, fitBest, lesson, learn, practise, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
 }
 
 /** Duraklatma/garaj ekranı için hazır istatistik satırları: [{label, value}] */

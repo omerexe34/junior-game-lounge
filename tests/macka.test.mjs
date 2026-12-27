@@ -62,7 +62,7 @@ test('üçlüyü kısa düşene gerçek neden söylenir: basış, bırakılan ye
 });
 test('eski kayıt: tekli macka2b olur, ortadaki ikili ilk ödülünü verir, eski yolun derecesi ve hayaleti silinir, madalya kalır', () => {
   const d = repairSave({ v: 4, money: 100, done: { macka1: 3, macka2: 14, macka2b: 2, 'md:macka': 1 }, best: { macka: 22.4, dam: 30 }, ghosts: { macka: { o: [0, 0, 0], d: 'AAAA', n: 1 }, dam: { o: [0, 0, 0], d: 'AAAA', n: 1 } } });
-  assert.deepEqual([d.v, d.money, d.done, d.best, Object.keys(d.ghosts)], [5, 100, { macka1: 3, macka2b: 16, 'md:macka': 1 }, { dam: 30 }, ['dam']]); assert.deepEqual(repairSave({ v: 5, best: { macka: 21 }, done: { macka2a: 1 } }).best, { macka: 21 });
+  assert.deepEqual([d.v, d.money, d.done, d.best, Object.keys(d.ghosts)], [6, 100, { macka1: 3, macka2b: 16, 'md:macka': 1 }, { dam: 30 }, ['dam']]); assert.deepEqual(repairSave({ v: 5, best: { macka: 21 }, done: { macka2a: 1 } }).best, { macka: 21 });
 });
 test('basılı tutmanın dolusu düğmede okunur: üçlünün dudağına koşarken her düzeyde yerde dolar, bırakınca kalkar; başka yerde kolay basınca zıplar', () => {
   const dene = (level, z0, t0, t1) => { const g = createGame(W, { level, lo: DEFAULT_LOADOUT }), P = g.P; let most = 0, kalk = null; g.ph.place(AXIS, surfY(z0) + 0.02, z0, 0, 10); for (let t = 0; t < t1 + 0.3; t += DT) { g.frame({ pedal: true, moveY: 1, jump: t > t0 && t < t1 }); if (!P.airborne) most = Math.max(most, P.charge); if (kalk === null && P.lift.t < 0.1) kalk = t; } return [most, kalk]; }, m1 = MACKA_STAIRS[0].z;

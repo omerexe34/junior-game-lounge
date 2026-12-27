@@ -7,7 +7,7 @@ const cheapest = (slot, f = () => true) => ITEMS.filter(i => i.slot === slot && 
 export const GIFTS = [null, byId.gl_kor, byId.he_transit_kor];
 
 /** Alışveriş sırası: hemen yeni bir bisiklet, kask, uzun maşalı bir sert kadro, sonra koruma ve büyük bisikletler. has(d): bu işi gören bir parça zaten alınmış mı. */
-const has = (slot, f) => d => d.owned.some(id => byId[id]?.slot === slot && f(byId[id]));
+const has = (slot, f) => d => d.owned.some(id => { const it = byId[byId[id]?.bike || id]; return it?.slot === slot && f(it); }); // yalnız kadrosu alınan bisiklet de sayılır
 const want = (slot, f) => { const it = cheapest(slot, f); return it && { id: it.id, has: has(slot, f) }; };
 const bike = (f, it = cheapest('bike', f)) => it && { id: it.id, has: has('bike', i => i.price >= it.price) };
 const big = i => i.stats.susp >= 75, top = ITEMS.filter(i => i.slot === 'bike').reduce((a, b) => (b.price > a.price ? b : a));
@@ -15,7 +15,7 @@ export const SHOPPING = [
   bike(), want('helmet', i => i.style === 'full' && i.guard >= 18), bike(i => i.stats.susp >= 50), bike(big), want('armor', i => i.guard >= 20), want('pads', i => i.guard >= 12), bike(i => big(i) && i.stats.speed >= 80), bike(null, top),
 ].filter((q, i, a) => q && a.findIndex(o => o?.id === q.id) === i);
 /** Sıradaki bisiklet: sahip olunanların en iyisinden bir sonraki. Hepsi alındıysa null. */
-export function nextBike(d) { const own = Math.max(...d.owned.map(id => (byId[id]?.slot === 'bike' ? byId[id].price : 0))); return cheapest('bike', i => i.price > own && !d.owned.includes(i.id)); }
+export function nextBike(d) { const own = Math.max(...d.owned.map(id => { const it = byId[byId[id]?.bike || id]; return it?.slot === 'bike' ? it.price : 0; })); return cheapest('bike', i => i.price > own); }
 
 const guard = d => byId[d.loadout.helmet].style === 'full' && byId[d.loadout.armor].guard > 0 && byId[d.loadout.pads].guard > 0;
 const st = k => d => d.stats[k] || 0;
@@ -54,6 +54,6 @@ export const milestones = n => [
   M('teslim25', mark('25 deliveries'), 25, st('deliveries'), 10, 200),
   ...(n.simit >= 10 ? [M('simit10', mark('10 gold cogs'), 10, (d, c) => c.simit, 3, 60)] : []),
   M('zirh', mark('Full face helmet, chest and knee guards'), 1, d => +guard(d), 4, 80),
-  M('kadro', mark('A new bike'), 1, d => +d.owned.some(id => byId[id]?.slot === 'bike' && id !== 'marti'), 3, 100),
+  M('kadro', mark('A new bike'), 1, d => +(!!d.loadout.frame || d.owned.some(id => byId[id]?.slot === 'bike' && id !== 'marti')), 3, 100),
   M('kemik25', mark('25 crashes'), 25, st('crashes'), 3, 50),
 ];

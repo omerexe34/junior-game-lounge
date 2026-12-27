@@ -52,6 +52,9 @@ export class Soup {
 
 /** Telefondaki paletin yeri (lite-model.js MATS). Ekleri çok olan bisiklet sığmazsa göze aynı görünen iki malzeme sırayla birleşir: [düşen, yerine geçen]. */
 export const ROOM = 48, LIKE = [['pad', 'plastic'], ['rubber', 'dark'], ['post', 'ano'], ['alloy', 'steel'], ['cassette', 'chain'], ['plate', 'steel'], ['label', 'printO']];
+/** Paketten gelen parçanın, üç köşesi de `but` içinde kalan üçgenleri atılmış dizini. */
+function without({ u16, raw, nv, idx, s, o }, but) { const w = raw.length / nv >> 1, hit = i => but(u16[i * w + 1] * s + o[1], u16[i * w + 2] * s + o[2], u16[i * w] * s + o[0]), r = []; for (let i = 0; i < idx.length; i += 3) if (!(hit(idx[i]) && hit(idx[i + 1]) && hit(idx[i + 2]))) r.push(idx[i], idx[i + 1], idx[i + 2]); return new idx.constructor(r); }
+
 export class Builder {
   /** mats: malzeme adları (paket sırası); pour()'dan sonra yalnız kullanılanlar kalır. */
   constructor(mats) { this.mats = [...mats]; this.id = Object.fromEntries(mats.map((m, i) => [m, i])); this.list = []; this.parts = []; this.nv = 0; this.ni = 0; this.dark = -1; }
@@ -60,14 +63,16 @@ export class Builder {
   /** Bundan sonra eklenen parçalar ekrana değil yalnız gölge haritasına çizilir (kaba sürüm). */
   shadow() { this.dark = this.ni; return this; }
   /** Bundan sonra eklenenler hangi parça yuvasınındır (geometry.userData.parts: [yuva, ilk dizin]). Dükkân resmi parçayı bununla tek başına çeker. */
-  of(slot) { this.parts.push([slot, this.ni]); return this; }
+  of(slot) { this.parts.push([slot, this.ni]); return this.sub(slot); }
+  /** Aynı yuvanın içinde ayrıca gizlenebilen küme. hide: çizilmeyenler (toplanan kadroda eksik parça ve ona bağlı olanlar). */
+  sub(key) { this.off = !!this.hide?.has(key); return this; }
   /**
-   * Paketten parça. m: Matrix4 (dönme + öteleme + ölçek ya da ayna), swap: {malzeme: yeni malzeme}, uv(x, y, z, nx, malzemenin paketteki adı) -> [u, v] | null, warp(y): parçanın kendi çerçevesinde boyunu esnetir
+   * Paketten parça. m: Matrix4 (dönme + öteleme + ölçek ya da ayna), swap: {malzeme: yeni malzeme}, uv(x, y, z, nx, malzemenin paketteki adı) -> [u, v] | null, warp(y): parçanın kendi çerçevesinde boyunu esnetir, but(y, z, x): üç köşesi de burada olan üçgen çizilmez
    */
-  part(pack, name, level, { m = null, bone = 0, swap = null, uv = null, warp = null } = {}) {
-    const g = pack.get(name, level); if (!g) return this; const map = new Uint8Array(256); pack.mats.forEach((k, i) => { map[i] = this.own((swap && swap[k]) || k); }); this.list.push({ g, m, bone, map, names: pack.mats, uv, warp }); this.nv += g.nv; this.ni += g.idx.length; return this;
+  part(pack, name, level, { m = null, bone = 0, swap = null, uv = null, warp = null, but = null } = {}) {
+    if (this.off) return this; let g = pack.get(name, level); if (!g) return this; if (but) g = { ...g, idx: without(g, but) }; const map = new Uint8Array(256); pack.mats.forEach((k, i) => { map[i] = this.own((swap && swap[k]) || k); }); this.list.push({ g, m, bone, map, names: pack.mats, uv, warp }); this.nv += g.nv; this.ni += g.idx.length; return this;
   }
-  soup(s, { m = null, bone = 0 } = {}) { if (s.ni) { this.list.push({ s, m, bone }); this.nv += s.nv; this.ni += s.ni; } return this; }
+  soup(s, { m = null, bone = 0 } = {}) { if (s.ni && !this.off) { this.list.push({ s, m, bone }); this.nv += s.nv; this.ni += s.ni; } return this; }
   /** Hiçbir köşenin kullanmadığı malzeme listeden düşer: paletteki yerler kadronun, çatalın, frenin gerçekten taşıdıklarına kalır. */
   squeeze() {
     const used = new Uint8Array(256), scan = (n, at) => { const u = new Uint8Array(256); for (let k = 0; k < n; k++) u[at(k)] = 1; return [...u.keys()].filter(i => u[i]); };

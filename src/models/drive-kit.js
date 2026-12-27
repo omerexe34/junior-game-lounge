@@ -3,7 +3,8 @@
  *   mech: aktarıcının paketteki adı (yoksa aktarıcısızdır), cass: ruble, cogs: diş sayıları (büyükten küçüğe), gear: zincirin durduğu dişli, jock: makaraların arka dingile göre [y, z] yeri, teeth: üst ve alt makaranın dişi, pivot: kafesin döndüğü kavrama mili (yoksa üst makaranın mili),
  *   bare: vites kumandası da kablosu da yoktur, pod: telsiz kumanda (kablosuz). Ölçüler paketin META'sıyla aynıdır (tests/aktarici.test.mjs).
  */
-import { stockMech } from '../data/parts.js';
+import { byId } from '../data/catalog.js';
+import { FACTORY, stockMech } from '../data/parts.js';
 const KISA = [[-0.07258, 0.014], [-0.13458, 0.042]], UZUN = [[-0.10972, 0.014], [-0.19972, 0.042]], ORTA = [[-0.08355, 0.014], [-0.14555, 0.042]];
 const DH7 = { cass: 'cass_dh7', cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2, jock: KISA }, ON2 = { cass: 'cass_12', cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6, jock: UZUN }, tek = t => ({ cass: 'cog_' + t, cogs: [t], gear: 0, bare: true });
 export const DRIVES = {
@@ -28,6 +29,6 @@ export const SKIN = item => ({ crank: 'mech', lever: 'mechC', ...(item.ink && { 
 export const cogSkin = item => (DRIVES[item.model].cogs.length === 1 ? { ano: 'mechC' } : item.dolu ? { ano: 'cassette' } : null);
 /** Sürüş sesi (audio/ride.js): hush zincirin sessizliği, gears vites sayısı. */
 const VOICES = new Map();
-export function driveSound(bike, mech) { const k = mech.model ? mech.id : bike.id; let v = VOICES.get(k); if (!v) { const d = DRIVES[mech.model || (bike.id === 'kaya' ? 'gergi' : STOCK_DRIVE[bike.id] || (bike.id === 'ari' ? 'saynt' : 'tek14'))]; VOICES.set(k, v = { hush: mech.hush ?? (mech.model ? 0 : stockMech(bike).hush), gears: d.bare ? 1 : d.cogs.length }); } return v; }
+export function driveSound(bike, mech) { if (mech.from) return driveSound(byId[mech.from], byId[FACTORY.mech]); const k = mech.model ? mech.id : bike.id; let v = VOICES.get(k); if (!v) { const d = DRIVES[mech.model || (bike.id === 'kaya' ? 'gergi' : STOCK_DRIVE[bike.id] || (bike.id === 'ari' ? 'saynt' : 'tek14'))]; VOICES.set(k, v = { hush: mech.hush ?? (mech.model ? 0 : stockMech(bike).hush), gears: d.bare ? 1 : d.cogs.length }); } return v; }
 /** Garajdaki ve testlerdeki kimlik: aynı ağ mı? */
 export const driveKey = (mech, chain) => [mech?.model, mech?.print, mech?.karbon && 'k', mech?.kafes && 'v', mech?.dolu && 'd', mech?.ink, chain?.inner && 'i'].filter(Boolean).join('+');
