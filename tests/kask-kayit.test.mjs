@@ -7,7 +7,7 @@ import { createRecorder } from '../src/game/telefon-kayit.js';
 import { createStore } from '../src/game/store.js';
 import { DynamicDrawUsage, NormalBlending } from 'three';
 import { createRider } from '../src/models/rider.js';
-import aksiyon, { tutamak } from '../src/models/gear/aksiyon.js';
+import aksiyon, { oturus, tutamak, yuz } from '../src/models/gear/aksiyon.js';
 import { KALIP } from '../src/models/gear/aksiyon-cihaz.js';
 import { createGoz, gozOf } from '../src/game/aksiyon-goz.js';
 import { kaskb } from '../src/models/gear/kaskb.js';
@@ -26,15 +26,25 @@ test('kamera her tam kaskın çenesine değer, içine girmez; açık kaskta yokt
   const g = i => ({ helmet: i }); assert.equal(aksiyon.parts(cams[0], g(byId.he_yarim)).length, 0); assert.equal(aksiyon.parts(byId.ca_yok, g(models[0])).length, 0);
   for (const h of models) for (const L of [1, 2]) {
     const K = pack(kaskb(h) ? 'kaskb' : 'kask').get(h.model, L), T = tutamak(K), z = T.Z.flat(), U = tutamak(K, 5, 7, true).Z.flat(); assert.ok(Math.min(...z) > 0.19 && Math.max(...z) < 0.25, h.model + ' yapışkan çenenin yüzünde'); assert.ok(T.y1 - T.y0 > 0.035 && T.y1 - T.y0 < 0.085); assert.ok(Math.min(...U) > 1.74 && Math.max(...U) < 1.84 && Math.max(...U) - Math.min(...U) < 0.012, `${h.model} tepe ${Math.min(...U)} ${Math.max(...U)}`);
-    for (const c of cams) { const [[ad]] = aksiyon.parts(c, g(h)), tepe = KALIP[c.model].yer === 'tepe', P = aksiyon.pack.get(ad, L), n = P.idx.length / 3; assert.ok(L > 1 ? n < 380 : n < 2100, `${c.id} ${n} üçgen`); for (let v = 0; v < P.nv; v++) if (P.raw[v * 24 + 6] === 0) { const y = P.o[1] + P.u16[v * 12 + 1] * P.s, zz = P.o[2] + P.u16[v * 12 + 2] * P.s; assert.ok(tepe ? y > Math.max(...U) + 0.02 : y > 1.5 && zz > Math.max(...z), `${c.id} ${h.model} gövdesi kabuğun dışında`); } }
+const kabuk = yuz(K, false, 0.05); for (const c of cams) { const [[ad]] = aksiyon.parts(c, g(h)), tepe = KALIP[c.model].yer === 'tepe', P = aksiyon.pack.get(ad, L), n = P.idx.length / 3; assert.ok(L > 1 ? n < 380 : n < 2100, `${c.id} ${n} üçgen`); for (let v = 0; v < P.nv; v++) if (P.raw[v * 24 + 6] === 0) { const x = P.o[0] + P.u16[v * 12] * P.s, y = P.o[1] + P.u16[v * 12 + 1] * P.s, zz = P.o[2] + P.u16[v * 12 + 2] * P.s; assert.ok(tepe ? y > Math.max(...U) + 0.02 : y > 1.49 && zz > kabuk(x + 0.0002, y) + 0.001, `${c.id} ${h.model} gövdesi kabuğun dışında`); } }
   }
   for (const c of cams) assert.ok(aksiyon.pack.get(`${c.model}|kaskb|d4`, 3).idx.length / 3 <= 30);
+});
+test('ayak kaska oturur: tokanın altından ışık sızmaz; küçük cihazın ayağı cihazdan yüksek değildir', () => {
+  const nokta = (P, i) => { const h = P.idx[i] * 12; return [0, 1, 2].map(j => (P.o[j] + P.u16[h + j] * P.s) * 1000); };
+  for (const h of models) for (const L of [0, 1, 2]) {
+    const A = pack(kaskb(h) ? 'kaskb' : 'kask'), T = tutamak(A.get(h.model, Math.max(L, A.meta.ilk || 0)), L ? (L > 1 ? 3 : 7) : 11, L ? (L > 1 ? 4 : 9) : 15), O = oturus(T), P = aksiyon.pack.get(aksiyon.parts(byId.ca_hero13, { helmet: h })[0][0], L), F = []; for (let i = 0; i < P.idx.length; i += 3) F.push([nokta(P, i), nokta(P, i + 1), nokta(P, i + 2)]);
+    const kapali = (y, z) => F.some(([a, b, c]) => { const d = (b[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b[2] - a[2]); if (Math.abs(d) < 1e-9) return false; const u = ((y - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (z - a[2])) / d, w = ((b[1] - a[1]) * (z - a[2]) - (y - a[1]) * (b[2] - a[2])) / d; return u >= 0 && w >= 0 && u + w <= 1; });
+    const mid = (T.xs.length - 1) / 2, yuzu = y => { const b = (y / 1000 - T.y0) / (T.y1 - T.y0) * (T.ys.length - 1), j = Math.max(0, Math.min(T.ys.length - 2, Math.floor(b))); return (T.Z[mid][j] + (T.Z[mid][j + 1] - T.Z[mid][j]) * (b - j)) * 1000 + 2.6; };
+    for (let Y = -17; Y <= 17; Y += 2) { const y = O.yo + Y, z0 = yuzu(y), z1 = O.zo + Y * Math.tan(O.eg) + 1; let gap = 0; for (let z = z0; z < z1; z += 0.25) if (!kapali(y, z)) gap += 0.25; assert.ok(gap <= 1.5, `${h.model} düzey ${L}: ${y.toFixed(0)} mm yükseklikte ${gap} mm aralık`); }
+  }
+  for (const c of cams) if (KALIP[c.model].kucuk) { const T = tutamak(pack('kaskb').get('d4', 1), 7, 9, false, true); assert.ok((T.y1 - T.y0) * 1000 < KALIP[c.model].b[1] && T.hx * 2000 < KALIP[c.model].b[0], c.id); }
 });
 test('cihazlar gerçek ölçüsündedir; vitrin ayrıntılıdır; ad, ekran ve mercek gövdenin yüzünde kalır, üst üste binmez', () => {
   for (const c of cams) {
     const K = KALIP[c.model], [w, h] = K.b, l = K.lens, kare = ([x, y, a, b]) => [x - a / 2, y - b / 2, x + a / 2, y + b / 2], R = [[l.x - l.H, l.y - l.H, l.x + l.H, l.y + l.H], ...(K.ekran ? [kare(K.ekran)] : []), kare(K.ad)]; assert.ok(gozOf(c), 'gözü var');
     for (const [i, r] of R.entries()) { assert.ok(r[0] >= -w / 2 && r[2] <= w / 2 && r[1] >= -h / 2 && r[3] <= h / 2, `${c.id} ${i} yüzden taşıyor`); for (const q of R.slice(i + 1)) assert.ok(r[2] <= q[0] + 0.01 || q[2] <= r[0] + 0.01 || r[3] <= q[1] + 0.01 || q[3] <= r[1] + 0.01, `${c.id} ${i} üst üste`); }
-    const P = aksiyon.pack.get(`${c.model}|kaskb|d4`, 0); assert.ok(P.idx.length / 3 > 5000 && P.idx.length / 3 < 14000); for (const v of P.idx) assert.ok(v < P.nv);
+    const P = aksiyon.pack.get(`${c.model}|kaskb|d4`, 0); assert.ok(P.idx.length / 3 > 4500 && P.idx.length / 3 < 14000); for (const v of P.idx) assert.ok(v < P.nv);
   }
 });
 

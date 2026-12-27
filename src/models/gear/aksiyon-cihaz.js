@@ -54,7 +54,7 @@ const delikler = (k, x, y, z, n, adim, r = 0.42) => { for (let i = 0; i < n; i++
 export function cihaz(k, ad, L) {
   const K = KALIP[ad], [w, h, d] = K.b, z = d / 2, W = w / 2, H = h / 2, l = K.lens, son = [], uv = oku('on', w, h);
   if (L > 2) return void k.kutu(M.govde, 0, 0, 0, w, h, d, { r: 0.1, b: 0, k: 0, on: M.ekran, uv: () => [0.62, 0.3] });
-  k.kutu(M.govde, 0, 0, 0, w, h, d, { r: K.r, b: K.pah, k: L ? (L > 1 ? 1 : 3) : 9, e: L ? (L > 1 ? 1 : 2) : 5, on: M.on, uv });
+  k.kutu(M.govde, 0, 0, 0, w, h, d, { r: K.r, b: K.pah, k: L ? (L > 1 ? (K.kucuk ? 3 : 1) : K.kucuk ? 5 : 3) : 9, e: L ? (L > 1 && !K.kucuk ? 1 : 2) : 5, on: M.on, uv }); // yuvarlak küçükler sürüşte de yuvarlak durur
   mercek(k, L, l, z, son);
   if (ad === 'yuvar') k.ic(ARKA, () => mercek(k, L, l, z, son));
   const lamba = { hero: [-28, 21.8], vizyon: [-31, 24.9], osmo: [-1, 19], osmo6: [-1.6, 20.4], ace: [-9.6, 20.6], mini: [-22.4, 0], ultra: [16.6, -4], nano: [-22.6, 10], yuvar: [0, 19.6] }[ad];
