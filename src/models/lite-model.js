@@ -5,6 +5,7 @@
  *
  * Köşede: kemik, ortam ışığı, gölge yeri, bakış yönü, yansımanın bulanıklığı. Pikselde: taban rengi, bir ya da iki gölge okuması, tek yansıma okuması, güneşin
  * iki parıltısı (malzemenin kendi pürüzü ve üstündeki vernik), kenar ışığı. Türev ve discard yoktur: 4x MSAA ucuz kalır. Hesap dünya uzayındadır.
+ * Köşeden gelen ışık, yön ve malzeme sayıları centroid okunur: kenarı ancak bir örneğinden geçen dar üçgende (çatal köprüsünün pahı) pikselin ortası üçgenin dışındadır, orada uzatılan değer kenar boyunca açıklı koyulu nokta dizisi çiziyordu.
  */
 import { Color, DataArrayTexture, DataTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, OneFactor, RawShaderMaterial, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4 } from 'three';
 import { GLSL_OCT, GLSL_OUT } from '../world/lite-glsl.js';
@@ -26,7 +27,7 @@ const f1 = v => v.toFixed(4), OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - a
 const HEAD = `precision highp float; precision highp int;\n${OCT}`;
 /** Köşenin ortak işi. k: gömülü gölge, r: yüzeyin kıvrım yarıçapı (m). Uzaktan bakınca ince boru bütün göğü birkaç piksele sığdırır (vWide: bir pikselin yansımada taradığı açı): yansıma o kadar bulanık okunur, parıltı o kadar yayılır; yoksa sürerken kırpışır. */
 const PLACE = `
-uniform vec4 uL[${V_ROWS}]; uniform mediump vec4 uF[${F_ROWS}]; out mediump vec3 vN, vV, vA; out vec3 vS, vR; out mediump vec4 vO; float wide, mud = 0.; // vO.w: çamur (mud-map.js)
+uniform vec4 uL[${V_ROWS}]; uniform mediump vec4 uF[${F_ROWS}]; centroid out mediump vec3 vN, vV, vA; out vec3 vS, vR; centroid out mediump vec4 vO; float wide, mud = 0.; // vO.w: çamur (mud-map.js)
 ${GLSL_MUD_V}
 float crease(float ao) { return ao * ao * .35 + ao * .65; }
 void place(vec3 P, vec3 N, float k, float lod, float r) {
@@ -42,7 +43,7 @@ void place(vec3 P, vec3 N, float k, float lod, float r) {
  * iridir, her yüzeyde geniş, sıcak bir leke bırakır; gücü bakış açısıyla büyümesin diye yansıma payına burada bölünür.
  */
 const SURFACE = `
-out mediump vec4 vM, vG;
+centroid out mediump vec4 vM, vG;
 float surface(float rough, float metal, float coat, float k) {
   float a = max(rough * rough, .02), q = 1. / (a * a); vec4 g = vec4(min(.36 * q, 450.), min(.28 * q, 60.) * (1. - .25 * rough), 420., 38.); if (coat < .05) g.zw = g.xy;
   float d = 1. - metal * (.92 - .5 * smoothstep(.2, .3, rough)); vA *= d; vO.x *= d; // fırçalanmış çelik (disk, kaset, krank) her yandan gelen ışığı dağıtır, parlatılmış krom yalnız yansıtır
@@ -52,11 +53,11 @@ float surface(float rough, float metal, float coat, float k) {
 }
 float blur(float rough, float metal, float coat) { return mix(rough * 5., .35, coat * (1. - metal)); }`;
 const PIXEL = `
-uniform mediump vec4 uF[${F_ROWS}]; uniform mediump sampler2D uEnv; uniform highp sampler2DShadow uSunT[3]; in vec3 vN, vV, vA; in highp vec3 vS, vR; in vec4 vO; out vec4 o; float dull = 1.; // dull: çamurun örtmediği pay, parıltı orada kalır
+uniform mediump vec4 uF[${F_ROWS}]; uniform mediump sampler2D uEnv; uniform highp sampler2DShadow uSunT[3]; centroid in vec3 vN, vV, vA; in highp vec3 vS, vR; centroid in vec4 vO; out vec4 o; float dull = 1.; // dull: çamurun örtmediği pay, parıltı orada kalır
 ${GLSL_OUT}
 float sun() { float s = 1.; if (uF[${F.sun}].w > 0.) { s = textureLod(uSunT[0], vS, 0.); if (uF[${F.light}].w > 0.) s = min(s, textureLod(uSunT[2], vR, 0.)); } return s; }`;
 const LIT = `
-in vec4 vM, vG;
+centroid in vec4 vM, vG;
 ${GLSL_OCT}
 ${GLSL_KROM}
 ${GLSL_CILA}
