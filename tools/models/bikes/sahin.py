@@ -58,7 +58,7 @@ def frame():
     f = M.Part('frame'); U.koy(f, _all, 'paint', .0019, uzak=_far); U.koy(f, EAR, 'paint', .0012, half=False, both=True)
     U.dikis(f, [(TT, HT), (DT, HT), (STU, WEB), (TT, WEB, lambda c: c[2] > p(50, 0)[2]), (STU, STL), (DT, TT)])
     collars(f, o, HR0, HR1); F.headset(f, o, HR0, HR1, 'ano'); cups(f, o, HALF); races(f, P4, .0219, .0226, .0145); idler(f); skid(f)
-    f.add(H.koruma(DT, .335, .600, -168, -12, .0052, kol=9), 'rubber', 0); f.add(H.koruma(DT, .612, .815, -160, -20, .0060, kol=9), 'rubber', 0)   # alt borunun karnında iki parça taş koruması
+    f.add(H.koruma(DT, .335, .600, -140, -40, .0052, kol=9), 'rubber', 0); f.add(H.koruma(DT, .612, .815, -140, -40, .0060, kol=9), 'rubber', 0)   # alt borunun karnında iki parça taş koruması
     for e in (1, -1):
         f.add(M.bolt(X(P6, e * .0218), (e, 0, 0), .0086, h=.0026, kind='dome', seg=18), 'steel', 3); f.add(M.bolt(X(p(66, 44), e * .0200), (e, 0, 0), .0052, h=.0024, kind='dome', seg=16), 'steel', 1)
     Q.clamp(f, TOP - SDIR * .0125, TOP + SDIR * .001, .0182, .0032, side=-1)

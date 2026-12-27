@@ -33,12 +33,16 @@ def orta(ust, alt, n=48):
 
 
 class Olcu:
-    def __init__(self, id, uy=()):
-        """uy: fotoğraftaki yer -> bizdeki yer çiftleri ((z, y), (z', y')): kafa borusu ya da göbek birkaç mm kaymışsa ölçüler oraya kadar yumuşakça taşınır."""
-        self.o = F.load(id); self.uy = [(V(*a), V(*b)) for a, b in uy]
+    def __init__(self, id, uy=(), afin=0):
+        """uy: fotoğraftaki yer -> bizdeki yer çiftleri ((z, y), (z', y')): kafa borusu ya da göbek birkaç mm kaymışsa ölçüler oraya kadar yumuşakça taşınır.
+        afin: ilk kaç çift doğrusal taşımayı belirler (en az 3; tekeri ya da duruşu farklı bisiklette düz borular düz kalsın diye), kalan fark yumuşakça dağılır."""
+        self.o = F.load(id); self.uy = [(V(*a), V(*b)) for a, b in uy]; self.A = None
+        if afin: k = self.uy[:afin]; self.A = np.linalg.lstsq(np.array([[*a, 1] for a, _ in k]), np.array([b for _, b in k]), rcond=None)[0]; self.uy = [(self._a(a[None])[0], b) for a, b in self.uy]
+    def _a(self, P): return np.column_stack([P, np.ones(len(P))]) @ self.A
     def kay(self, P):
         P = np.atleast_2d(np.asarray(P, float))
         if not self.uy: return P
+        if self.A is not None: P = self._a(P)
         A = np.array([a for a, _ in self.uy]); D = np.array([b - a for a, b in self.uy]); w = 1 / (((P[:, None] - A[None]) ** 2).sum(2) + 900.); return P + (w[:, :, None] * D[None]).sum(1) / w.sum(1)[:, None]
     def p(self, z, y, x=0.0): return self.o.bb + V(x, y, z) / 1000
     def P(self, C, x=0.0): return self.o.bb + np.column_stack([np.broadcast_to(x, len(C)), C[:, 1], C[:, 0]]) / 1000

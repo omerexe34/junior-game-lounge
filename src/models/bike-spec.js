@@ -43,7 +43,7 @@ const S = {
   lodos: { cs: 0.4408, bb: 0.347, head: 0.100, fork: 'dh40', shock: 'dhz2', st: [[0.060, 0.012], [0.150, 0.023], [0.230, 0.023], [0.330, -0.004], [0.4002, -0.0337]], seat: [0.5620, -0.0985], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 30, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.0726, -0.0193], P2d: [-0.0150, 0.0675], P3: [0.2491, -0.0698], P4: [0.2348, 0.0279], P5: [0.2771, 0.0882], P6: [0.0611, 0.0440] },
   // G4: göbekte dişli kutusu. Zincir yüksek ana mildeki makaradan geçer, boş kolu maşaların arasından ikinci makaraya çıkar (tense). Arkada tek dişli vardır; vites kablosu kutuya girer.
-  sis: { cs: 0.4306, bb: 0.3517, head: 0.115, fork: 'dh40', shock: 'dhz2', axleOn: 'arm', idler: 18, bare: false, no2: true, st: [[0.250, 0.010], [0.414, -0.0506]], seat: [0.500, -0.075], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 28, cogs: [25], gear: 0, tense: [0.1200, -0.0500, 0.0243],
+  sis: { cs: 0.4306, bb: 0.3517, head: 0.115, fork: 'dh40', shock: 'dhz2', axleOn: 'arm', idler: 18, bare: false, no2: true, st: [[0.250, 0.010], [0.414, -0.0506]], seat: [0.500, -0.075], up: 0.045, hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 28, cogs: [25], gear: 0, tense: [0.1200, -0.0500, 0.0243],
     P1: [0.2007, -0.0258], P2d: [-0.0384, 0.0374], P3: [0.0335, -0.0175], P4: [0.1205, 0.0123], P5: [0.1777, -0.0277], P6: [0.2418, 0.2043] },
   taklaci: { cs: 0.395, bb: 0.326, head: 0.112, fork: 'dj34', shock: 'hsl', axleOn: 'arm', st: [[0, 0.005], [0.316, -0.074]], seat: [0.425, -0.11], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
     P1: [0.044, 0.032], P2d: [0.034, 0.030], P3: [0.228, -0.015], P4: [0.2808, -0.0206], P5: [0.228, -0.015], P6: [0.3094, 0.1534] },
@@ -51,8 +51,8 @@ const S = {
   kaya: { bare: true, cs: 0.431, bb: 0.333, head: 0.116, gap: 0.079, fork: 'tr36', st: [[0, 0.004], [0.362, -0.1425]], seat: [0.441, -0.176], hub: 0.074, chainX: 0.052, crank: 0.17, ring: 32, cogs: [25, 22, 19, 17, 14, 13, 11], gear: 4 },
   // Kadrosu alçak, çatalı uzundur: 29'luk bacaklar 27.5'lik tekerin üstünde durur. Sele borusu göbeğin üstünde dik çıkıp geriye kırılır.
   ari: { cs: 0.423, bb: 0.3348, head: 0.117, gap: 0.052, low: -0.018, tall: 0.014, loop: 0.045, fork: 'en38', st: [[0, 0.004], [0.105, 0.003], [0.391, -0.116]], seat: [0.516, -0.129], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 1 },
-  marti: { cs: 0.425, bb: 0.312, head: 0.115, fork: 'tr36', dropper: true, st: [[0, 0], [0.324, -0.0808]], seat: [0.485, -0.128], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6 },
-  yoruk: { cs: 0.430, bb: 0.318, head: 0.115, fork: 'tr36', dropper: true, st: [[0, 0], [0.357, -0.0895]], seat: [0.508, -0.142], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6 },
+  marti: { cs: 0.425, bb: 0.312, head: 0.115, fork: 'tr36', dropper: true, up: 0.130, st: [[0, 0], [0.328, -0.0819]], seat: [0.485, -0.128], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6 },
+  yoruk: { cs: 0.430, bb: 0.318, head: 0.115, fork: 'tr36', dropper: true, up: 0.190, st: [[0, 0], [0.391, -0.0980]], seat: [0.508, -0.142], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6 },
   keci: { cs: 0.388, bb: 0.318, head: 0.110, fork: 'dj34', st: [[0, 0.0064], [0.25, -0.07]], seat: [0.375, -0.108], hub: 0.0675, chainX: 0.050, crank: 0.17, ring: 28, cogs: [13], gear: 0 },
   cakal: { cs: 0.370, bb: 0.306, head: 0.112, fork: 'dj34', st: [[0, 0], [0.188, -0.0480]], seat: [0.262, -0.075], hub: 0.0675, chainX: 0.050, crank: 0.17, ring: 25, cogs: [11], gear: 0 },
 };

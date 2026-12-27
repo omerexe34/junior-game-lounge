@@ -43,9 +43,9 @@ const KIT = {
 const B = (id, name, price, desc, stats, geo, colors) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id] }); // seviye kilidi yok: kilit fiyattır (docs/devir/gorev-ekonomi.md)
 export const ITEMS = [
   B('marti', 'Kubik Scope', 0, 'Short stairs and kerbs',
-    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#0f66c8', accent: '#eef2f6', text: '#0a2e5e', fork: '#141518' }),
+    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#6b7077', accent: '#c4bcb3', text: '#b9b0a7', fork: '#141518' }),
   B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
-    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#009a60', accent: '#f3e3bb', fork: '#ecdcb4' }),
+    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#9ca884', accent: '#4b5147', text: '#4b5147', fork: '#17181a' }),
   B('kaya', 'Rockraider Street', 15000, 'Kerbs, stairs, whole city',
     { speed: 48, accel: 64, jump: 60, air: 64, susp: 38, agility: 78 }, { wheelR: 0.3365, wheelbase: 1.09, hta: 65, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.034, stem: 0.04 }, { frame: '#26282b', accent: '#b8b8b3', text: '#b8b8b3', fork: '#0a0b0c' }),
   B('ari', 'Dartmoon Wasp', 32000, 'Big fork, tough simple frame',

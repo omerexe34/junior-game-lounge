@@ -35,7 +35,7 @@ def frame():
     f = M.Part('frame'); U.koy(f, _all, 'paint', .0019, uzak=_far); U.koy(f, EAR, 'paint', .0013, half=False, both=True)
     U.dikis(f, [(TT, HT), (DT, HT), (STU, TT), (STU, STL, lambda c: c[1] > p(0, 190)[1]), (DT, TT), (LUG, STL), (DT, BBS), (DT, TABB)])
     collars(f, o, HR0, HR1); F.headset(f, o, HR0, HR1, 'ano'); cups(f, o, HALF); races(f, P4, .0219, .0226, .0132)
-    f.add(H.koruma(DT, .205, .385, -165, -15, .0044, kol=9), 'rubber', 0); f.add(H.koruma(DT, .690, .845, -160, -20, .0044, kol=9), 'rubber', 0)    # karındaki iki taş koruması
+    f.add(H.koruma(DT, .205, .385, -142, -38, .0044, kol=9), 'rubber', 0); f.add(H.koruma(DT, .690, .845, -142, -38, .0044, kol=9), 'rubber', 0)    # karındaki iki taş koruması
     for e in (1, -1):
         f.add(M.bolt(X(P6, e * .0212), (e, 0, 0), .0082, h=.0026, kind='dome', seg=18), 'steel', 3)
         PORT[e] = U.agiz(f, S.union(DT, TT, GUS, k=.004), 434, 553, o.bb, (-.8, -.6), e)
