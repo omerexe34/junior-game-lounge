@@ -8,6 +8,8 @@ import { once, onceTexture } from '../core/release.js';
 import { finish } from '../core/slice.js';
 import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { foldJersey, paintJersey } from './gear/forma.js';
+import { fit } from './gear/canta.js';
+import { bare as cuffed, elbows } from './gear/diz.js';
 import { foldPants } from './gear/pantolon.js';
 import { SLOTS } from './gear/index.js';
 import { image } from './images.js';
@@ -24,14 +26,14 @@ import { Own, eyeParts, sortOwn } from './rider-own.js';
 import { B, BIND, Rig, SKIN_COUNT } from './rider-rig.js';
 import { growRider } from './rider-scale.js';
 
-const GEAR = ['helmet', 'goggles', 'camera', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes'], LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 2], lean: [1, 3] }, hasDOM = typeof document !== 'undefined'; // [vitrin, oyun]
+const GEAR = ['helmet', 'goggles', 'camera', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes', 'bag', 'neck', 'socks'], LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 2], lean: [1, 3] }, hasDOM = typeof document !== 'undefined'; // [vitrin, oyun]
 /** Loadout kimliklerini katalog kayıtlarına çevirir; doğrudan kayıt nesnesi de verilebilir. */
 const resolve = l => Object.fromEntries(GEAR.map(s => { const v = l?.[s]; return [s, (v && typeof v === 'object' ? v : byId[v]) || byId[DEFAULT_LOADOUT[s]]]; }));
 /** Zırhın altında ezilen ya da yeleğin üstünde kabaran forma biçimi. */
 const jerseyAlt = g => ({ vest: 'gogus', chest: 'gogus', suit: 'zirh' })[g.armor.style] || null, standAlt = g => ({ vest: 'durg', chest: 'durg', suit: 'durz' })[g.armor.style] || 'dur', pantsAlt = g => ({ hard: 'diz', soft: 'dizy' })[g.pads.style] || null;
 const PANTS = { jean: 'jean', short: 'sort', dh: 'dh' };
 /** Sert korumanın altındaki kumaş az kabarır: plakanın üstüne taşmasın. */
-const jerseyFlap = g => ({ vest: 0.2, chest: 0.2, suit: 0.14 })[g.armor.style] || 1, pantsFlap = g => (g.pads.style === 'none' ? 1 : 0.2);
+const jerseyFlap = g => ({ vest: 0.2, chest: 0.2, suit: 0.14 })[g.armor.style] || (g.bag.style && g.bag.style !== 'none' ? 0.3 : 1), pantsFlap = g => (g.pads.style === 'none' ? 1 : 0.2);
 
 /** Pantolonun formanın altında kalan beli: sürüşte az, ayağı yere basınca çok çekilir (kumaşın iki biçimi karışırken eteğin ortasından çıkıyordu). */
 const TUCK = [0.875, 0.915, 0.010, 0.030];
@@ -74,7 +76,7 @@ class Art {
   show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = true; } }
   dispose() { this.map?.dispose(); }
 }
-const ITEM = { kask: 'helmet', kaskb: 'helmet', kaskc: 'helmet', gozluk: 'goggles', aksiyon: 'camera', koruma: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes' };
+const ITEM = { kask: 'helmet', kaskb: 'helmet', kaskc: 'helmet', gozluk: 'goggles', aksiyon: 'camera', koruma: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes', canta: 'bag', boyun: 'neck', corap: 'socks' };
 
 /**
  * opts: lod 0 | 1 (tek ağ, dokusuz), look {skin, hair, eyes}, quality {level}, game: oyun kamerasına göre bir düzey sade. shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3; 0: kopya yok). Kumaş yalnız oyunda kopyadandır; vitrinde ayakta durur, kendi biçimiyle gölge düşürür.
@@ -95,7 +97,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
   function* dressing(l) {
     const g = resolve(l), k = level + JSON.stringify(g); if (k === key) return;
     const soft = new SoftBuilder(), hard = new SoftBuilder(), J = g.jersey.sleeve === 'long' ? 'uzun' : 'kisa', Pn = PANTS[g.pants.style] || 'jean', list = Object.keys(SLOTS).filter(s => s !== 'pantolon').map(slot => { const m = SLOTS[slot], item = slot === 'ten' ? look : g[ITEM[slot]], spec = m.mats(item, g); return { slot, m, item, g, spec, plain: new Set(Object.keys(spec).filter(n => spec[n].kind === 4 || spec[n].kind === 5)) }; });
-    const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { yield* pack('forma').warm(lv); b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '', flap: jerseyFlap(g) }); yield; } if (!only || only('pantolon', Pn)) { yield* pack('pantolon').warm(lv); b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '', flap: pantsFlap(g), tuck: TUCK }); yield; } };
+    const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { yield* pack('forma').warm(lv); b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '', flap: jerseyFlap(g), fit: fit(g), keep: J === 'uzun' && elbows(g) ? cuffed : null }); yield; } if (!only || only('pantolon', Pn)) { yield* pack('pantolon').warm(lv); b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '', flap: pantsFlap(g), tuck: TUCK }); yield; } };
     const kit = function* (lv, dark = false) { for (const { slot, m, item, plain } of list) for (const [name, alt, keep] of m.parts(item, g, dark)) if (!only || only(slot, name)) { const P = pack(m.pack); if (P.warm) yield* P.warm(Math.max(lv, P.meta.ilk || 0)); hard.part(P, name, Math.max(lv, P.meta.ilk || 0), { slot: slot + ':', alt, box: m.box, plain, keep }); yield; } };
     if (eyes) { for (const [e, name, o] of eyeParts(list)) hard.part(pack(e.m.pack), name, e.slot === 'gozluk' ? level : pack(e.m.pack).meta.ilk || 0, { slot: e.slot + ':', box: e.m.box, plain: e.plain, ...o }); hard.own(); yield; }
     if (lod) yield* wear(hard, 3, true); else yield* wear(soft, level); yield* kit(level); if (shade && !lod) { hard.shadow(); if (game) yield* wear(hard, shade, true); yield* kit(shade, true); }

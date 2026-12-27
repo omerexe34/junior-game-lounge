@@ -8,11 +8,11 @@ export default {
   parts: (i, g) => {
     const m = model(i), dh = m === 'dh', paca = dh && g.pants.style === 'jean' ? 'paca' : null, out = [[m, paca]]; if (dh) out.push(['dh.topuk', paca]); // botun bileği bol paçada içeri çekilir
     if (g.pants.style === 'short' && !dh) out.push([m + '.bag']); // düğüm yalnız şortla: uzun paçanın altında kalır
-    if (g.pants.style !== 'jean') out.push([g.pants.style === 'dh' ? 'corapk' : 'corap', dh ? 'bot' : null]); return out;
+    return out; // çorap: canta.js
   },
   mats: (i, g) => {
     const m = model(i), [a, b] = i.colors, [s, t] = SOLE[m](i), w = m === 'bez' ? b : m === 'spor' ? '#efe9dc' : lum(a) < 0.3 ? (m === 'dh' ? light(b, 0.1) : '#d9d3c6') : lum(a) > 0.7 ? '#2b2e33' : '#efe9dc';
-    return { leather: { color: a, rough: m === 'bez' ? 0.92 : m === 'dh' ? 0.6 : 0.82, kind: 1 }, leatherB: { color: a, rough: 0.9, kind: 1 }, liner: { color: m === 'spor' ? '#2b3040' : '#1d1f23', rough: 0.95 }, sole: { color: s, rough: 0.78 }, soleB: { color: t, rough: 0.85, kind: 1 }, lace: { color: w, rough: 0.9 }, metal: { color: '#aeb3b8', rough: 0.35, metal: 1 }, strap: { color: b, rough: 0.85, kind: 1 }, plateB: { color: b, rough: 0.55, coat: 0.15 }, knit: { color: '#ece7db', rough: 0.95, kind: 4, freq: 420 }, knitB: { color: lum(b) > 0.75 ? (m === 'spor' ? a : '#c8502b') : b, rough: 0.95, kind: 4, freq: 420 } };
+    return { leather: { color: a, rough: m === 'bez' ? 0.92 : m === 'dh' ? 0.6 : 0.82, kind: 1 }, leatherB: { color: a, rough: 0.9, kind: 1 }, liner: { color: m === 'spor' ? '#2b3040' : '#1d1f23', rough: 0.95 }, sole: { color: s, rough: 0.78 }, soleB: { color: t, rough: 0.85, kind: 1 }, lace: { color: w, rough: 0.9 }, metal: { color: '#aeb3b8', rough: 0.35, metal: 1 }, strap: { color: b, rough: 0.85, kind: 1 }, plateB: { color: b, rough: 0.55, coat: 0.15 } };
   },
   paint(c, i, W, H, meta) {
     const m = model(i), [a, b] = i.colors, [z0, z1] = meta.z, T = meta.t, P = meta.panel[m], U = W / 2, X = z => (z - z0) / (z1 - z0) * U, Y = t => (0.5 - t / T / 2) * H, K = U / (z1 - z0) / 1000, path = L => { c.beginPath(); L.forEach(([z, t], k) => (k ? c.lineTo(X(z), Y(t)) : c.moveTo(X(z), Y(t)))); c.closePath(); };

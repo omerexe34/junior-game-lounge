@@ -4,6 +4,7 @@
  */
 import aksiyon from './aksiyon.js';
 import ayak from './ayak.js';
+import { boyun, canta, corap } from './canta.js';
 import diz from './diz.js';
 import eldiven from './eldiven.js';
 import gozluk from './gozluk.js';
@@ -13,4 +14,4 @@ import kaskc from './kaskc.js';
 import koruma from './koruma.js';
 import pantolon from './pantolon.js';
 import ten from './ten.js';
-export const SLOTS = { ten, pantolon, kask, kaskb, kaskc, gozluk, koruma, ayak, diz, eldiven, aksiyon };
+export const SLOTS = { ten, pantolon, kask, kaskb, kaskc, gozluk, koruma, ayak, diz, eldiven, aksiyon, canta, boyun, corap };

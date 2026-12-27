@@ -209,7 +209,7 @@ async function boot() {
     if (a === 'film') return kask.toggle(); if (a === 'phone') { if (!P.airborne && P.mode !== 'crash') tel.toggle(); return; } if (tel.up) { if (a === 'pause' || a === 'dismount') tel.close(); return; } if (seat.on && (a === 'dismount' || a === 'interact')) return seat.stand(); if (seat.on && (a === 'camera' || a === 'marker')) return;
     if (a === 'pause' || a === 'map' || a === 'missions') return ui.open(a);
     if (a === 'camera') { cam.mode = cam.mode + 1; store.setting('cam', cam.mode); return bus.emit('toast', { text: t('Camera: {view}', { view: t(CAM_MODES[cam.mode]) }), kind: 'info' }); }
-    if (a === 'marker') return actions.setMarker(); if (a === 'goto') return actions.gotoMarker(); if (a === 'bell') return bus.emit('bell', { pos: P.pos });
+    if (a === 'marker') return actions.setMarker(); if (a === 'goto') return actions.gotoMarker(); if (a === 'bell') { const { model: kind } = worn(store.data.loadout, 'bell'); return kind && bus.emit('bell', { pos: P.pos, kind }); } // zili olmayan çalamaz
     if (a === 'respawn') return actions.respawn(); if (P.mode === 'crash') return;
     if (a === 'dismount') { if (!ph.dismount() && P.mode === 'ride') bus.emit('toast', { text: t('Slow down to get off'), kind: 'info' }); return; }
     if (a === 'interact') { const p = missions.prompt(P) || seat.offer && seat.prompt; if (p) p.run(); }
@@ -301,7 +301,7 @@ async function boot() {
     }
     kask.update(real, !!scr || !!demo); pacer.film(kask.rec.on || tel.rec.on); if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
     camera.updateMatrixWorld(); if (!asleep) { // başlık filmi hep açık havadadır
-      weather.update(dt, demo); world.env.setWeather(weather); const drops = net?.sky && store.data.settings.weather === 'sunny' ? 0 : weather.rain; /* yağmuru kapatan telefon odada damlayı çizmez; gök, ıslak yol ve tutunma herkeste aynıdır */ rain.update(paused ? 0 : dt, drops, camera, !!view.inside, world.env); view.wet = weather.wet; view.rain = drops; view.open = rain.open; if (store.data.settings.mud === false) wash(); else if (!demo && !paused) gather(dt, Math.abs(P.speed), P.mat, P.grounded && P.mode === 'ride', weather.wet, weather.rain * rain.open);
+      weather.update(dt, demo); world.env.setWeather(weather); const drops = net?.sky && store.data.settings.weather === 'sunny' ? 0 : weather.rain; /* yağmuru kapatan telefon odada damlayı çizmez; gök, ıslak yol ve tutunma herkeste aynıdır */ rain.update(paused ? 0 : dt, drops, camera, !!view.inside, world.env); view.wet = weather.wet; view.rain = drops; view.open = rain.open; if (store.data.settings.mud === false) wash(); else if (!demo && !paused) gather(dt, Math.abs(P.speed), P.mat, P.grounded && P.mode === 'ride', weather.wet, weather.rain * rain.open, worn(store.data.loadout, 'fender').keep);
       if (drops > 0.01 && !paused && rain.open > 0.5) { const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; ahead.x = -e[8] / l; ahead.z = -e[10] / l; fx.rain(dt, drops, camera.position, ahead, P); }
     } others?.update(real, paused, demo); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
