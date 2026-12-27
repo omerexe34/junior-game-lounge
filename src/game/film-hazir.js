@@ -5,7 +5,7 @@ import { VOICE } from './telefon-kayit.js';
 /**
  * Albümdeki filmin telefondan çıkacak hâli. Sıra: izi (film-iz.js) bu oturumda duruyorsa en iyi kalitede yeniden çizilir (film-cizim.js); yoksa ya da çizilemezse çekilen film sıradan mp4'e çevrilir (film-sade.js).
  * Çizilen film albümdekinin yerine geçer: bir daha beklenmez, oyun kapansa da kalır. Boyu ve bit hızı bu yüzden baştan albümdeki yere göre seçilir (sizesFor); yine de sığmazsa yalnız telefona verilir ve kaydına yazılır (out).
- * make → { blob, best, said }; said: 'asfilmed' tam kalitede çizilemedi, 'noroom' ona yer yok (ikisinde de çekilen film döner, iz durur: yeniden denenebilir), 'mute' ses konamadı (eski kabuk, AAC kodlayıcısı yok), 'webm' bu telefon H.264 yazamıyor. Atar: AbortError, BadFilm.
+ * make → { blob, best, said }; said: 'asfilmed' tam kalitede çizilemedi, 'noroom' ona yer yok (ikisinde de çekilen film döner, iz durur: yeniden denenebilir), 'mute' ses konamadı (eski kabuk, AAC kodlayıcısı yok; başka söz öndeyse yalnız mute: true), 'webm' bu telefon H.264 yazamıyor. Atar: AbortError, BadFilm.
  */
 const TAPES = 6, ROOM = 900e6; // elde tutulan iz sayısı, toplam bayt; dolunca en eskisi bırakılır (iz yoksa film yine kaydedilir)
 const SHARE = 0.6, FULL = 0.96, SPARE = 6e7; // bir film albümde kalan yerin en çok bu kadarını alır (ötekilere de yer kalsın); o boya yetmezse hepsini; bayt: telefonda boş kalacak yer
@@ -36,7 +36,7 @@ export function createFinisher({ album, studio, stamp = null, aac = undefined, p
       } catch (e) { if (e.name === 'AbortError') throw e; miss = e.name === 'NoRoom' ? 'noroom' : 'asfilmed'; console.warn('[film] yeniden çizilemedi:', e.name, e.message); }
       step('plain'); const o = { at: s.at, native: aac, progress, signal }; let blob, said = '';
       try { blob = await plain(film, o); } catch (e) { if (e.name === 'NoAac') { said = 'mute'; blob = await plain(film, { ...o, mute: true }); } else if (e.name === 'NoH264') { said = 'webm'; blob = film; } else if (e.name === 'AbortError' || e.name === 'BadFilm') throw e; else { console.warn('[film]', e); throw Object.assign(e, { name: 'BadFilm' }); } }
-      return last = { id: s.id, blob, best: false, said: said || miss };
+      return last = { id: s.id, blob, best: false, said: miss || said, mute: said === 'mute' };
     },
   };
   return F;
