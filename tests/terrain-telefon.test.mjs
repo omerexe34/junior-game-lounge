@@ -100,3 +100,8 @@ test('sokak lambası taşı yakmaz: gücü biri geçmez, akşam yanar, gündüz 
   assert.equal(lampPool(1, 3, 0), 0); let top = 0; for (let r = 0; r <= 1; r += 0.05) for (let h = -2; h < 12; h += 0.5) top = Math.max(top, lampPool(r, h, 1)); assert.ok(top <= 1, `en çok ${top}`);
   assert.ok(lampPool(0.9, 3, 0.4) > 0.75, 'alacakaranlıkta havuz görünür'); assert.ok(lampPool(0.4, 3, 1) < 0.2, 'havuzun kenarı yumuşak söner');
 });
+
+test('arazi parçaları tek ağda: üçgenler, karoların ve gölgenin aralıkları aynı yüzeyi gösterir', async () => {
+  const { joined } = await import('../src/world/lite-terrain.js'), part = (k, nv, ni) => { const run = [0, ni]; return { position: Float32Array.from({ length: nv * 3 }, (_, i) => k * 100 + i), normal: new Int8Array(nv * 4).fill(k), soft: new Uint8Array(nv * 4), hard: new Uint8Array(nv * 4), lay: new Uint8Array(nv * 4), index: Uint16Array.from({ length: ni }, (_, i) => i % nv), blocks: [{ b: [k], run: [[...run]], kids: [{ b: [k], run: [[3, 3]], kids: null }] }], shade: { near: [[[k], 0, 3]], far: [[[k], 3, 3]] } }; }, A = part(1, 5, 9), B = part(2, 7, 6), J = joined([part(1, 5, 9), part(2, 7, 6)]);
+  const at = (m, i) => m.position[m.index[i] * 3], q = J.blocks[1]; assert.equal(J.position.length, 36); assert.equal(J.index.length, 15); for (let i = 0; i < 9; i++) assert.equal(at(J, i), at(A, i)); for (let i = 0; i < 6; i++) assert.equal(at(J, 9 + i), at(B, i)); assert.deepEqual(q.run, [[9, 6]]); assert.deepEqual(q.kids[0].run, [[12, 3]]); assert.deepEqual(J.shade, { near: [[[1], 0, 3], [[2], 9, 3]], far: [[[1], 3, 3], [[2], 12, 3]] }); assert.equal(J.normal[20], 2);
+});

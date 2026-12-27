@@ -25,6 +25,12 @@ test('sayı kutusu: büyür, tam boyda verir, boşalınca belleği hemen bırak�
   const whole = new Float32Array(8), part = whole.subarray(0, 4); drop(part); assert.equal(whole.length, 8, 'paylaşılan tampona dokunulmaz'); drop(null);
 });
 
+test('duran geometri: yüklenince three onu her karede dolaşmaz, çizim yine bulur; silinirken öznitelikler geri görünür', async () => {
+  const g = new THREE.BoxGeometry(), names = Object.keys(g.attributes), upload3 = () => { for (const k in g.attributes) upload(g.attributes[k]); upload(g.index); }; once(g); once(g); let left = null; g.addEventListener('dispose', () => { left = Object.keys(g.attributes); }); // three'nin kendi silicisi de sonradan eklenir
+  upload3(); assert.deepEqual(Object.keys(g.attributes), names, 'dolaşma bitmeden kapanmaz'); await null; assert.deepEqual(Object.keys(g.attributes), []); for (const k of names) assert.ok(g.attributes[k].isBufferAttribute, k); g.dispose(); assert.deepEqual(left, names);
+  const m = new THREE.BoxGeometry(); m.setAttribute('akan', new THREE.BufferAttribute(new Float32Array(72), 3).setUsage(THREE.DynamicDrawUsage)); once(m); attributes(m).forEach(a => a.usage === THREE.StaticDrawUsage && upload(a)); await null; assert.equal(Object.keys(m.attributes).length, 4, 'değişeni olan ağ hep dolaşılır');
+});
+
 test('geometri: yüklenince durağan öznitelikler boşalır, değişenler ve sınırlar kalır', async () => {
   const g = new THREE.BoxGeometry(2, 2, 2), live = new THREE.BufferAttribute(new Float32Array(72), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('akan', live); once(g);
   const n = g.attributes.position.count; assert.ok(attributes(g).every(a => a.array.length), 'yüklenmeden silinmez'); attributes(g).forEach(upload);

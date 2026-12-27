@@ -15,9 +15,9 @@ export function createChoices(ctx) {
       const out = h('span'), inp = h('input', { type: 'range', min, max, step, 'aria-label': name }), paint = () => { const v = +inp.value; text(out, show(v)); inp.style.setProperty('--p', (v - min) / (max - min) * 100 + '%'); };
       inp.addEventListener('input', () => { set(k, +inp.value); paint(); }); inp.addEventListener('change', () => ctx.sfx('click')); list.push(() => { inp.value = all()[k]; paint(); }); return row(name, inp, out);
     },
-    /** options: [değer, yazı]; at(ayarlar): basılı görünecek değer (yoksa ayarın kendisi, hiç seçilmemişse ilki). after: seçince. note: adın yanındaki küçük söz (düğüm). */
-    choice(k, name, options, { note, after, at = s => s[k] ?? options[0][0] } = {}) {
-      const bs = options.map(([v, label]) => ctx.btn('seg', label, () => { set(k, v); paint(); after?.(); })), paint = () => bs.forEach((b, i) => b.setAttribute('aria-pressed', at(all()) === options[i][0]));
+    /** options: [değer, yazı]; at(ayarlar): basılı görünecek değer (yoksa ayarın kendisi, hiç seçilmemişse ilki). after: seçince. note: adın yanındaki küçük söz (düğüm). can(değer): seçilebilir mi (yoksa soluk durur). */
+    choice(k, name, options, { note, after, can = null, at = s => s[k] ?? options[0][0] } = {}) {
+      const bs = options.map(([v, label]) => ctx.btn('seg', label, () => { set(k, v); paint(); after?.(); })), paint = () => bs.forEach((b, i) => { b.setAttribute('aria-pressed', at(all()) === options[i][0]); if (can) b.disabled = !can(options[i][0]); });
       list.push(paint); return row(name, h('div.segs', { role: 'group', 'aria-label': name }, bs), note);
     },
   };

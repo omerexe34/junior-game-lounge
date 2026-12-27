@@ -173,7 +173,10 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     /** Her karede. dt gerçek saniye; paused: oyuncu menüde; absent: oyuncu değil başlık filmi sürüyor, durumu yollanmaz. */
     update(dt, paused, absent = false) {
       if (!room) return; frame += (dt * 1000 - frame) * 0.05; const now = beat(clock.now(), dt * 1000); voice.update(dt); if (line.state === 'on' && clock.ready && player && !hidden && !absent) send(paused, now - dt * 1000);
-      for (const r of riders.values()) { r.track.sample(now, dt); if (r.callT > 0 && (r.callT -= dt) <= 0) r.call = -1; }
+      const many = riders.size > BESIDE; for (const r of riders.values()) {
+        // Kalabalık odada yanımda olmayan yalnız haritada noktadır: saniyede on kez, sırayla akar
+        if (many && shown.get(r.s) !== r) { r.idle = (r.idle ?? r.s % 10 / 100) + dt; if (r.idle >= 0.1) { r.track.sample(now, r.idle); r.idle = 0; } } else r.track.sample(now, dt);
+        if (r.callT > 0 && (r.callT -= dt) <= 0) r.call = -1; }
       if (!room.open && (folkT += dt) > FOLK / 1000) { folkT = 0; for (const r of (riders.size > BESIDE ? shown : riders).values()) if (!r.lost && !r.hidden) account.befriend(r.id); }
       if (riders.size > BESIDE && (lookT += dt) > 1) { lookT = 0; if (folk()) tell('riders'); }
       synced ||= clock.ready; if (env && clock.ready && (hourT -= dt) <= 0) { hourT = HOUR; const h = hourAt(room.hour, now - room.at), d = Math.abs(h - env.hour); if (Math.min(d, 24 - d) > DRIFT || env.flowing === room.hold) env.setHour(h, room.hold); }

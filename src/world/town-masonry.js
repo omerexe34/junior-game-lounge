@@ -102,7 +102,7 @@ export function createMasonry({ batch, ground, kit }) {
     };
     const [p, k0, r0, f0] = end(a, 1), [q, k1, r1, f1] = end(b, -1), at = v => (e.axis ? [e.c - e.nx * off, v] : [v, e.c - e.nz * off]), A = at(p), B = at(q), y = e.y + 0.1, alin = [f0, f1];
     if (iron) { const R0 = at(r0), R1 = at(r1); flatWall(...A, ...B, e.y - 0.1, y, { cap: false, mat: 'marble', alin }); kit.railing({ from: [R0[0], y, R0[1]], to: [R1[0], y, R1[1]], h: 0.9 }); }
-    else flatWall(...A, ...B, e.y - 0.1, e.y + 0.52, { uc: [k0, k1], alin });
+    else { flatWall(...A, ...B, e.y - 0.1, e.y + 0.52, { uc: [k0, k1], alin }); const l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l > 1.1) kit.seat({ x: (A[0] + B[0]) / 2, y: e.y + 0.52, z: (A[1] + B[1]) / 2, yaw: Math.atan2(-e.nx, -e.nz), n: Math.max(1, Math.floor((l - 0.3) / 0.8)), on: T / 2 + SACAK, tip: 'duvar' }); } // alçak duvara oturulur, sokağa bakılır
   }
 
   // ------------------------------------------------------------------------------------------ yollar

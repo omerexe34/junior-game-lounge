@@ -1,5 +1,5 @@
 /**
- * Bisikletin değiştirilebilir parçaları: iki renk boya, çatal, amortisör, fren, disk, lastik, jant, arka göbek, gidon, elcik, sele, pedal. Adlar uydurma markalardır, çevrilmez;
+ * Bisikletin değiştirilebilir parçaları: iki renk boya, çatal, amortisör, fren, disk, lastik, jant, arka göbek, aktarıcı, zincir, gidon, elcik, sele, pedal. Adlar uydurma markalardır, çevrilmez;
  * tone (rengin adı) ve desc (ne işe yarar, en çok beş kelime) İngilizcedir, ekrana basan t() ile çevirir.
  * Her yuvanın bedava bir fabrika parçası vardır (<önek>_orj): bisikletin kendi parçası. Her bisiklet kendi parçalarını saklar (game/store.js builds).
  * Ölçü ve biçim models/bike-spec.js ile bike-build.js'te, renk models/paint.js'te okunur.
@@ -11,15 +11,25 @@ export const partClass = ({ geo: g }) => (g.fork === 'dual' ? 'dh' : g.travelF >
 /** Parça bu bisiklete olur mu? Arkası sert bisiklete amortisör takılmaz. */
 export const fits = (item, bike) => (!item.fits || item.fits.includes(partClass(bike))) && (item.slot !== 'shock' || !!bike.geo.shock) && !item.skip?.includes(bike.id); // skip: kutusu o kadroya giren amortisör
 
+/** Sınıfı tuttuğu hâlde bu bisiklete neden olmaz: garajdaki sözün anahtarı (ui/garaj.js WHY). Sınıfı da tutmuyorsa null: o zaman raf takıldığı sınıfları sayar. */
+export const whyNot = (item, bike) => (!item.skip?.includes(bike.id) || (item.fits && !item.fits.includes(partClass(bike))) ? null : item.slot !== 'mech' ? 'size' : { sis: 'box', sahin: 'hub', kaya: item.model === 'gergi' ? 'one' : 'old' }[bike.id] || 'old');
+
 /** Aynı parçanın iki rengi mi? Garajda tek kancada asılıdır, ikinci rengi ucuzdur (game/store.js cost). */
 export const sameModel = (a, b) => a.slot === b.slot && a.name === b.name;
 
 /** Yuva -> bisikletin kendi parçasının kimliği. */
-export const FACTORY = { paint: 'p_orj', paint2: 'c2_orj', fork: 'ma_orj', shock: 'am_orj', brakes: 'br_orj', rotor: 'di_orj', tires: 'ti_orj', rims: 'ri_orj', hub: 'hu_orj', bar: 'gi_orj', grips: 'el_orj', saddle: 'se_orj', pedals: 'pe_orj' };
+export const FACTORY = { paint: 'p_orj', paint2: 'c2_orj', fork: 'ma_orj', shock: 'am_orj', brakes: 'br_orj', rotor: 'di_orj', tires: 'ti_orj', rims: 'ri_orj', hub: 'hu_orj', bar: 'gi_orj', grips: 'el_orj', saddle: 'se_orj', pedals: 'pe_orj', mech: 'ak_orj', chain: 'zi_orj' };
 
 /** Bisikletin fabrikadan gelen göbeği; tabloda adı olmayan bisiklette sıradan 24 dişlidir. */
 const HUBS = { marti: 'hu_18', kaya: 'hu_18', yoruk: 'hu_24', keci: 'hu_24', cakal: 'hu_24', ari: 'hu_faith5_mor', taklaci: 'hu_profila_siyah', poyraz: 'hu_dt36', sahin: 'hu_dt36', boran: 'hu_dt36', devran: 'hu_dt36', kartal: 'hu_faith4_siyah', yaman: 'hu_faith5_siyah', lodos: 'hu_faith4_siyah', sis: 'hu_hydro_siyah', firtina: 'hu_dt54', kackar: 'hu_hydro_siyah', kasirga: 'hu_hydro_siyah', ida: 'hu_kris_siyah' };
 export const stockHub = bike => HUBS[bike.id] || 'hu_24';
+/**
+ * Fabrika aktarıcısının sayıları, dükkândakilerle aynı ölçekte: bisikletin stats'ı bu takımı zaten içerir, takılan takımdan yalnız aradaki fark sayılır (catalog.js deriveStats). Böylece düşük takım yokuşu gerçekten yavaşlatır.
+ * accel büyük dişlidir: tek dişli < yedi < dokuz < on iki vites < kablosuz; agility arka tekerin hafifliği; hush aktarıcının satırındakiyle aynı. Takımın kendisi models/drive-kit.js STOCK_DRIVE ve bike-kit.js KIT'tedir.
+ */
+const SEVEN = { accel: -2, agility: 1, hush: 0.4 }, TWELVE = { accel: 2, hush: 0.4 }, RADIO = { accel: 6, agility: 1, hush: 0.6 };
+const MECHS = { marti: TWELVE, yoruk: TWELVE, boran: TWELVE, poyraz: RADIO, kackar: RADIO, devran: RADIO, kaya: { accel: -3, agility: 2, hush: 0.5 }, taklaci: { accel: 2, speed: -1, hush: 0.3 }, keci: { hush: 0.3 }, cakal: { accel: -2, speed: 2, hush: 0.3 }, sis: { hush: 0.6 } };
+export const stockMech = bike => MECHS[bike.id] || SEVEN;
 /**
  * Göbeklerin sesi (alanların anlamı audio/hub.js'te). Diş ve tırnak sayıları gerçektir; kovan ve halka ölçüleri (mm) tınıyı verir. mix: pes gövde, kovan, halka, hava, kuru vuruş.
  * Ucuz teneke kovan küçük ve ince çınlar, iri iniş kovanı tok ve sert, halka dişliler düzgün ve vızıltılı, çok dişliler ince ince öter. 3-5 kHz arası kulağı yorar: hiçbirinin asıl tınısı orada değildir.
@@ -41,7 +51,7 @@ const VOICE = {
 
 const P = slot => (id, name, tone, price, look, level) => ({ slot, id, name, price, ...(tone && { tone }), ...look, ...(level && { level }) });
 const paint = (id, name, price, color, look, level) => P('paint')(id, name, null, price, { color, ...look }, level), second = (id, name, price, color, look) => P('paint2')(id, name, null, price, { color, ...look });
-const brake = P('brakes'), disc = P('rotor'), tyre = P('tires'), rim = P('rims'), hub = P('hub'), fork = P('fork'), shock = P('shock'), bar = P('bar'), grip = P('grips'), saddle = P('saddle'), pedal = P('pedals');
+const brake = P('brakes'), disc = P('rotor'), tyre = P('tires'), rim = P('rims'), hub = P('hub'), fork = P('fork'), shock = P('shock'), bar = P('bar'), grip = P('grips'), saddle = P('saddle'), pedal = P('pedals'), mech = P('mech'), chain = P('chain');
 const DH = ['dh'], LONG = ['dh', 'enduro'], END = ['enduro'], MID = ['enduro', 'trail'], TRAIL = ['trail'], DIRT = ['dirt'], FAITH = [['siyah', 'Black', '#18191b'], ['gumus', 'Silver', '#c3c7ca'], ['kirmizi', 'Red', '#b8211d'], ['mavi', 'Blue', '#1f5fce'], ['mor', 'Purple', '#7440bd'], ['turuncu', 'Orange', '#e8641c']], INK = '#e9e6dc', NIGHT = '#17181a', STEEL = '#8d949b';
 
 export const PARTS = [
@@ -147,15 +157,24 @@ export const PARTS = [
   brake('br_h2', 'Shimada Duo', 'Black', 1500, { desc: 'Stops with one finger', stop: 65, model: 'hyd2', rotor: 0.18, color: '#22252a' }),
   brake('br_m5', 'Magma M5', 'Black', 2300, { desc: 'Four pistons, long lever', stop: 77, model: 'm5', rotor: 0.203, color: '#22252a' }, 3),
   brake('br_guild', 'Stram Guild R', 'Black', 2400, { desc: 'Strong, light on the finger', stop: 74, model: 'guild', rotor: 0.18, color: '#22252a' }, 2),
+  brake('br_guild_gumus', 'Stram Guild R', 'Silver', 2500, { desc: 'Strong, light on the finger', stop: 74, model: 'guild_g', rotor: 0.18, color: '#c5cacf', hose: '#b4b8bc' }, 2),
   brake('br_h4', 'Shimada Saynt', 'Gold', 3600, { desc: 'Stays cool on descents', stop: 85, model: 'saynt', rotor: 0.203, color: '#dca63c' }, 4),
+  brake('br_h4_gumus', 'Shimada Saynt', 'Silver', 3700, { desc: 'Stays cool on descents', stop: 85, model: 'saynt_g', rotor: 0.203, color: '#c08a2c', hose: '#b4b8bc' }, 4),
   brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, model: 'hyd4', rotor: 0.203, color: '#c5cacf', calC: '#8e9399' }, 5),
   brake('br_trq', 'TRQ DH-R Evo', 'Gold', 5000, { desc: 'Big pads, calm under heat', stop: 91, model: 'hyd4', rotor: 0.203, color: '#c98a35', calC: '#cf8f3c', levC: true }, 6),
   brake('br_magma', 'Magma M7 Pro', 'Neon', 5600, { desc: 'Bites hard, stops short', stop: 94, model: 'm7', rotor: 0.203, color: '#d4ec1c' }, 6),
+  brake('br_magma_gumus', 'Magma M7 Pro', 'Silver', 5800, { desc: 'Bites hard, stops short', stop: 94, model: 'm7_g', rotor: 0.203, color: '#17181b', hose: '#b4b8bc' }, 6),
   brake('br_m7r', 'Magma M7 Raceline', 'Neon', 6200, { desc: 'The race team colour', stop: 95, model: 'm7r', rotor: 0.203, color: '#d6e200' }, 7),
   brake('br_gustaf', 'Magma Gustaf Pro', 'Black', 6900, { desc: 'Huge caliper, never fades', stop: 98, model: 'gustaf', rotor: 0.22, color: '#d4ec1c' }, 7),
-  brake('br_pro', 'Faith Tech 4', 'Red', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#c9352b' }, 7),
-  brake('br_pro_gumus', 'Faith Tech 4', 'Silver', 7400, { desc: 'Polished, purple screws', stop: 96, model: 'hyd4', rotor: 0.203, color: '#a32a9e', calC: '#c9ccd0' }, 7),
-  brake('br_pro_mor', 'Faith Tech 4', 'Purple', 7800, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#6f42b5' }, 8),
+  brake('br_cora', 'Formela Cora 4', 'Black and red', 3900, { desc: 'Two colours, soft lever feel', stop: 87, model: 'cora', rotor: 0.203, color: '#c4161f' }, 5),
+  brake('br_cora_altin', 'Formela Cora 4', 'Black and gold', 3900, { desc: 'Two colours, soft lever feel', stop: 87, model: 'cora', rotor: 0.203, color: '#c99a2e' }, 5),
+  brake('br_cora_gumus', 'Formela Cora 4', 'Silver and red', 4100, { desc: 'Two colours, soft lever feel', stop: 87, model: 'cora_g', rotor: 0.203, color: '#c4161f', hose: '#b4b8bc' }, 5),
+  brake('br_pro', 'Faith Tech 4', 'Red', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4', rotor: 0.22, color: '#c9352b' }, 7),
+  brake('br_pro_gumus', 'Faith Tech 4', 'Silver', 7400, { desc: 'Polished, purple screws', stop: 96, model: 'v4_g', rotor: 0.203, color: '#7d2aa0', hose: '#b4b8bc' }, 7),
+  brake('br_pro_mor', 'Faith Tech 4', 'Purple', 7800, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4_t', rotor: 0.22, color: '#6f42b5' }, 8),
+  brake('br_pro_mavi', 'Faith Tech 4', 'Blue', 7800, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4_t', rotor: 0.22, color: '#1f62d8' }, 8),
+  brake('br_pro_kor', 'Faith Tech 4', 'Orange', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4', rotor: 0.22, color: '#f2621a' }, 7),
+  brake('br_pro_limon', 'Faith Tech 4', 'Lime', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'v4', rotor: 0.22, color: '#a6d81c' }, 7),
 
   // Fren diski. model: deseni (tools/models/parts/disk.py), color: göbeğinin eloksalı. Çapı bisikletin sınıfından gelir (models/disc-kit.js)
   disc('di_orj', 'Factory discs', null, 0, { desc: 'Came with the bike', model: 'factory' }),
@@ -163,9 +182,11 @@ export const PARTS = [
   disc('di_storma', 'Magma Storma HC', null, 1100, { desc: 'Sharp edges, strong bite', model: 'storma', add: { brake: 3 } }, 3),
   disc('di_wave', 'Galfor Wave', 'Black', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#1d1e21', add: { brake: 2 } }, 2), disc('di_wave_kirmizi', 'Galfor Wave', 'Red', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#c4161c', add: { brake: 2 } }, 2),
   disc('di_wave_mavi', 'Galfor Wave', 'Blue', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#1450c8', add: { brake: 2 } }, 2), disc('di_wave_yesil', 'Galfor Wave', 'Green', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#2f9e35', add: { brake: 2 } }, 2),
+  disc('di_wave_gumus', 'Galfor Wave', 'Silver', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#d2d5d8', add: { brake: 2 } }, 2), disc('di_wave_kor', 'Galfor Wave', 'Orange', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#ea6212', add: { brake: 2 } }, 2), disc('di_wave_mor', 'Galfor Wave', 'Purple', 700, { desc: 'Wavy edge sheds mud', model: 'wave', color: '#7a3cc8', add: { brake: 2 } }, 2),
   disc('di_faith', 'Faith Floating', 'Black', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#1d1e21', add: { brake: 3 } }, 4), disc('di_faith_gumus', 'Faith Floating', 'Silver', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#c5cacf', add: { brake: 3 } }, 4),
   disc('di_faith_mavi', 'Faith Floating', 'Blue', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#1757c9', add: { brake: 3 } }, 4), disc('di_faith_kirmizi', 'Faith Floating', 'Red', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#c9202a', add: { brake: 3 } }, 4),
   disc('di_faith_kor', 'Faith Floating', 'Orange', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#ea6212', add: { brake: 3 } }, 4), disc('di_faith_mor', 'Faith Floating', 'Purple', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#6f35b8', add: { brake: 3 } }, 4),
+  disc('di_faith_limon', 'Faith Floating', 'Lime', 1400, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#a6d818', add: { brake: 3 } }, 4), disc('di_faith_yag', 'Faith Floating', 'Oil slick', 1500, { desc: 'Floating ring, coloured spider', model: 'floating', color: '#5a46b8', look: 'yag', add: { brake: 3 } }, 5),
 
   // Lastik. grip tutunma, roll yuvarlanma, tread ve knob dişin türü ve boyu (models/wheel.js), wall yanağın rengi, ink yanaktaki yazı
   tyre('ti_orj', 'Factory tyres', null, 0, { desc: 'Came with the bike' }),
@@ -184,35 +205,44 @@ export const PARTS = [
   tyre('ti_molly_turuncu', 'Swift Magic Molly', 'Orange', 4200, { desc: 'Tall wide knobs, soft ground', grip: 98, wet: 0.95, roll: 50, tread: 'molly', knob: 1, wall: '#1a1a1a', ink: '#a3a5a6', ink2: '#e8641c', whole: 'model', rubber: ['#131314', '#3a3b3e'] }, 6),
   tyre('ti_molly', 'Swift Magic Molly', 'Black', 4400, { desc: 'Softest rubber, best grip', grip: 100, wet: 1, roll: 46, tread: 'molly', knob: 1, wall: '#1a1a1a', ink: '#b9a5e6' }, 7),
 
-  // Jant. text: yanağındaki yazı; carbon: karbon örgü
+  // Jant. text: yanağındaki yazı; carbon: karbon örgü; look: yüzeyi (krom, ham, yag: models/paint.js SKIN), decal: çıkartmanın düzeni (iri, cift, ince), ink ve ink2: onun renkleri, deep: yanağın fazladan derinliği (m), spoke ve nipple: tellerin ve nipellerin rengi
   rim('ri_orj', 'Factory rims', null, 0, { desc: 'Came with the bike', color: null }),
   rim('ri_siyah', 'Faith F22', 'Black', 0, { desc: 'Strong alloy', color: '#1b1c1e' }), rim('ri_gumus', 'Faith F22', 'Silver', 600, { desc: 'Strong alloy', color: '#c9ccd0' }), rim('ri_turuncu', 'Faith F22', 'Orange', 750, { desc: 'Strong alloy', color: '#f0701d' }),
   rim('ri_kirmizi', 'Faith F22', 'Red', 750, { desc: 'Strong alloy', color: '#c2281f' }), rim('ri_beyaz', 'Faith F22', 'White', 750, { desc: 'Strong alloy', color: '#eeeae0' }), rim('ri_mavi', 'Faith F22', 'Blue', 900, { desc: 'Strong alloy', color: '#2467c9' }),
   rim('ri_altin', 'Faith F22', 'Gold', 2000, { desc: 'Strong alloy', color: '#d8a62a' }, 5), rim('ri_synth', 'Crank Cousins Synth', 'Carbon', 4800, { desc: 'Carbon, light and quick', color: '#18191c', carbon: true, text: 'SYNTH CARBON', add: { accel: 9, speed: 3 } }, 6),
+  rim('ri_mor', 'Faith F22', 'Purple', 900, { desc: 'Strong alloy', color: '#7440bd' }), rim('ri_limon', 'Faith F22', 'Lime', 900, { desc: 'Strong alloy', color: '#a6d818' }),
+  rim('ri_ham', 'DT Suisse FR 541', 'Raw', 1100, { desc: 'Polished by hand, no paint', color: '#d3d6d8', look: 'ham', text: 'DT SUISSE FR541', decal: 'cift', ink: '#141517', ink2: '#c3141f', nipple: '#c9cdd0', spoke: '#b9bdc1' }), rim('ri_ham_kara', 'DT Suisse FR 541', 'Black', 1050, { desc: 'Black finish, silver spokes', color: '#141517', coat: 0.7, text: 'DT SUISSE FR541', decal: 'cift', ink: '#e9e9e6', ink2: '#c3141f', nipple: '#c9cdd0', spoke: '#b9bdc1' }),
+  rim('ri_krom', 'Haylo Chromium', 'Chrome', 1350, { desc: 'Shines like a mirror', color: '#dfe3e6', look: 'krom', text: 'HAYLO', decal: 'ince', ink: '#2a2c30', nipple: '#c9cdd0', spoke: '#b9bdc1' }, 3), rim('ri_yag', 'Haylo Chromium', 'Oil slick', 1500, { desc: 'Heat coloured, no two alike', color: '#5a46b8', look: 'yag', text: 'HAYLO', decal: 'ince', ink: '#0e0f12', nipple: '#7440bd', spoke: '#26282b' }, 4),
+  ...[['kor', 'Orange', '#ff6a14'], ['mavi', 'Blue', '#2f86f2'], ['limon', 'Lime', '#b8ea1e'], ['mor', 'Purple', '#9a58ee'], ['beyaz', 'White', '#f1f1ee']].map(([id, tone, c]) => rim('ri_arc_' + id, 'Race Phase Arc 31', tone, 950, { desc: 'Coloured letters and nipples', color: '#131416', coat: 0.5, text: 'ARC 31', decal: 'cift', ink: c, ink2: c, nipple: c }, 2)),
+  rim('ri_vault', 'Race Phase Vault', 'White', 5200, { desc: 'Deep carbon, holds its speed', color: '#15161a', carbon: true, deep: 0.014, text: 'VAULT', decal: 'iri', ink: '#f1f1ee', ink2: '#8f959b', add: { accel: 7, speed: 6 } }, 6), rim('ri_vault_kor', 'Race Phase Vault', 'Orange', 5200, { desc: 'Deep carbon, holds its speed', color: '#15161a', carbon: true, deep: 0.014, text: 'VAULT', decal: 'iri', ink: '#ff6a14', ink2: '#f1f1ee', nipple: '#ff6a14', add: { accel: 7, speed: 6 } }, 6),
+  rim('ri_reserve', 'Santa Luz Reserve', 'Stealth', 5600, { desc: 'Carbon, light and quick', color: '#101114', carbon: true, coat: 0.25, text: 'RESERVE', decal: 'ince', ink: '#5d6167', nipple: '#c9cdd0', add: { accel: 9, speed: 5 } }, 7), rim('ri_reserve_nane', 'Santa Luz Reserve', 'Mint', 5600, { desc: 'Carbon, light and quick', color: '#101114', carbon: true, coat: 0.25, text: 'RESERVE', decal: 'cift', ink: '#7fe0bd', ink2: '#7fe0bd', add: { accel: 9, speed: 5 } }, 7),
 
   // Arka göbek: yalnız ses ve renk. voice: audio/hub.js; color yoksa göbek bisikletin kendi siyahıdır
   hub('hu_orj', 'Factory hub', null, 0, { desc: 'Came with the bike' }),
   hub('hu_18', 'Factory 18', null, 200, { desc: 'Slow clicks you can count', voice: VOICE.f18, color: '#8f959a' }), hub('hu_24', 'Factory 24', null, 350, { desc: 'Thin, tinny clicks', voice: VOICE.f24, color: '#1a1b1e' }),
   ...[['faith4', 'Faith Pro 4', 1400, 'Loud, hard rattle', 2], ['faith5', 'Faith Pro 5', 2200, 'Loud and tight', 4]].flatMap(([q, name, price, desc, level]) => FAITH.map(([id, tone, color]) => hub(`hu_${q}_${id}`, name, tone, price, { desc, voice: VOICE[q], color }, level))),
-  hub('hu_dt18', 'DT Suisse Ratchet 18', null, 900, { desc: 'Low, even purr', voice: VOICE.dt18, color: '#24262a' }), hub('hu_dt36', 'DT Suisse Ratchet 36', null, 1500, { desc: 'Full, even buzz', voice: VOICE.dt36, color: '#24262a' }, 2), hub('hu_dt54', 'DT Suisse Ratchet 54', null, 2300, { desc: 'Bright, even buzz', voice: VOICE.dt54, color: '#24262a' }, 4),
+  hub('hu_dt18', 'DT Suisse Ratchet 18', null, 900, { desc: 'Low, even purr', voice: VOICE.dt18, color: '#24262a' }), hub('hu_dt36', 'DT Suisse Ratchet 36', null, 1500, { desc: 'Full, even buzz', voice: VOICE.dt36, color: '#24262a' }, 2), hub('hu_dt54', 'DT Suisse Ratchet 54', 'Black', 2300, { desc: 'Bright, even buzz', voice: VOICE.dt54, color: '#24262a' }, 4),
+  hub('hu_dt54_gumus', 'DT Suisse Ratchet 54', 'Silver', 2300, { desc: 'Bright, even buzz', voice: VOICE.dt54, color: '#cfd3d6', look: 'ham' }, 4),
   hub('hu_hadlow', 'Hadlow 72', null, 1200, { desc: 'Dry and clear', voice: VOICE.hadlow, color: '#1d1e21' }),
-  ...[['siyah', 'Black', '#1b1c1f'], ['altin', 'Gold', '#cf9f2f']].map(([id, tone, color]) => hub('hu_profila_' + id, 'Profila Elite', tone, 1900, { desc: 'Zips like a zipper', voice: VOICE.profila, color }, 3)),
-  ...[['siyah', 'Black', '#17181a'], ['kirmizi', 'Red', '#b01f1c'], ['turkuaz', 'Teal', '#128f98'], ['altin', 'Gold', '#c99a34']].map(([id, tone, color]) => hub('hu_kris_' + id, 'Kris Kong Buzz', tone, 3600, { desc: 'Angry bees', voice: VOICE.kris, color }, 6)),
-  ...[['siyah', 'Black', '#1a1b1e'], ['turuncu', 'Orange', '#e5631c'], ['mor', 'Purple', '#6d3fb8'], ['yesil', 'Green', '#4fae3a']].map(([id, tone, color]) => hub('hu_hydro_' + id, 'Industry 10 Hydro', tone, 4200, { desc: 'Sings high when you coast', voice: VOICE.hydro, color }, 7)),
+  ...[['siyah', 'Black', '#1b1c1f'], ['altin', 'Gold', '#cf9f2f'], ['gumus', 'Silver', '#c9cdd0']].map(([id, tone, color]) => hub('hu_profila_' + id, 'Profila Elite', tone, 1900, { desc: 'Zips like a zipper', voice: VOICE.profila, color }, 3)),
+  ...[['siyah', 'Black', '#17181a'], ['kirmizi', 'Red', '#b01f1c'], ['turkuaz', 'Teal', '#128f98'], ['altin', 'Gold', '#c99a34'], ['gumus', 'Silver', '#c9cdd0'], ['mavi', 'Blue', '#1f5fce'], ['mor', 'Purple', '#7440bd']].map(([id, tone, color]) => hub('hu_kris_' + id, 'Kris Kong Buzz', tone, 3600, { desc: 'Angry bees', voice: VOICE.kris, color }, 6)),
+  ...[['siyah', 'Black', '#1a1b1e'], ['turuncu', 'Orange', '#e5631c'], ['mor', 'Purple', '#6d3fb8'], ['yesil', 'Green', '#4fae3a'], ['limon', 'Lime', '#a6d818'], ['gumus', 'Silver', '#c9cdd0'], ['yag', 'Oil slick', '#5a46b8', 'yag']].map(([id, tone, color, look]) => hub('hu_hydro_' + id, 'Industry 10 Hydro', tone, 4200, { desc: 'Sings high when you coast', voice: VOICE.hydro, color, ...(look && { look }) }, 7)),
   hub('hu_oniks', 'Oniks Silent', null, 3000, { desc: 'No sound at all', voice: VOICE.sessiz, color: '#3b3f45' }, 5),
 
-  // Gidon. rise: fabrika yükselişine ek (m), metal: parlak eloksal, carbon: karbon örgü, brace: üst çubuklu (yüksek gidonda)
+  // Gidon. rise: fabrika yükselişine ek (m), metal: parlak eloksal, carbon: karbon örgü, brace: üst çubuklu (yüksek gidonda), look: krom ya da yag
   bar('gi_orj', 'Factory bar', null, 0, { desc: 'Came with the bike' }),
   bar('gi_ham', 'Dayton', 'Raw', 850, { desc: 'Bare aluminium', color: '#c4c8cb', metal: true, add: { agility: 3 } }), bar('gi_mor', 'Dayton', 'Purple', 900, { desc: 'Bright anodised', color: '#6f42b5', metal: true, add: { agility: 3 } }),
   bar('gi_kalin_siyah', 'Rendal Thickbar', 'Black', 1200, { desc: 'Thick tube, stays quiet', color: '#1a1b1e', add: { agility: 4, calm: 0.1 } }), bar('gi_kalin_altin', 'Rendal Thickbar', 'Gold', 1300, { desc: 'Thick tube, stays quiet', color: '#cfa030', metal: true, add: { agility: 4, calm: 0.1 } }),
   bar('gi_kalin_kor', 'Rendal Thickbar', 'Orange', 1300, { desc: 'Thick tube, stays quiet', color: '#e5571a', metal: true, add: { agility: 4, calm: 0.1 } }),
+  ...[['gumus', 'Silver', '#cdd1d4', 'ham'], ['mavi', 'Blue', '#1f66d8'], ['limon', 'Lime', '#a6d818'], ['mor', 'Purple', '#7440bd']].map(([id, tone, color, look]) => bar('gi_kalin_' + id, 'Rendal Thickbar', tone, 1300, { desc: 'Thick tube, stays quiet', color, metal: true, ...(look && { look }), add: { agility: 4, calm: 0.1 } })), bar('gi_beyaz', 'Rendal Thickbar', 'White', 1250, { desc: 'Thick tube, stays quiet', color: '#eceae4', add: { agility: 4, calm: 0.1 } }),
+  bar('gi_krom', 'Dayton', 'Chrome', 1000, { desc: 'Mirror chrome, old school', color: '#dfe3e6', metal: true, look: 'krom', add: { agility: 3 } }), bar('gi_yag', 'Dayton', 'Oil slick', 1100, { desc: 'Heat coloured, no two alike', color: '#5a46b8', metal: true, look: 'yag', add: { agility: 3 } }, 2),
   bar('gi_yuksek', 'Rendal Thickbar High', 'Blue', 1400, { desc: 'High, lifts the front', color: '#2468c8', metal: true, rise: 0.022, add: { air: 6, jump: 2 } }, 2),
   bar('gi_koprulu', 'Dayton Crossbar', 'Black', 1500, { desc: 'Braced, made for tricks', fits: ['dirt', 'trail'], color: '#1a1b1e', rise: 0.03, brace: true, add: { air: 8 } }, 3),
   bar('gi_karbon', 'Rox Carbon', 'Carbon', 2800, { desc: 'Light, turns fast', color: '#1b1c1f', carbon: true, add: { agility: 8, air: 2 } }, 5),
 
   // Elcik. shape: models/bike-kit.js'teki elcik modeli
   grip('el_orj', 'Factory grips', null, 0, { desc: 'Came with the bike' }),
-  ...[['siyah', 'Black', '#18191b'], ['gri', 'Grey', '#7d838a'], ['kor', 'Orange', '#e8601c'], ['kirmizi', 'Red', '#bf2420'], ['mavi', 'Blue', '#1d58c2'], ['turkuaz', 'Teal', '#17adb0'], ['pembe', 'Pink', '#d63a87']].map(([id, tone, color]) => grip('el_' + id, 'ODE Lock-On', tone, 450, { desc: 'Soft, never twists', shape: 'grip_lock', color, add: { agility: 2 } })),
+  ...[['siyah', 'Black', '#18191b'], ['gri', 'Grey', '#7d838a'], ['kor', 'Orange', '#e8601c'], ['kirmizi', 'Red', '#bf2420'], ['mavi', 'Blue', '#1d58c2'], ['turkuaz', 'Teal', '#17adb0'], ['pembe', 'Pink', '#d63a87'], ['ak', 'White', '#e9e6de'], ['limon', 'Lime', '#a8dc1c'], ['mor', 'Purple', '#7a45c4']].map(([id, tone, color]) => grip('el_' + id, 'ODE Lock-On', tone, 450, { desc: 'Soft, never twists', shape: 'grip_lock', color, add: { agility: 2 } })),
   grip('el_sakiz', 'ODE Gum', 'Gum', 480, { desc: 'Thin, close to the bar', shape: 'grip_dj', color: '#b07a45', add: { air: 2 } }), grip('el_beyaz', 'ODE Gum', 'White', 480, { desc: 'Thin, close to the bar', shape: 'grip_dj', color: '#ebe6da', add: { air: 2 } }),
 
   // Sele. shape: sele modeli. Uzun deri sele iniş bisikletinde dipte arka lastiğe değer
@@ -220,10 +250,48 @@ export const PARTS = [
   saddle('se_siyah', 'SGD Bellevue', 'Black', 650, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#18191b', add: { air: 3 } }), saddle('se_kirmizi', 'SGD Bellevue', 'Red', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#a8201d', add: { air: 3 } }),
   saddle('se_mavi', 'SGD Bellevue', 'Blue', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#1d4f9f', add: { air: 3 } }), saddle('se_beyaz', 'Chroma Short', 'White', 750, { desc: 'Short nose for tricks', shape: 'saddle_dj', color: '#e6e1d4', add: { air: 5 } }),
   saddle('se_kor', 'Chroma Short', 'Orange', 750, { desc: 'Short nose for tricks', shape: 'saddle_dj', color: '#d9571c', add: { air: 5 } }), saddle('se_deri', 'Chroma Leather', 'Brown', 1100, { desc: 'Real stitched leather', fits: ['enduro', 'trail', 'dirt'], shape: 'saddle_trail', color: '#7a4a28', add: { accel: 3 } }, 3),
+  saddle('se_ak', 'SGD Bellevue', 'White', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#e9e6de', add: { air: 3 } }), saddle('se_turuncu', 'SGD Bellevue', 'Orange', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#e2601a', add: { air: 3 } }), saddle('se_limon', 'SGD Bellevue', 'Lime', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#a2d01c', add: { air: 3 } }), saddle('se_mor', 'SGD Bellevue', 'Purple', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#6d3fb8', add: { air: 3 } }),
 
   // Pedal. shape: pedal modeli
   pedal('pe_orj', 'Factory pedals', null, 0, { desc: 'Came with the bike' }),
-  ...[['siyah', 'Black', '#1f2124'], ['yesil', 'Green', '#57b43c'], ['pembe', 'Pink', '#dc3b8b'], ['kor', 'Orange', '#ea6420'], ['beyaz', 'White', '#e9e4d8']].map(([id, tone, color]) => pedal('pe_' + id, 'TwoUp Composite', tone, 550, { desc: 'Light plastic, steel pins', shape: 'pedal_comp', color, add: { accel: 3 } })),
-  ...[['siyah', 'Black', '#1d1e21'], ['kirmizi', 'Red', '#b8211d'], ['mavi', 'Blue', '#1f5fce'], ['mor', 'Purple', '#7440bd']].map(([id, tone, color]) => pedal('pe_damga_' + id, 'Crank Cousins Stomp', tone, 1300, { desc: 'Wide, sharp pins', shape: 'pedal_alloy', color, metal: true, add: { accel: 6 } }, 2)),
+  ...[['siyah', 'Black', '#1f2124'], ['yesil', 'Green', '#57b43c'], ['pembe', 'Pink', '#dc3b8b'], ['kor', 'Orange', '#ea6420'], ['beyaz', 'White', '#e9e4d8'], ['mavi', 'Blue', '#1f66d8'], ['mor', 'Purple', '#7a45c4'], ['limon', 'Lime', '#a8dc1c']].map(([id, tone, color]) => pedal('pe_' + id, 'TwoUp Composite', tone, 550, { desc: 'Light plastic, steel pins', shape: 'pedal_comp', color, add: { accel: 3 } })),
+  ...[['siyah', 'Black', '#1d1e21'], ['kirmizi', 'Red', '#b8211d'], ['mavi', 'Blue', '#1f5fce'], ['mor', 'Purple', '#7440bd'], ['gumus', 'Silver', '#cdd1d4', 'ham'], ['kor', 'Orange', '#ea6212'], ['limon', 'Lime', '#a6d818'], ['yag', 'Oil slick', '#5a46b8', 'yag']].map(([id, tone, color, look]) => pedal('pe_damga_' + id, 'Crank Cousins Stomp', tone, 1300, { desc: 'Wide, sharp pins', shape: 'pedal_alloy', color, metal: true, ...(look && { look }), add: { accel: 6 } }, 2)),
   pedal('pe_damga_altin', 'Crank Cousins Stomp', 'Gold', 1900, { desc: 'Wide, sharp pins', shape: 'pedal_alloy', color: '#d0a02e', metal: true, add: { accel: 6 } }, 4),
+
+  // Aktarıcı takımı: aktarıcı, rublesi ve kumandası birlikte. model: biçimi ve rublesi (models/drive-kit.js), print: baklanın üstündeki yazı (ink: açık renkli gövdede koyu baskı), color: gövde (mat: mat boya), trim: vurgu, cogs: rublenin rengi (dolu: büyük dişlisi de), karbon: kafesi karbon.
+  // hush 0..1: zincirin ne kadarı susar (kavramalı aktarıcı zinciri gergin tutar, tek dişlide sallanacak zincir yoktur). add fabrika takımlarıyla aynı ölçektedir (stockMech), sürüşe aradaki fark geçer. Fiyatlar buradan aşağıda kademe değil doğrudan dolardır.
+  // DH aktarıcısı kısadır, dik iner; on iki vitesin kafesi yere uzanır, iniş bisikletinin göbeğine girmez. skip sis: vitesi göbekteki kutuda. sahin: DH göbeklidir. marti, kaya: kulağı eski, askısız takım oturmaz.
+  mech('ak_orj', 'Factory derailleur', null, 0, { desc: 'Came with the bike' }),
+  mech('ak_zeez', 'Shimada Zeez', 'Black', 110, { desc: 'Simple, short, tough', fits: LONG, skip: ['sis'], model: 'saynt', print: 'ZEEZ', color: '#1d1f22', trim: '#8d949b', hush: 0.5, add: { accel: -1, agility: 1 } }),
+  mech('ak_saynt', 'Shimada Saynt', 'Black', 190, { desc: 'Short, strong, shrugs off rocks', fits: LONG, skip: ['sis'], model: 'saynt', print: 'SAYNT', color: '#24262b', trim: '#d9a43a', hush: 0.8, add: { agility: 1 } }),
+  mech('ak_saynt_gumus', 'Shimada Saynt', 'Silver', 200, { desc: 'Short, strong, shrugs off rocks', fits: LONG, skip: ['sis'], model: 'saynt', print: 'SAYNT', ink: 'dark', color: '#a9aeb4', trim: '#d9a43a', hush: 0.8, add: { agility: 1 } }),
+  mech('ak_trq', 'TRQ DH7 Evo', 'Gold', 320, { desc: 'Locks tight, no chain slap', fits: LONG, skip: ['sis'], model: 'saynt', print: 'TRQ', ink: 'dark', color: '#b57d2c', trim: '#1b1c1f', cogs: '#c3c7ca', karbon: true, hush: 0.9, add: { accel: 1, agility: 1 } }),
+  mech('ak_gxedh', 'Stram GXE DH', 'Black', 170, { desc: 'Seven speeds, made for descents', fits: LONG, skip: ['sis'], model: 'gxdh', print: 'GXE DH', color: '#202226', trim: '#9da2a7', hush: 0.6, add: { agility: 1 } }),
+  mech('ak_xodh', 'Stram XO DH', 'Black', 360, { desc: 'Race day pick, carbon cage', fits: LONG, skip: ['sis'], model: 'gxdh', print: 'XO DH', color: '#2a2c31', trim: '#c9202a', cogs: '#c3c7ca', karbon: true, hush: 0.8, add: { accel: 1, agility: 2 } }),
+  mech('ak_xodh_kirmizi', 'Stram XO DH', 'Red', 370, { desc: 'Race day pick, carbon cage', fits: LONG, skip: ['sis'], model: 'gxdh', print: 'XO DH', color: '#a8141c', trim: '#c5cacf', cogs: '#c3c7ca', karbon: true, hush: 0.8, add: { accel: 1, agility: 2 } }),
+  mech('ak_sade', 'Sunrise Shift 9', 'Black', 60, { desc: 'Nine speeds, small price', fits: MID, skip: ['sahin'], model: 'sade9', color: '#24262a', add: { accel: 1, agility: 1 } }),
+  mech('ak_boks', 'Boks Prime 9', 'Black', 180, { desc: 'Nine tough gears', fits: MID, skip: ['sahin'], model: 'boks', print: 'BOKS', color: '#1b1c1f', trim: '#d02a20', hush: 0.7, add: { accel: 2, agility: 1 } }),
+  mech('ak_deora', 'Shimada Deora', 'Black', 130, { desc: 'Honest twelve speeds', fits: MID, skip: ['sahin'], model: 'deora', print: 'DEORA', color: '#212327', trim: '#8d949b', hush: 0.5, add: { accel: 3 } }),
+  mech('ak_slk', 'Shimada SLK', 'Grey', 190, { desc: 'Smooth twelve speeds', fits: MID, skip: ['sahin'], model: 'deora', print: 'SLK', color: '#4d5157', trim: '#9da2a7', hush: 0.6, add: { accel: 4 } }),
+  mech('ak_xd', 'Shimada XD', 'Silver', 290, { desc: 'Crisp, quiet, twelve speeds', fits: MID, skip: ['sahin'], model: 'deora', print: 'XD', ink: 'dark', color: '#8e9399', trim: '#22252a', cogs: '#b9bdc1', hush: 0.7, add: { accel: 5 } }),
+  mech('ak_xdr', 'Shimada XDR', 'Graphite', 520, { desc: 'Carbon cage, race light', fits: MID, skip: ['sahin'], model: 'deora', print: 'XDR', color: '#5d6268', trim: '#c9ccd0', cogs: '#c9ccd0', karbon: true, hush: 0.7, add: { accel: 6, agility: 1 } }),
+  mech('ak_gxe', 'Stram GXE Eaglet', 'Black', 260, { desc: 'Huge range, climbs walls', fits: MID, skip: ['sahin'], model: 'eagle', print: 'GXE', color: '#1f2125', trim: '#9da2a7', hush: 0.6, add: { accel: 5 } }),
+  mech('ak_xo', 'Stram XO Eaglet', 'Black', 430, { desc: 'Huge range, carbon cage', fits: MID, skip: ['sahin'], model: 'eagle', print: 'XO', color: '#2a2c31', trim: '#c9202a', cogs: '#c3c7ca', karbon: true, hush: 0.7, add: { accel: 5, agility: 1 } }),
+  mech('ak_xxo', 'Stram XXO Eaglet', 'Black', 560, { desc: 'The lightest twelve speeds', fits: MID, skip: ['sahin'], model: 'eagle', print: 'XXO', color: '#17181a', trim: '#d5d9dc', cogs: '#2b2d31', dolu: true, karbon: true, hush: 0.7, add: { accel: 6, agility: 2 } }),
+  mech('ak_xxo_altin', 'Stram XXO Eaglet', 'Gold', 620, { desc: 'The lightest twelve speeds', fits: MID, skip: ['sahin'], model: 'eagle', print: 'XXO', color: '#1b1c1f', trim: '#d9a520', cogs: '#d2a13a', dolu: true, karbon: true, hush: 0.7, add: { accel: 6, agility: 2 } }),
+  mech('ak_xxo_bakir', 'Stram XXO Eaglet', 'Copper', 620, { desc: 'The lightest twelve speeds', fits: MID, skip: ['sahin'], model: 'eagle', print: 'XXO', color: '#1b1c1f', trim: '#b8683a', cogs: '#b0673c', dolu: true, karbon: true, hush: 0.7, add: { accel: 6, agility: 2 } }),
+  mech('ak_telsiz', 'Stram GXE Transmission', 'Black', 680, { desc: 'Shifts under load, no hanger', fits: MID, skip: ['sahin', 'marti', 'kaya'], model: 'telsiz', print: 'GXE', color: '#3a3e44', trim: '#8d949b', hush: 0.8, add: { accel: 7, agility: 1 } }),
+  mech('ak_telsiz_xx', 'Stram XXO Transmission', 'Chrome', 1050, { desc: 'Wireless, shifts under full power', fits: MID, skip: ['sahin', 'marti', 'kaya'], model: 'telsiz', print: 'XXO', kafes: true, color: '#aeb4ba', trim: '#d5d9dc', cogs: '#d5d9dc', dolu: true, hush: 0.9, add: { accel: 8, agility: 2 } }),
+  mech('ak_gergi', 'DMX Single Speed Kit', 'Black', 45, { desc: 'Light, quiet, slow uphill', fits: ['dh', 'enduro', 'trail'], skip: ['sis', 'kaya'], model: 'gergi', color: '#1f2124', trim: '#8d949b', hush: 0.9, add: { accel: -5, agility: 3 } }),
+  mech('ak_gergi_kirmizi', 'DMX Single Speed Kit', 'Red', 50, { desc: 'Light, quiet, slow uphill', fits: ['dh', 'enduro', 'trail'], skip: ['sis', 'kaya'], model: 'gergi', color: '#b8161d', trim: '#c5cacf', hush: 0.9, add: { accel: -5, agility: 3 } }),
+  ...[['siyah', 'Black', '#1f2124'], ['mavi', 'Blue', '#1f5fce'], ['altin', 'Gold', '#d0a02e'], ['kirmizi', 'Red', '#b8211d']].map(([id, tone, trim]) => mech('ak_dj14_' + id, 'DMX Single 14T', tone, 40, { desc: 'Quick starts, lower top speed', fits: DIRT, model: 'tek14', trim, cogs: '#b9bdc1', hush: 0.4, add: { accel: 4, speed: -1 } })),
+  ...[['siyah', 'Black', '#1f2124'], ['mor', 'Purple', '#7440bd'], ['gumus', 'Silver', '#c3c7ca']].map(([id, tone, trim]) => mech('ak_dj13_' + id, 'Profila Elite 13T', tone, 65, { desc: 'Middle gear, hard steel', fits: DIRT, model: 'tek13', trim, cogs: '#2b2d31', hush: 0.4, add: { accel: 1, agility: 1 } })),
+  mech('ak_dj11', 'Wolf Fang 11T', 'Black', 55, { desc: 'Fast, but slow to start', fits: DIRT, model: 'tek11', trim: '#1f2124', cogs: '#8d949b', hush: 0.4, add: { accel: -2, speed: 3 } }),
+
+  // Zincir. color: dış baklalar, inner: iç baklalar ve makaralar (yalnız çok renkli zincirde)
+  chain('zi_orj', 'Factory chain', null, 0, { desc: 'Came with the bike' }),
+  chain('zi_celik', 'KMX X Chain', 'Silver', 20, { desc: 'Fresh, clean, rolls easy', color: '#c5c9cd', add: { accel: 1 } }), chain('zi_siyah', 'KMX X Chain', 'Black', 25, { desc: 'Fresh, clean, rolls easy', color: '#26282c', add: { accel: 1 } }),
+  chain('zi_altin', 'KMX SL Chain', 'Gold', 55, { desc: 'Hollow pins, slick coating', color: '#dcab3e', add: { accel: 2 } }), chain('zi_bakir', 'KMX SL Chain', 'Copper', 55, { desc: 'Hollow pins, slick coating', color: '#c07a4a', add: { accel: 2 } }),
+  chain('zi_petrol', 'KMX Oil Slick', 'Rainbow', 70, { desc: 'Changes colour as it rolls', color: '#7d4fd0', inner: '#27b59a', add: { accel: 2 } }), chain('zi_petrol_gece', 'KMX Oil Slick', 'Blue', 70, { desc: 'Changes colour as it rolls', color: '#2f63d8', inner: '#b23a9a', add: { accel: 2 } }),
+  ...[['kirmizi', 'Red', '#c4201d'], ['yesil', 'Green', '#4fae37'], ['mor', 'Purple', '#7a3fc4'], ['beyaz', 'White', '#e9e4d8']].map(([id, tone, color]) => chain('zi_' + id, 'Shadow Street Link', tone, 30, { desc: 'Painted, strong, street style', color, add: { accel: 1 } })),
 ];
