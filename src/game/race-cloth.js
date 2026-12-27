@@ -10,7 +10,7 @@ import { cloth, feather, NearIndex, pole, Soup } from './cloth.js';
  *   'kurdele' at: direğe bağlandığı üst köşe, yaw: uçtuğu yön, l, w, color
  */
 export function raceCloth(list, art, mat, range) {
-  const S = new Soup(), W = art.cells.white, items = [], wu = (W[0] + W[2]) / 2, wv = (W[1] + W[3]) / 2;
+  const S = new Soup(), W = art.cells.white, items = [], wu = (W[0] + W[2]) / 2, wv = (W[1] + W[3]) / 2; S.born = -9; // kalıcıdır: oyun açılırken yerden dikilmez
   const DRAW = {
     bez({ c, a, b, h, sag = 0, wind = 0.04, bend = 0, ns = 1, nt = 1, u: [u0, u1] = [0, 1], lean = 0 }) {
       const C = art.cells[c], [ax, ay, az] = a, dx = b[0] - ax, dy = b[1] - ay, dz = b[2] - az, L = Math.hypot(dx, dz) || 1, N = [-dz / L, dx / L];
