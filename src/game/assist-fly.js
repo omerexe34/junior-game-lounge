@@ -23,14 +23,14 @@ const toBox = (b, x, z, o) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.y
 const fromBox = (b, a, d, o) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0); o.x = b.x + a * c + d * s; o.z = b.z - a * s + d * c; return o; };
 
 export function createFlight({ ground, player: P, lines, fit }) {
-  const F = { on: false, crisp: false, lipD: 0, match, line: null, plan: null, due: null, begin, update, end, wanted }, q = {}, r = {}, c = {}, g = {};
-  let vx = 0, vz = 0, v0 = 0, da = 0, dl = 0, lift = 0, much = 1, full = true, maxLift = 0, k = 0, ga = 0, gl = 0, cost = 0, base = 0, trail = null, room = 99, roomT = 0;
+  const F = { on: false, lipD: 0, match, line: null, plan: null, due: null, begin, update, end, wanted }, q = {}, r = {}, c = {}, g = {};
+  let vx = 0, vz = 0, v0 = 0, da = 0, dl = 0, lift = 0, much = 1, full = true, maxLift = 0, k = 0, ga = 0, gl = 0, cost = 0, base = 0, trail = null, room = 99, roomT = 0, own = false;
 
   /** p bir transferin dudağında mı ve ona doğru mu gidiyor? ahead: dudaktan önce en çok bu kadar geride (m). Dudağa kalan yol F.lipD'dir. */
   function match(p = P.from, ahead = 4.6) {
     let best = null, bd = 9; const sp = Math.hypot(P.vel.x, P.vel.z), far = Math.max(7, ahead + 1) ** 2; if (sp < 2) return null;
     for (const L of lines.transfers) {
-      if (L.t.feat) continue; // üçlü sürücünün kendi işidir
+      if (L.t.el) continue; // elden zıplanan kenar sürücünün kendi işidir
       const dx = p.x - L.lipX, dz = p.z - L.lipZ; if (dx * dx + dz * dz > far) continue;
       const a = dx * L.dirX + dz * L.dirZ, b = Math.abs(dx * L.dirZ - dz * L.dirX), dir = (P.vel.x * L.dirX + P.vel.z * L.dirZ) / sp;
       if (a < -ahead || a > 1.6 || b > L.t.from.w / 2 + 1.3 || Math.abs(p.y - L.lipY) > 1.6 || dir < (L.side && a < -2 ? 0.9 : 0.72)) continue; const d = b + (1 - dir) * 6; if (d < bd) { bd = d; best = L; F.lipD = -a; }
@@ -41,14 +41,18 @@ export function createFlight({ ground, player: P, lines, fit }) {
 
   function begin(power, up) {
     const bare = !power; full = power >= 1; power = reachOf(P, power); /* yardımsız düzeyde yalnız ustanın kendi eli vardır, o da yalnız transferde */ F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
-    P.aim.on = false; P.aim.g = 1; if (!due && P.lift.t < 0.4 && feat()) { F.on = false; F.line = F.plan = null; return; } F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; if (bare) { F.on = !!F.line; F.plan = trail = null; return; } F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
+    P.aim.on = false; P.aim.g = 1; if (own = elde()) { F.line = F.plan = trail = null; F.on = !bare; P.aim.left = 0; return; } F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; if (bare) { F.on = !!F.line; F.plan = trail = null; return; } F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
   }
-  /** Marifet isteyen üçlü: sürücü dudakta kendi gücüyle, kutuya yetecek hızda kalkmışsa uçuşu bozulmaz; yardım kısa bir basamağa indirmeye kalkmaz. */
-  function feat() {
-    for (const { t, lipX, lipZ, lipY } of lines.transfers) {
-      if (!t.feat || Math.abs(P.pos.x - lipX) > t.from.w / 2 || Math.abs(P.pos.z - lipZ) > 1.8) continue; const h = lipY - t.to.hi, d = t.to.z - t.to.d / 2 - P.pos.z;
-      return P.vel.z * (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY))) / G > d + (full ? (F.crisp ? 1 : 99) : 0.3); // kolayda tam kenarda basmak da gerekir; ikisinde de kıl payı yetmez, yoksa üçlü elden değil yardımdan olurdu
-    } return false;
+  /** Elden zıplanan bir kenarın (macka-data.js el) üstünden mi uçuluyor? */
+  const elde = () => { const { x, z } = P.from; return lines.transfers.some(({ t, lipX, lipZ, lipY, dirX, dirZ }) => { if (!t.el || Math.abs(P.from.y - lipY) > 2.5) return false; const dx = x - lipX, dz = z - lipZ, a = dx * dirX + dz * dirZ; return a > -9 && a < 6 && Math.abs(dx * dirZ - dz * dirX) < t.from.w / 2 + 1; }); };
+  /** Orada uçuşun kendisine hiç dokunulmaz: ne hız, ne yön, ne yer çekimi. Yardım yalnız gövdeyi inilecek yerin eğimine çevirir; yer, uçuş sürerken yeniden bakılır. */
+  function free(dt) {
+    if ((roomT -= dt) > 0) { P.aim.left = Math.max(0, P.aim.left - dt); return; } roomT = 0.05; let x = P.pos.x, y = P.pos.y, z = P.pos.z, vy = P.vel.y; const h = 0.04;
+    for (let t = h; t < 2.4; t += h) {
+      const y0 = y; x += P.vel.x * h; z += P.vel.z * h; vy -= G * h; y += vy * h; const f = ground.height(x, z, y0 + 0.3, g); if (y > f) continue;
+      const sp = Math.max(0.5, Math.hypot(P.vel.x, P.vel.z)), dx = P.vel.x / sp, dz = P.vel.z / sp, k = (ground.height(x + dx * 0.75, z + dz * 0.75, f + 0.7) - ground.height(x - dx * 0.75, z - dz * 0.75, f + 0.7)) / 1.5, c = 1 / Math.hypot(1, k);
+      P.aim.on = P.airTime > 0.05; P.aim.left = t; P.aim.nx = -dx * k * c; P.aim.ny = c; P.aim.nz = -dz * k * c; P.aim.yaw = Math.atan2(P.vel.x, P.vel.z); P.aim.g = 1; return;
+    } P.aim.on = false;
   }
   /** Bu hızla, en çok kaldırmayla bile kutunun yakın kenarına varılmıyorsa transfer değildir: uçuş yakına, denizden önce iner. */
   function reach(b, up) {
@@ -79,7 +83,7 @@ export function createFlight({ ground, player: P, lines, fit }) {
     } return 99;
   }
   function update(dt) {
-    if (!F.on) return;
+    if (!F.on) return; if (own) return free(dt);
     if (!F.line && !F.plan && !trail && full) { if ((roomT -= dt) <= 0) { roomT = 0.06; room = ahead(); } const sp = Math.hypot(P.vel.x, P.vel.z); if (sp > room) { const q = Math.max(room, sp - REIN * dt) / sp; P.vel.x *= q; P.vel.z *= q; return; } }
     if (F.plan) return ride(F.plan, dt);
     if (F.line) {

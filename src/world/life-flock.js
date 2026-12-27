@@ -1,11 +1,11 @@
 import { rng, clamp, damp, dampAngle, wrap, TAU } from '../core/math.js';
-import { poseGull } from './life-animals.js';
+import { poseDove, poseGull } from './life-animals.js';
 import { hide } from './life-rig.js';
 /**
  * Güvercin sürüsü: meydanda yem arar, bisiklet hızla gelince hep birden havalanır, başka bir meydana konar.
  * Tek sürü bütün kasabaya yeter: oyuncudan uzakta kalınca gözden ırak bir yere, tercihen gidiş yönünde ilerideki bir meydana taşınır.
  */
-const HIGH = 10, FAST = 9.5, FOOT = 0.173; // uçuş yüksekliği (m), hızı (m/s), martının ayak yüksekliği (boyla çarpılır)
+const HIGH = 10, FAST = 9.5, FOOT = 0.0945, BONES = 7; // uçuş yüksekliği (m), hızı (m/s), gövdenin ayak tabanından yüksekliği (boyla çarpılır)
 
 /** Kuşların konacağı açık, düz yerler: yürüyüş yolunun 1,6-4,5 m yanı, çevresi boş. */
 export function openSpots(ground, paths, n, r) {
@@ -18,8 +18,10 @@ export function openSpots(ground, paths, n, r) {
   } return out;
 }
 
+/** Kuşun yemden uzaklığı: çoğu yemin başında toplanır, birkaçı açıkta dolaşır. */
+const ring = i => (i < 4 ? 0.22 + i * 0.08 : 0.75 + (i - 4) * 0.42);
 export function createFlock({ ground, spots, D, mesh, sound, sight }) {
-  const r = rng(57), B = D.map((d, i) => ({ d, id: i, ox: Math.sin(i * 2.4) * (0.3 + 0.55 * Math.sqrt(i)), oz: Math.cos(i * 2.4) * (0.3 + 0.55 * Math.sqrt(i)), x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, yaw: r() * TAU, bank: 0, flap: r() * 6, t: r() * 20, wait: 0, air: false, lod: 1 }));
+  const r = rng(57), B = D.map((d, i) => ({ d, id: i, ox: Math.sin(i * 2.4) * ring(i), oz: Math.cos(i * 2.4) * ring(i), x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, yaw: r() * TAU, bank: 0, nod: 0.5, lean: 0.2, look: 0, flap: r() * 6, t: r() * 20, wait: 0, air: false, lod: 1 }));
   const flock = { birds: B, limit: B.length, up: false, spots }; let at = spots[0] || null, t = 0, ask = 0;
   const land = b => { b.x = at.x + b.ox; b.z = at.z + b.oz; b.y = ground.height(b.x, b.z, at.y + 0.5); b.air = false; b.bank = b.vx = b.vy = b.vz = 0; };
   /** Sıradaki meydan: oyuncuya 30-95 m, gidiş yönünde olan yeğlenir. hidden: göz önünde olmayan. */
@@ -45,13 +47,14 @@ export function createFlock({ ground, spots, D, mesh, sound, sight }) {
     const yaw = Math.atan2(b.vx, b.vz), old = b.yaw; b.yaw = dampAngle(b.yaw, yaw, b.t < 0.4 ? 14 : 6, dt); b.bank = damp(b.bank, clamp(-wrap(b.yaw - old) / Math.max(dt, 1e-3) * 0.35, -0.8, 0.8), 5, dt); b.flap += dt * (b.vy > 0.8 || b.t < 1.6 ? 36 : d < 7 ? 28 : 19);
     poseGull(mesh.boneData, b.d, b, 0, clamp(-b.vy * 0.09, -0.5, 0.35), 0);
   }
-  /** Yerde: yemi gagalar, arada iki adım atar. */
+  /** Yerde: yemi gagalar, arada başını sallayarak birkaç adım atar, durup çevresine bakar. */
   function feed(b, dt) {
-    b.t += dt; const s = Math.sin(b.t * 0.55 + b.id * 1.7), walk = s > 0.55, peck = walk ? 0 : Math.max(0, Math.sin(b.t * 7 + b.id)) * (Math.sin(b.t * 0.9 + b.id * 2.3) > -0.2 ? 0.55 : 0);
-    if (walk) { const far = (b.x - at.x) ** 2 + (b.z - at.z) ** 2 > 2.2; if (far) b.yaw = dampAngle(b.yaw, Math.atan2(at.x - b.x, at.z - b.z), 5, dt); b.x += Math.sin(b.yaw) * 0.32 * dt; b.z += Math.cos(b.yaw) * 0.32 * dt; }
-    poseGull(mesh.boneData, b.d, b, FOOT * b.d.scale + (walk ? Math.abs(Math.sin(b.t * 9)) * 0.012 : 0), peck, 1);
+    b.t += dt; const s = Math.sin(b.t * 0.55 + b.id * 1.7), walk = s > 0.55, eat = !walk && Math.sin(b.t * 0.9 + b.id * 2.3) > -0.35, dip = eat ? Math.max(0, Math.sin(b.t * 7.5 + b.id)) : 0, step = b.t * 13 + b.id;
+    if (walk) { const near = b.id < 4 ? 0.3 : 2.2, far = (b.x - at.x) ** 2 + (b.z - at.z) ** 2 > near; if (far) b.yaw = dampAngle(b.yaw, Math.atan2(at.x - b.x, at.z - b.z), 5, dt); b.x += Math.sin(b.yaw) * 0.26 * dt; b.z += Math.cos(b.yaw) * 0.26 * dt; }
+    b.nod = damp(b.nod, walk ? 0.22 * Math.sin(step) : eat ? 0.75 + 0.75 * dip : 0, walk ? 30 : 18, dt); b.lean = damp(b.lean, walk ? 0.03 : eat ? 0.34 + 0.2 * dip : -0.12, 9, dt); b.look = damp(b.look, walk || eat ? 0 : Math.sin(b.t * 1.7 + b.id) > 0 ? 0.8 : -0.8, 12, dt);
+    poseDove(mesh.boneData, b.d, b, FOOT * b.d.scale + (walk ? Math.abs(Math.sin(step / 2)) * 0.004 : 0), b.lean, b.nod, b.look);
   }
-  const show = (b, k) => { if (b.lod !== k) { b.lod = k; mesh.show(b.d.id, k); if (!k) { hide(mesh.boneData, b.d.base * 16, 6); mesh.touch(); } } };
+  const show = (b, k) => { if (b.lod !== k) { b.lod = k; mesh.show(b.d.id, k); if (!k) { hide(mesh.boneData, b.d.base * 16, BONES); mesh.touch(); } } };
   if (at) B.forEach(land);
   /** Yakına inen bisiklet de ürkütür. */
   flock.startle = P => { if (at && !flock.up && Math.hypot(at.x - P.pos.x, at.z - P.pos.z) < 10 && Math.abs(at.y - P.pos.y) < 4) burst(P, Math.hypot(P.vel?.x || 0, P.vel?.z || 0)); };

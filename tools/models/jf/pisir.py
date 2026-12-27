@@ -148,16 +148,41 @@ def uzak(K_, hedef, boyun, bas=1.7, nw=.02):
     s = oy.argmax(1); L = []
     for a in range(5):
         m = s == a
-        if m.any(): u, inv = np.unique(t[m], return_inverse=True); L.append({'grup': 'tum', 'kumas': False, 'V': V[u], 'N': K_['N'][u], 'T': inv.reshape(-1, 3), 'W': K_['W'][u], 'slot': a, 'parlak': float(np.median(par[m])), 'kol': K_['kol'][u]})
+        if not m.any(): continue
+        u, inv = np.unique(t[m], return_inverse=True); c = np.zeros((len(u), 3))
+        for k in range(3):  # köşe, çevresindeki aynı yuvadan kabuk köşelerinin ortalamasını taşır (doğrusal): gömlekle pantolonun sınırı keskin kalır
+            z, j = np.where((K_['kol'] == k) & (K_['slot'] == a))[0], np.where(K_['kol'][u] == k)[0]; z = z if len(z) > 30 else np.where(K_['kol'] == k)[0]
+            if not len(j): continue
+            X = K_['C'][z] ** 2.2; i = cKDTree(V[u[j]]).query(V[z])[1]; n = np.bincount(i, minlength=len(j)); c[j] = np.stack([np.bincount(i, X[:, e], len(j)) for e in range(3)], 1) / np.maximum(n, 1)[:, None]; b = np.where(n < 3)[0]
+            if len(b): c[j[b]] = X[cKDTree(V[z]).query(V[u[j[b]]], k=6)[1]].mean(1)
+        L.append({'grup': 'tum', 'kumas': False, 'V': V[u], 'N': K_['N'][u], 'T': inv.reshape(-1, 3), 'W': K_['W'][u], 'slot': a, 'parlak': float(np.median(par[m])), 'renk': c ** (1 / 2.2)})
     return L
-def pisir_uzak(K_, aglar, w, h, img, dolu):
-    """Uzak kademenin dokusu: kabuğun köşe renginden, aynı uzuvdaki ve aynı yöne bakan en yakın dört köşe."""
-    for m in aglar:
-        px, fi, b = _raster(m['uv'], m['uvT'], w, h); t = m['src'][m['uvT'][fi]]; P, N = (m['V'][t] * b[..., None]).sum(1), unit((m['N'][t] * b[..., None]).sum(1)); q = m['kol'][t[:, 0]]; c = np.zeros((len(P), 3))
-        for a in np.unique(q): z, k = np.where(K_['kol'] == a)[0], q == a; d, i = cKDTree(K_['V'][z]).query(P[k], k=8); i = z[i]; r = 1 / (d + .002) ** 2 * np.clip((K_['N'][i] * N[k][:, None]).sum(2) + .2, .001, 1); c[k] = (K_['C'][i] * r[..., None]).sum(1) / r.sum(1, keepdims=True)
-        img.reshape(-1, 3)[px] = c; dolu.reshape(-1)[px] = True
-
-
+def yakindan(L, img, dolu, boyun):
+    """Orta kademe dokusunu yakın kademenin yamalarından alır: atlasta yer tutmaz, yüzü, deseni ve dikişi yakındakiyle birdir, kademe değişince göze çarpmaz. Her üçgen, altındaki yüzeyin en çok gördüğü yamaya bağlanır; yamanın dışına düşen köşe onun kenarına çekilir.
+    Göz ve ağız yüz yamasında deliktir: oraya göz küresinin ve ağız içinin önden görünüşü yazılır."""
+    ikikat = lambda u: np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1])); h, w = dolu.shape; Y = [m for m in L if m['kad'] == 0]; g = np.random.default_rng(5); O, k0 = [], 0
+    for m in Y:
+        t = m['uvT']; no = connected_components(coo_matrix((np.ones(3 * len(t)), (t.ravel(), t[:, [1, 2, 0]].ravel())), shape=(len(m['uv']),) * 2), directed=False)[1][t[:, 0]]; q = m['V'][m['T']]; al = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) / 2; u = m['uv'][t]; ua = ikikat(u); al = al * (ua > 1e-9)
+        if al.sum() < 1e-9: continue
+        n = int(np.clip(al.sum() / (.0022 ** 2), 400, 60000)); i = g.choice(len(t), n, p=al / al.sum()); b = g.dirichlet([1, 1, 1], n)[..., None]; O.append((np.full(n, m['slot']), (q[i] * b).sum(1), (m['N'][m['T'][i]] * b).sum(1), (u[i] * b).sum(1), no[i] + k0, np.full(n, {'bas': 1, 'goz': 2, 'agiz': 3, 'dis': 4}.get(m['grup'], 0)))); k0 += no.max() + 1
+    S, X, N, U, C, G = [np.concatenate(x) for x in zip(*O)]; px = lambda u: (np.clip(((1 - u[:, 1]) * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1))
+    for kume in ([2], [3, 4]):  # yüz yamasındaki delikler: çevresindeki yüzden konumu kestirilir, önden bakınca orada görünen renk yazılır
+        q = np.isin(G, kume)
+        for yan in ((1, -1) if kume == [2] else (0,)):
+            z = q & ((X[:, 0] * yan > 0) if yan else True)
+            if not z.any(): continue
+            c = X[z].mean(0); f = (G == 1) & (N[:, 2] > .2) & (np.linalg.norm((X - c)[:, :2], axis=1) < (.026 if yan else .042)); 
+            if f.sum() < 60: continue
+            no = np.bincount(C[f]).argmax(); f &= C == no; a = np.column_stack([U[f][:, 0] * w, (1 - U[f][:, 1]) * h]); o = a.mean(0); mal = lambda e: np.column_stack([np.ones(len(e)), e, e[:, 0] ** 2, e[:, 0] * e[:, 1], e[:, 1] ** 2]); kat = np.linalg.lstsq(mal((a - o) / 40), X[f][:, :2], rcond=None)[0]; lo, hi = np.floor(a.min(0)).astype(int), np.ceil(a.max(0)).astype(int); yy, xx = np.mgrid[max(lo[1], 0):min(hi[1], h), max(lo[0], 0):min(hi[0], w)]; yy, xx = yy.ravel(), xx.ravel(); e = np.column_stack([xx, yy]) + .5; bos = ~dolu[yy, xx] & (cKDTree(a).query(e)[0] < (22 if yan else 34)); e, yy, xx = e[bos], yy[bos], xx[bos]
+            if not len(e): continue
+            r, i = cKDTree(X[z][:, :2]).query(mal((e - o) / 40) @ kat, k=8); on = np.where(r < r[:, :1] + .0012, X[z][i][:, :, 2], -9).argmax(1); r, i = r[np.arange(len(r)), on], i[np.arange(len(r)), on]; ic = r < .0035; img[yy[ic], xx[ic]] = img[px(U[z][i[ic]])]; dolu[yy[ic], xx[ic]] = True
+    for m in L:
+        if m['kad'] != 1 or 'renk' not in m: continue
+        z = (S == m['slot']) & ((G == 0) | (G == 1)); z = z if z.sum() > 200 else (G < 2); Xs, Us, Cs = X[z], U[z], C[z]; ag = cKDTree(np.hstack([Xs, N[z] * .045])); T = m['T']; p, n = m['V'][T], m['N'][T]; b = np.array([[1, 1, 1], [3, 1, 1], [1, 3, 1], [1, 1, 3], [6, 1, 1], [1, 6, 1], [1, 1, 6]], float); b /= b.sum(1, keepdims=True); q = np.einsum('kj,tjc->tkc', b, p); nn = np.einsum('kj,tjc->tkc', b, n)
+        oy = Cs[ag.query(np.concatenate([q, nn * .045], 2).reshape(-1, 6))[1]].reshape(len(T), -1); yama = np.array([np.bincount(o).argmax() for o in oy]); uv = np.zeros((len(T), 3, 2))
+        for c in np.unique(yama): i = np.where(yama == c)[0]; j = np.where(Cs == c)[0]; uv[i] = Us[j][cKDTree(Xs[j]).query(p[i].reshape(-1, 3))[1]].reshape(-1, 3, 2)
+        dar = ikikat(uv) * w * h < 1.; uv[dar] = uv[dar].mean(1, keepdims=True)
+        anahtar = np.column_stack([T.reshape(-1), np.repeat(yama, 3), np.round(uv.reshape(-1, 2) * w * 2).astype(int)]); _, ilk, ters = np.unique(anahtar, axis=0, return_index=True, return_inverse=True); m.update(src=T.reshape(-1)[ilk], uv=uv.reshape(-1, 2)[ilk], uvT=ters.reshape(-1, 3), koyu=np.ones(len(ilk))); del m['renk']
 def tekil(T):
     """Sadeleşince yakanın iki katı üst üste biner: aynı üç köşedeki ikizlerden biri kalır (oyunda kumaş çift yüz çizilir). İkizler açılımda yer bulamaz, kapkara görünürdü."""
     return T[np.sort(np.unique(np.sort(T, 1), axis=0, return_index=True)[1])]
@@ -186,20 +211,23 @@ def sade(parts, butce, nw=None, halka=3, eks=None, piv=None, dolgu=()):
     return L
 
 
-def ac(kisiler, olcek, en=2048, texel=190., pay=2):
-    """Bütün kişilerin sade ağlarını tek atlasa açar. olcek: grup -> doku yoğunluğu katı. Sığmazsa yoğunluk azar azar düşer. -> (genişlik, yükseklik, doluluk, yoğunluk); her ağa 'uv', 'src' eklenir."""
-    import xatlas
-    A = xatlas.Atlas(); L = [m for k in kisiler for m in k]
-    for m in L: A.add_mesh(((m['egri'](m['V']) if m.get('egri') else m['V']) * olcek.get(m['grup'], 1.) * m.get('kat', 1.)).astype(np.float32), m['T'].astype(np.uint32), m['N'].astype(np.float32))
-    c = xatlas.ChartOptions(); c.max_cost = 14.; c.max_iterations = 4; c.normal_deviation_weight = .9; c.straightness_weight = 4.; c.roundness_weight = .02; p = xatlas.PackOptions(); p.resolution = en; p.texels_per_unit = texel; p.padding = pay; p.bilinear = True; p.blockAlign = False; p.bruteForce = False; A.generate(c, p)
-    while A.atlas_count != 1: texel *= .97; p.texels_per_unit = texel; A.generate(c, p)
-    w, h = A.width, A.height
-    for i, m in enumerate(L):
-        s, t, uv = A.get_mesh(i); m['src'] = s.astype(np.int64); m['uvT'] = t.astype(np.int64); m['uv'] = uv.astype(float); f = np.where((uv[t] == 0).all((1, 2)))[0]
-        if len(f):  # açılımda yersiz kalan kıymıklar: bitişik olanlar hep birlikte en yakın köşenin rengini alır
-            u, k = np.unique(t[f], return_inverse=True); k = k.reshape(-1, 3); no = connected_components(coo_matrix((np.ones(2 * len(f)), (k[:, [0, 0]].ravel(), k[:, [1, 2]].ravel())), shape=(len(u),) * 2), directed=False)[1]; q = np.setdiff1d(t, u); C = m['V'][s[u]]; o = np.stack([np.bincount(no, x) for x in C.T], 1) / np.bincount(no)[:, None]
-            m['uv'][u] = m['uv'][q[cKDTree(m['V'][s[q]]).query(o)[1]]][no]
-    return w, h, float(np.ravel(A.utilization)[0]), texel
+def ac(kisiler, olcek, en=2048, texel=190.):
+    """Bütün kişilerin sade ağlarını tek atlasa açar (parçalar: acilim.py, yerleşim: dizgi.py). olcek: grup -> doku yoğunluğu katı. Sığmazsa yoğunluk düşer. -> (genişlik, yükseklik, doluluk, yoğunluk); her ağa 'uv', 'src', 'uvT' eklenir. Rengi köşesinde olan (uzak kademe) atlasta yer tutmaz."""
+    from .acilim import ac as parcala; from .dizgi import diz
+    L, P, E = [], [], []
+    for m in [m for k in kisiler for m in k]:
+        if 'renk' in m: m.update(src=np.arange(len(m['V'])), uvT=m['T'], uv=np.zeros((len(m['V']), 2))); continue
+        V = (m['egri'](m['V']) if m.get('egri') else m['V']) * olcek.get(m['grup'], 1.) * m.get('kat', 1.); s, uv, t, f, _ = parcala(V, m['T'], m['N'], m['grup']); no = connected_components(coo_matrix((np.ones(3 * len(t)), (t.ravel(), t[:, [1, 2, 0]].ravel())), shape=(len(s), len(s))), directed=False)[1]; L.append((m, s, f, t, no, len(P)))
+        for c in range(no.max() + 1): j = np.where(no == c)[0]; q = np.searchsorted(j, t[no[t[:, 0]] == c]); P.append(uv[j]); E.append(np.unique(np.sort(np.vstack([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 0]]]), 1), axis=0))
+    Y, texel = diz(P, E, en, texel); dolu = 0.
+    for m, s, f, t, no, k0 in L:
+        uv = np.zeros((len(s), 2))
+        for c in range(no.max() + 1): uv[no == c] = Y[k0 + c]
+        a, b = uv[t[:, 1]] - uv[t[:, 0]], uv[t[:, 2]] - uv[t[:, 0]]; dolu += np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2; uv = uv / en; T = np.zeros_like(m['T']); T[f] = t
+        k = np.ones(len(T), bool); k[f] = False; k = np.where(k)[0]  # kırıntı üçgenler: her biri en yakın yerleşmiş köşenin rengini alır
+        if len(k): q = np.unique(t); n = q[cKDTree(m['V'][s[q]]).query(m['V'][m['T'][k]].mean(1))[1]]; T[k] = len(s) + np.arange(3 * len(k)).reshape(-1, 3); s = np.concatenate([s, m['T'][k].reshape(-1)]); uv = np.vstack([uv, np.repeat(uv[n], 3, 0)])
+        u, j = np.unique(T, return_inverse=True); m['src'], m['uv'], m['uvT'] = s[u], uv[u], j.reshape(-1, 3)
+    return en, en, dolu / en ** 2, texel
 
 
 def onde(V, T, q, uzak=.012):
@@ -240,6 +268,7 @@ def _raster(uv, T, w, h, y0=0, ss=1):
     return np.concatenate(px), np.concatenate(fi), np.vstack(ba)
 
 
+TEN_US = np.array([.78, 1.08, 1.18])  # tende gölge ılıktır (kırmızı ışık derinin içinden geçer): gölgenin kanal başına üssü
 UZUV = np.array([0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 3, 4])  # kemik -> gövde, sol kol, sağ kol, sol bacak, sağ bacak
 ETKI = np.array([[1, .3, .3, .8, .8], [.35, 1, .2, .15, .15], [.35, .2, 1, .15, .15], [.8, .1, .1, 1, .45], [.8, .1, .1, .45, 1]])  # [gölgelenen, gölgeleyen]
 
@@ -276,7 +305,7 @@ def pisir(parts, aglar, w, h, img, dolu, derin=None, rays=48, reach=.13, ss=1, a
             flip = (hn * N).sum(1) < 0; hn[flip] = N[flip]; acc = np.zeros(n); so = hp + unit(hn + N) * 2.5e-3; mu = uz(m['W'][s[t[:, 0]]]); SN = np.cross(SV[ST[:, 1]] - SV[ST[:, 0]], SV[ST[:, 2]] - SV[ST[:, 0]]); S0 = SV[ST[:, 0]]
             for _ in range(rays):
                 d = unit(N + unit(g.normal(size=N.shape)) * .985); f = occ.intersects_first(so, d); z = f >= 0; q = f[z]; den = (d[z] * SN[q]).sum(1); r = ((S0[q] - so[z]) * SN[q]).sum(1) / np.where(np.abs(den) < 1e-18, 1e-18, den); acc[z] += np.clip(1 - r / reach, 0, 1) * ETKI[mu[z], su[q]]
-            ao = 1 - acc / rays; ao = 1 - (1 - (ao_alt + (1 - ao_alt) * ao ** 1.15)) * ha; up = np.array([.12, .86, .5]); kv = 1 + kivrim * (hn @ up - N @ up); out = np.clip(col, 0, 1) ** 2.2 * (ao * np.clip(kv, .55, 1.5))[:, None]
+            ao = 1 - acc / rays; ao = 1 - (1 - (ao_alt + (1 - ao_alt) * ao ** 1.15)) * ha; up = np.array([.12, .86, .5]); kv = 1 + kivrim * (1.7 if grup in KUMAS else 1) * (hn @ up - N @ up); us = TEN_US if grup in ('bas', 'el', 'kol') else 1.; out = np.clip(col, 0, 1) ** 2.2 * np.maximum(ao, 1e-4)[:, None] ** us * np.clip(kv, .5, 1.5)[:, None]
             img.reshape(-1, 3)[px] = np.clip(out, 0, 1) ** (1 / 2.2); dolu.reshape(-1)[px] = True
 
 

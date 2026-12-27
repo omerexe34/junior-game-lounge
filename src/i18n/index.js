@@ -41,7 +41,7 @@ export function time(s, digits = 1) {
 export const dist = m => (m >= 1000 ? t('{n} km', { n: num(m / 1000, 1) }) : t('{n} m', { n: Math.round(m) }));
 export const pct = v => percent.format(v);
 export const upper = s => String(s).toLocaleUpperCase(cur.code);
-export const COIN = '\ue000', coins = n => num(Math.round(n)) + COIN;
+export const COIN = '\ue000', coins = n => (Number.isFinite(n) ? num(Math.round(n)) + COIN : t('Unlimited'));
 
 export const lang = () => cur.code;
 /** Dili seçer. Ekranda duran yazı değişmez: çağıran ekranı yeniden kurar. */

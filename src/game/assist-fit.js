@@ -14,7 +14,7 @@ export const PUSH = 1.75; const LATE = 0.2; export const SWAY = 0.65; // PUSH: k
 /** Kasabanın bütün kolları: x, y, z üst kenarın ortası, (dx, dz) iniş yönü, tan eğim, half yarım en. */
 const FLIGHTS = STAIRS.flatMap(st => st._parts.filter(p => p.kind === 'flight').map((p, i) => {
   const dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), tan = (p.yTop - p.yBot) / p.len, cos = 1 / Math.hypot(1, tan);
-  return { id: st.id, i, yaw: p.yaw, dx, dz, x: p.x - dx * p.len / 2, y: p.yTop, z: p.z - dz * p.len / 2, len: p.len, tan, cos, sin: tan * cos, nx: dx * tan * cos, nz: dz * tan * cos, half: p.w / 2, run: p.run, steps: p.steps, tail: FEAT.includes(st.id) && p === st._parts.at(-1) ? 1.9 : TAIL };
+  return { id: st.id, i, yaw: p.yaw, dx, dz, x: p.x - dx * p.len / 2, y: p.yTop, z: p.z - dz * p.len / 2, len: p.len, tan, cos, sin: tan * cos, nx: dx * tan * cos, nz: dz * tan * cos, half: p.w / 2, run: p.run, steps: p.steps, tail: FEAT.includes(st.id) && p === st._parts.at(-1) ? Math.max(TAIL, Math.min(1.9, p.len - HEAD - p.run * 1.5)) : TAIL };
 }));
 
 export function createFit({ ground, player: P }) {

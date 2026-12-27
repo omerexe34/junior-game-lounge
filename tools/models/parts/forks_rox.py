@@ -6,9 +6,11 @@ from jf.catal import *
 from jf.catal import F, M, S
 from jf import serit
 from jf.dokum import *
+from jf.tektac import *
+from jf.foto import *
 
-LIBS = ('jf/serit.py', 'jf/dokum.py')
-LOD.update(rox38=(1.4, 1.6, 1.7, 1.5), rox36=(1.4, 1.6, 1.7, 1.5), rox34=(1.4, 1.6, 1.7, 1.2), rox36dj=(1.7, 1.3, 1.4, 1.0))
+LIBS = ('jf/serit.py', 'jf/dokum.py', 'jf/tektac.py', 'jf/foto.py')
+LOD.update(rox38=(1.4, 1.6, 1.7, 1.5), rox36=(1.4, 1.6, 2.0, 1.5), rox34=(1.4, 1.6, 1.7, 1.2), rox36dj=(1.7, 1.6, 1.9, 1.3))
 
 
 def caps(p, d, y, up=0.0, r1=0.0146, solo=False):
@@ -188,107 +190,352 @@ def rox40_top():
 HOSE40 = (0.215, 212, 0.0254)
 
 
-# ---------------------------------------------------------------- tek taçlılar: ortak iskelet, ölçüsü ve köprüsü gövdenin
-def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=0.0984, collar=0.0016, mount={}, out=None):
-    """Tek taçlı alt bacak. leg: [(y, dış ölçü)]; ear: dingil kulağının yarıçapı; bridge: -> şerit köprü; out: ayağın bacak ekseninden dışa taşması; canal: hava kanalı (açı, alt, üst, yarıçap); pinch: sıkma cıvatalı bacaklar."""
-    p = Cast(id + '.lowers')
-    d = Dim(id)
-    S0, X, Z = d.S0, d.X, d.Z
-    D = leg[-1][1]
-    body = column(X, (-0.0220, S0), leg, [(y, w + 0.0004) for y, w in leg], Z, 2.0, 0.0035)
-    c = D / 2 + collar
-    body = S.union(body, turn([(0, S0 - 0.0170), (c - 0.0014, S0 - 0.0170), (c, S0 - 0.0140), (c, S0 - 0.0014), (c - 0.0012, S0), (0, S0)], (X, 0, Z)), k=0.0030)
-    x1 = X + (out or leg[0][1] / 2 + 0.0030)
-    foot_ = boot((0, d.rake, ear), (-0.0040, Z + 0.004, leg[0][1] * 0.40), (0.0500, Z + 0.004, leg[0][1] * 0.36), 0.0554, x1, 0.0055, 0.017)
-    legs = S.union(body, foot_, k=0.012).mirror()
-    cuts, bolts = [], []
-    for e in pinch:
-        jaw = prism(shapely.box(-0.0105, d.rake - 0.001, 0.0105, d.rake + ear + 0.0050).buffer(-0.0035).buffer(0.0035), *sorted((e * 0.0568, e * (x1 - 0.0010))), 'x', 0.0026)
-        legs = S.union(legs, jaw, k=0.005)
-        cuts.append(S.box((e * X, 0, d.rake + 0.02), (0.03, 0.0011, 0.020)))
-        bolts += [(e * x, d.rake + ear - 0.0020) for x in ((0.0635, 0.0800) if len(pinch) > 1 else (0.0690,))]
-    if canal:
-        a, y0, y1, r = canal
-        R = D / 2 - 0.0010
-        q = [d.at(y, a, R + k) for y, k in ((y0 - 0.020, -0.0150), (y0 + 0.020, -0.0070), (y0 + 0.055, -0.0034), (y1 - 0.080, -0.0032), (y1 - 0.040, -0.0070), (y1 + 0.004, -0.0150))]  # iki uçta uzun uzun bacağa batar: küt biterse telefon düzeyinde buruşur
-        legs = S.union(legs, S.Tube(q, 2 * r, 2 * r, 2.4, n=60, flat=False).mirror(), k=0.0060)
-    post, holes = brake_mount(d, **{**dict(leg=(0.008, 0.012, 0.0100), up=(0.058, 0.018, 0.0125)), **mount})
-    p.strip(bridge(d), FACE)
-    lowers(p, d, c, S.union(legs, post, k=0.006), S.union(legs, post, k=0.008), *bore(d, axle, -0.0205, 0.0112), *cuts, *holes, *[S.cyl((x, 0.0072, z), (x, 0.03, z), 0.0052) for x, z in bolts], leg=round(D / 2, 4))
-    sleeve(p, d, leg)
-    wiper(p, d)
-    axle_ends(p, d, 0.0500, x1 + 0.0004, r=axle - 0.00008, ri=axle - 0.0031, flange=axle + 0.0026, xr=x1 + 0.0030, mat='cap')
-    foot(p, d, -0.0205, 0.0098, 0.0215)
-    bleeder(p, d, S0 - 0.0088, 150, out=c - 0.0004)
-    hose_guide(p, d, *hose)
-    for x, z in bolts:
-        screw(p, (x, 0.0072, z), (0, 1, 0), 0.0045, 0.0046)
-    return p.done()
-
-
-# ---------------------------------------------------------------- 38, 36, 34: tek taçlı üçlü
-HOSE38, HOSE36, HOSE34, HOSEDJ = (0.215, 212, 0.0226), (0.212, 212, 0.0214), (0.210, 212, 0.0196), (0.190, 212, 0.0216)
+# ---------------------------------------------------------------- tek taçlılar: fotoğraftan ölçülen köprü ve taç (jf/foto.py)
+HOSE38, HOSE36, HOSE34, HOSEDJ = (0.215, 212, 0.0226), (0.212, 192, 0.0221), (0.210, 212, 0.0196), (0.190, 212, 0.0216)
 MOUNT = dict(leg=(0.012, 0.004, 0.0098), up=(0.066, 0.006, 0.0112))
 POSTS = dict(leg=(0.004, 0.004, 0.0088), up=(-0.004, 0.004, 0.0104), split=True)  # fren kulakları: bacaktan yatay çıkan iki ayrı ayak
 
 
-def solo_top(id, R, base, *arm):
-    """Üçlünün tacı: alçak, ince cidarlı yuvalar; kolları yatak tablasından aşağı ve öne iner."""
-    p = Cast(id + '.crown')
-    d = Dim(id)
-    fork_crown(p, d, R, d.low, -0.0145, base, low_crown(d, *arm))
-    caps(p, d, -0.0145, 0.0016, d.r * 0.70, True)
-    return p.done()
+def mavi(p, d, y, c0='knob', c1='cap'):
+    """Üst kapaklar: sağda geniş tırtıklı halka, üstünde küçük siyah düğme; solda alçak, kanatlı hava kapağı."""
+    w = (0, 1, 0)
+    o, r = np.array([-d.X, y, d.Z]), d.r
+    swap(p, M.lathe([(r + 0.0012, -0.0006), (r + 0.0012, 0.0008), (r - 0.0004, 0.0016), (0.0120, 0.0016)], o, w, 40, crease=30), peg(o, o + [0, 0.0014, 0], r + 0.0008, 14), c1)
+    dial(p, o, 0.0012, 0.0072, r + 0.0002, c0, 36, 0.0010, seg=16)
+    p.add(M.lathe([(r - 0.0012, 0.0071), (r - 0.0046, 0.0094), (0.0096, 0.0098)], o, w, 36, crease=30), c0, HIGH)
+    dial(p, o, 0.0088, 0.0124, 0.0092, c1, 14, 0.0010, PLAY, 9)
+    screw(p, o + [0, 0.0123, 0], w, 0.0034, 0.0003, 'flat', far=None, hexr=0.0015)
+    o = o * [-1, 1, 1]
+    swap(p, M.lathe([(r + 0.0004, -0.0006), (r + 0.0004, 0.0014), (r - 0.0008, 0.0030), (0.0130, 0.0056), (0.0070, 0.0078), (0, 0.0080)], o, w, 40, crease=30), Low([(r, 0.0), (r, 0.0024), (0.0120, 0.0058), (0, 0.0078)], o, w, 14), c0)
+    p.add(M.solid(S.box(o + [0, 0.0066, 0], (0.0118, 0.0026, 0.0022), None, 0.0008), 0.0006), c0, HIGH)
 
 
-def rox38_lowers():
-    """38: bacağı kalın, köprünün önü boydan boya oluklu, omuzda oluğu bölen dolu düğüm."""
-    leg = [(-0.022, 0.0380), (0.0, 0.0400), (0.05, 0.0420), (0.14, 0.0436), (0.24, 0.0450), (0.37, 0.0460)]
-    return solo('rox38', HOSE38, leg, 0.0170, lambda d: serit.bridge(hoop(d), plate(), soft=0.0030), (168, 0.080, 0.314, 0.0110), out=0.0125, mount=POSTS)
+# Tek parça yay köprü: önden yarım çember, her yerinde aynı kalınlıkta, düz tenli; kolu bacağın bütün önünü kaplayarak ağzın altında bacağa karışır.
+# Boylar ağızdan (S0), enler bacak ekseninden; dış x, dış y, iç x, iç y, ön z, arka z (bacak ekseninden), köşenin boyu, bombe
+YAYIM = np.array(
+    [
+        (-0.0700, 0.0859, -0.0700, 0.0612, 0.0500, 0.0370, 0.0046, 0.0008),
+        (-0.0550, 0.0842, -0.0585, 0.0597, 0.0499, 0.0369, 0.0046, 0.0008),
+        (-0.0400, 0.0788, -0.0472, 0.0555, 0.0496, 0.0365, 0.0046, 0.0008),
+        (-0.0235, 0.0677, -0.0370, 0.0478, 0.0490, 0.0355, 0.0046, 0.0009),
+        (-0.0080, 0.0508, -0.0283, 0.0380, 0.0480, 0.0330, 0.0048, 0.0010),
+        (0.0045, 0.0318, -0.0226, 0.0242, 0.0462, 0.0290, 0.0052, 0.0014),
+        (0.0135, 0.0110, -0.0208, 0.0085, 0.0430, 0.0225, 0.0062, 0.0024),
+        (0.0190, -0.0075, -0.0205, -0.0085, 0.0388, 0.0130, 0.0092, 0.0050),
+        (0.0196, -0.0225, -0.0196, -0.0230, 0.0318, 0.0060, 0.0125, 0.0080),
+        (0.0172, -0.0370, -0.0172, -0.0372, 0.0244, 0.0030, 0.0130, 0.0078),
+        (0.0140, -0.0480, -0.0140, -0.0482, 0.0198, 0.0010, 0.0110, 0.0060),
+    ]
+)
 
 
-def rox38_crown():
-    return solo_top('rox38', 0.0226, 0.0292, 0.0268, 0.0246, 0.0056, -0.0166, 0.0058)
+def yayla(d, q=YAYIM, dx=0.0, dy=0.0, dz=0.0):
+    """Köprü yolunu bu gövdenin ölçüsüne taşır. dx, dy: yayın genişlemesi ve yükselmesi (tepede tam), dz: önün kayması."""
+    q = q.copy()
+    q[0, [0, 2]] = -d.X
+    t = np.clip(q[:, 1] / q[0, 1], 0, 1)
+    k = d.X / 0.0700
+    q[:, 0] = np.where(q[:, 0] < 0, (q[:, 0] + 0.07 * 0) * k, q[:, 0])
+    q[:, 2] *= np.where(q[:, 1] > 0.03, k, 1)
+    q[:, [0, 2]] += d.X
+    q[0, [0, 2]] = 0
+    q[:, [1, 3]] += d.S0 + dy * t[:, None]
+    q[:, 4:6] += d.Z + dz
+    return q
+
+
+def ayak36(d, e, x0, x1, top=0.038, pinch=False, r=0.0150):
+    """Ayak: kısa dingil yuvası, ondan bacağa üçgen iki ince kaburga çıkar; pinch: altta sıkma kulağı. e: hangi bacak."""
+    f = boot((0, d.rake, r), (-0.0020, d.Z + 0.006, 0.0105), (0.0240, d.Z + 0.0140, 0.0070), x0, x1, 0.0030, 0.010)
+    if pinch:
+        lug = prism(F.hull2([((0, -0.004, d.rake), 0.0120), ((0, -0.0195, d.rake + 0.0020), 0.0070)]), x0 + 0.0012, x1 - 0.0030, 'x', 0.0026)
+        f = S.union(f, lug, k=0.004)
+    if e < 0:
+        g, lo, hi = f, f.lo, f.hi
+        f = S.S(lambda v: g(v * [-1, 1, 1]), [-hi[0], lo[1], lo[2]], [-lo[0], hi[1], hi[2]])
+    return f
+
+
+def boynuz(p, d, x0=0.0556, r=0.0150, ribs=((0.0008, 0.0048), (0.0128, 0.0044)), leg=0.0213):
+    """Ayağın alnından bacağa yatık çıkan iki sivri kaburga; aralarında oluk. ribs: (iç yüzden uzaklık, kalınlık)."""
+    a = d.rake + r + 0.0018
+    for k, w in ribs:
+        x = x0 + k
+        h = d.Z + np.sqrt(leg**2 - min(d.X - x - w / 2, leg * 0.9) ** 2)
+        b = (a - h) / 0.0370
+        levha(p, [(x, 0.0050), (x + w, 0.0050), (x + w * 0.9, 0.0300), (x + w * 0.62, 0.0370), (x + w * 0.38, 0.0370), (x + w * 0.1, 0.0300)], lambda x, y: a - b * y, 0.0220, b=0.0011, d=0.0012, levels=(0, 1, 2), dik=(0.55, 0.2), yum=0.3)
+
+
+def dibi(p, d, dip, r=(0.0084, 0.0056), h=(0.0140, 0.0150), mat='cap'):
+    """Bacak altı: sağda uzun siyah geri tepme düğmesi, solda ince hava başlığı."""
+    w = (0, -1, 0)
+    for e, y, R, L in ((-1, dip[0], r[0], h[0]), (1, dip[1], r[1], h[1])):
+        o = np.array([e * d.X, y, d.Z])
+        hi = M.lathe([(R + 0.0014, -0.002), (R + 0.0014, 0.0012), (R, 0.0020), (R, L - 0.0012), (R - 0.0012, L), (R * 0.5, L), (R * 0.42, L - 0.0010), (0, L - 0.0010)], o, w, 34, crease=30)
+        swap(p, hi, peg(o + [0, 0.002, 0], o - [0, L, 0], R, 10), mat)
+        for k in np.linspace(0.35, 0.75, 3) if e < 0 else ():
+            p.add(M.lathe([(R - 0.0001, k * L - 0.0006), (R + 0.0005, k * L), (R - 0.0001, k * L + 0.0006)], o, w, 26), mat, NEAR)
+
+
+def tikac(p, d, y, x, z, n=(0, 0, 1)):
+    """Köprünün iç kenarındaki siyah hortum tutucusu."""
+    f = S.union(S.box((x, y, z), (0.0056, 0.0044, 0.0032), None, 0.0014), S.cyl((x - 0.0040, y - 0.0044, z + 0.0018), (x - 0.0040, y + 0.0044, z + 0.0018), 0.0042, round_=0.0008), k=0.0010)
+    p.cast(M.solid(S.cut(f, S.cyl((x - 0.0044, y - 0.02, z + 0.0022), (x - 0.0044, y + 0.02, z + 0.0022), 0.0024), k=0.0003), 0.0008), 'plastic', HIGH)
+
+
+def mil(p, d):
+    mil_yazi(p, d, 'roxv', 0.0070, -0.0270)
+    mil_yazi(p, d, 'factory', 0.0024, 0.0240, 0.0010)
 
 
 def rox36_lowers():
-    """36: kolların içi pencere gibi oyuk, bağı düz ve dolu."""
-    leg = [(-0.022, 0.0356), (0.0, 0.0376), (0.05, 0.0394), (0.14, 0.0410), (0.24, 0.0424), (0.37, 0.0434)]
+    """36: fotoğraftaki düz bacak, tek parça yarım çember köprü; ağızda ince bilezik, içte ve dışta döküm çıkıntıları, köprünün dibinde iki uzun cep."""
+    p = Cast('rox36.lowers')
+    d = Dim('rox36')
+    S0, X, Z = d.S0, d.X, d.Z
+    prof = [(0.0213, 0.0), (0.0216, 0.05), (0.0218, 0.14), (0.0220, 0.24), (0.0221, S0 - 0.0215), (0.0226, S0 - 0.0190), (0.0243, S0 - 0.0165), (0.0245, S0 - 0.0140), (0.0245, S0 - 0.0010)]
+    dip = (-0.0080, -0.0120)
+    br = serit.bridge(yayla(d), yay_kesit, soft=0.0075, bevel=0.0009, smooth=YAY)
+    post, holes = brake_mount(d, **POSTS)
+    feet = [S.union(ayak36(d, -1, 0.0556, 0.0750, pinch=True), ayak36(d, 1, 0.0556, 0.0860), k=0.0001), post]
+    # Ağızdaki dökümler: içte burun (hava tahliyesinin yuvası), dışta yassı kulak
+    burun = [S.union(S.cyl(d.at(S0 - 0.0052, a, 0.012, e), d.at(S0 - 0.0052, a, r, e), 0.0040, round_=0.0010), S.cyl(d.at(S0 - 0.0100, a, 0.012, e), d.at(S0 - 0.0100, a, r - 0.0020, e), 0.0040, round_=0.0010), k=0.004) for e in (1, -1) for a, r in ((-76, 0.0278), (100, 0.0262))]
+    cep = []
+    for e in (1, -1):
+        for a, w in ((-0.0088, 0.0036), (0.0026, 0.0036)):  # köprünün dibindeki iki uzun cep: aşağı doğru sivrilir
+            c = shapely.Polygon([(X + a - w, S0 + 0.0010), (X + a + w * 0.6, S0 + 0.0030), (X + a + w, S0 - 0.0060), (X + a + w * 0.9, S0 - 0.0300), (X + a + w * 0.2, S0 - 0.0300)])
+            c = shapely.affinity.scale(c, e, 1, origin=(0, 0))
+            cep.append(prism(F.soften(c, 0.0010), lambda x, y: Z + np.interp(y, [S0 - 0.036, S0 - 0.030, S0 - 0.022, S0 - 0.010, S0, S0 + 0.004], [0.0250, 0.0250, 0.0274, 0.0330, 0.0374, 0.0460]), 0.09, 'z', 0.0006))
+    cuts = [delik(d, 0.0101), *holes, *cep]
+    govde(p, d, prof, dip, [br], feet, cuts, [(b, 0.0030) for b in burun], print_=0.0220, seam=S0 + 0.0060)
+    wiper(p, d)
+    axle_ends(p, d, 0.0500, 0.0864, r=0.0100, ri=0.0062, flange=0.0112, xr=0.0776, mat='cap')
+    boynuz(p, d, leg=prof[0][0])
+    dibi(p, d, dip)
+    y, z = -0.0195, d.rake + 0.0020
+    screw(p, (-0.0660, y, z + 0.0066), (0, 0, 1), 0.0040, 0.0016, 'flat', hexr=0.0020)
+    for e in (1, -1):
+        bleeder(p, d, S0 - 0.0330, 180, r=0.0044, out=0.0216) if e > 0 else None
+    tikac(p, d, S0 + 0.0215, 0.0545, Z + 0.0480)
+    ys = np.array([0.0140, 0.0040, -0.0080, -0.0160, -0.0225, -0.0330, -0.0420])
+    zs = np.array([0.0436, 0.0420, 0.0390, 0.0353, 0.0318, 0.0262, 0.0216])
+    for x, k in ((-0.0031, 0.0006), (0.0082, 0.0028)):  # ceplerin arasındaki ve dışındaki döküm sırtları
+        iplik(p, d, X + x, 0.0034, ys, zs - k + np.array([-0.0016, 0, 0, 0, 0, 0, -0.0016]))
+    mil(p, d)
+    hose_guide(p, d, *HOSE36)
+    return p.done()
 
-    def bridge(d):
-        q = hoop(d, 0.0034, 0.0016, (0.0012, 0.0012, 0.0012, 0.0012, 0.0100, 0.0120, 0.0100, 0.0010, 0, 0, 0))
-        q[4:7, 10:12] = 0.0050, 0.0054
-        q[3, 10:12] = q[7:, 10:12] = 0.05  # pencere yalnız kolda açılır
-        return serit.bridge(q, plate(), soft=0.0028, mat=WINDOW, plug=(0.0400, 'leg', 0.0))
 
-    return solo('rox36', HOSE36, leg, 0.0160, bridge, (168, 0.084, 0.312, 0.0100), pinch=(), out=0.0118, mount=POSTS)
+def kol36(a):
+    """Yayın kesiti: üstü düz, önü iki geniş pahla kırılır."""
+    _, zf, zb, yt, yb, cw, cd, cb = a
+    e = 0.0026
+    return [(zb + e, yb), (zb, yb + e), (zb, yt - e), (zb + e, yt), (zf - cw, yt), (zf, yt - cd), (zf, yb + cb), (zf - cb * 0.8, yb)]
+
+
+KOL36 = [
+    # x, ön z, arka z, üst y, alt y, ön üst pahın eni ve boyu, ön alt pah
+    (0, 0.0262, -0.0258, -0.0094, -0.0298, 0.0050, 0.0060, 0.0030),
+    (0.0120, 0.0262, -0.0252, -0.0094, -0.0298, 0.0050, 0.0060, 0.0030),
+    (0.0205, 0.0258, -0.0226, -0.0096, -0.0310, 0.0052, 0.0064, 0.0034),
+    (0.0265, 0.0254, -0.0186, -0.0104, -0.0380, 0.0054, 0.0068, 0.0040),
+    (0.0330, 0.0252, -0.0140, -0.0154, -0.0440, 0.0056, 0.0072, 0.0044),
+    (0.0415, 0.0252, -0.0096, -0.0240, -0.0530, 0.0056, 0.0072, 0.0044),
+    (0.0480, 0.0254, -0.0074, -0.0290, -0.0635, 0.0056, 0.0072, 0.0040),
+    (0.0525, 0.0256, -0.0062, -0.0312, -0.0730, 0.0056, 0.0072, 0.0030),
+    (0.0590, 0.0258, -0.0056, -0.0328, -0.0750, 0.0056, 0.0072, 0.0026),
+    (0.0660, 0.0258, -0.0052, -0.0332, -0.0750, 0.0056, 0.0072, 0.0026),
+]
 
 
 def rox36_crown():
-    return solo_top('rox36', 0.0216, 0.0286, 0.0254, 0.0222, 0.0074, -0.0166, 0.0048)
+    """36'nın tacı: yüksek, oyma yay; kollar tabladan derin, köşeli omuzlu yuvalara iner. Mavi kapaklar."""
+    p = Cast('rox36.crown')
+    d = Dim('rox36')
+    top = -0.0306
+    tac(p, d, 0.0217, top, 0.0288, esnet(KOL36, d, top), kol36, k=0.0070, bevel=(3, 4, 5, 6), waist=0.0236)
+    mavi(p, d, top)
+    halka(p, d, d.X, d.low - 0.0480, 0.0009)
+    tup(p, d)
+    return p.done()
+
+
+def tup(p, d):
+    """Altın kaplamanın adı ve yol çizgileri: iki borunun önünde, iç yana yakın, yuvanın hemen altında."""
+    for e in (1, -1):
+        boru_yazi(p, 'kashiwa', 0.0025, d.X, d.low - 0.0130, e * -31, d.r + 0.00025, d.Z, 'dark', e)
+        for k, w in ((0.0070, 30), (0.0190, 20)):
+            cizik(p, d, d.low - k, -31, w, 0.0007, 'dark', e)
+
+
+def esnet(K, d, top, low=None, x0=0.0700, e=1.0):
+    """36'nın kol çizgisini başka çatalın ölçüsüne taşır: x boru aralığına, üst kenar yuvanın üstüne, alt kenar yuvanın altına göre; e: kolun derinliği."""
+    low = d.low + 0.0015 if low is None else low
+    y = lambda v, a, b, c: a + (v - a) * (c - a) / (b - a) if v < a else v
+    return [(x * d.X / x0, zf * e, zb * e, y(yt, -0.0094, K[-1][3], top + 0.0003), y(yb, -0.0298, K[-1][4], low), cw, cd, cb) for x, zf, zb, yt, yb, cw, cd, cb in K]
+
+
+def tac_rox(id, R, base, top=-0.0335, e=1.0, ring=True):
+    """36'nın tacı, bu gövdenin borularına ve yuva derinliğine göre."""
+    p = Cast(id + '.crown')
+    d = Dim(id)
+    tac(p, d, R, top, base, esnet(KOL36, d, top, e=e), kol36, k=0.0070, bevel=(3, 4, 5, 6), waist=0.0236)
+    mavi(p, d, top)
+    if ring:
+        halka(p, d, d.X, d.low - 0.0480, 0.0009)
+    tup(p, d)
+    return p.done()
+
+
+def cift(d, dis, ic, dy, k=1.0, dz=0.0):
+    """Kafes köprünün iki kolu: dis kabarık dış yay, ic 1,4 mm geride kalan ve bacağın önüne sivrilerek inen iç kol. Satır: dış x, dış y, iç x, iç y, ön z, arka z (bacak ekseninden)."""
+    out = []
+    for q, co, cd in ((dis, 0.0034, 0.0034), (ic, 0.0016, 0.0016)):
+        q = np.array(q, float)
+        q = np.column_stack([q, np.full((len(q), 4), (co, cd, 0.0020, 0.0020))])
+        q[:, [0, 2]] *= k
+        q[:, [1, 3]] += dy
+        q[:, 4:6] += d.Z + dz
+        out.append(serit.bridge(q, omurga, soft=0.0045, bevel=0.0009))
+    return out
+
+
+def kafesli(id, hose, prof, dip, dis, ic, bag, dy, k=1.0, dz=0.0, x1=(0.0750, 0.0860), burun=0.0290, axle=0.0062, print_=0.022, kulak=0.0238, clip=(0.0560, 0.0000)):
+    """Kökünde iki pencereli döküm köprülü alt bacak (38 ve 34): dış yay ağzın dış kenarından, iç kol bacağın önünden kalkar, aralarını kısa bir bağ tutar."""
+    p = Cast(id + '.lowers')
+    d = Dim(id)
+    S0, X, Z = d.S0, d.X, d.Z
+    prof = [(r, y if y >= 0 else S0 + y) for r, y in prof]
+    bands = cift(d, dis, ic, dy, k, dz)
+    post, holes = brake_mount(d, **POSTS)
+    feet = [S.union(ayak36(d, -1, 0.0556, x1[0], pinch=True), ayak36(d, 1, 0.0556, x1[1]), k=0.0001), post]
+    ek = [S.union(S.cyl(d.at(S0 - 0.0050, a, 0.012, e), d.at(S0 - 0.0050, a, r, e), 0.0036, round_=0.0010), S.cyl(d.at(S0 - 0.0085, a, 0.012, e), d.at(S0 - 0.0085, a, r - 0.0030, e), 0.0036, round_=0.0010), k=0.004) for e in (1, -1) for a, r in ((-78, burun),)]
+    govde(p, d, prof, dip, bands, feet, [delik(d, 0.0101), *holes], [(b, 0.0030) for b in ek], print_=print_, bevel=(2, 3), join=0.0030, root=0.016)
+    y = lambda v: v + dy
+    levha(p, [(a * k, y(b)) for a, b in bag], lambda a, b: Z + dz + np.interp(b, [S0, S0 + 0.030], [0.0350, 0.0466]), 0.0080, b=0.0012, d=0.0012)
+    wiper(p, d)
+    axle_ends(p, d, 0.0500, x1[1] + 0.0004, r=0.0100, ri=axle, flange=0.0112, xr=x1[0] + 0.0026, mat='cap')
+    boynuz(p, d, leg=prof[0][0])
+    dibi(p, d, dip, h=(0.0200, 0.0100))
+    screw(p, (-0.0660, -0.0195, d.rake + 0.0086), (0, 0, 1), 0.0040, 0.0016, 'flat', hexr=0.0020)
+    bleeder(p, d, S0 - 0.0330, 180, r=0.0044, out=kulak - 0.0006)
+    tikac(p, d, S0 + 0.0170 + clip[1], clip[0] * k, Z + dz + 0.0440)
+    mil(p, d)
+    hose_guide(p, d, *hose)
+    return p.done()
+
+
+# 38: ölçüler üreticinin ön ve yan resminden (boy dingilden)
+DIS38 = [
+    (0, 0.4160, 0, 0.4050, 0.0560, 0.0410),
+    (0.0150, 0.4153, 0.0140, 0.4043, 0.0560, 0.0410),
+    (0.0300, 0.4131, 0.0275, 0.4023, 0.0558, 0.0408),
+    (0.0450, 0.4085, 0.0395, 0.3986, 0.0554, 0.0402),
+    (0.0580, 0.4018, 0.0490, 0.3932, 0.0548, 0.0394),
+    (0.0690, 0.3920, 0.0570, 0.3850, 0.0540, 0.0382),
+    (0.0790, 0.3790, 0.0650, 0.3725, 0.0528, 0.0364),
+    (0.0880, 0.3658, 0.0735, 0.3600, 0.0510, 0.0335),
+    (0.0948, 0.3520, 0.0800, 0.3475, 0.0482, 0.0270),
+    (0.0984, 0.3385, 0.0838, 0.3350, 0.0430, 0.0160),
+    (0.0986, 0.3270, 0.0866, 0.3240, 0.0360, 0.0060),
+    (0.0958, 0.3160, 0.0888, 0.3150, 0.0270, 0.0020),
+]
+IC38 = [
+    (0, 0.4082, 0, 0.3962, 0.0546, 0.0420),
+    (0.0150, 0.4074, 0.0140, 0.3951, 0.0546, 0.0420),
+    (0.0300, 0.4043, 0.0270, 0.3907, 0.0544, 0.0418),
+    (0.0425, 0.3985, 0.0370, 0.3832, 0.0540, 0.0412),
+    (0.0530, 0.3895, 0.0436, 0.3750, 0.0533, 0.0402),
+    (0.0590, 0.3780, 0.0468, 0.3660, 0.0522, 0.0384),
+    (0.0592, 0.3650, 0.0472, 0.3560, 0.0508, 0.0350),
+    (0.0588, 0.3520, 0.0474, 0.3465, 0.0484, 0.0290),
+    (0.0588, 0.3395, 0.0492, 0.3350, 0.0440, 0.0200),
+    (0.0612, 0.3270, 0.0532, 0.3230, 0.0376, 0.0140),
+    (0.0660, 0.3140, 0.0586, 0.3110, 0.0312, 0.0120),
+    (0.0706, 0.3035, 0.0650, 0.3005, 0.0246, 0.0110),
+]
+BAG38 = [(0.0760, 0.3625), (0.0565, 0.3540), (0.0565, 0.3420), (0.0655, 0.3490), (0.0735, 0.3500), (0.0810, 0.3450)]
+
+
+def rox38_lowers():
+    """38: kalın bacak, yassı geniş yay, kökünde üçgen ve yarım ay iki pencere."""
+    prof = [(0.0226, 0.0), (0.0230, 0.06), (0.0236, 0.15), (0.0239, 0.24), (0.0239, -0.0210), (0.0242, -0.0190), (0.0256, -0.0165), (0.0257, -0.0145), (0.0257, -0.0010)]
+    return kafesli('rox38', HOSE38, prof, (-0.0080, -0.0100), DIS38, IC38, BAG38, -0.0150, print_=0.0238, burun=0.0308, kulak=0.0240)
+
+
+def rox38_crown():
+    return tac_rox('rox38', 0.0228, 0.0292, e=1.03)
+
+
+# 34: aynı ailenin ince kardeşi; yayı daha ince, iç kolu bacağın önünde daha uzun iner
+DIS34 = [
+    (0, 0.3950, 0, 0.3886, 0.0540, 0.0415),
+    (0.0200, 0.3945, 0.0190, 0.3880, 0.0540, 0.0415),
+    (0.0350, 0.3922, 0.0325, 0.3855, 0.0538, 0.0412),
+    (0.0480, 0.3873, 0.0435, 0.3806, 0.0534, 0.0404),
+    (0.0585, 0.3793, 0.0520, 0.3730, 0.0528, 0.0394),
+    (0.0700, 0.3672, 0.0615, 0.3605, 0.0518, 0.0376),
+    (0.0820, 0.3530, 0.0705, 0.3480, 0.0500, 0.0345),
+    (0.0900, 0.3425, 0.0765, 0.3390, 0.0470, 0.0280),
+    (0.0942, 0.3315, 0.0800, 0.3285, 0.0420, 0.0170),
+    (0.0958, 0.3210, 0.0826, 0.3185, 0.0355, 0.0070),
+    (0.0935, 0.3110, 0.0850, 0.3095, 0.0290, 0.0030),
+    (0.0905, 0.3030, 0.0868, 0.3022, 0.0210, 0.0020),
+]
+IC34 = [
+    (0, 0.3910, 0, 0.3835, 0.0528, 0.0422),
+    (0.0170, 0.3903, 0.0150, 0.3820, 0.0528, 0.0422),
+    (0.0310, 0.3875, 0.0270, 0.3775, 0.0526, 0.0420),
+    (0.0430, 0.3810, 0.0375, 0.3705, 0.0522, 0.0412),
+    (0.0520, 0.3710, 0.0436, 0.3630, 0.0514, 0.0400),
+    (0.0562, 0.3595, 0.0460, 0.3540, 0.0502, 0.0372),
+    (0.0556, 0.3480, 0.0462, 0.3440, 0.0482, 0.0320),
+    (0.0550, 0.3360, 0.0464, 0.3330, 0.0440, 0.0220),
+    (0.0560, 0.3240, 0.0486, 0.3205, 0.0380, 0.0130),
+    (0.0606, 0.3080, 0.0540, 0.3050, 0.0305, 0.0110),
+    (0.0658, 0.2955, 0.0600, 0.2925, 0.0256, 0.0110),
+    (0.0708, 0.2875, 0.0660, 0.2850, 0.0216, 0.0110),
+]
+BAG34 = [(0.0725, 0.3500), (0.0540, 0.3440), (0.0540, 0.3325), (0.0640, 0.3385), (0.0710, 0.3390), (0.0775, 0.3355)]
 
 
 def rox34_lowers():
-    """34: ince bacak, ince köprü; önünde tek ince oluk."""
-    leg = [(-0.022, 0.0324), (0.0, 0.0342), (0.05, 0.0358), (0.14, 0.0374), (0.24, 0.0390), (0.37, 0.0400)]
-    bridge = lambda d: serit.bridge(hoop(d, 0.0068, 0.0040, (0.0030, 0.0030, 0.0030, 0.0032, 0.0034, 0.0034, 0.0022, 0, 0, 0, 0)), plate(), soft=0.0036)
-    return solo('rox34', HOSE34, leg, 0.0150, bridge, (168, 0.110, 0.308, 0.0084), pinch=(), collar=0.0012, out=0.0108, mount=POSTS)
+    prof = [(0.0197, 0.0), (0.0202, 0.06), (0.0211, 0.15), (0.0216, 0.24), (0.0217, -0.0210), (0.0220, -0.0190), (0.0233, -0.0165), (0.0234, -0.0145), (0.0234, -0.0010)]
+    return kafesli('rox34', HOSE34, prof, (-0.0080, -0.0100), DIS34, IC34, BAG34, -0.0030, k=0.971, dz=-0.0012, x1=(0.0720, 0.0800), print_=0.0215, burun=0.0278, kulak=0.0217, clip=(0.0540, 0.0010))
 
 
 def rox34_crown():
-    return solo_top('rox34', 0.0206, 0.0280, 0.0240, 0.0202, 0.0090, -0.0164, 0.0040)
+    return tac_rox('rox34', 0.0204, 0.0280, e=0.96)
 
 
 # ---------------------------------------------------------------- 36 DJ: 26 tekerin kısa çatalı
 def rox36dj_lowers():
-    """Penceresiz, dolu yüzlü köprü: boruya, korkuluğa vurunca kırılmasın."""
-    leg = [(-0.022, 0.0374), (0.0, 0.0396), (0.04, 0.0414), (0.10, 0.0428), (0.335, 0.0436)]
-    bridge = lambda d: serit.bridge(hoop(d, 0.0020, 0.0010, (0.0012, 0.0012, 0.0012, 0.0012, 0.0036, 0.0036, 0.0022, 0, 0, 0, 0)), plate(), soft=0.0032)
-    return solo('rox36dj', HOSEDJ, leg, 0.0184, bridge, None, pinch=(1, -1), axle=0.0118, out=0.0190, mount=MOUNT)
+    """36'nın yuvarlak yayı, kısa bacakta: cepsiz, dolu; boruya, korkuluğa vurunca kırılmasın diye kalın."""
+    p = Cast('rox36dj.lowers')
+    d = Dim('rox36dj')
+    S0 = d.S0
+    prof = [(0.0216, 0.0), (0.0218, 0.05), (0.0220, 0.14), (0.0222, S0 - 0.0215), (0.0227, S0 - 0.0190), (0.0243, S0 - 0.0165), (0.0245, S0 - 0.0140), (0.0245, S0 - 0.0010)]
+    dip = (-0.0100, -0.0120)
+    q = yayla(d)
+    q[:, 5] -= 0.0014
+    br = serit.bridge(q, yay_kesit, soft=0.0075, bevel=0.0009, smooth=YAY)
+    post, holes = brake_mount(d, **MOUNT)
+    feet = [S.union(ayak36(d, -1, 0.0556, 0.0790, pinch=True), ayak36(d, 1, 0.0556, 0.0790, pinch=True), k=0.0001), post]
+    burun = [S.cyl(d.at(S0 - 0.0060, a, 0.012, e), d.at(S0 - 0.0060, a, r, e), 0.0044, round_=0.0010) for e in (1, -1) for a, r in ((-76, 0.0272), (100, 0.0258))]
+    govde(p, d, prof, dip, [br], feet, [delik(d, 0.0118), *holes], [(b, 0.0030) for b in burun], print_=0.0221, seam=S0 + 0.0060)
+    wiper(p, d)
+    axle_ends(p, d, 0.0500, 0.0796, r=0.0116, ri=0.0075, flange=0.0128, xr=0.0812, mat='cap')
+    boynuz(p, d, leg=prof[0][0])
+    dibi(p, d, dip, h=(0.0150, 0.0100))
+    for e in (1, -1):
+        screw(p, (e * 0.0670, -0.0195, d.rake + 0.0086), (0, 0, 1), 0.0040, 0.0016, 'flat', hexr=0.0020)
+    bleeder(p, d, S0 - 0.0330, 180, r=0.0044, out=0.0218)
+    hose_guide(p, d, *HOSEDJ)
+    return p.done()
 
 
 def rox36dj_crown():
-    return solo_top('rox36dj', 0.0216, 0.0286, 0.0258, 0.0240, 0.0030, -0.0166, 0.0056)
+    return tac_rox('rox36dj', 0.0220, 0.0290, e=1.03)
 
 
 PARTS = {'rox40.lowers': rox40_lowers, 'rox40.crown': rox40_crown, 'rox40.top': rox40_top, 'rox38.lowers': rox38_lowers, 'rox38.crown': rox38_crown, 'rox36.lowers': rox36_lowers, 'rox36.crown': rox36_crown, 'rox34.lowers': rox34_lowers, 'rox34.crown': rox34_crown, 'rox36dj.lowers': rox36dj_lowers, 'rox36dj.crown': rox36dj_crown}
@@ -296,10 +543,10 @@ META, OCCLUDERS, SCENE = wire(
     PARTS,
     {
         'rox40': dict(d=R40, bike='firtina', hose=HOSE40, top=0.0330, leg=0.0490),
-        'rox38': dict(d=Dim('rox38'), bike='poyraz', hose=HOSE38, leg=-0.0129, print=0.0222),
-        'rox36': dict(d=Dim('rox36'), bike='yoruk', hose=HOSE36, leg=-0.0129, print=0.0210),
-        'rox34': dict(d=Dim('rox34'), bike='yoruk', hose=HOSE34, leg=-0.0129, print=0.0193),
-        'rox36dj': dict(d=Dim('rox36dj'), bike='taklaci', hose=HOSEDJ, leg=-0.0129, print=0.0218),
+        'rox38': dict(d=Dim('rox38'), bike='poyraz', hose=HOSE38, leg=-0.0350, print=0.0238),
+        'rox36': dict(d=Dim('rox36'), bike='yoruk', hose=HOSE36, leg=-0.0350, print=0.0220),
+        'rox34': dict(d=Dim('rox34'), bike='yoruk', hose=HOSE34, leg=-0.0350, print=0.0215),
+        'rox36dj': dict(d=Dim('rox36dj'), bike='taklaci', hose=HOSEDJ, leg=-0.0350, print=0.0221),
     },
 )
 GROUND = None

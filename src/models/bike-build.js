@@ -130,6 +130,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     b.of('frame'); soup(s => { for (const [y, e] of [[o.a2c + 0.003, -1], [top - 0.003, 1]]) { disc(s, 0, y, 0, e, 0.0165, 0.0215, ids.stanchion); disc(s, 0, y - e * 0.004, 0, e, 0, 0.0170, ids.ano); } }, { m: FM, bone: BONE.frame });
     soup(s => disc(s, 0, 0, 0, 1, 0, (post.r - (o.dropper ? 0.0026 : 0)) * 0.98, ids.ano), { m: basis(V(1, 0, 0), D1, V().crossVectors(V(1, 0, 0), D1), V(...post.top).addScaledVector(D1, k)), bone: BONE.frame });
     if (!o.fork.usd) { b.of('fork'); soup(s => { for (const e of [1, -1]) disc(s, e * o.legX, y0, o.legZ, -1, 0, o.stanchion, ids.ano); }, { m: FM, bone: BONE.steer }); soup(s => { for (const e of [1, -1]) disc(s, e * o.legX, seal - 0.004, o.legZ, 1, 0, o.stanchion * 0.985, ids.ano); }, { m: FM, bone: BONE.lowers }); }
+    b.of('frame'); // sonrası (kablolar) çatalın değildir: çatalın dükkân resminde boşlukta kablo durmasın
     if (chain) { hoses(b, o, { F, R, FM, BC, lm, cable: stop.cable, level: lv, L, ids, seal, fm, mech: kit.mech, wired: !o.bare && !kit.pod }); yield; b.of('chain').sub('drive').soup(chainSoup(chain.N, lv, set.chain?.inner ? { ...ids, chainI: b.own('chainI') } : ids), { bone: FLEX.chain }); yield; }
   }
   yield* lines(level); const from = b.ni;

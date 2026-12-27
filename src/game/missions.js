@@ -16,6 +16,7 @@ import { wrap } from '../core/math.js';
 import { mark, t } from '../i18n/index.js';
 
 const RUNS = { race: raceRun, zone: zoneRun, delivery: deliveryRun, transfer: transferRun, mile: mileRun };
+const NOSE = 0.8; // m: merdiveni bütün aşan uçuşta ön teker en az son basamağa basmalı
 const off = () => {};
 const GENTLE = 3; // ilk bu kadar inişte kapı kaçırmanın cezası da uyarısı da yok
 const AHEAD = { near: 40, far: 250, up: 1, turn: 1.2, low: 6, slow: 3 }; // öneri: uzaklık aralığı (m), en çok bu kadar yukarıda, bu açının (rad) dışındaki geride sayılır; low: bu kotun altında aşağısı kalmamıştır; slow: yukarı çıkma bundan yavaşken önerilir (m/s)
@@ -50,7 +51,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   // Madalya eşikleri yardım düzeyine göre yumuşar. Arayüz de aynı nesneleri okur: gösterilen hedef gerçek hedeftir.
   const base = new Map(); for (const r of W.races) base.set(r, r.times0 ||= { ...r.times }); for (const z of W.zones) base.set(z, z.target0 ||= { ...z.target });
   function ease() {
-    const E = EASE[D.settings.assist] || EASE.pro; for (const r of W.races) { r.times = {}; for (const m of MEDALS) if (m) r.times[m] = base.get(r)[m] * E.race[m]; }
+    const E = EASE[D.settings.assist] || EASE.pro; for (const r of W.races) { r.times = {}; for (const m of MEDALS) if (m) r.times[m] = Math.round(base.get(r)[m] * E.race[m]); } // tam saniye: çizelgede okunur
     for (const z of W.zones) { z.target = {}; for (const m of MEDALS) if (m) z.target[m] = Math.round(base.get(z)[m] * E.zone[m] / 50) * 50; }
     for (const m of W.miles) { m.target = MILE_AIM[D.settings.assist] || MILE_AIM.pro; markers.mile?.(m.id, D.best[m.id] || 0); }
   }
@@ -155,19 +156,19 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if (e.quality === 'crash' || (player && player.mode === 'walk')) return;
     store.stat('air', e.airTime || 0, 'max'); if (e.airTime > 0.3) store.stat('drop', Math.max(0, e.drop || 0), 'max'); if (e.quality === 'perfect') store.stat('perfect', 1); store.stat('tricks', e.tricks?.length || 0);
     if (!run || run.free) ride.land(time, e); if (!e.from || !(e.airTime > 0.22)) return;
-    let hit = null; for (const t of W.transfers) if ((inBox(t.from, e.from) && inBox(t.to, e.pos, 0.9, 1.4) || D.settings.assist === 'kolay' && nearly(t, e)) && (!hit || transferBase(t) > transferBase(hit))) hit = t;
+    let hit = null; for (const t of W.transfers) if ((inBox(t.from, e.from) && inBox(t.to, e.pos, t.feat ? NOSE : 0.9, 1.4) || D.settings.assist === 'kolay' && nearly(t, e)) && !(t.el && player && !(player.lift.own && player.lift.t < e.airTime + 0.35)) && (!hit || transferBase(t) > transferBase(hit))) hit = t;
     const link = chain.land(e); if (hit) award(hit, link); // merdivene inen transferin sesi ve sözü zincirindir
   }
   /** Kolayda boşluğu gerçekten geçen sayılır: kutunun biraz dışına inmek ya da dudaktan bir adım önce zıplamak ödülü yakmaz (early: merdivenden kırılan kalkışta basamaklardan uçmak da sayılır, o kadar m daha geriden). */
   function nearly(t, e) {
-    if (t.feat || !inBox(t.from, e.from, 2.2 + (t.early || 0), 1.6) || !inBox(t.to, e.pos, 2, 2.4)) return false;
+    if (t.el || !inBox(t.from, e.from, 2.2 + (t.early || 0), 1.6) || !inBox(t.to, e.pos, 2, 2.4)) return false;
     const dx = e.pos.x - e.from.x, dz = e.pos.z - e.from.z, l = Math.hypot(dx, dz); return l > 0.6 * flat(t.from, t.to) && dx * Math.sin(t.from.yaw) + dz * Math.cos(t.from.yaw) > 0.88 * l;
   }
   function award(t, link) {
     const n = D.done[t.id] || 0, diff = t.difficulty || 1, first = n === 0, reward = first ? transferBase(t) : 0; // tekrarın ödülü bir Coin etmez: sürüşün kavanozunda birikir
     D.done[t.id] = n + 1; store.stat('transfers', 1); markers.transferDone(W.transfers.indexOf(t), true);
     if (!first) ride.small(transferAgain(diff, n)); pay(reward, transferXp(diff, n), mark('Transfer'), 1);
-    bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, link, size: t.size || 0, points: (first ? 200 + 100 * diff : 60 * diff) * (t.feat ? 2 : 1) }); if (first && t.feat && !W.transfers.some(q => q !== t && q.feat && D.done[q.id])) bus.emit('milestone', { id: 'uclu', name: mark('First triple') });
+    bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, link, size: t.size || 0, points: (first ? 200 + 100 * diff : 60 * diff) * (t.feat ? 2 : 1) }); if (first && t.feat && t.size > 2 && !W.transfers.some(q => q !== t && q.feat && D.done[q.id])) bus.emit('milestone', { id: 'uclu', name: mark('First triple') });
     run?.on?.('transfer', t); goalT = 0; blipDirty = true; check();
   }
 

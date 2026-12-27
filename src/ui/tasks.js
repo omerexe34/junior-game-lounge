@@ -13,11 +13,11 @@ import { best, coin, deliveryMissions, isDone, MEDAL, MEDAL_NAME, missionId, reg
  * Elli transfer elli satır değildir: altı bölgeye ayrılır, bölgenin haritasında dokunulan seçilir.
  */
 export function createTasks(ctx) {
-  const W = () => ctx.world || {}, D = () => ctx.store.data, whole = v => time(v, Number.isInteger(v) ? 0 : 1), sel = {}, dec = v => num(Math.round(v * 10) / 10); let kind = 'hat';
+  const W = () => ctx.world || {}, D = () => ctx.store.data, sel = {}, dec = v => num(Math.round(v * 10) / 10); let kind = 'hat';
   const go = (label, fn) => ctx.btn('ok', h('b', null, label), () => ctx.ride(fn), { 'data-focus': true }), start = id => ctx.act('startMission', id);
   const line = s => s && h('p', null, s), left = (l, f) => l.filter(i => !f(i)).length, km = () => t('{n} km/h', { n: '' }).trim();
   /** Çizelge: üç derecenin istediği ve aralarında, olduğu sırada, oyuncunun kendi en iyisi. down: küçük olan iyidir (süre). */
-  const sheet = (medal, vals, fmt, mine, down) => h('ol.cizelge', null, [3, 2, 1].map(m => [vals[MEDAL[m]], h('li', null, coin(m, medal >= m), t(MEDAL_NAME[MEDAL[m]]), h('small'), h('b', null, fmt(vals[MEDAL[m]])))]).concat(mine == null ? [] : [[mine, h('li.sen', null, h('i'), t('You'), h('small'), h('b', null, fmt === whole ? time(mine) : fmt(mine)))]])
+  const sheet = (medal, vals, fmt, mine, down) => h('ol.cizelge', null, [3, 2, 1].map(m => [vals[MEDAL[m]], h('li', null, coin(m, medal >= m), t(MEDAL_NAME[MEDAL[m]]), h('small'), h('b', null, fmt(vals[MEDAL[m]])))]).concat(mine == null ? [] : [[mine, h('li.sen', null, h('i'), t('You'), h('small'), h('b', null, fmt(mine)))]])
     .sort((a, b) => (down ? a[0] - b[0] : b[0] - a[0])).map(q => q[1]));
   /** Sıradaki derecenin parası: alınmışın üstüne ödenecek fark (missions-econ.js medalPay). */
   const prize = (medal, pay) => (medal > 2 ? t('All medals won') : medal ? t('{medal}: {value}', { medal: t(MEDAL_NAME[MEDAL[medal + 1]]), value: coins(pay(medal + 1)) }) : t('First time: {money}', { money: coins(pay(1)) }));
@@ -26,7 +26,7 @@ export function createTasks(ctx) {
     name: t('Races'), items: () => (ctx.missions?.lines || []).map(l => ({ id: l.id, name: t(l.name), pic: l.id, medal: l.item.medal, l })), first: () => ctx.missions?.nextLine?.()?.id,
     facts({ l, medal }) {
       const b = best(ctx, l.id), n = ctx.missions?.rides?.(l.id) || 0, S = l.item.src;
-      return [h('div.inis', { svg: profile(l.id, 280, 40) }), olculer([[t('Drop'), num(l.drop), t('m')], [t('Length'), num(lineLength(l.id)), t('m')]]), sheet(medal, S.times, whole, b, true), line(b == null ? prize(0, () => linePay(0, 0, 0).money) : medal < 3 && prize(Math.max(1, medal), m => linePay(m, medal, n, S.times.gold).bonus))];
+      return [h('div.inis', { svg: profile(l.id, 280, 40) }), olculer([[t('Drop'), num(l.drop), t('m')], [t('Length'), num(lineLength(l.id)), t('m')]]), sheet(medal, S.times, v => time(v, b == null && MEDAL.every(m => !m || Number.isInteger(S.times[m])) ? 0 : 1), b, true), line(b == null ? prize(0, () => linePay(0, 0, 0).money) : medal < 3 && prize(Math.max(1, medal), m => linePay(m, medal, n, S.times.gold).bonus))];
     },
     go: ({ l }) => go(t('To the top'), () => ctx.act('lift', l.id)),
   };
@@ -76,7 +76,7 @@ export function createTasks(ctx) {
       facts.replaceChildren(line(t(m.desc)), line(b != null ? t('Your best pay: {money}', { money: coins(b) }) : t('Ride fast for a tip'))); main.append(go(t('Go there'), () => start(m.id)));
       map = { box: [-115, -70, 80, 150], marks: [...doors.map(d => ({ x: d.x, z: d.z, kind: 'gecis' })), { x: m.x, z: m.z, kind: 'koli', on: true }] };
     }
-    one.classList.toggle('tek', !main.firstChild); one.classList.toggle('dizisiz', !strip.firstChild); strip.classList.toggle('bolgeler', !!strip.querySelector('.gbolge')); if (map) piece.draw(map); strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    one.classList.toggle('tek', !main.firstChild); one.classList.toggle('dizisiz', !strip.firstChild); strip.classList.toggle('bolgeler', !!strip.querySelector('.gbolge')); if (map) piece.draw(map); const on = strip.querySelector('[aria-pressed=true]'); if (on) strip.scrollLeft = Math.max(on.offsetLeft + on.offsetWidth - strip.clientWidth, Math.min(on.offsetLeft, strip.scrollLeft)); // yalnız şerit kayar, sayfa değil
   }
   /** Altı bölge: ad ve sayı. pick verilirse düğmedir. */
   function paintRegions(all, K, on, pick) {

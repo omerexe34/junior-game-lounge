@@ -66,7 +66,7 @@ test('her çatal: furş yerinde, iki teker yerde, yol bisikletin; lastik, kemer,
     }
     // İç boru: üstü taçta, altı alt bacakta; dipte bacağın dibinden taşmaz
     const [y0, y1] = (P => { let a = 9, z = -9; for (let i = 0; i < P.length; i += 3) { const y = (P[i + 1] - o.S0[0]) * o.up[0] + (P[i + 2] - o.S0[1]) * o.up[1]; a = Math.min(a, y); z = Math.max(z, y); } return [a, z]; })(cut(b, bike, [BONE.steer], ['stanchion']).P), meta = pack(o.fork.pack).meta[o.forkId], seal = o.leg(meta.sealTop), slide = o.geo.travelF * 0.98;
-    assert.ok(y0 < seal - 0.02 && y0 - slide > -0.02, `${name} iç borunun dibi ${mm(y0)}`); assert.ok(y1 > o.a2c + (o.dual ? o.head : -0.02), name + ' iç borunun tepesi taca varmıyor'); assert.ok(o.a2c - seal - slide > (meta.low === undefined ? 0.03 : 0.0066 - meta.low), name + ' keçe dipte taca değiyor'); show(name.padEnd(30), 'bacak', mm(o.legs), 'kemer', mm(arch), 'taç', mm(crown), 'kadro', mm(down)); b.dispose();
+    assert.ok(y0 < seal - 0.02 && y0 - slide > -0.02, `${name} iç borunun dibi ${mm(y0)}`); assert.ok(y1 > o.a2c + (o.dual ? o.head : meta.low === undefined ? -0.02 : meta.low + 0.02), /* tek taçta boru en az 20 mm yuvaya girer */ name + ' iç borunun tepesi taca varmıyor'); assert.ok(o.a2c - seal - slide > (meta.low === undefined ? 0.03 : 0.0066 - meta.low), name + ' keçe dipte taca değiyor'); show(name.padEnd(30), 'bacak', mm(o.legs), 'kemer', mm(arch), 'taç', mm(crown), 'kadro', mm(down)); b.dispose();
   } assert.ok(n >= bikes.length * 2, n + ' çift');
 });
 

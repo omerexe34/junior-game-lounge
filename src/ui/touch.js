@@ -43,9 +43,11 @@ export function createTouch(ctx) {
     const a = readSafe(ctx.host); w = innerWidth; hgt = innerHeight; safe = JSON.stringify(a);
     L = padLayout({ w, h: hgt, safe: a, ...o }); fingers.layout(L, o.controls, o.controls === 'klasik' || s.assist !== 'kolay'); pads.place(L); hints.place(L); tilt.use(L.tilt);
     el.style.setProperty('--pa', s.padAlpha ?? 0.85); gap();
+    // Köşedeki harita, altındaki disklere binmez (sol el düzeninde fren onun altındadır): sığmazsa küçülür
+    const under = L.sets.ride.concat(L.arrows || [L.stick]).filter(p => p.x - p.r < w * 0.35); ctx.host.style.setProperty('--harita', Math.max(84, Math.min(...under.map(p => p.y - p.r)) - a.t - 18) + 'px');
   }
   /** Alttaki yazı ve düğmeler iki başparmağın arasına sığar; yayanken sağda bir düğme daha vardır. */
-  function gap() { const [a, b] = fingers.mode === 'walk' ? L.gapWalk : L.gap; ctx.host.style.setProperty('--g0', a + 'px'); ctx.host.style.setProperty('--g1', b + 'px'); }
+  function gap() { const [a, b] = fingers.mode === 'walk' ? L.gapWalk : L.gap; ctx.host.style.setProperty('--g0', a + 'px'); ctx.host.style.setProperty('--g1', b + 'px'); const em = parseFloat(getComputedStyle(document.documentElement).fontSize), n = (b - a) / em; ctx.host.classList.toggle('sikisik', n < 14.5); ctx.host.classList.toggle('coksikisik', n < 11.5); }
   function release() { fingers.release(); tilt.level(); pads.paint(fingers); }
 
   // --- Dokunuşlar ---

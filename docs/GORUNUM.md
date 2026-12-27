@@ -58,6 +58,8 @@ Hâller: basılı `.bas` (`ui.js` koyar; yazılı olan ters döner, resimli olan
 - Sonuç: rakip varsa takozda dev derece ve çizelge (ilk gelenin süresi, ötekilerin farkı); yoksa takoz genişler, içinde süre, altında koşunun dökümü; levha yazısı kadar uzar, altında yer görünür. Madalya ve para sağ üstten iner. Kart açıkken kamera sürücüyü sağdaki açıklığa alır (`main.js` `yana`).
 - Coin: yedi günün hediyesi yükselen merdivendir. Sayfanın tek sarı işi hediyeyi almaktır, satış mürekkeple yazılır.
 
+Kaydırma: yalnız `.scroll` kayar. `#app` `overflow: clip`tir; ekran içinde `scrollIntoView` yerine şeridin kendi `scrollLeft`i verilir. Uzayabilen liste (`.sduraklar`) `align-content: safe center` ile ortalanır, sığmayınca baştan başlar.
+
 ## Yasak
 - Yuvarlak köşe (yalnız başparmak diskleri, derece ve kayıt noktası yuvarlaktır), gölge, ışıma, bulanıklık, cam, renk geçişi, çift çerçeve.
 - Kâğıt, kontur çizgisi, tahta, etiket, ok biçimli tabela, mavi levha; anlamı olmayan süs.

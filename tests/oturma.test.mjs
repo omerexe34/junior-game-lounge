@@ -34,6 +34,10 @@ test('öneri yalnız yanında ve boşken çıkar; dolu yerin yanındaki boş yar
   const w = [{ x: first.x, y: first.sy, z: first.z, gone: false }], H = game({ people: w }); H.walk(a.x, a.y, a.z, q.yaw + Math.PI); for (let i = 0; i < 6; i++) H.S.scan(1); /* çağrıda bir yeni yer ölçülür */ assert.notEqual(H.S.offer && H.S.offer.x, first.x, 'dolu yer önerilmez'); assert.ok(H.S.offer, 'yanındaki boş yarı önerilir'); assert.ok(Math.hypot(H.S.offer.x - first.x, H.S.offer.z - first.z) < 1);
   G.walk(a.x + Math.sin(q.yaw) * 4, a.y, a.z + Math.cos(q.yaw) * 4, 0); G.S.scan(1); assert.ok(!G.S.offer || G.S.offer !== q);
 });
+test('kahvede oturan kasabalının iskemlesi oyuncuya önerilmez, yanındaki boş iskemle kullanılır', () => {
+  const at = (p, q) => Math.hypot(p.x - q.x, p.z - q.z) < 0.3 && Math.abs(p.y - q.y) < 0.8, chairs = G.S.seats.all.filter(q => q.tip === 'masa'), full = chairs.filter(q => (world.seyirci || []).some(p => at(p, q)));
+  assert.ok(full.length >= 10, `${full.length} dolu iskemle`); assert.deepEqual(full.filter(q => G.S.seats.check(q)), []); assert.ok(chairs.some(q => G.S.seats.check(q)));
+});
 test('bisikletin üstünden: Sit yazıyorsa oturulur; bisikletin içinden geçilmez, ayak tekere girmez', () => {
   const bad = [], hit = {}, seen = {}, L = good.filter((q, i) => q.tip === 'masa' || q.tip === 'tribun' || q.tip !== 'duvar' && i % 4 === 0); let n = 0; for (const q of L) for (const [f, u, a] of [[0.35, 0, 1.57], [0.7, 0.6, -2.4], [1.1, -0.6, 3.14]]) {
     const s = Math.sin(q.yaw), c = Math.cos(q.yaw), x = q.sx + s * f + c * u, z = q.sz + c * f - s * u, y = ground.height(x, z, q.sy + 0.3); if (Math.abs(y - q.sy) > 0.2) continue; ground.collide(x, z, 0.35, y + 0.3, y + 1.5, hit); if (hit.hit) continue;

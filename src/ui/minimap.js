@@ -20,6 +20,7 @@ export function createMinimap() {
   function sprite(kind, done) {
     const id = kind + (done ? '-' : ''); let c = sprites[id]; if (c) return c; c = sprites[id] = document.createElement('canvas'); c.width = c.height = BOX * d; const t = c.getContext('2d'); t.scale(d, d); mark(t, kind, BOX / 2, kind === 'bayrak' ? BOX - 5 : BOX / 2, { done, koyu: true }); return c;
   }
+  if (globalThis.ResizeObserver) new ResizeObserver(resize).observe(cv); // boyu kumandanın düzeniyle de değişir (touch.js --harita)
   return {
     el: cv, resize,
     draw(s, now) {
