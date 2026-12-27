@@ -1,4 +1,6 @@
+import { bareSet, extras, frameOf, missing as gaps, poolOf as pool, tune } from './kadro.js';
 import { FACTORY, PARTS, fits, stockHub } from './parts.js';
+export { NEED, frameOf, plainOf } from './kadro.js';
 export { FACTORY, fits, partClass, sameModel } from './parts.js';
 
 /**
@@ -219,7 +221,9 @@ const SCALE = {
   helmet: [10, 42], goggles: [-28, 70], camera: [-10, 165], armor: [0, 37], pads: [0, 40], jersey: [5, 28], pants: [0, 65], gloves: [0, 60], shoes: [12, 65],
 }, RANK = new Set(['paint', 'jersey']);
 for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot]; if (i.price) i.price = tidy(a + b * i.price / 1000); if (!RANK.has(i.slot)) delete i.level; }
-export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i])); for (const i of extras(ITEMS.filter(i => i.slot === 'bike'), byId, tidy)) byId[i.id] = i;
+/** Binmek için eksik yuvalar ve dolaptakilerle takılabilecek parçalar (kadro.js). */
+export const missing = l => gaps(l, byId), poolOf = owned => pool(owned, byId);
 /** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
 export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', camera: 'ca_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
@@ -231,13 +235,13 @@ export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === sl
 /** l donanımında yuvada gerçekten takılı olan: fabrika parçasının yerinde bisikletin kendi freni ve lastiği, bu bisiklete olmayan parçanın yerinde fabrikanınki. */
 export function worn(l, slot) {
   const it = byId[l?.[slot]] || byId[DEFAULT_LOADOUT[slot]]; if (!FACTORY[slot]) return it;
-  const bike = worn(l, 'bike'); return it.id === FACTORY[slot] || !fits(it, bike) ? stock(bike, slot) : it;
+  const bike = worn(l, 'bike'); return it.id === FACTORY[slot] || it.from === bike.id || !fits(it, bike) ? stock(bike, slot) : it;
 }
 /** Bisikletin yuvasına takılabilecekler, fabrikanınki başta. Fabrikadan geleni bir de satın almak anlamsızdır, o listede yoktur. */
 export const choices = (bike, slot) => ITEMS.filter(i => i.slot === slot && (i.id === FACTORY[slot] || (i.price > 0 && i !== stock(bike, slot) && fits(i, bike))));
 
-/** l donanımında bisiklet id olunca takılacaklar: parçalar bisiklette kalır, binilen bisikletin kendi kurulumu (build, yoksa fabrika) gelir. */
-export const withBike = (l, id, build) => ({ ...l, ...FACTORY, ...build, bike: id });
+/** l donanımında bisiklet id olunca takılacaklar: parçalar bisiklette kalır, binilen bisikletin kendi kurulumu (build, yoksa fabrika) gelir. bare: yalnız kadrosu; takılmayanın yerinde sadesi durur, frame alanı kadronun kimliğidir. */
+export const withBike = ({ frame, ...l }, id, build, bare) => ({ ...l, ...FACTORY, ...(bare && bareSet), ...build, bike: id, ...(bare && { frame: frameOf(id) }) });
 
 /** Takılı kamera: yalnız tam kaskın çenesinde durur, açık kaskta sahibinde bekler. Yoksa null. */
 export function kamerali(l) { const c = worn(l, 'camera'); return c.style !== 'none' && worn(l, 'helmet').style === 'full' ? c : null; }
@@ -249,5 +253,5 @@ export function deriveStats(l) {
     brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, wet: t.wet || 0, calm: 0,
     guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0)) * 100 / 78,
   };
-  for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } return r;
+  const bike = g('bike'), gone = missing(l); for (const slot in FACTORY) { const it = g(slot), { add } = it, no = gone.includes(slot); if (!no) for (const k in add) r[k] += add[k]; tune(r, slot, it, bike, !!l.frame, !!l.frame && l[slot] === FACTORY[slot], no); } return r;
 }
