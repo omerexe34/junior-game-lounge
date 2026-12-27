@@ -264,7 +264,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
       if (seat < 1) { chase(dt, P, hs, walk, snap || fresh); fresh = false; } else { fresh = true; near = false; } let f = fov;
       if (seat > 0) { // geçiş kesilmeden: iki kameranın arasından; gözden çıkılırken son bakış durur, sürücü önden uzaklaşır
         if (live) { if (chin && goz.cubuk) stick(dt, P, now || seat <= dt / SIT); else helmet(dt, P, head, hs, now || seat <= dt / SIT); } const k = seat * seat * (3 - 2 * seat); f = lerp(fov, clamp(2 * Math.atan(Math.tan(eyeF[0]) / camera.aspect) / 0.0174533, 50, lerp(78, ACIK, ck)), k); if (live && k > 0.5) near = false;
-        if (seat < 1) { camera.position.lerp(eyeP, k); camera.quaternion.slerp(eyeQ, k); near ||= !live && camera.position.distanceTo(eyeP) < CLEAR; } else { camera.position.copy(eyeP); camera.quaternion.copy(eyeQ); quake(dt, P, bob * HEAD * lerp(1, goz.sars, ck)); }
+        if (seat < 1) { camera.position.lerp(eyeP, k); camera.quaternion.slerp(eyeQ, k); near ||= !live && !(chin && goz.cubuk) && camera.position.distanceTo(eyeP) < CLEAR; } else { camera.position.copy(eyeP); camera.quaternion.copy(eyeQ); quake(dt, P, bob * HEAD * lerp(1, goz.sars, ck)); }
       }
       const n = live && chin && seat > 0.5 ? YAKIN : NEAR; if (Math.abs(camera.fov - f) > 0.02 || camera.near !== n) { camera.fov = f; camera.near = n; camera.updateProjectionMatrix(); }
     },
