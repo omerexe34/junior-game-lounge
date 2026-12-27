@@ -16,7 +16,7 @@ export const LEVELS = {
   normal: { zone: 0.15, top: 0.32, fall: 0.7, back: 0.36, wob: 0.5, hold: 1.2, save: true },
   pro: { zone: 0.12, top: 0.34, fall: 1.5, back: 0.4, wob: 0.8, hold: 0.85, save: false },
 };
-const NERVE = [0, 0.8, 1.35, 2.1, 3.1, 4.5]; const EASE = [1, 0.95, 0.91, 0.85, 0.74, 0.6]; // sn: dibine çekilen çubuğu usta beden bu kadar tutar; o sırada arkanın denge noktasını aşan yolunun kalan payı
+const NERVE = [0, 0.8, 1.35, 2.1, 3.1, 4.5]; const EASE = [1, 0.92, 0.87, 0.82, 0.73, 0.6]; // sn: dibine çekilen çubuğu usta beden bu kadar tutar; o sırada arkanın denge noktasını aşan yolunun kalan payı
 /**
  * Öğrenilmiş stoppie (data/skills.js, 0..5): bölge genişler, yalpa azalır. Çubuğu dibine çekene beden karşı koyar: arka sınıra nerve sn'de varır, her basamakta bir öncekinin üçte birinden çok daha geç; yardımsız düzeyde en usta da
  * hızlıyken sonunda gidonun üstünden uçar. Ağırlığını önde tutan bedenin freni daha az yer (bite): yol uzar. 0 düzeyin kendisidir.

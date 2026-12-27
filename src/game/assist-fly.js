@@ -10,6 +10,8 @@ import { sea } from './assist-look.js';
  */
 export const SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2; const G = 12;
 const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1; // SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
+/** Dudaktan bu kadar saniye önce istenen zıplayış dudağa saklanır (assist.js). pop: basınca zıplayan düzen; öbüründe bırakınca zıplanır. */
+export const waitOf = (pop, k) => (pop ? 0.15 + 0.6 * gain('transfer', k) : 0.5 * gain('transfer', k));
 /** Uçuş en çok ne kadar düzeltilir: düzeyin yardımı (fly) ve üstüne transfer ustalığı (data/skills.js). Boya dokunmaz: usta daha yükseğe değil, daha doğru yere uçar. */
 const HAND = 0.9; export const reachOf = (P, fly) => fly + HAND * gain('transfer', P.rules.skill?.transfer);
 // Denenecek düzeltmeler, küçükten büyüğe: [ileri, yana] (-1..1)
@@ -26,10 +28,10 @@ export function createFlight({ ground, player: P, lines, fit }) {
 
   /** p bir transferin dudağında mı ve ona doğru mu gidiyor? ahead: dudaktan önce en çok bu kadar geride (m). Dudağa kalan yol F.lipD'dir. */
   function match(p = P.from, ahead = 4.6) {
-    let best = null, bd = 9; const sp = Math.hypot(P.vel.x, P.vel.z); if (sp < 2) return null;
+    let best = null, bd = 9; const sp = Math.hypot(P.vel.x, P.vel.z), far = Math.max(7, ahead + 1) ** 2; if (sp < 2) return null;
     for (const L of lines.transfers) {
       if (L.t.feat) continue; // üçlü sürücünün kendi işidir
-      const dx = p.x - L.lipX, dz = p.z - L.lipZ; if (dx * dx + dz * dz > 49) continue;
+      const dx = p.x - L.lipX, dz = p.z - L.lipZ; if (dx * dx + dz * dz > far) continue;
       const a = dx * L.dirX + dz * L.dirZ, b = Math.abs(dx * L.dirZ - dz * L.dirX), dir = (P.vel.x * L.dirX + P.vel.z * L.dirZ) / sp;
       if (a < -ahead || a > 1.6 || b > L.t.from.w / 2 + 1.3 || Math.abs(p.y - L.lipY) > 1.6 || dir < (L.side && a < -2 ? 0.9 : 0.72)) continue; const d = b + (1 - dir) * 6; if (d < bd) { bd = d; best = L; F.lipD = -a; }
     } return best;

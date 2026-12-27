@@ -1,11 +1,10 @@
 import { clamp, damp, lerp, sat, smooth, wrap } from '../core/math.js';
 import { RULES } from './physics.js';
-import { gain } from '../data/skills.js';
 import { CRUISE as ROLL } from './wheelie.js';
 import { BOUNDS } from '../world/layout.js';
 import { createLines } from './assist-lines.js';
 import { createLook, sea, CLEAR, WALL, WATER } from './assist-look.js';
-import { createFlight, ALONG, SIDE, reachOf } from './assist-fly.js';
+import { createFlight, ALONG, SIDE, reachOf, waitOf } from './assist-fly.js';
 import { createFit } from './assist-fit.js';
 import { createTrickPicker } from './assist-trick.js';
 import { createComeback } from './assist-comeback.js';
@@ -141,15 +140,15 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   let crisp = false, pressed = false, saved = false, waited = 0, twice = false, buffer = 0, owed = 0; // buffer: inmeden az önce basıldı (physics.js POP), owed: istenen kalkışı fizik henüz yapmadı (yerine yeni konan bisiklet bir an zıplamaz)
   const CRISP = 0.012, feat = () => P.speed > 11.8 && lines.transfers.some(({ t, lipX, lipZ }) => t.feat && Math.abs(P.pos.z - lipZ) < 1.8 && Math.abs(P.pos.x - lipX) < t.from.w / 2); // sn: üçlünün dudağında tam kenarda basan kendi gücüyle, tam boy uçar; üç kola hızı yetmeyene yardım ikinci kolu buldurur
   function early(input, dt) {
-    if (!rules.pop) { patience(input, dt); pressed = !!input.jump; return; } if (owed > 0) { owed -= dt; if (P.lift.t > 0.2) launch(1); else owed = 0; } const eye = SAVE + 0.6 * gain('transfer', rules.skill?.transfer), seen = eye > SAVE && (saved || !(P.squat > 0)) && flight.match(P.pos, 7) ? (flight.lipD - HB) / Math.max(P.speed, 2) - dt * 1.2 : 99, /* usta, hattın çizgisinde olmasa da gittiği dudağı görür */ lip = Math.min(sure < 90 ? sure - (L.fly >= 1 ? dt * 1.5 : EDGE) : 99, L.fly >= 1 ? fit.edge(P.speed) - dt * 1.2 : 99, seen < eye ? seen : 99), far = seen > 0 && seen < eye || lines.cur?.kind === 'transfer' && lines.w * grip > 0.25, near = lip > 0 && !(P.squat > 0) && !(saved && waited > HOLD) && lip < (far ? HOLD : SAVE), press = buffer > 0 || input.jump && !pressed;
+    if (!rules.pop) { patience(input, dt); pressed = !!input.jump; return; } if (owed > 0) { owed -= dt; if (P.lift.t > 0.2) launch(1); else owed = 0; } const eye = waitOf(true, rules.skill?.transfer), seen = eye > SAVE && (saved || !(P.squat > 0)) && flight.match(P.pos, 9) ? (flight.lipD - HB) / Math.max(P.speed, 2) - dt * 1.2 : 99, /* usta, hattın çizgisinde olmasa da gittiği dudağı görür */ lip = Math.min(sure < 90 ? sure - (L.fly >= 1 ? dt * 1.5 : EDGE) : 99, L.fly >= 1 ? fit.edge(P.speed) - dt * 1.2 : 99, seen < eye ? seen : 99), far = seen > 0 && seen < eye || lines.cur?.kind === 'transfer' && lines.w * grip > 0.25, near = lip > 0 && !(P.squat > 0) && !(saved && waited > HOLD) && lip < (far ? HOLD : SAVE), press = buffer > 0 || input.jump && !pressed;
     pressed = !!input.jump; buffer = 0; if (P.squat > 0) { if (P.squat <= dt * 1.01 || lip < dt * 1.5) launch(1); return; } /* çömeldi: uçuş, tekerlerin kalkacağı yerden hesaplanır */ if (press) flight.crisp = crisp = near && lip < CRISP * P.speed; if (twice && P.lift.t > 0.32) { twice = false; saved = true; waited = 0; }
     if (press && near) { if (far && lip > SAVE && launch(1)) return; saved = true; waited = 0; } waited += dt; if (!saved) { if (press && (P.crouch > 0.4 || lip < dt * 1.5)) launch(1); return; } // dudağın üstünde çömelmeye yer yok
     saved = near; out.jump = !near; out.brace = near; if (!near && !(crisp && feat())) launch(1);
   }
-  /** Kurmalı düzende transfer ustası: dudağa az kala bırakılan Zıpla dudakta patlar (WAIT: ustalığın tamında sn). Dudağı kaçıran, zaten kenardan ayrılınca zıplar (physics.js). */
-  const WAIT = 0.3; let kept = 0;
+  /** Kurmalı düzende transfer ustası: dudağa az kala bırakılan Zıpla dudakta patlar (waitOf). Dudağı kaçıran, zaten kenardan ayrılınca zıplar (physics.js). */
+  let kept = 0;
   function patience(input, dt) {
-    if (pressed && !input.jump) kept = WAIT * gain('transfer', rules.skill?.transfer); if (!(kept > 0)) return; kept = input.jump || !flight.match(P.pos, 6) || flight.lipD - HB < P.speed * dt * 1.5 || (flight.lipD - HB) / Math.max(P.speed, 2) > kept ? 0 : kept - dt; if (kept > 0) out.jump = true;
+    if (pressed && !input.jump) kept = waitOf(false, rules.skill?.transfer); if (!(kept > 0)) return; kept = input.jump || !flight.match(P.pos, 7) || flight.lipD - HB < P.speed * dt * 1.5 || (flight.lipD - HB) / Math.max(P.speed, 2) > kept ? 0 : kept - dt; if (kept > 0) out.jump = true;
   }
   /** Zıplayış başlıyor: merdivene inilecekse kalkış hızını seçilen basamak belirler. Transferin rampasında erken basan ya buradan kutuya uçar ya da rampaya inecek kadar alçak zıplar, dudakta bir daha (twice). lo: arka tekeri kenardan aşıran en alçak zıplayış. */
   function launch(who) {

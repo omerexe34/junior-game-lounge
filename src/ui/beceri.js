@@ -1,17 +1,17 @@
 import { PRICE, SKILLS, TOP, gain, skillById } from '../data/skills.js';
 import { deriveStats, worn } from '../data/catalog.js';
-import { SIDE } from '../game/assist-fly.js';
+import { waitOf } from '../game/assist-fly.js';
 import { hopHeight } from '../game/physics.js';
-import { levelAt } from '../game/wheelie.js';
+import { LEVELS, levelAt } from '../game/wheelie.js';
 import { coins, num, pct, t } from '../i18n/index.js';
 import { cls, h, replay, text } from './dom.js';
 import { ilerle } from './oge.js';
 
-const HANDS = { kolay: 1, normal: 0.4, pro: 0 }, SURE = 800; // düzeyin uçuş yardımı (assist.js LEVELS.fly); ms: alımdan sonra Öğren bu kadar dinlenir, çift dokunuş sıradakini de almasın
+const SURE = 800; // ms: alımdan sonra Öğren bu kadar dinlenir, çift dokunuş sıradakini de almasın
 /** Basamağın oyundaki gerçek sayısı, birimiyle: oyuncunun yardım düzeyi ve şimdiki bisikletiyle. */
-export function figure(id, k, { level, loadout }) {
+export function figure(id, k, { level, loadout, pop }) {
   const g = gain(id, k); if (id === 'wheelie') return t('{n} s', { n: num(Math.round(levelAt(level, k).stay)) }); if (id === 'stoppie') return t('{n} m', { n: num(Math.round(10.6 * (1 + g))) }); // 30 km/sa ile, ölçülmüş
-  if (id === 'hop') return t('{n} cm', { n: num(Math.round(hopHeight(deriveStats(loadout), worn(loadout, 'bike').geo, k) * 100)) }); if (id === 'transfer') { const w = HANDS[level] ? HANDS[level] * (1 + g) : 0.35 * g; return t('{n}°', { n: num(Math.atan(SIDE * w) * 57.2958, HANDS[level] === 1 ? 0 : 1) }); }
+  if (id === 'hop') return t('{n} cm', { n: num(Math.round(hopHeight(deriveStats(loadout), worn(loadout, 'bike').geo, k) * 100)) }); if (id === 'transfer') return t('{n} s', { n: num(waitOf(pop, k), 2) });
   return id === 'landing' ? t('{n}°', { n: num(Math.round(13 * (1 + g))) }) : pct(g);
 }
 
@@ -29,7 +29,7 @@ export function createSkillShelf(ctx, { items, acts, title, lead, more, chart })
       () => { const same = sel === s.id; sel = s.id; fresh = false; if (!same) show(); draw(); }, { role: 'option', 'aria-selected': s.id === sel, 'aria-label': `${t(s.name)}, ${t('Level {n}', { n: num(q.level) })}` }); b._id = s.id; return b;
   }
   function draw() {
-    const D = S().data, s = skillById[sel], q = S().lesson(sel), to = Math.min(TOP, q.level + 1), had = items.contains(document.activeElement), who = { level: HANDS[D.settings.assist] === undefined ? 'kolay' : D.settings.assist, loadout: D.loadout }, what = t(s.next, { n: figure(sel, to, who) }), full = PRICE[q.level] || 0, off = !q.top && q.cost < full;
+    const D = S().data, s = skillById[sel], q = S().lesson(sel), to = Math.min(TOP, q.level + 1), had = items.contains(document.activeElement), level = LEVELS[D.settings.assist] ? D.settings.assist : 'kolay', who = { level, loadout: D.loadout, pop: level === 'kolay' && D.settings.controls !== 'klasik' }, what = t(s.next, { n: figure(sel, to, who) }), full = PRICE[q.level] || 0, off = !q.top && q.cost < full;
     const at = Math.floor(q.at), need = q.need; items.replaceChildren(...SKILLS.map(shelf)); if (had && !ctx.touch) items.querySelector('[aria-selected=true]').focus();
     text(title, t(s.name)); text(lead, q.top ? what : t('Level {n}: {what}, now {was}', { n: num(to), what, was: figure(sel, q.level, who) })); text(more, fresh || q.top ? t(s.hint) : off ? t('Practice took {money} off', { money: coins(full - q.cost) }) : t('Practice makes it cheaper, a full bar is free')); lead.hidden = more.hidden = false;
     text(work, `${t(s.learn)}, ${s.unit ? t('{n} / {of} m', { n: num(at), of: num(need) }) : `${num(at)} / ${num(need)}`}`); bar.set(q.done); chart.replaceChildren(row); chart.hidden = q.top;
