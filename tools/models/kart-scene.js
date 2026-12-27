@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createBike } from '../../src/models/bike.js';
 import { pictureOf } from '../../src/models/bike-kit.js';
+import { BONE, PITCH } from '../../src/models/bike-spec.js';
+import { DRIVES, STOCK_DRIVE } from '../../src/models/drive-kit.js';
 import { SCALE } from '../../src/models/builder.js';
+import { ChainPath } from '../../src/models/flex.js';
 import { pack } from '../../src/models/packs.js';
 import { image, imageNames } from '../../src/models/images.js';
 import { createRider } from '../../src/models/rider.js';
@@ -17,15 +20,15 @@ const KIN = ['firtina', 'poyraz', 'yoruk', 'keci', 'taklaci']; // dükkândaki p
  * Bisikletten tek parça: ağda yalnız keep(yuva, malzeme, [x, y, z], noktalar) diyen üçgenler kalır (yuvalar: bike-build.js b.of; noktalar: bike.points). bring(aynıları): o üçgenleri kaydıran pay (m), birbirinden uzak parçaları yan yana getirir.
  * dir: bakış yönü, roll: kameranın o yön çevresindeki eğimi (rad ya da ölçü setinden hesap).
  */
-function partShot(i, dir, keep, { bring = null, roll = 0 } = {}) {
+function partShot(i, dir, keep, { bring = null, roll = 0, ...rest } = {}) {
   const bike = i.bike || KIN.find(id => fits(i, byId[id])), b = createBike({ ...DEFAULT_LOADOUT, bike, [i.slot]: byId[i.id] ? i.id : FACTORY[i.slot] }, { quality: { level: 'high' } }); b.update({ crank: 0, steer: 0, wheelF: 0.2, wheelR: 0.2 });
   const mats = b.mats, g = b.group.children[0].geometry, I = g.index.array, M = g.attributes.aMix.array, P = g.attributes.position.array, at0 = P.slice(), parts = g.userData.parts, k = SCALE / 32767, out = [];
   for (let t = 0, at = 0; t < g.userData.main; t += 3) {
-    while (parts[at + 1]?.[1] <= t) at++; const slot = parts[at][0], v = I[t] * 4, mat = mats[M[v]], p = [at0[v] * k, at0[v + 1] * k, at0[v + 2] * k]; if (!keep(slot, mat, p, b.points)) continue; const d = bring?.(slot, mat, p, b.points);
-    if (bring && [1, 2].some(e => { const c = I[t + e] * 4; return !bring(slot, mat, [at0[c] * k, at0[c + 1] * k, at0[c + 2] * k], b.points) !== !d; })) continue; // iki parçayı bağlayan üçgen (hortum) kayınca kare boyu uzuyordu
+    while (parts[at + 1]?.[1] <= t) at++; const slot = parts[at][0], v = I[t] * 4, mat = mats[M[v]], p = [at0[v] * k, at0[v + 1] * k, at0[v + 2] * k]; if (!keep(slot, mat, p, b.points, g.attributes.aUv.array[I[t] * 2] >> 8)) continue; const d = bring?.(slot, mat, p, b.points, M[v + 2]);
+    if (bring && [1, 2].some(e => { const c = I[t + e] * 4; return !bring(slot, mat, [at0[c] * k, at0[c + 1] * k, at0[c + 2] * k], b.points, M[c + 2]) !== !d; })) continue; // iki parçayı bağlayan üçgen (hortum) kayınca kare boyu uzuyordu
     for (let e = 0; e < 3; e++) { const c = I[t + e]; out.push(c); if (d) for (let n = 0; n < 3; n++) P[c * 4 + n] = at0[c * 4 + n] + d[n] / k; }
   }
-  I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); return { group: b.group, dir, roll: typeof roll === 'function' ? roll(b.spec, pack(bike).meta) : roll, dispose: () => b.dispose() };
+  I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); return { ...rest, group: b.group, dir, roll: typeof roll === 'function' ? roll(b.spec, pack(bike).meta) : roll, dispose: () => b.dispose() };
 }
 function bikeShot(l, dir) { const b = createBike({ ...DEFAULT_LOADOUT, ...l }, { quality: { level: 'high' }, planted: true }); b.update({ crank: 0.55, steer: 0, wheelF: 0.2, wheelR: 0.2 }); return { group: b.group, dir, dispose: () => b.dispose() }; }
 /** Arka yüz (gözlük kayışının içi gibi) resimsiz kalır: yazı tersten okunmasın. */
@@ -52,6 +55,20 @@ function shoes() { // önde sol tekin dış yanı, arkada sağ tek hafif dönük
   const at = s => { const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), s ? -Math.PI / 2 + 0.42 : -Math.PI / 2 - 0.10); return seat([(s ? -1 : 1) * 0.17, 0, 0.05], q, s ? [0.055, 0, -0.115] : [-0.02, 0, 0.0]); };
   return k => (k === B.foot || k === B.toe || k === B.shin || k === B.knee ? at(0) : k === B.foot + SIDE_N || k === B.toe + SIDE_N || k === B.shin + SIDE_N || k === B.knee + SIDE_N ? at(1) : null);
 }
+/** Zincir kartta bisikletteki yolunda değil, kutudan çıkmış gibi sarılı durur: yarıçapı büyüyen beş yarım çember ve dışarı uzanan ucu. -> bakla sayısı */
+const COIL = { r: 0.0215, step: 0.0052, tail: 0.052 }, coilLen = [0, 1, 2, 3, 4].reduce((q, k) => q + Math.PI * (COIL.r + k * COIL.step), COIL.tail), LINKS = Math.floor(coilLen / PITCH);
+let coiled = false; const real = ChainPath.prototype.update;
+ChainPath.prototype.update = function (...a) {
+  real.apply(this, a); if (!coiled) return; let y = 0.9, z = 0, w = 2.2; for (let k = 0; k < 5; k++) { const r = COIL.r + k * COIL.step; if (k) { y -= COIL.step * Math.cos(w); z += COIL.step * Math.sin(w); } this.data.set([y, z, r, 1, w, w - Math.PI, Math.PI * r, k === 4 ? 1 : 0], k * 8); w -= Math.PI; }
+  this.info.set([9, PITCH, 0]);
+};
+function chainShot(i) { coiled = true; try { return partShot(i, [-1, 0.42, 0.5], (s, m, p, q, link) => s === 'chain' && link < LINKS, { metal: true }); } finally { coiled = false; } }
+/** Metal için ışıklı oda: düz çelik ve eloksal yalnız karşısındakini yansıtır, sade odada karşısı karanlıktı ve altın ruble siyah görünüyordu. Bakanın arkası parlak, yukarısı aydınlık, altı koyudur. */
+function lightRoom() {
+  const g = new THREE.SphereGeometry(5, 48, 32), P = g.attributes.position, C = new Float32Array(P.count * 3), n = V(), front = V(-1, 0.12, 0.15).normalize(), sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  for (let k = 0; k < P.count; k++) { n.fromBufferAttribute(P, k).normalize(); const f = sm(-0.1, 0.75, n.dot(front)) * (0.82 + 0.4 * n.y) * 1.5, top = sm(0.35, 0.9, n.y) * 1.5, L = 0.12 + Math.max(f, top); C.set([L, L * 0.985, L * 0.96], k * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); const s = new THREE.Scene(); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false }))); return s;
+}
 const has = (...s) => (slot, name) => s.includes(slot) && !/^corap/.test(name);
 const SHOT = {
   bike: i => bikeShot({ bike: i.id }, [-1, 0.10, 0.30]),
@@ -65,6 +82,8 @@ const SHOT = {
   rims: i => partShot(i, [1, 0.06, 0.4], (s, m, [, , z]) => /^(wheels|rims)$/.test(s) && z > 0 && !/^(tread|wall)$/.test(m)),
   bar: i => partShot(i, [0.80, 0.42, 0.55], s => s === 'bar', { roll: 0.3 }),
   hub: i => partShot(i, [0.85, 0.3, 0.45], (s, m, [, , z]) => s === 'rims' && z < 0),
+  mech: i => partShot(i, [-1, 0.10, 0.34], (s, m, [x, , z]) => s === 'mech' && x < 0 && z < -0.3, { bring: (s, m, p, q, bone) => { const d = DRIVES[i.model || STOCK_DRIVE[i.bike]]; return bone === BONE.wheelR && d?.mech ? (/12|9/.test(d.cass) ? [0, -0.10, 0.185] : [0, -0.085, 0.137]) : null; }, metal: true }), // aktarıcı ile rublesi yan yana: üst üste dururken küçük kalıyordu; kumanda gidonda kalır
+  chain: chainShot,
   grips: i => partShot(i, [0.5, 0.35, 0.8], (s, m, [x]) => s === 'grips' && x > 0, { roll: 0.5 }),
   saddle: i => partShot(i, [0.9, 0.42, 0.35], s => s === 'saddle'),
   pedals: i => partShot(i, [0.75, 0.75, 0.5], (s, m, [x]) => s === 'pedals' && x > 0),
@@ -86,12 +105,12 @@ function stockItem(id) { const { slot } = byId[id.split('.')[0]]; return { id, s
 export async function shoot(list, ss = 3) {
   await Promise.all(imageNames.map(n => image(n).ready));
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); installToneMapping(renderer); renderer.toneMappingExposure = 0.84; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), cam = new THREE.PerspectiveCamera(13, 1, 0.1, 60), out = {}; scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.62;
+  const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), cam = new THREE.PerspectiveCamera(13, 1, 0.1, 60), out = {}; scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.62; const room = scene.environment; let shine = null;
   const key = new THREE.DirectionalLight('#fff4e2', 2.7), rim = new THREE.DirectionalLight('#dcebff', 1.7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.008; for (const e of ['left', 'right', 'top', 'bottom']) key.shadow.camera[e] = (e === 'left' || e === 'bottom' ? -1 : 1) * 1.25; scene.add(key, key.target, rim, rim.target);
   const gl = renderer.getContext(), cv = document.createElement('canvas'), g = cv.getContext('2d');
   for (const [id, { w, h }] of list) {
     const P = [Math.round(240 * w / h), 240], px = new Uint8Array(P[0] * P[1] * 4); cv.width = w; cv.height = h;
-    const item = byId[id] && id !== FACTORY[byId[id].slot] ? byId[id] : stockItem(id), s = SHOT[item.slot](item); scene.add(s.group); scene.environmentIntensity = s.env || 0.62; await new Promise(r => setTimeout(r, 40)); const dir = V(...s.dir).normalize(), right = V().crossVectors(V(0, 1, 0), dir).normalize(), c = V(0, /helmet|goggles|camera/.test(item.slot) ? 1.6 : 0.9, 0); s.group.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    const item = byId[id] && id !== FACTORY[byId[id].slot] ? byId[id] : stockItem(id), s = SHOT[item.slot](item); scene.add(s.group); scene.environment = s.metal ? (shine ||= pm.fromScene(lightRoom(), 0.01).texture) : room; scene.environmentIntensity = s.env || (s.metal ? 1 : 0.62); await new Promise(r => setTimeout(r, 40)); const dir = V(...s.dir).normalize(), right = V().crossVectors(V(0, 1, 0), dir).normalize(), c = V(0, /helmet|goggles|camera/.test(item.slot) ? 1.6 : 0.9, 0); s.group.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     cam.fov = 18; cam.aspect = w / h; cam.position.copy(c).addScaledVector(dir, 9); cam.up.set(0, 1, 0).applyAxisAngle(dir, s.roll || 0); cam.lookAt(c); cam.clearViewOffset(); cam.updateProjectionMatrix();
     key.position.copy(c).addScaledVector(dir, 3).addScaledVector(right, -2.2).add(V(0, 3.4, 0)); key.target.position.copy(c); rim.position.copy(c).addScaledVector(dir, -2.4).addScaledVector(right, 2.6).add(V(0, 1.8, 0)); rim.target.position.copy(c);
     for (let k = 0; k < 2; k++) { // iki turda kadraj: önce geniş, sonra bulunan kutuya

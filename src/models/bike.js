@@ -10,7 +10,8 @@ import { BONE, makeSpec, makeLinkState, solveLink } from './bike-spec.js';
 import { assembleSteps, ownParts } from './bike-build.js';
 import { kitOf, stockName } from './bike-kit.js';
 import { shockInk } from './shock-kit.js';
-import { CHAIN } from './flex.js';
+import { CHAIN, jockeys, swingAt, swingOf } from './flex.js';
+import { driveKey } from './drive-kit.js';
 import { discPart, discSize } from './disc-kit.js';
 import { forkPrint } from './fork-kit.js';
 import { Lights, WORLD, carry } from './lite-light.js';
@@ -29,7 +30,7 @@ const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında 
 const HARDTAIL_SAG = 0.07; // game/physics.js: arka yolu olmayan bisiklette kullanılan en küçük süspansiyon yolu
 const SIDES = [1, -1], REAR = [BONE.arm, BONE.stay, BONE.rock, BONE.shockA, BONE.shockB, BONE.spring], BONES = Object.keys(BONE).length;
 const LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 2], lean: [1, 3] }; // [vitrin, oyun]: garajda telefon da en ayrıntılı modeli gösterir, oda boştur. lean: quality.lean
-const OWN = ['hub', 'rotor', 'fork', 'shock', 'bar', 'grips', 'saddle', 'pedals'];
+const OWN = ['hub', 'rotor', 'fork', 'shock', 'bar', 'grips', 'saddle', 'pedals', 'mech', 'chain'];
 
 const UP = new THREE.Vector3(0, 1, 0), SIDE = new THREE.Vector3(1, 0, 0), _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
 /** Bisiklet düzleminde: p0 noktasını p1'e taşıyan, x çevresinde a kadar dönme. [y, z] çiftleri. */
@@ -68,7 +69,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   function* dressing(l) {
     const get = s => worn(l, s), item = get('bike'), paint = get('paint'), set = { brake: get('brakes'), tire: get('tires'), rim: get('rims'), second: get('paint2') }; for (const s of OWN) set[s] = get(s);
     const k = [item, paint, ...Object.values(set)].map(i => i.id).join('|'); if (k === key) return;
-    set.show = planted; const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = (tire.tread || tire.knob) + (tire.whole ? '+' : ''), shape = [item.id, q.forkId, q.shockId, shockInk(item, set.shock), q.rise, !!set.bar.brace, kit.grip, kit.saddle, ownParts(item, set), kit.pedal, brake.model + (brake.calC ? '+' : '') + (brake.levC ? '+' : ''), discPart(set.rotor, discSize(item, brake, set.rotor)), tread].join('|');
+    set.show = planted; const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = (tire.tread || tire.knob) + (tire.whole ? '+' : ''), shape = [item.id, q.forkId, q.shockId, shockInk(item, set.shock), q.rise, !!set.bar.brace, kit.grip, kit.saddle, ownParts(item, set), kit.pedal, driveKey(set.mech, set.chain), brake.model + (brake.calC ? '+' : '') + (brake.levC ? '+' : ''), discPart(set.rotor, discSize(item, brake, set.rotor)), tread].join('|');
     const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || STYLE[item.id]?.rimText || 'FAITH F22', ...(STYLE[item.id]?.rimTag && { rimTag: STYLE[item.id].rimTag }), forkText: forkPrint(q.fork, fork, q.geo.travelF, item.id) || `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}`, ...(tire.whole && { whole: tire.whole === true ? '1' : tire.whole }) }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
     const same = mesh?.userData.shape === shape; let a = same ? A : lod ? geoCache.get(shape) : null, fresh = null, done = false; if (!a) { a = yield* assembleSteps(item, set, level, { shadow: lod ? 0 : shade, flex: !!flex, far: !!own && game && level < 3 }); if (lod) geoCache.set(shape, a); }
     try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
@@ -115,8 +116,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     const { lever } = A; B[BONE.leverL].multiplyMatrices(front, about(_m, lever.pL, lever.aL, lever.pull * sat(last.brakeF || 0) - hurt.leverL)); B[BONE.leverR].multiplyMatrices(front, about(_m, lever.pR, lever.aR, lever.pull * sat(last.brakeR || 0) + hurt.leverR));
     if (hurt.yaw || hurt.pitch) B[BONE.seat].multiplyMatrices(frame, about(_m, rest.seat, UP, hurt.yaw)).multiply(about(_m, rest.seat, SIDE, hurt.pitch)); else B[BONE.seat].copy(frame);
     if (o.jock0) {
-      const a = cR * 0.42 + hurt.slap, ca = Math.cos(a), sa = Math.sin(a), ky = o.jock1[0] - o.jock0[0], kz = o.jock1[1] - o.jock0[1]; B[BONE.cage].multiplyMatrices(carrier, planar(_m, a, o.jock0, o.jock0)); jA[0] = o.jock0[0]; jA[1] = o.jock0[1]; jB[0] = jA[0] + ca * ky - sa * kz; jB[1] = jA[1] + sa * ky + ca * kz;
-      if (o.fs) for (const p of [jA, jB]) { const arm = o.axleOn === 'arm', piv = arm ? o.P1 : o.P2, to = arm ? o.P1 : link.P2, w = arm ? link.arm : link.stay, c = Math.cos(w), n = Math.sin(w), y = p[0] - piv[0], z = p[1] - piv[1]; p[0] = to[0] + c * y - n * z; p[1] = to[1] + n * y + c * z; }
+      const a = swingAt(swingOf(o), cR) + hurt.slap, p = o.pivot || o.jock0; B[BONE.cage].multiplyMatrices(carrier, planar(_m, a, p, p)); jockeys(o, link, a, jA, jB);
     } else B[BONE.cage].copy(frame);
     if (flex) { const C = A.chain; C.update(crank, rear, jA, jB); flex.uChainI.value.set(C.info[0], C.info[1], C.info[2], -o.chainX - (C.off === 1 ? 0.009 : 0)); flex.uAxisD.value.w = steer - whip; const W = flex.uBend.value; W[0].z = hurt.wheelF; W[0].w = hurt.tyreF; W[1].z = hurt.wheelR; W[1].w = hurt.tyreR; W[2].z = hurt.bar; W[2].w = hurt.loose; }
     flush();
