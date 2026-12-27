@@ -140,7 +140,7 @@ class Insan:
         for a in (1, -1): s.bacak(a, np.clip((.90 - boy) / .40 - .22, .3, 1.2))
     def ayak(s):
         u = s.kim.get('ayak', {})
-        for a in (1, -1): g = K.ayakkabi(s.S, a, u.get('taban', .024), bilek=u.get('bilek', .105)); s.ekle('ayak', g, [(None, None), ([1, 3, 4], [0, 2, 4, 6, 8, 10]), ([1, 4], [0, 4, 6, 10]), ([1, 4], [0, 4, 6, 10])], 'ayak', u.get('yuva', 0), .20, sis=False, yon=orta, oku=lambda uv: uv * [.60, 1])
+        for a in (1, -1): g = K.ayakkabi(s.S, a, u.get('taban', .024), bilek=u.get('bilek', .146 if s.altur == 'pantolon' else .105)); s.ekle('ayak', g, [(None, None), ([1, 3, 4], [0, 2, 4, 6, 8, 10]), ([1, 4], [0, 4, 6, 10]), ([1, 4], [0, 4, 6, 10])], 'ayak', u.get('yuva', 0), .20, sis=False, yon=orta, oku=lambda uv: uv * [.60, 1])
 
     # ------------------------------------------------------------ hepsi bir arada
     def kur(s):
