@@ -359,6 +359,32 @@ def cevir(v, t, m, kv, kt, kn, tur=8):
     return t
 
 
+# ---------------------------------------------------------------- sade ağa kazıma
+def kazi(v, t, m, isler, etiket):
+    """Sadeleşmiş (yarım) ağın üstüne çokgenleri kesin çizgiyle işler: yarık, amblem, şerit ve yazı karesi sadeleştirmeye hiç girmez, köşesi tam kalır. Üçgen, çokgenin içinde ve dışında kalan parçalara ayrılır; parçalar üçgenin kendi düzlemindedir, biçim değişmez.
+    isler: [(etiket adı ya da None (yüz atılır), iz, çokgen [(a, b)], koşul(c, n) -> maske)], sonraki öncekinin üstüne yazar. iz: 'yan' | 'on' | 'ust' ya da işlev(p) -> (N, 2)."""
+    P = [shapely.Polygon(q) for _, _, q, _ in isler]
+    for i, (ad, iz, _, kosul) in enumerate(isler):
+        g = iz if callable(iz) else (lambda p, j=DUZLEM[iz]: np.stack([np.abs(p[:, 0]) if j[0] == 0 else p[:, j[0]], p[:, j[1]]], 1)); c = v[t].mean(1); n = birim(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])); q = g(v); U = q[t]; pol = P[i]; al = kosul(c, n) & (np.abs((U[:, 1, 0] - U[:, 0, 0]) * (U[:, 2, 1] - U[:, 0, 1]) - (U[:, 2, 0] - U[:, 0, 0]) * (U[:, 1, 1] - U[:, 0, 1])) > 1e-10)
+        uc = shapely.polygons(U); al &= shapely.intersects(uc, pol) & (shapely.area(shapely.intersection(shapely.make_valid(uc), pol)) > 1e-10); V, T, M = [v], [t[~al]], [m[~al]]; k0 = len(v)
+        for j in np.flatnonzero(al):
+            A = np.column_stack([U[j], np.ones(3)]); A_ = np.linalg.inv(A.T); w0 = v[t[j]]; ters = np.linalg.det(A) < 0
+            for bolum, et in ((uc[j].intersection(pol), None if ad is None else etiket.index(ad)), (uc[j].difference(pol), m[j])):
+                if et is None or bolum.is_empty: continue
+                for u in shapely.get_parts(shapely.constrained_delaunay_triangles(bolum)):
+                    x = np.array(u.exterior.coords)[:3]
+                    if u.area < 1e-11: continue
+                    if u.exterior.is_ccw == ters: x = x[::-1]
+                    V.append(np.column_stack([x, np.ones(3)]) @ A_.T @ w0); T.append(np.arange(k0, k0 + 3)[None]); M.append([et]); k0 += 3
+        v, t, m = np.vstack(V), np.vstack(T), np.concatenate(M); a = cKDTree(v).query_pairs(2e-6, output_type='ndarray')  # ortak kenarda iki üçgenin bulduğu köşeler birleşir
+        if len(a):
+            from scipy.sparse import coo_matrix
+            from scipy.sparse.csgraph import connected_components
+            _, k = connected_components(coo_matrix((np.ones(len(a), np.int8), a.T), shape=(len(v),) * 2), directed=False); _, f = np.unique(k, return_index=True); v, t = v[f], k[t]
+        q = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2]); t, m = t[q], m[q]; v, t = derle(v, t)
+    return sade(v, t, m, 0, None, 60, 2e-12)  # düzlemi bozmadan birleşebilen parçalar birleşir
+
+
 # ---------------------------------------------------------------- normaller, görünürlük, aynalama
 def yonler(v, t, kv, kt, kn, r=(.0012, .009), us=6, aci=32, dar=0.):
     """Sade ağın köşe normalleri ilk yüzeyden okunur: köşenin çevresindeki, yüzle aynı yana bakan ilk üçgenlerin alan ağırlıklı ortalaması. Aralarındaki açı 'aci'dan küçük yüzler ortak normal alır (yumuşak geçiş), büyükse kenar keskin kalır.
@@ -400,13 +426,13 @@ def ayna(v, n, t, m):
 def icinde(g, iz=.0004):
     """Boya sınaması: oyuğun tabanı da duvarı da içeride sayılır (nokta yüzün baktığı yana, oyuğun içine iz kadar kayar); kenarda tırtık olmaz."""
     return lambda p, n: g(p + n * iz) < 0
-def yont(f, lo, hi, h, hedef, renk=(), kes=(), etiket=('govde',), ilk=24000, aci=32, dar=0., ozel=None, engel=()):
+def yont(f, lo, hi, h, hedef, renk=(), kes=(), etiket=('govde',), ilk=24000, aci=32, dar=0., ozel=None, engel=(), oy=()):
     """Alanı yontup bütün (iki yanlı) sade ağ döner: köşe, normal, üçgen, köşe başına etiket sırası.
-    renk: [(etiket adı, sınama(yer, yön) -> doğru/yanlış)], sonraki öncekini ezer; kes: sınırın geçtiği alanlar (g = 0 çizgisi ağa işlenir). hedef: iki yanın üçgen sayısı. ozel(yer) -> 0..1: önem çarpanı. engel: içeriyi kapatan ağlar (arkasında kalan yüz atılır)."""
+    renk: [(etiket adı, sınama(yer, yön) -> doğru/yanlış)], sonraki öncekini ezer; kes: sınırın geçtiği alanlar (g = 0 çizgisi ağa işlenir). hedef: iki yanın üçgen sayısı. ozel(yer) -> 0..1: önem çarpanı. engel: içeriyi kapatan ağlar (arkasında kalan yüz atılır). oy: sade ağa kazınan çokgenler (kazi)."""
     v, t = kontur(f, lo, hi, h); m = np.zeros(len(t), np.int64)
     for g in kes: v, t, m = bol(v, t, g, m)
     c = v[t].mean(1); n = birim(_egim(f, c, 3e-4)); gn = birim(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])); k = (n * gn).sum(1) < .3; n[k] = gn[k]; m[:] = 0
     for ad, s in renk: m[np.asarray(s(c, n))] = etiket.index(ad)
     m = ada(v, t, m); a, b, l = sade(v, t, m, ilk) if len(t) > ilk else (v, t, m); w = gorunen(a, b, engel); g = w > 0
     for _ in range(3): q = np.zeros(len(a), bool); q[b[g].ravel()] = True; g = q[b].any(1)  # sınır tırtıklı kalmasın
-    a, b, l, w = *derle(a, b[g]), l[g], w[g]; w = np.clip(.05 + 1.5 * w, 0, 1) * (1 if ozel is None else ozel(a[b].mean(1))); a, b, l = sade(a, b, l, hedef // 2, w); b = cevir(a, b, l, v, t, n); V, N = yonler(a, b, v, t, n, aci=aci, dar=dar); return ayna(V, N, np.arange(len(V)).reshape(-1, 3), np.repeat(l, 3))
+    a, b, l, w = *derle(a, b[g]), l[g], w[g]; w = np.clip(.05 + 1.5 * w, 0, 1) * (1 if ozel is None else ozel(a[b].mean(1))); a, b, l = sade(a, b, l, hedef // 2, w); b = cevir(a, b, l, v, t, n); a, b, l = kazi(a, b, l, oy, etiket) if len(oy) else (a, b, l); V, N = yonler(a, b, v, t, n, aci=aci, dar=dar); return ayna(V, N, np.arange(len(V)).reshape(-1, 3), np.repeat(l, 3))

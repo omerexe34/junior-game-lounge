@@ -10,6 +10,7 @@ import { createRider } from '../models/rider.js';
 import { DEFAULT_LOADOUT, worn } from '../data/catalog.js';
 import { loadoutOf } from '../net/wear.js';
 import { createFlow } from './other-flow.js';
+import { createBreakage } from './kirik.js';
 import { createOtherPose } from './other-pose.js';
 import { SEAT_COLOR, createTags } from './other-tags.js';
 
@@ -38,6 +39,7 @@ const len = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 /** Isınma duruşu (raise). Sayılar kesirlidir: alanlar baştan kesirli sayı olarak yer tutar. */
 const TRY = { mode: 'ride', x: 0.5, y: 0.5, z: 0.5, vx: 0.5, vy: 0.5, vz: 6.5, yaw: 0.5, pitch: 0.1, lean: 0.1, steer: 0.1, crouch: 0.2, manual: 0.001, trick: null, k: 0.001, spin: 0.001, compF: 0.2, compR: 0.2, air: false, pedal: true, brake: false, stairs: false, skid: false, still: false, speed: 6.5, fresh: false, hidden: false };
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
+  const wrecks = { get on() { return view.fragile !== false; }, list: Array.from({ length: DOLLS }, () => createBreakage({ ground, few: true })) };
   const desk = quality.level === 'high', kind = quality.lean ? 'lean' : quality.level, deck = { height: (x, z, y, o) => { const h = ground.height(x, z, y, o); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, o) => ground.collide(x, z, r, lo, hi, o) };
   const list = [], free = [], slots = [], owns = [], seats = net.seats + 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), box = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), 2.2), sight = new THREE.Matrix4(), reach = SEEN[quality.rich ? 'high' : quality.level] || SEEN.mid, tags = createTags(scene, seats), crowd = createFarCrowd({ quality, seats: seats + 8 }), own = OWN[kind] || OWN.mid, fine = FINE[quality.level] || FINE.mid, poses = POSES[quality.level] || POSES.mid, thin = CROWD[quality.level] || CROWD.mid; for (const m of crowd.meshes) scene.add(m);
   let from = net, job = null, suit = null, ready = false, plain = null, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight, born = 0, birth = null, waiting = false, few = true, come = 0, shapes = 0, most = MOST[kind] || MOST.mid;
@@ -48,7 +50,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** Bir kişilik yer: duruşu hesaplayan sade çift (başlangıç donanımıyla, kalabalığın ortak ağına uyar), akan kemikler, renkler. Üreteç: adım adım kurulur. */
   function* raise(i) {
     const o = { lod: 1, lazy: true }, bike = createBike(DEFAULT_LOADOUT, o); yield; const rider = createRider(DEFAULT_LOADOUT, o); yield; yield* bike.dressing(DEFAULT_LOADOUT); yield; yield* rider.dressing(DEFAULT_LOADOUT); yield;
-    const q = { i, r: null, pairs: [{ bike, rider }], shape: 0, at: null, own: null, left: null, shown: '', from: '', was: 0, want: 0, close: false, blend: 1, kept: 0.001, wait: 0.001, fineT: 0.001, small: true, pose: createOtherPose({ ground, deck }), flow: createFlow(), D: new Float32Array(N), tones: tonesOf(DEFAULT_LOADOUT), look: '', wear: null, slot: null, d: 1e9, gap: 0.001, due: 0.001, a: 0.001, near: 0.001, has: false, rank: 1e9, on: false, seen: false, fine: false, vis: 0.001, hub: null, tag: { i, s: 0, x: 0.5, y: 0.5, z: 0.5, d: 0.5, a: 0.5, call: -1, near: false }, mark: { x: 0.5, z: 0.5, yaw: 0.5, color: '', name: '' }, shade: { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, k: 0.001, gap: 1e9, ride: false, v: 0.5, free: false, hub: null } };
+    const q = { i, r: null, pairs: [{ bike, rider }], shape: 0, at: null, own: null, left: null, shown: '', from: '', was: 0, want: 0, close: false, blend: 1, kept: 0.001, wait: 0.001, fineT: 0.001, small: true, pose: createOtherPose({ ground, deck, wrecks }), flow: createFlow(), D: new Float32Array(N), tones: tonesOf(DEFAULT_LOADOUT), look: '', wear: null, slot: null, d: 1e9, gap: 0.001, due: 0.001, a: 0.001, near: 0.001, has: false, rank: 1e9, on: false, seen: false, fine: false, vis: 0.001, hub: null, tag: { i, s: 0, x: 0.5, y: 0.5, z: 0.5, d: 0.5, a: 0.5, call: -1, near: false }, mark: { x: 0.5, z: 0.5, yaw: 0.5, color: '', name: '' }, shade: { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, k: 0.001, gap: 1e9, ride: false, v: 0.5, free: false, hub: null } };
     yield; q.pose.use(q.pairs[0]); for (let k = 0; k < 3; k++) { q.pose.place(TRY, 0.02, k > 0, DEFAULT_LOADOUT.bike); q.pose.pose(TRY, 0.02, k > 0, false); q.flow.strike(q.pairs[0], q.pose.turns, q.pose.by, 0.02); q.flow.flow(0.01); yield; } q.pose.release(); q.pose.reset(); q.flow.clear(); free.push(q); // denenir: duruşun kodu ilk gelenler sürerken değil, burada ısınır
   }
   function slot() {
@@ -143,6 +145,8 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** Başın tepesi, sürücünün yerinden yukarıda (m): çömelince, devrilince levha onunla iner. */
   function head(q, v) { return q.pose.doll || !q.at ? 1 : clamp(top.copy(q.at.rider.headPos).applyMatrix4(q.pose.body).y - v.y, 0.4, 2) + 0.3; }
 
+  /** Bankta oturan arkadaş alkışladı. */
+  function clapping(v) { const C = view.cues; if (C && C.n < C.list.length) { const s = C.list[C.n++]; s.name = 'alkis'; s.x = v.x; s.y = v.y + 1; s.z = v.z; s.g = 0.9; } }
   function place(q, v) { const m = q.mark; m.x = v.x; m.y = v.y; m.z = v.z; m.yaw = v.yaw; marks.push(m); }
   /** Menüde yalnız haritanın işaretleri akar. */
   function chart() { marks.length = 0; for (const q of list) { const t = q.r.track; if (t.n && !q.r.hidden && !t.view.hidden) place(q, t.view); } }
@@ -166,7 +170,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
       const want = clear(v); q.a = v.fresh ? want : damp(q.a, want, 9, dt); const a = q.a * show * q.vis, model = q.vis > 0, full = model && q.slot?.ready, own = q.own?.done && !(pose.doll && q.at !== q.own.far) ? q.own.far : null, near = q.close && !!own, solid = full && (a > 0.985 || !own), kind = own ? 'own' : 'crowd', shape = pose.doll ? q.shape : shapeNow(q);
       if (model && (q.seen || full || pose.doll)) {
         if (full || pose.doll) { settle(q); q.shown = kind; } else if (kind !== q.shown || !own && shape !== q.shape) swap(q, kind, q.shape); q.shape = shape;
-        const pair = full ? q.slot : own || pairOf(q); if (pair !== q.at) { pose.use(pair); q.at = pair; flow.clear(); } pose.place(v, dt, full || near, full || own ? q.wear.bike : SHAPES[shape].wear.bike); if (full) { pose.pose(v, dt, true, dolls < DOLLS); q.gap = 0; flow.clear(); } else { const turn = q.due < 0 || pose.doll || !flow.posed && (q.has || extra-- > 0); if (turn) strike(q, v, near); else if (!q.has) { q.vis = 0.001; continue; } /* hiç duruşu yok, sırası gelince belirir: on kişi birden ilk duruşunu aynı karede almaz */ flow.flow(q.gap + dt); }
+        const pair = full ? q.slot : own || pairOf(q); if (pair !== q.at) { pose.use(pair); q.at = pair; flow.clear(); } pose.place(v, dt, full || near, full || own ? q.wear.bike : SHAPES[shape].wear.bike); if (full) { pose.pose(v, dt, true, dolls < DOLLS); if (pose.clap) clapping(v); q.gap = 0; flow.clear(); } else { const turn = q.due < 0 || pose.doll || !flow.posed && (q.has || extra-- > 0); if (turn) { strike(q, v, near); if (pose.clap) clapping(v); } else if (!q.has) { q.vis = 0.001; continue; } /* hiç duruşu yok, sırası gelince belirir: on kişi birden ilk duruşunu aynı karede almaz */ flow.flow(q.gap + dt); }
         if (solid) { const { vf, body } = q.slot; vf.matrix.copy(pose.vf); body.matrix.copy(pose.body); vf.matrixWorldNeedsUpdate = body.matrixWorldNeedsUpdate = true; vf.visible = !pose.bikeless; body.visible = true; }
         else if (a > 0.02) {
           const doll = pose.doll ? pose.at : null, k = a > 0.985 ? 1 : a, b = q.blend = Math.min(1, q.blend + dt / BLEND), into = k * Math.min(1, b * 2), out = k * Math.min(1, 2 - b * 2); if (own) { if (full) bonesOf(q.slot, flow.C); own.bones.set(flow.C); own.place(pose.vf, pose.body, pose.bikeless, doll); own.tiny(!q.fine || tired > 0); own.show(into); own.mesh.visible = true; } else crowd.put(flow.C, q.tones, pose.vf, pose.body, pose.bikeless, into, shape, q.small);

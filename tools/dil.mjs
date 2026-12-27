@@ -64,7 +64,7 @@ export const free = k => NAMES.has(k) || BRAND.test(k) || !/\p{Ll}/u.test(k.repl
  */
 export const WAIT = [];
 /** Kataloğun başka kollarda yeniden adlandırılan bölümleri (yap/kask, yap/parca). */
-export const WAIT_SLOTS = ['armor', 'pads', 'shoes'];
+export const WAIT_SLOTS = ['armor'];
 export const waiting = file => WAIT.some(w => w.test(file));
 
 /** Oyunun kaynak dosyaları (dil tabloları dışında), depo köküne göre. */
@@ -79,7 +79,7 @@ export function collect() {
     const list = literals(read(f)); files.set(f, list); if (waiting(f)) continue;
     for (const l of list) if (!l.tpl && (/^(t|tn|mark)$/.test(l.call) || (SHOWN.test(l.text) && !l.quiet && (DATA.test(f) || (WORLD.test(f) && PROP.test(l.prop)))))) add(l.text, `${f}:${l.line}`, l.call === 'tn');
   }
-  for (const s of SLOTS) add(s.name, 'src/data/catalog.js'); for (const i of ITEMS) if (!WAIT_SLOTS.includes(i.slot)) { add(i.name, 'src/data/catalog.js'); add(i.desc, 'src/data/catalog.js'); }
+  for (const s of SLOTS) add(s.name, 'src/data/catalog.js'); for (const i of ITEMS) if (!WAIT_SLOTS.includes(i.slot) || BRAND.test(i.name)) { add(i.name, 'src/data/catalog.js'); add(i.desc, 'src/data/catalog.js'); if (i.tone) add(i.tone, 'src/data/catalog.js'); }
   for (const g of Object.values(LINES)) for (const l of Object.values(g)) for (const s of l) add(s, 'src/world/life-talk.js');
   return { keys, files };
 }

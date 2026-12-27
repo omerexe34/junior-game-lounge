@@ -90,6 +90,8 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
       for (let i = 0; i < 4 * k; i++) put(PUFF, p.x + R() * 0.6, y + 0.2, p.z + R() * 0.6, R(), 2 + Math.random() * 1.8 * k, R(), '#f2fbfb', 0.42, 0.3 * k, 0.7, 4);
     },
     /** Duvara/taşa sürten metal ve kask: teğet yönde saçılan kıvılcım + sıva tozu. */
+    /** Kırılan bisikletin kıymıkları: boya ve karbon parçacıkları. */
+    shards(x, y, z, vx, vz, n) { for (let i = 0; i < n; i++) put(GRIT, x + R() * 0.12, y + R() * 0.12, z + R() * 0.12, vx * (0.5 + Math.random() * 0.8) + R() * 2.4, 1.4 + Math.random() * 2.6, vz * (0.5 + Math.random() * 0.8) + R() * 2.4, i % 3 ? '#17181b' : '#c9ccd0', 1, 0.035 + Math.random() * 0.04, 0.9 + Math.random() * 0.4, 10, y - 1.2); },
     sparks(x, y, z, nx, nz, vx, vy, vz, n = 8, mat = 'stone') { for (let i = 0; i < n; i++) put(SPARK, x + R() * 0.08, y + R() * 0.1, z + R() * 0.08, vx * (0.3 + Math.random() * 0.5) + nx * (0.4 + Math.random()) + R(), vy * 0.3 + Math.random() * 1.6, vz * (0.3 + Math.random() * 0.5) + nz * (0.4 + Math.random()) + R(), Math.random() < 0.6 ? '#ffb04a' : '#ff7a22', 1, 0.036 + Math.random() * 0.03, 0.18 + Math.random() * 0.3, 10); for (let i = 0; i < n * 0.4; i++) puff(x, y, z, nx * 0.6 + vx * 0.1 + R() * 0.4, R() * 0.4, nz * 0.6 + vz * 0.1 + R() * 0.4, mat, 0.9); },
     /** Kaza sürüklenmesi: leğen noktası p, hız v; full: sert kask kıvılcım çıkarır. */
     scrape(p, v, mat, hard, dt) { const sp = Math.sqrt(v.x * v.x + v.z * v.z); if (sp < 1.2 || Math.random() > dt * sp * 9) return; puff(p.x + R() * 0.4, p.y, p.z + R() * 0.4, v.x * 0.2 + R(), 0.3, v.z * 0.2 + R(), mat, 1.1); if (hard && sp > 2.5 && /asphalt|cobble|stone|concrete|rock|metal/.test(mat)) api.sparks(p.x, p.y + 0.05, p.z, 0, 0, v.x, 0.5, v.z, 3, mat); },

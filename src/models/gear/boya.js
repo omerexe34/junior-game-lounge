@@ -31,6 +31,15 @@ export function line(g, pts, w, col, { dash = null, a = 1, close = false } = {})
 export function offset(pts, d) { return pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [p[0] + y / l * d, p[1] - x / l * d]; }); }
 /** Yumuşak leke: solma, kir, ışık. */
 export function glow(g, x, y, rx, ry, col, a, rot = 0) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1), [r, gg, b] = rgb(col); for (const [t, k] of [[0, 1], [0.35, 0.82], [0.7, 0.28], [1, 0]]) q.addColorStop(t, `rgba(${r},${gg},${b},${a * k})`); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); }
+/**
+ * Kırışık haritasına yumuşak oluk (xy eğim, z gölge). P: [baş, orta, son], w: yarı en, k: derinlik. Yontulan ağdaki kırışıklar 6 m arkadan görünmeyecek kadar incedir: kumaş boyalı plastik gibi dururdu.
+ */
+export function groove(n, P, w, k) {
+  const L = Array.from({ length: 15 }, (_, i) => { const t = i / 14, u = 1 - t; return [0, 1].map(c => P[0][c] * u * u + 2 * P[1][c] * u * t + P[2][c] * t * t); }), dx = P[2][0] - P[0][0], dy = P[2][1] - P[0][1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+  const band = (o0, o1, c, a) => { n.globalAlpha = a; n.fillStyle = c; n.beginPath(); const at = (i, o) => { const f = Math.sin(Math.PI * i / 14) ** 0.7 * w * o; return [L[i][0] + nx * f, L[i][1] + ny * f]; }; for (let i = 0; i < 15; i++) n.lineTo(...at(i, o0)); for (let i = 14; i >= 0; i--) n.lineTo(...at(i, o1)); n.fill(); };
+  for (const s of [1, -1]) { const c = `rgb(${128 - s * nx * 84},${128 + s * ny * 84},255)`; for (const o of [1.4, 1.1, 0.8, 0.5]) band(0, s * o, c, 0.2 * k); } // oluğa inen iki yamaç: eğim eksene döner
+  n.globalCompositeOperation = 'multiply'; for (const o of [0.9, 0.6, 0.3]) band(-o, o, 'rgb(255,255,208)', 0.4 * k); n.globalCompositeOperation = 'source-over'; n.globalAlpha = 1;
+}
 const GRAIN = {};
 /** Dokuma greni: düz rengi kırar. dir: iplik yönü payı. */
 export function grain(g, x, y, w, h, { a = 0.5, kind = 'cotton' } = {}) {

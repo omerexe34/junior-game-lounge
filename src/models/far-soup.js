@@ -3,7 +3,7 @@ import { simplify } from './simplify.js';
 
 const WHEELS = [BONE.wheelF, BONE.wheelR], RIM = 0.8, INNER = 0.79, HUB = 0.4, TYRE = [20, 16, 10]; // RIM: yarıçapın bu katından dıştaki üçgenler lastiktir; INNER: kurulan lastiğin iç kenarı; HUB: sade düzeylerde tekerin ancak bu kadar içi (göbek, disk) kalır, jantın halkası çökünce tekere giren kirişler oluyordu; TYRE: düzeylerde lastiğin köşesi (köşe başına dört üçgen)
 /** Bisiklet kemiklerinin önemi (sade düzeylerde). */
-const HEAVY = Object.entries({ frame: 3, steer: 6, lowers: 5, wheelF: 0.6, wheelR: 0.6, arm: 3, stay: 3, rock: 0.8, shockA: 0.4, shockB: 0.2, spring: 0.3, crank: 0.8, pedalL: 0.6, pedalR: 0.6, leverL: 0.1, leverR: 0.1, cage: 0.4 }).reduce((L, [n, w]) => { L[BONE[n]] = w; return L; }, []);
+const HEAVY = Object.entries({ frame: 3, steer: 6, lowers: 5, wheelF: 0.6, wheelR: 0.6, arm: 3, stay: 3, rock: 0.8, shockA: 0.4, shockB: 0.2, spring: 0.3, crank: 0.8, pedalL: 0.6, pedalR: 0.6, leverL: 0.1, leverR: 0.1, cage: 0.4, seat: 3 }).reduce((L, [n, w]) => { L[BONE[n]] = w; return L; }, []);
 
 const oct = (a, b, o) => { let z = 1 - Math.abs(a) - Math.abs(b); const t = Math.max(-z, 0); a += a >= 0 ? -t : t; b += b >= 0 ? -t : t; const l = Math.hypot(a, b, z) || 1; o[0] = a / l; o[1] = b / l; o[2] = z / l; return o; };
 /**

@@ -128,8 +128,8 @@ def kask(p, m):
     for L, h, hedef in ((1, .0015, m['hedef'][0]), (2, .0022, m['hedef'][1]), (3, .0032, m['hedef'][2])):
         dip = -.0030 if L < 2 else -.0015; boya = [('shell', hep), *[b[:2] for b in m['boya'] if L <= (b[2] if len(b) > 2 else 3)]]; sinir = [b[0] if isinstance(b, tuple) else b for b in m['sinir'] if not isinstance(b, tuple) or L <= b[1]]
         if L < 2: boya += [('rubber', lambda c: (P(c) < .0026) | (E(c) < .0022)), ('foam', lambda c: dis(c) < dip), ('pad', lambda c: (dis(c) < -.0056) & (np.minimum(P(c), E(c)) > .004)), *[(a, lambda c, g=g, a=a: (g(c) < .0005) & (dis(c) < (-.0056 if a == 'mesh' else -.0026))) for g, _, _, a in kan if a]]; sinir += [lambda c: P(c) - .0026, lambda c: E(c) - .0022, lambda c: dis(c) - dip]
-        else: boya += [('pad', lambda c: dis(c) < dip), *[('dark', lambda c, g=g: (g(c) < 0) & (dis(c) > dip)) for g, _, l, _ in kan if L > l]]; sinir += [g for g, _, l, _ in kan if L > l]
-        ad, ag = kabuk(alan(L), sinir, boya, hedef, h, kutu, yama=[y for y in m.get('yama', ()) if L < 3]); ekle_ag(p, ad, ag, LV[L], {y.mat: y.koy for y in m.get('yama', ())})
+        else: boya += [('pad', lambda c: dis(c) < dip), *[('mesh' if a == 'mesh' and L < 3 else 'dark', lambda c, g=g: (g(c) < 0) & (dis(c) > dip)) for g, _, l, a in kan if L > l]]; sinir += [g for g, _, l, _ in kan if L > l]
+        ad, ag = kabuk(alan(L), sinir, boya, hedef, h, kutu, onem=None if L != 2 else lambda c: 1 + 3 * (np.abs(P(c)) < .004) + 2 * (np.min([np.abs(g(c)) for g, _, l, _ in kan if L > l], 0) < .003), yama=[y for y in m.get('yama', ()) if L < 3]); ekle_ag(p, ad, ag, LV[L], {y.mat: y.koy for y in m.get('yama', ())})
 def cok_kos(f, k): return f if k is None else (lambda q: np.where(k(q), f(q), 1.))
 arkada, onde, tepede = (lambda q: q[:, 2] < 0), (lambda q: q[:, 2] > .1), (lambda q: q[:, 1] > 1.69)
 def alti(L, ust, alt): return cok('yan', np.vstack([[(.35, ust)], L, [(-.3, alt), (-.3, 1.2), (.35, 1.2)]]), ham=True)
