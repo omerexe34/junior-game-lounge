@@ -26,7 +26,7 @@ export function createKaskKayit({ store, bus, album, player: P, tel, sound, plac
   /** Filmin altındaki ince satır: hız ve yükseklik. Yazı saniyede dört kez değişir. */
   function sayi(g, w, h, now, again = false) {
     if (!again && (kind !== 'film' || !S().kayitsayi)) return; if (now - lineT > 250 || now < lineT || !line) { lineT = now; line = `${t('{n} km/h', { n: Math.round(Math.hypot(P.vel.x, P.vel.z) * 3.6) })}   ${t('{n} m', { n: Math.round(P.pos.y) })}`; }
-    const y = Math.round(h * 0.045); g.font = `700 ${y}px "Asap Condensed", sans-serif`; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = y * 0.16; g.strokeStyle = 'rgba(10,15,20,.75)'; g.fillStyle = '#fff'; g.strokeText(line, w - y, h - y); g.fillText(line, w - y, h - y);
+    const y = Math.round(h * 0.045); g.font = `700 ${y}px "Sofia", sans-serif`; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = y * 0.16; g.strokeStyle = 'rgba(10,15,20,.75)'; g.fillStyle = '#fff'; g.strokeText(line, w - y, h - y); g.fillText(line, w - y, h - y);
   }
   function start() {
     if (!K.ready || kind === 'film') return false; if (kind) { want = true; hit = 0; rec.stop(); return true; } offer?.tape?.drop(); offer = null; const free = album.free * 0.96, [, , bits] = rec.fit(FILM, free), room = free / ((bits + VOICE) / 8);

@@ -20,8 +20,6 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
-    "@expo-google-fonts/asap-condensed": "^0.4.1",
-    "@expo-google-fonts/rowdies": "^0.4.2",
     "esbuild": "^0.28.2",
     "ws": "^8.23.4"
   }

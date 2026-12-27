@@ -65,7 +65,7 @@ const H = {
   micAllowed() { dispatchEvent(new Event('jf-mikrofon')); },
   /** Uzaktan güncellemenin durumu değişti (ui/guncelleme.js dinler). */
   update() { dispatchEvent(new Event('jf-guncelle')); },
-  /** Çentik ve sistem çubuğu payları: style.css'teki --st --sr --sb --sl değerlerinin (env(safe-area-inset-*)) yerine geçer. */
+  /** Çentik ve sistem çubuğu payları: css/temel.css'teki --st --sr --sb --sl değerlerinin (env(safe-area-inset-*)) yerine geçer. */
   insets(...px) {
     const style = document.documentElement.style; let changed = false;
     SIDES.forEach((k, i) => { const v = (+px[i] || 0) + 'px'; if (style.getPropertyValue(k) !== v) { style.setProperty(k, v); changed = true; } });
