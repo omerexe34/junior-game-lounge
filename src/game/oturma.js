@@ -113,6 +113,6 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
     seats, sit, eye, target, prompt, begin, stand, off, step, look, turn, watch, next, tap, clap, ACTS,
     get phase() { return phase; }, get on() { return phase !== 'off'; }, /** Oturuyor: ekran sakinleşir. */ get seated() { return phase === 'seat'; }, get spot() { return q; }, get offer() { return offer; }, get following() { return following; }, get waiting() { return want || show && !seen; }, get watching() { return following || want; }, get seen() { return seen; }, get code() { return code; }, set code(v) { code = v; codeT = 9; },
     /** Yakında oturulacak yer var mı: saniyede altı kez. Dönen: öneri. */
-    scan(dt) { if (phase !== 'off') return null; if ((scan -= dt) <= 0) { scan = 0.16; offer = able() && !tel?.up ? seats.near(P, busy, offer) : null; } return offer ? prompt : null; },
+    scan(dt, free = true) { if (phase !== 'off') return null; if (!free) return offer = null; /* görevde ve yarışta oturma önerilmez */ if ((scan -= dt) <= 0) { scan = 0.16; offer = able() && !tel?.up ? seats.near(P, busy, offer) : null; } return offer ? prompt : null; },
   };
 }
