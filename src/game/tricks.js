@@ -4,6 +4,7 @@ export const TRICKS = {
   barspin: { name: mark('Barspin'), base: 180, spin: true }, tailwhip: { name: mark('Tailwhip'), base: 280, spin: true },
   nohander: { name: mark('No-hander'), base: 130 }, superman: { name: mark('Superman'), base: 170 }, cancan: { name: mark('Can-can'), base: 130 }, nofoot: { name: mark('No-footer'), base: 100 },
   tabletop: { name: mark('Tabletop'), base: 120 }, xup: { name: mark('X-up'), base: 90 }, onehand: { name: mark('One-hander'), base: 60 },
+  whip: { name: mark('Whip'), base: 150 }, // boyu puanına geçer: küçüğü 130, tamı 165 (takeDone)
 };
 const TIMES = [, , mark('Double {trick}'), mark('Triple {trick}'), mark('Quad {trick}')], times = (n, name) => (TIMES[n] ? t(TIMES[n], { trick: t(name) }) : t(name));
 const LIFE = 2.6, WHEELIE = 5, DROP = 1.2, STOPPIE = 2, HALF = 150; // sn; m: bundan kısa tek teker yazılmaz; bu kadar yüksekten arka tekere inmek ayrı sayılır; ön tekerin üstünde bundan kısası yazılmaz; derece: yarım tur sayılan dönüş
@@ -50,7 +51,7 @@ export function createTricks({ bus, player: P }) {
 
   function takeDone() {
     const d = P.done; if (!d) return; P.done = null; const T = TRICKS[d.id]; if (!T) return; bus.emit('caught', { id: d.id }); // hareket toplandı: el duyar, puanı inişte yazılır
-    air.push({ id: d.id + (d.turns > 1 ? d.turns : ''), name: times(T.spin ? d.turns : 1, T.name), points: T.spin ? T.base * d.turns * (1 + 0.25 * (d.turns - 1)) : T.base + d.hold * 160 });
+    air.push({ id: d.id + (d.turns > 1 ? d.turns : ''), name: times(T.spin ? d.turns : 1, T.name), points: T.spin ? T.base * d.turns * (1 + 0.25 * (d.turns - 1)) : T.base * (d.size ? 0.75 + 0.35 * d.size : 1) + d.hold * 160 });
   }
   function landed(L) {
     takeDone(); const k = { perfect: 1.25, clean: 1, sketchy: 0.6 }[L.quality] || 0, out = [], was = air; let chain = 0; air = []; C.live = air;

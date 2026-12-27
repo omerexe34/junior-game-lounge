@@ -1,5 +1,5 @@
 import { clamp, damp, smooth } from '../core/math.js';
-import { faceStairs, PUSH } from './assist-fit.js';
+import { faceStairs, PUSH, SWAY } from './assist-fit.js';
 import { sea } from './assist-look.js';
 
 /**
@@ -35,7 +35,7 @@ export function createFlight({ ground, player: P, lines, fit }) {
   function target(b, x, z) { toBox(b, x, z, q); const w = b.w * 0.28, d = b.d * 0.27; fromBox(b, clamp(q.a, -w, w), clamp(q.b, -d, d), r); r.y = ground.height(r.x, r.z, (b.hi ?? b.y) + 2.2); if (r.y > (b.hi ?? b.y) + 2.4 || r.y < (b.lo ?? b.y) - 2.4) r.y = b.y; return r; }
 
   function begin(power, up) {
-    F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
+    F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; power *= 1 + 0.05 * (P.rules.skill?.transfer || 0); much = power; /* transfer ustası havada çizgisini biraz daha çok düzeltir */ maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
     P.aim.on = false; P.aim.g = 1; if (!due && P.lift.t < 0.4 && feat()) { F.on = false; F.line = F.plan = null; return; } F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
   }
   /** Marifet isteyen üçlü: sürücü dudakta kendi gücüyle, kutuya yetecek hızda kalkmışsa uçuşu bozulmaz; yardım kısa bir basamağa indirmeye kalkmaz. */
@@ -93,8 +93,8 @@ export function createFlight({ ground, player: P, lines, fit }) {
 
   /** Merdivene oturan uçuş: kalan yol planlanan sürede alınır. Hızın yetmediği yerde süreyi yol belirler; sürücü bisikleti bastırarak ya da hafifletip bekleyerek aynı anda basamağa değdirir. */
   function ride(p, dt) {
-    const x = p.x - P.pos.x, z = p.z - P.pos.z, D = Math.hypot(x, z), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.05; P.aim.left = Math.max(left, 0); P.aim.nx = p.F.nx; P.aim.ny = p.F.cos; P.aim.nz = p.F.nz; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (D < 0.35 || x * vx + z * vz < 0) return;
-    const u = clamp(D / Math.max(left, 0.05), v0 * (1 - ALONG * much), v0 * (1 + ALONG * much)), T = D / u, g = 2 * (P.vel.y * T + P.pos.y - p.y) / (T * T); steer(x / D * u - P.vel.x, z / D * u - P.vel.z, dt);
+    const x = p.x - P.pos.x, z = p.z - P.pos.z, R = Math.hypot(x, z), D = R + SWAY * (p.F.sin + Math.sin(clamp(P.pitch, -0.8, 0))) * (Math.abs(P.flip) < 1 ? 1 : 0), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.05; P.aim.left = Math.max(left, 0); P.aim.nx = p.F.nx; P.aim.ny = p.F.cos; P.aim.nz = p.F.nz; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (R < 0.35 || x * vx + z * vz < 0) return;
+    const u = clamp(D / Math.max(left, 0.05), v0 * (1 - ALONG * much), v0 * (1 + ALONG * much)), T = D / u, g = 2 * (P.vel.y * T + P.pos.y - p.y) / (T * T); steer(x / R * u - P.vel.x, z / R * u - P.vel.z, dt);
     if (F.line && g < G * LIGHT && maxLift > lift && P.airTime < 0.45 && u * (T - (P.vel.y + Math.sqrt(Math.max(0, P.vel.y ** 2 + 2 * G * LIGHT * (P.pos.y - p.y)))) / G / LIGHT) > p.b - LIP) {
       const need = (p.y - P.pos.y) / T + 0.5 * G * LIGHT * T - P.vel.y; if (need < maxLift - lift && v0 > 7) { const up = Math.max(0, need) * (1 - Math.exp(-11 * dt)); lift += up; P.vel.y += up; } // hızlı gelinen transferde kısa basış seçilen kolun başına bile yetmiyor: sahanlığa burnu aşağıda çakılmasın diye ilk anlarda biraz kaldırılır
     }

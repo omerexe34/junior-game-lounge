@@ -18,7 +18,7 @@ import { padOptions } from './touch.js';
 const KEYS = [
   [t('On the ground'), [['W ↑', t('Pedal')], ['S ↓', t('Brake')], ['A D ← →', t('Steer')], ['Space', s => (winds(s) ? t('Hold, let go to hop') : t('Hop, then hold in the air for a trick'))], ['Shift', t('Crouch, pump')],
     ['Q', t('Lift the front wheel')], ['S S', t('Pull back twice and hold')], ['F', t('Get off, get on')], ['E', t('Go in, pick up')]]],
-  [t('In the air'), [['W S', t('Front flip, backflip')], ['A D', t('Spin')], ...[['J', 'tailwhip'], ['K', 'barspin'], ['L', 'superman'], ['U', 'nohander'], ['I', 'cancan'], ['O', 'tabletop'], ['P', 'xup'], ['N', 'nofoot']].map(([k, id]) => [k, t(TRICKS[id].name)])]],
+  [t('In the air'), [['W S', t('Front flip, backflip')], ['A D', t('Spin')], ...[['J', 'tailwhip'], ['K', 'barspin'], ['L', 'superman'], ['U', 'nohander'], ['I', 'cancan'], ['O', 'tabletop'], ['P', 'xup'], ['N', 'nofoot']].map(([k, id]) => [k, t(TRICKS[id].name)]), ['V', t('Whip, A or D picks the side')]]],
   [t('Getting around'), [['R', t('Get up, back on track')], ['T', t('Plant a flag')], ['G', t('Back to my flag')], ['C', t('Camera')], ['H', t('Film the ride')], ['M', t('Map')], ['Tab', t('Challenges')], ['B', t('Bell')], ['Esc', t('Pause')]]],
 ];
 const PAGES = [['game', t('Game')], ['ctl', t('Controls')], ['pad', t('Gamepad')], ['cam', t('Camera')], ['sound', t('Sound')], ['flow', t('Graphics')], ['save', t('Save data')]];
@@ -55,7 +55,7 @@ export function createSettings(ctx) {
     if (!L) return; const D = demos(all(), L), [name, say, mode, on, finger] = D[turn = i % D.length]; pads.show(mode); text(when, name); text(legend, say); half.hidden = !finger.half; half.style.left = (finger.half === 'yon') === L.right ? '0' : '50%';
     pads.paint({ view: { stick: false, slow: false, ways: false, swipe: null, ...finger }, set: L.sets[mode], arrows: L.arrows, held: id => on.includes(id) });
   }
-  const moves = row(t('Swipe in the air'), h('div.yonler', null, Object.entries(SWIPES).map(([d, id]) => h('div', null, h('span', null, { up: t('Up|swipe'), left: t('Left|swipe'), right: t('Right|swipe'), down: t('Down|swipe') }[d]), icon(id), h('b', null, t(TRICKS[id].name))))));
+  const moves = row(t('Swipe in the air'), h('div.yonler', null, Object.entries(SWIPES).map(([d, id]) => h('div', null, h('span', null, { up: t('Up|swipe'), left: t('Left|swipe'), right: t('Right|swipe'), down: t('Down|swipe'), downleft: t('Down left|swipe'), downright: t('Down right|swipe') }[d]), icon(id), h('b', null, t(TRICKS[id.split(':')[0]].name))))));
   moves.classList.add('genis'); const kind = h('span'), mode = C.on(() => { text(kind, KIND[all().controls]); moves.hidden = feet.hidden = all().controls === 'klasik'; }), feet = C.choice('pedal', t('Pedalling'), PEDALS, { after: drawPads });
   const seg = (pic, name) => [icon(pic), h('span', null, name)], steer = C.choice('steerBy', t('Steering'), [['cubuk', seg('cubuk', t('Stick'))], ['tus', seg('oklar', t('Arrows'))], ['egim', seg('egim', t('Tilt'))]], { after: () => { if (all().steerBy === 'egim') ctx.tilt?.ask(); drawPads(); view(demos(all(), L).findIndex(d => d[0] === t('Turn'))); } }); steer.classList.add('resimli', 'genis');
   const tiltSeg = steer.querySelector('.seg:last-child'); C.on(() => { const T = ctx.tilt; tiltSeg.hidden = !T || !T.seen && !T.asks; if (T && !T.seen) T.probe(() => { tiltSeg.hidden = false; }); }); // algılayıcısı olmayan telefonda seçenek hiç görünmez
