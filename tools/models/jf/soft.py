@@ -59,8 +59,8 @@ def calm(a, T, it, es=None):
 
 AGREE = (.1, .1, .55, .6)  # düzey başına en küçük uyum
 def agree(X, N, T, lim):
-    """Sadeleşen ağda yönü yüzeyinden kopan köşe, yüzeyin kendi yönünü alır (yoksa kara leke olur). lim: iki yön arasındaki çarpımın en küçük kabul edilen değeri."""
-    fn = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); F = np.zeros_like(N); [np.add.at(F, T[:, j], fn) for j in range(3)]; l = np.linalg.norm(F, axis=1); F /= np.maximum(l, 1e-14)[:, None]; k = (B.smooth(lim, lim - .3, (F * N).sum(1)) * (l > 1e-12))[:, None]; return unit(N * (1 - k) + F * k + 1e-9)
+    """Sadeleşen ağda yönü yüzeyinden kopan köşe, yüzeyin kendi yönünü alır (yoksa kara leke olur). lim: iki yön arasındaki çarpımın en küçük kabul edilen değeri. Resim dikişinde ayrılmış eş köşeler yüzeyi birlikte sayar: tek ince üçgende kalan eş köşe o üçgenin yönüne dönüp kara kıymık bırakmasın."""
+    fn = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); F = np.zeros_like(N); [np.add.at(F, T[:, j], fn) for j in range(3)]; u = np.unique(T); w = np.unique(np.column_stack([np.round(X[u] * 2e4), np.round(N[u] * 1.6)]).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); G = np.zeros((w.max() + 1, 3)); np.add.at(G, w, F[u]); F[u] = G[w]; l = np.linalg.norm(F, axis=1); F /= np.maximum(l, 1e-14)[:, None]; k = (B.smooth(lim, lim - .3, (F * N).sum(1)) * (l > 1e-12))[:, None]; return unit(N * (1 - k) + F * k + 1e-9)
 
 
 def write(path, parts, rig, body=None, meta=None, rays=64, reach=0.14, pose='atak'):
