@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { lerp, clamp, smooth, wrap } from '../core/math.js';
 import { B, BIND, L, SIDE_N, frameYZ } from './rider-rig.js';
+import { GetUp } from './rider-getup.js';
 
 /**
  * Düşme benzetimi: 16 noktalı Verlet. Uzunluk ve açı sınırları yinelemeli çözülür, her nokta Ground ile çarpışır.
@@ -35,7 +36,7 @@ export class Ragdoll {
   /** o: {matrix: araç çerçevesinin dünya matrisi, vel: Vector3 m/s, spin: Vector3 rad/s ya da sayı (öne takla), vault: ayakların alçak engelden sıyrılma süresi (sn)} */
   constructor(rig, o = {}) {
     this.rig = rig; this.t = 0; this.acc = 0; this.still = 0; this.done = false; this.markT = 0; this.touched = false; this.rest = 0; this.headR = RADIUS[HEAD]; this.turn = this.side = 0; this.flat = [0, 0]; this.palm = [0, 0]; this.tw = [0, 0]; this.bend = [V(), V()]; this.floor = null; this.dt = 0; this.lay = 0; this.mark = Array.from({ length: COUNT }, V); this.p = Array.from({ length: COUNT }, V); this.o = Array.from({ length: COUNT }, V); this.ok = Array.from({ length: COUNT }, V); this.pelvis = V();
-    this.g = {}; this.c = {}; this.out = { settled: false, x: 0, y: 0, z: 0 }; this.hit = new Uint8Array(COUNT); this.impact = 0;
+    this.g = {}; this.c = {}; this.out = { settled: false, up: 0, x: 0, y: 0, z: 0 }; this.up = null; this.hit = new Uint8Array(COUNT); this.impact = 0;
     const m = o.matrix || new Matrix4(), q = new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(m)), J = rig.J, P = this.p, w = (i, v) => P[i].copy(v).applyMatrix4(m), t = scratch;
     // Kemikleri dünyaya taşı, noktaları eklemlerden al
     const Q = rig.quat.map(k => q.clone().multiply(k)), skull = SKULL.clone().applyQuaternion(rig.quat[B.head]).add(rig.pos[B.head]);
@@ -75,7 +76,7 @@ export class Ragdoll {
     }
   }
   step(dt, ground, bike = null) {
-    dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1); this.impact = 0;
+    dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1); this.impact = 0; if (this.up) return this._rise(dt, ground);
     if (!this.done) {
       this.acc = Math.min(this.acc + dt, 0.1); let max = 0; while (this.acc >= STEP) { this.acc -= STEP; this.t += STEP; max = Math.max(max, this._sub(ground)); if (bike) this._bike(bike); }
       this.still = max < 0.32 ? this.still + dt : 0;
@@ -85,6 +86,17 @@ export class Ragdoll {
       for (let s = 0; s < 2; s++) this.offHand[s].slerp(this.relax[s], 1 - Math.exp(-5 * dt)); const k = 1 - Math.exp(-1.6 * dt); this.offP.slerp(this.offH0.identity(), k * 0.5); this.offC.slerp(this.offH0, k * 0.5); this.offH.slerp(this.offH0.setFromAxisAngle(scratch.a.set(0, 1, 0), this._look(dt)), 1 - Math.exp(-(1.6 + 3 * Math.abs(this.turn)) * dt)); this.floor = ground; this.dt = dt; this.write();
     }
     const o = this.out; o.settled = this.done; o.x = this.pelvis.x; o.y = this.pelvis.y; o.z = this.pelvis.z; o.impact = this.impact; return o;
+  }
+  /** Beden yerde ve yavaşladıysa kalkmaya başlar (rider-getup.js). speed: bundan hızlı kayan bekler (m/s), dur: kalkış süresi (sn). -> başladı mı */
+  getUp(speed = 1.5, dur = 0.8) {
+    if (this.up) return true; if (!this.done && !(this.touched && this.t > 0.45 && (this.grip > 1 || this.hit.reduce(sum, 0) > 1))) return false; const v = V(); if (!this.done) { for (let i = 0; i < COUNT; i++) v.add(this.p[i]).sub(this.o[i]); v.multiplyScalar(1 / COUNT / STEP); if (Math.hypot(v.x, v.z) > speed || Math.abs(v.y) > 1.2) return false; }
+    this._frames(); this.up = new GetUp(this.rig, this.p, v, V().set(0, 0, 1).applyQuaternion(this.rawC), dur); return true;
+  }
+  _rise(dt, ground) {
+    const P = this.p, U = this.up, was = U.k01; if (was < 1) {
+      const w = U.step(dt, P, ground); this.floor = ground; this.dt = dt; if (w < 1) for (let n = 0; n < 6; n++) { for (const c of this.links) this._pair(c[0], c[1], c[2], 0.9); for (let i = 0; i < COUNT; i++) { const p = P[i], h = ground.height(p.x, p.z, p.y + 0.3, this.g) + RADIUS[i] * 0.9; if (p.y < h && h - p.y < 0.4) p.y = h; } } this._reach(); for (let i = 0; i < COUNT; i++) this.o[i].copy(P[i]);
+      const k = 1 - Math.exp(-9 * dt), one = this.offH0.identity(); this.offP.slerp(one, k); this.offC.slerp(one, k); this.offH.slerp(one, k); for (let s = 0; s < 2; s++) this.offHand[s].slerp(this.relax[s], k); this.turn = 0; this.write();
+    } const o = this.out; o.up = U.k01; o.settled = this.done = o.up >= 1; o.x = this.pelvis.x; o.y = this.pelvis.y; o.z = this.pelvis.z; o.impact = 0; return o;
   }
   /** Yüzükoyun yatan başını yana, gövdenin kalkık omzuna doğru çevirir: burun ya da kaskın çenesi zemine gömülmez. */
   _look(dt) {

@@ -36,13 +36,14 @@ const heaved = v => { const a = G * HEAVE / 2; return Math.sqrt(a * a + v * v) -
  * pop: Zıpla basılınca çömelip zıplar, basılı tutan daha yükseğe (yoksa basılı tutup kurulur, bırakınca zıplar); oyuncunun kumandasına göre assist.js yazar,
  * low: kurmalı zıplamada kısa dokunuşun en az kurulmuş sayıldığı pay, lift: zıplama hızı çarpanı, skill: sürücünün ustalıkları 0..5 (data/skills.js; yoksa 0), snap: hava süresi azsa hareket en çok bu kadar hızlanıp yine tamamlanır,
  * legs: merdiven yukarı bacak yorulur, 10-15 basamak sonra durur (kolayda 0: oklar yukarı da merdivenden götürür),
+ * rise: düşenin yerden kalkışı [en erken sn, bundan hızlı kayıyorsa bekler (m/s), süresi sn] (models/rider-getup.js; dokunan beklemez),
  * teker: tek tekerin yardım düzeyi (wheelie.js LEVELS),
  * cling: merdivende tekerleri basamağa bastıran en büyük ivme (m/s²). Üst kenardan v hızıyla dönmek kabaca 0,41·v² - 10 ister: 95 her hızda, 45 11 m/s'ye, 24 9 m/s'ye dek yeter.
  */
 export const RULES = {
-  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6, pop: false, low: 0, lift: 1, snap: 1, cling: 24, lip: 0.34, legs: 1, teker: 'pro' },
-  normal: { wall: 9.5, slide: 0.6, fall: 1.25, open: 0.75, tip: 75, side: 70, keep: 0.25, life: 2.9, pop: false, low: 0.15, lift: 1, snap: 1.4, cling: 45, lip: 0.5, legs: 1, teker: 'normal' },
-  kolay: { wall: 14, slide: 1, fall: 1.6, open: 9, tip: 105, side: 180, keep: 0.6, life: 3.4, pop: false, low: 0.45, lift: 1, snap: 2.2, cling: 95, lip: 0.65, legs: 0, teker: 'kolay' },
+  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6, pop: false, low: 0, lift: 1, snap: 1, cling: 24, lip: 0.34, legs: 1, rise: [1.2, 1.2, 0.85], teker: 'pro' },
+  normal: { wall: 9.5, slide: 0.6, fall: 1.25, open: 0.75, tip: 75, side: 70, keep: 0.25, life: 2.9, pop: false, low: 0.15, lift: 1, snap: 1.4, cling: 45, lip: 0.5, legs: 1, rise: [1, 2, 0.75], teker: 'normal' },
+  kolay: { wall: 14, slide: 1, fall: 1.6, open: 9, tip: 105, side: 180, keep: 0.6, life: 3.4, pop: false, low: 0.45, lift: 1, snap: 2.2, cling: 95, lip: 0.65, legs: 0, rise: [0.6, 3.6, 0.6], teker: 'kolay' },
 };
 /** Zemin: tutunma, yuvarlanma direnci (m/s²), pürüzün hızla (karesiyle) büyüyen kaybı. Düz taş hızı bırakmaz, köklü toprak yer. */
 const SURF = { asphalt: [1, 0.22, 0], cobble: [0.9, 0.42, 0.0006], stone: [0.92, 0.35, 0.0003], concrete: [1, 0.25, 0], tile: [0.78, 0.5, 0], wood: [0.9, 0.3, 0.0003], metal: [0.72, 0.25, 0], dirt: [0.8, 0.5, 0.003], trail: [0.92, 0.36, 0.0038], grass: [0.68, 0.85, 0.004], gravel: [0.58, 0.8, 0.005], sand: [0.5, 1.6, 0.008], rock: [0.82, 0.5, 0.004] };

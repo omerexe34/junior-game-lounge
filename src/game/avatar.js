@@ -39,6 +39,13 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     rise += ((lift(p.x + s, p.y, p.z + c) + lift(p.x - s, p.y, p.z - c)) / 2 - rise) * k; if (walk) step += (lift(P.pos.x, P.pos.y, P.pos.z) - step) * k; else step = rise;
   }
 
+  /** Uçarken kenara takılan bisikletin burnu bir karede birkaç derece döner (physics.js, mount): görünen gövde o vuruşu 0,1 sn'ye yayar, baş yerinden sıçramaz. */
+  let knock = 0.0001, turnP = 0.0001, pitchQ = 0.0001, flew = 0.0001;
+  function soften(dt) {
+    const q = P.quat, now = Math.atan2(2 * (q.y * q.z - q.w * q.x), 1 - 2 * (q.x * q.x + q.z * q.z)), d = wrap(now - pitchQ), j = d - turnP * dt; pitchQ = now; turnP = dt > 0 ? clamp(d / dt, -14, 14) : 0; if (P.pos.distanceToSquared(was) > 9 || !(P.airborne || knock || flew > 0)) return void (knock = 0); const fly = P.airborne || flew > 0; flew = P.airborne ? 0.02 : flew - dt;
+    if (fly && Math.abs(j) > 0.035) { knock = clamp(knock - j, -0.4, 0.4); turnP = 0; } knock *= Math.exp(-22 * dt); if (Math.abs(knock) < 1e-3) knock = 0; else vf.rotateX(-knock);
+  }
+
   const n = new THREE.Vector3(), ax = new THREE.Vector3(), pt = new THREE.Vector3(), tilt = new THREE.Quaternion(); let propF = 0, propR = 0;
   /** Bisiklet uzayındaki noktanın yerden yüksekliği (m4: araç çerçevesi). */
   const over = (x, y, z) => { pt.set(x, y, z).applyMatrix4(m4); return pt.y - deck.height(pt.x, pt.z, pt.y + 0.5); };
@@ -57,7 +64,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   }
 
   function home() { vf.add(rider.group); rider.group.position.set(0, 0, 0); rider.group.rotation.set(0, 0, 0); }
-  function endCrash() { doll = false; if (rider.group.parent !== vf) { rider.stopRagdoll?.(); home(); } A.settled = 0; }
+  function endCrash() { doll = false; if (rider.group.parent !== vf) { rider.stopRagdoll?.(); home(); } A.settled = A.risen = 0; }
   /** Sürücü bisikletten ayrılır: hızla (P.fling) gidonun üstünden öne takla atar, yattığı yana hafifçe döner. */
   function startCrash(matrix) {
     vf.updateMatrixWorld(true); rider.group.removeFromParent(); rider.group.position.set(0, 0, 0); rider.group.quaternion.identity(); scene.add(rider.group);
@@ -65,7 +72,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   }
   function ragdoll(dt) {
     m4.compose(vf.position, vf.quaternion, one); const r = rider.updateRagdoll(dt, deck, m4); if (!r) return;
-    A.settled = r.settled ? A.settled + dt : 0; rag.set(r.x, r.y, r.z);
+    A.settled = r.settled ? A.settled + dt : 0; A.risen = r.up || 0; rag.set(r.x, r.y, r.z); const up = P.rules.rise; if (up && dt > 0 && !A.risen && P.crashT > up[0] && !isDemo()) rider.getUp(up[1], up[2]); // yerde yatıp kalmaz: ellerini dayar, dizine çöker, ayağa kalkar
     if (!(dt > 0) || isDemo()) return;
     ragV.subVectors(rag, ragP).divideScalar(Math.max(dt, 1e-3)); ragP.copy(rag); const y = ground.height(rag.x, rag.z, rag.y + 0.4);
     if (rag.y - y < 0.5 && ragV.lengthSq() < 900) fx.scrape(low.set(rag.x - ragV.x * 0.05, y + 0.04, rag.z - ragV.z * 0.05), ragV, P.mat, byId[worn.helmet].style === 'full', dt * 0.45); // seyrek ve bedenin arkasında: toz düşeni örtmesin
@@ -129,7 +136,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   }
 
   const A = {
-    vf, bike, rider, lamps, crashView, /** Elindeki telefon: { f, mesh } (game/telefon.js). */ tel: null, wheels: wheels.out, settled: 0, endCrash, startCrash,
+    vf, bike, rider, lamps, crashView, /** Elindeki telefon: { f, mesh } (game/telefon.js). */ tel: null, wheels: wheels.out, settled: 0, /** Düşen sürücünün ne kadar doğrulduğu (0..1; 1 ayakta). */ risen: 0, endCrash, startCrash,
     dress(l) { worn = l; bike.apply(l); rider.apply(l); },
     /** Aynısı, karelere yayılarak (core/slice.js). */
     *dressing(l) { yield* bike.dressing(l); yield* rider.dressing(l); worn = l; },
@@ -137,7 +144,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       const walk = P.mode === 'walk', riding = P.mode === 'ride', hs = Math.abs(P.speed), T = P.trick;
       steerVis = P.mode === 'crash' ? damp(steerVis, clamp(P.lean / 1.2, -1, 1) * 0.45, 5, dt) : damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt); // devrilen bisikletin gidonu yere doğru döner
       level(dt, walk);
-      if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); } vf.position.y += rise - SAG;
+      if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); if (riding) soften(dt); } vf.position.y += rise - SAG;
       bp.dt = dt; bp.steer = steerVis - (riding ? P.slip * 0.9 - P.stoppie.bar : 0) + (T?.id === 'xup' ? T.k * 2.5 : 0) + layBar(P.table) + swingBar(P.swing || 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; bp.swing = P.swing || 0; bp.flat = P.flat; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = swingCrank(crank, bp.swing);
       bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; if (riding) ride(dt, bp, hs, pedaling); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
       if (P.mode === 'crash') { settle(dt); return ragdoll(dt); }
