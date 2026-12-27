@@ -74,7 +74,7 @@ def bas(S):
                 elif t == 'b': a = rad(q[1]); h = S.isin([0, q[2], .030], [g * np.sin(a), 0, np.cos(a)], 'govde')
                 elif t == 't': h = S.isin([0, 1.6, .035], [0, 1, 0]) if 'tac' not in yer else yer['tac']
                 if t == 't': yer.setdefault('tac', h)
-                cif.append(S.ekle(h, n=-.004 if ad == 'boyunalt' else 0., d=(0, -.0065, .0005) if t == 'g' else (0, 0, 0), bolge=BAS))
+                cif.append(S.ekle(h, n=-.013 if ad == 'boyunalt' else 0., d=(0, -.0065, .0005) if t == 'g' else (0, 0, 0), bolge=BAS))
             sat.append((cif[0], cif[-1])); x, y = (q[1], q[2]) if t in 'fg' else (0, q[2] if t in 'rb' else 0); u, v = yuzuv(ad, 'f' if t in 'fg' else t, c, x, y if t != 'g' else 1.637); uv.append(((.5 + u) * KULAK_PAY, (.5 - u) * KULAK_PAY, v))
         ids.append(sat); uvs.append(uv)
     t0 = ids[-1][0]
@@ -104,7 +104,7 @@ def ust(S, etek=.935, n=(.021, .018, .012, .010, .008, .006, .006, .006), yaka=0
         for c in range(7): ids[i + 1][c] = iki(lambda g: _govde_yer(S, y, c, g, 'hep' if y < .9 else 'govde'), n[i])
     ids[0] = [tuple(S.kopya(k, n=-.008, d=(0, .010, 0)) for k in q) for q in ids[1]]
     on = lambda x, y: (lambda g: S.isin([g * x, y, .6], [0, 0, -1])); ark = lambda x, y: (lambda g: S.isin([g * x, y, -.6], [0, 0, 1])); up = lambda x, z: (lambda g: S.isin([g * x, 1.56, z], [0, -1, 0]))
-    P = {('r0', 0): on(0, 1.285), ('r0', 1): on(.086, 1.283), ('r0', 2): on(.140, 1.312), ('r0', 3): (lambda g: S.isin([0, 1.330, .012], [g, 0, 0])), ('r0', 4): ark(.138, 1.315), ('r0', 5): ark(.080, 1.300), ('r0', 6): ark(0, 1.300),
+    P = {('r0', 0): on(0, 1.285), ('r0', 1): on(.086, 1.283), ('r0', 2): on(.140, 1.312), ('r0', 3): (lambda g: S.isin([0, 1.308, .012], [g, 0, 0])), ('r0', 4): ark(.138, 1.315), ('r0', 5): ark(.080, 1.300), ('r0', 6): ark(0, 1.300),
          ('r1', 0): on(0, 1.340), ('r1', 1): on(.082, 1.342), ('r1', 2): on(.153, 1.352), ('r1', 4): ark(.155, 1.355), ('r1', 5): ark(.080, 1.350), ('r1', 6): ark(0, 1.350),
          ('r2', 0): on(0, 1.392 - yaka * .5), ('r2', 1): on(.074 + genis * .3, 1.396), ('r2', 2): on(.165, 1.398), ('r2', 4): ark(.168, 1.402), ('r2', 5): ark(.075, 1.410), ('r2', 6): ark(0, 1.415),
          ('r3', 0): on(0, 1.448 - yaka), ('r3', 1): on(.049 + genis, 1.458 - yaka * .35), ('r3', 2): on(.171, 1.434), ('r3', 4): ark(.172, 1.438), ('r3', 5): ark(.052 + genis, 1.488), ('r3', 6): ark(0, 1.492),

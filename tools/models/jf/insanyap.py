@@ -83,13 +83,13 @@ class Insan:
         S, u = s.S, {**dict(etek=.935, kol='kisa', yaka=0., genis=0., bol=0., band=.0), **s.kim.get('ust', {})}; b = u['bol']; n = [.021 + b, .018 + b * 1.2, .012 + b, .010 + b * .7, .008 + b * .4, .006 + b * .3, .006, .007]; g, ag = K.ust(S, u['etek'], n, u['yaka'], u['genis']); C = list(range(13))
         s.ekle('ust', g, [(None, None), ([1, 3, 5, 6, 8, 9], C), ([1, 3, 5, 7, 9], C), ([1, 5, 9], [0, 2, 3, 4, 6, 8, 9, 10, 12])], 'ust', u.get('yuva', UST), .06, at=lambda q: K.ust_at)
         for g_, a in ((0, 3), (1, 5)):  # koltuk altı kolla biraz kalkar
-            i = g.id[GS_['r0']][9 if g_ == 0 else 3]; S.w[i] = (lambda a: lambda w: w * .68 + np.eye(13)[a] * .32)(a)
+            i = g.id[GS_['r0']][9 if g_ == 0 else 3]; S.w[i] = (lambda a: lambda w: w * .80 + np.eye(13)[a] * .20)(a)
         for r, c in ((0, .30), (1, .30), (2, .60)):  # etek ucu kalçayla durur, oturunca bacakla kalkıp diş diş olmaz
             for i in set(g.id[r].tolist()): S.w[i] = kalcaya(c)
         # yaka: boyun çevresinde kalınlığı olan ince bant; her köşesi boynun eksenine doğru içeri ve biraz yukarıdadır
         G = g.id; yol = [G[8][0], G[8][1], G[9][1], G[8][5], G[8][6], G[8][7], G[9][11], G[8][11]]; m = np.array([0, 0, .012]); y1, y2 = [], []
         for j, i in enumerate(yol):
-            P = S.yer(i); d = (m - P) * [1, 0, 1]; d = d / np.linalg.norm(d); yan = j in (2, 6); y1.append(S.kopya(i, d=tuple(d * .0035 + [0, (.0025 if yan else .0065) + u['band'], 0]))); y2.append(S.kopya(i, d=tuple(d * .0085 + [0, (-.004 if yan else .0) + u['band'] * .8, 0])))
+            P = S.yer(i); d = (m - P) * [1, 0, 1]; d = d / np.linalg.norm(d); yan = j in (2, 6); y1.append(S.kopya(i, d=tuple(d * .0035 + [0, (.0080 if yan else .0065) + u['band'], 0]))); y2.append(S.kopya(i, d=tuple(d * .0075 + [0, (.0070 if yan else .0) + u['band'] * .8, 0])))
         kap = lambda L: L + [L[0]]; U = np.linspace(0, 1, 9); s.ekle('yaka', Izgara([kap(yol), kap(y1), kap(y2)], [[(a, v) for a in U] for v in (.345, .335, .325)]), [([0, 1, 2], None), ([0, 2], None), None, None], 'ust', u.get('yuva', UST), .06, sis=False, yon=lambda V, T: V[T].mean(1) * [0, 1, 0] + [0, -.02, .012])
         kol = u['kol']; s.kolboy = kol
         for a in (1, -1):
