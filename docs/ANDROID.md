@@ -128,7 +128,8 @@ Tek `Activity`, içinde tek bir WebView. Üçüncü taraf kitaplık yok; Java 8 
 | `GameWeb` | WebView ayarları, sayfayı `assets/www/` içinden verme |
 | `Bridge` | `window.JFNative`: titreşim, çıkış, sürüm, kayıt yedeği, oyundaki telefonla çekilen dosyanın geçişi |
 | `Shop`, `src/play/java/…/PlayShop` | Coin satışı. `Shop` sözleşmedir; Google Play Billing'i kullanan `PlayShop` yalnız mağaza paketindedir, `MainActivity` onu adıyla arar. Deneme uygulamasında yoktur, oyun "Satış daha açılmadı" der. |
-| `Shots` | Çekilen fotoğraf ve video: önbellekte (`cache/paylas`) birleşir, Android'in paylaşma ekranına ya da galeride `Junior Freeride` albümüne gider. Aynı sınıf paylaşılan dosyayı okutan `ContentProvider`'dır (dışarıya kapalı, yalnız seçilen uygulamaya tek dosyalık okuma hakkı). İzin istemez: galeriye yazmak Android 10'dan beri serbesttir, daha eskisinde yalnız paylaşma ekranı vardır. |
+| `Shots` | Çekilen fotoğraf ve video: önbellekte (`cache/paylas`) birleşir, Android'in paylaşma ekranına ya da galeride `Stepdown` albümüne gider. Yazılırken adı `.part` ile biter; film galeriye konmadan önce telefonun kendi okuyucusuyla açılır, süresi, boyu ve çekildiği an da yazılır, sonra bayt bayt boyu denetlenir: yarım dosya görünmez. Aynı sınıf paylaşılan dosyayı okutan `ContentProvider`'dır (dışarıya kapalı, yalnız seçilen uygulamaya tek dosyalık okuma hakkı). İzin istemez: galeriye yazmak Android 10'dan beri serbesttir, daha eskisinde yerini oyuncu telefonun kendi ekranında seçer (`fileKeepAs`, sonucu `JFHost.kept`). |
+| `Aac` | Filmin sesini AAC yapar: sayfa PCM verir, kareleri alır (`src/game/film-sade.js`). WebView'in kaydedicisi çoğu telefonda Opus yazar, galeriler onu açmaz |
 | `GameWindow` | Tam ekran, çentik payı, yenileme hızı, ekranı açık tutma, kenar hareketleri, sistemin oyun kipi |
 | `GameSound` | Ses odağı: başka müzik çalıyorsa oyununki susar; telefon çalınca ses kapanır, görüşme bitince açılır |
 | `Notice` | Sayfa hiç açılamazsa görünen ekran |
@@ -173,4 +174,7 @@ Bu ortamda telefon ya da emülatör yoktu. Kabuğun kodu Android 7, 10 ve 16'nı
 - [ ] Uygulamayı son kullanılanlardan atıp yeniden açma: para ve bisikletler duruyor
 - [ ] 90/120 Hz ekranda akıcılık; on dakika sürüşte ısınma
 - [ ] Titreşimin şiddeti
+- [ ] Film: kask kamerasıyla ve telefonla çek, **Telefonuma kaydet**; telefonun galerisinde, WhatsApp'ta ve bilgisayarda açılıyor, sesi var, 1440p ya da 1080p ve 60 kare
+- [ ] Çevrilen filmin renkleri (oyun kapanıp açıldıktan sonra kaydedilen): galeride ve WhatsApp'ta oyundakiyle aynı parlaklıkta mı? `ffprobe` `yuvj420p` / `pc` diyorsa telefonun kaydedicisi tam aralık yazıyordur
+- [ ] Film hazırlanırken kaç dakika sürüyor, ekranda yazan süreye uyuyor mu, ısınma, başka uygulamaya geçip dönme, Vazgeç
 - [ ] Bluetooth oyun kolu
