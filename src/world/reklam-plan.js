@@ -38,7 +38,7 @@ export const YERLER = [
 ];
 const BOY = { cit: 0.86, levha: 2, yelken: 4.2, cati: 2.6 }, FAR = { cit: 130, levha: 130, yelken: 170, cati: 240 }, DIREK = '#dfe3e8';
 /** Yakından uzağa denenecek kaymalar (m). */
-const KAY = []; for (let a = -4; a <= 4; a += 0.5) for (let b = -4; b <= 4; b += 0.5) KAY.push([a, b]); KAY.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+const KAY = []; for (let a = -8; a <= 8; a += 0.5) for (let b = -8; b <= 8; b += 0.5) KAY.push([a, b]); KAY.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
 
 /** Yürüyenlerin yolu (town-walks.js) buradan geçiyor mu. */
 const yaya = (x, z, r) => WALK_POINTS.some(w => { for (let i = 2; i < w.length; i += 2) { const a = w[i - 2], b = w[i - 1], dx = w[i] - a, dz = w[i + 1] - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - a - dx * t, z - b - dz * t) < r) return true; } return false; });
