@@ -33,12 +33,12 @@ export const EL = { kolay: { s: 0.13, yan: 9, ara: 0.22 }, normal: { s: 0.085, y
 /** Zıpla ne kadar basılı kalır (sn): kenardan bu kadar önce basılıp kenarda bırakılır; dudağa koşarken kolayda da düzen budur (assist.js winding). */
 export const BAS = { uzun: 0.62, yarim: 0.24, kisa: 0.08 };
 /** bas: üç merdivende sırayla nasıl basıldığı (BAS). */
-export function insan(level, lo, seed, el = EL[level], bas = ['uzun', 'yarim', 'uzun']) {
+export function insan(level, lo, seed, el = EL[level], bas = ['uzun', 'yarim', 'uzun'], bak = null) {
   const R = rng(seed * 7919 + 13), gaus = () => (R() + R() + R() + R() - 2) * 1.73, g = createGame(W, { level, lo }), P = g.P, out = KEN.map(() => ({ v: 0, z: null, crash: false })); g.ph.place(AXIS, STREET.y, STREET.z1 - 4, 0, 4);
-  const yol = []; let wob = 0, to = 0, nT = 0, rest = 0, k = 0, off, hold; const el2 = () => { off = gaus() * el.s; hold = Math.max(0.04, BAS[bas[k]] + gaus() * el.s * (bas[k] === 'uzun' ? 1 : 0.6)); }; el2(); for (let t = 0; t < 70 && P.pos.z < FOOT_Z - 4; t += DT) {
+  const yol = []; let wob = 0, to = 0, nT = 0, rest = 0, k = 0, off, hold; const el2 = () => { off = gaus() * el.s + (el.kay || 0); hold = Math.max(0.04, BAS[bas[k]] + gaus() * el.s * (bas[k] === 'uzun' ? 1 : 0.6)); }; el2(); for (let t = 0; t < 70 && P.pos.z < FOOT_Z - 4; t += DT) {
     if ((nT -= DT) <= 0) { nT = R.range(0.4, 1); to = R.range(-1, 1) * el.yan / 57.3; rest = R() < el.ara; } wob += (to - wob) * DT * 6; while (k < KEN.length && P.pos.z > KEN[k] + 7) { k++; if (k < KEN.length) el2(); }
     yol.push([P.pos.z, P.pos.y, P.speed]); KEN.forEach((q, i) => { if (!out[i].v && P.pos.z > q - 0.5) out[i].v = P.speed; }); const due = (KEN[k] - P.pos.z) / Math.max(1, P.speed), jump = k < KEN.length && due < hold - off && due > -off;
-    g.frame({ pedal: !rest, moveY: 1, jump, steer: Math.max(-1, Math.min(1, (AXIS - P.pos.x) * 0.35 - Math.sin(P.yaw - wob) * 2.5)) });
+    g.frame({ pedal: !rest, moveY: 1, jump, steer: Math.max(-1, Math.min(1, (AXIS - P.pos.x) * 0.35 - Math.sin(P.yaw - wob) * 2.5)) }); bak?.(P, jump, t);
   }
   for (const [i, q] of KEN.entries()) { const e = g.log.find(e => e.k === 'land' && e.airTime > 0.5 && Math.abs(e.from?.z - q) < 4), c = g.log.some(e => e.k === 'crash' && (e.pos?.z ?? 0) > q - 1 && e.pos.z < q + 34); Object.assign(out[i], { z: e ? e.pos.z - q : null, crash: c }); } return Object.assign(out, { got: g.log.filter(e => e.k === 'transfer').map(e => e.id), t: g.t, log: g.log, yol });
 }

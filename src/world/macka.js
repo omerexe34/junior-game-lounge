@@ -158,7 +158,7 @@ export function build(ctx, hot = null) {
     // Kapının iki yanı ve meydan: budanmış maziler, koyu manolyalar; ilk dudağın iki yanında ulu ağaç ve yüksek kubbe
     for (const [u, d] of [[0.2, 2.6], [0.45, 2.2], [0.7, 2.8], [0.95, 2.4]]) for (const s of [0, 1]) tree('mazi', by(s, K0.z0 + u * K0.len, d + s * 0.4), K0.z0 + u * K0.len, 1 + 0.2 * R());
     for (const [s, u, d] of [[1, 0.3, 2.2], [1, 0.72, 2.6], [0, 0.32, 2.4], [0, 0.66, 2.2]]) tree('mazi', by(s, M0.z0 + u * M0.len, d), M0.z0 + u * M0.len, 1.1);
-    tree('ulu', by(1, M0.z1 + 5, 3), M0.z1 + 5, 1); tree('kubbe', by(0, M0.z1 - 3, 5), M0.z1 - 3, 1.05); tree('kubbe', by(1, M0.z1 - 8, 3.6), M0.z1 - 8, 1.05);
+    const D0 = part('m1').z0; tree('ulu', by(1, D0 + 5, 3), D0 + 5, 1); tree('kubbe', by(0, D0 - 3, 5), D0 - 3, 1.05); tree('kubbe', by(1, D0 - 8, 3.6), D0 - 8, 1.05);
     // Kemer: teraslarda karşılıklı duran yüksek altın ağaçlar. Taçları yolun üstünde buluşur; yukarıdan bakanın ufku onların arkasında kalır: eksenin sonunda deniz ve ada değil yaprak vardır. Bankların cebine ve yan yolun ağzına gelmez
     const KEMER = [[1, 50.2, 1.45, 0], [0, 52.3, 1.5, 1], [0, 58.2, 1.4, 5], [1, 59.2, 1.5, 3], [1, 90.2, 1.45, 1], [0, 93, 1.5, 0], [1, 99.2, 1.5, 2], [0, 101.8, 1.45, 5], [1, 114.4, 1.5, 0], [0, 117, 1.5, 1], [1, 155, 1.35, 1], [0, 157, 1.4, 0]];
     for (const [s, z, k, c] of KEMER) tree('guz', by(s, z, 1.4), z, k, { color: C[c] });
