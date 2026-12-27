@@ -37,11 +37,27 @@ class Insan:
     def bas(s):
         S, k = s.S, s.kim; s.bas_ = g = K.bas(S); s.isr = YB.isaretler(S); s.kulak = [K.kulak(S, a) for a in (1, -1)]; h = k.get('sac'); s.sacb = None; bas = 0 if k.get('acik') else 1
         if h: s.sac_, s.sacb = SC.sac(S, h, k.get('sackat', 1.))
-        kir = lambda q: SC.ortu(s.sacb, pay=(.012, .020, .034, .05)[q]) if h else None; at = k.get('basat') or kir; R = lambda *o: [BS[x] for x in o]
+        bl = k.get('baslik'); b2 = None
+        if bl: s.bas2, b2 = SC.sac(S, bl)
+        
+        def kir(q):
+            f = [SC.ortu(b, pay=(.012, .020, .034, .05)[q]) for b in (s.sacb, b2) if b]; return (lambda *a: any(g(*a) for g in f)) if f else None
+        at = k.get('basat') or kir; R = lambda *o: [BS[x] for x in o]
         s.ekle('bas', g, [(list(range(bas, 19)), None), (([0] if not bas else []) + R('boyunalt', 'ceneici', 'cene', 'agiz', 'burun', 'goz', 'kas', 'sac', 'tepe', 'tac'), tum([0, 2, 4, 6, 8, 9], 9)), (R('boyunalt', 'cene', 'burun', 'kas', 'tepe', 'tac'), tum([0, 3, 6, 9], 9)), (R('boyunalt', 'cene', 'kas', 'tac'), tum([0, 5, 9], 9))], 'yuz', parlak=.16, at=at)
         if not k.get('kulaksiz'):
             for q in s.kulak: s.ekle('kulak', q, [([0, 1, 2], None), ([1, 2], [0, 1, 3, 5, 6]) if False else ([0, 2], [0, 2, 4, 6]), None, None], 'yuz', parlak=.12, sis=False)
-        if h: s.ekle('sac', s.sac_, [SC.kademe(q) for q in range(4)], 'sac', SAC, .22)
+        if h: st = SC.ortu(b2, pay=.02) if bl else None; s.ekle('sac', s.sac_, [SC.kademe(q) for q in range(4)] if not bl else [(['ic', 'uc', 'yan', 'orta'], None), (['ic', 'uc', 'orta'], [0, 2, 4, 6, 8, 9]), None, None], 'sac', SAC, .22)
+        if h and bl:
+            f = lambda x: [SC.SATIR.index(a) for a in x]; s.P[-1].kad = [(f(q[0]), sorted({9 - i for i in q[1]} | {9 + i for i in q[1]}) if q[1] else None) if q else None for q in s.P[-1].kad]
+        if h == 'topuz': s.ekle('topuz', SC.topuz(S), [(None, None), ([0, 1, 3, 4], [0, 2, 4, 6, 8]), ([0, 2, 4], [0, 2, 4, 6, 8]), None], 'sac', SAC, .22, sis=False)
+        if bl:
+            s.ekle('baslik', s.bas2, [SC.kademe(q) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08)
+            if 'siper' in b2: s.ekle('siper', SC.siper(S, s.bas2, b2), [SC.siper_kad(b2, q) for q in range(4)], 'baslik', k.get('baslikyuva', EK), .08, sis=False)
+        if k.get('gozluk'):
+            cer, cam = SC.gozluk(S, k['gozluk'])
+            for g_ in cer: s.ekle('gozluk', g_, [(None, None), (None, [0, 2, 4, 6, 8, 10]) if g_.id.shape[1] == 11 else (None, None), None, None], 'cerceve', 0, .35, sis=False)
+            if k['gozluk'] == 'gunes':
+                for g_ in cam: s.ekle('cam', g_, [(None, None), (None, [0, 2, 4, 6, 8, 10]), (None, [0, 2, 5, 7, 10]), None], 'cam', 0, .75, sis=False)
         if k.get('sakalkalin'):  # sakal yüzde boyadır; kalınlığı çene halkalarının dışa itilmesidir
             for ad, c0 in (('cene', 6), ('cukur', 6), ('altdudak', 2), ('burunalti', 2), ('ceneici', 5)):
                 for c, i in enumerate(g.id[BS[ad]]):

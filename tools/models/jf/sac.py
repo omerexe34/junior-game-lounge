@@ -21,6 +21,11 @@ BICIM = {
     'bob': dict(cizgi=[1.684, 1.684, 1.684, 1.684, 1.684, None, None, None, None, None], uc=[.010, .010, .010, .010, .010, .008, .017, .021, .019, .018], orta=[.020, .020, .020, .020, .020, .019, .021, .023, .023, .023], ust=.021, dip=[None] * 5 + [(1.556, .068, .068), (1.548, .077, .046), (1.545, .071, -.002), (1.540, .046, -.046), (1.537, 0, -.060)]),
     'uzun': dict(cizgi=[1.708, 1.707, 1.704, 1.697, 1.684, None, None, None, None, None], uc=[.007, .009, .010, .010, .009, .005, .010, .016, .016, .015], orta=[.017, .020, .021, .021, .019, .016, .018, .021, .021, .020], ust=.020, dip=[None] * 5 + [(1.440, .078, .052), (1.405, .097, .036), (1.375, .092, -.052), (1.350, .054, -.098), (1.342, 0, -.104)], sis=.004),
     'kahkul': dict(cizgi=[1.676, 1.676, 1.677, 1.679, 1.683, 1.668, 1.632, 1.600, 1.578, 1.570], uc=[.007, .007, .007, .007, .007, .005, .004, .004, .005, .005], orta=[.018, .018, .018, .018, .016, .013, .012, .013, .014, .014], ust=.016),
+    # başlıklar: aynı kubbe, kumaş kalınlığında. siper: önde (uzunluk, en, düşüş) ya da çepeçevre (geniş kenar)
+    'kasket': dict(cizgi=[1.694, 1.694, 1.693, 1.691, 1.684, 1.674, 1.660, 1.648, 1.638, 1.634], uc=[.013, .013, .013, .012, .011, .011, .011, .012, .012, .012], orta=[.024, .024, .023, .021, .019, .018, .018, .019, .020, .020], ust=.021, siper=(.066, 5, .016)),
+    'bere': dict(cizgi=[1.690, 1.690, 1.690, 1.688, 1.680, 1.668, 1.652, 1.628, 1.612, 1.606], uc=.014, orta=[.021] * 6 + [.022, .024, .026, .026], ust=.030),
+    'sapka': dict(cizgi=[1.698, 1.698, 1.697, 1.694, 1.688, 1.680, 1.670, 1.662, 1.656, 1.654], uc=.013, orta=[.023] * 10, ust=.034, siper=(.070, 9, .012)),
+    'ortu': dict(cizgi=[1.700, 1.700, 1.698, 1.692, 1.680, None, None, None, None, None], uc=[.007, .007, .007, .007, .008, .006, .010, .016, .016, .016], orta=[.014, .015, .015, .016, .017, .015, .018, .021, .022, .022], ust=.017, dip=[None] * 5 + [(1.500, .046, .078), (1.470, .080, .050), (1.440, .110, -.020), (1.420, .080, -.080), (1.400, 0, -.098)], sis=.006),
 }
 SATIR = ['ic', 'uc', 'alt', 'yan', 'orta', 'ust', 'tepe', 'tac']
 KAD = [(None, None), (['ic', 'alt', 'yan', 'ust', 'tac'], [0, 2, 4, 6, 8, 9]), (['uc', 'yan', 'ust', 'tac'], [0, 3, 6, 9]), (['uc', 'ust', 'tac'], [0, 5, 9])]
@@ -72,3 +77,34 @@ def dip(S, O, b):
     """-> p noktasının saç çizgisinden yukarıda oluşu (m): boyada saç dibi yumuşasın. Çizgi, bu bedendeki yerine alın ölçüsüyle taşınır."""
     A, B = S.B, O.B; y = lambda q, n, e='head': q.joint(n, e)[1]; cz = cizgi(b); a0, b0 = y(A, 'eye.L') , y(B, 'eye.L') - O.y0; k = O.olcu[1]; zc = B.joint('head')[2] - A.joint('head')[2]
     return lambda P: P[:, 1] - (b0 + (cz(np.degrees(np.arctan2(np.abs(P[:, 0]), P[:, 2] - .045 * k - zc))) - a0) * k)
+
+def siper(S, g, b):
+    """Kasketin siperi ya da şapkanın geniş kenarı: kubbenin alt ucundan dışa, üstü ve altı olan ince bir dil. g: sac() ızgarası."""
+    boy, c0, dus = b['siper']; tam = c0 == 9; C = list(range(0, 19)) if tam else list(range(9 - c0 + 1, 9 + c0)); R = [[], [], [], []]; uv = [[], [], [], []]
+    kac = {}
+    for i, c in enumerate(C):
+        k = abs(c - 9); isa = 1 if c >= 9 else -1; j = g.id[1][c]; x = np.sin(rad(ACI[k])) * isa; z = np.cos(rad(ACI[k])); f = 1. if tam else np.sqrt(max(1 - (k / (c0 - .35)) ** 2.4, 0)); u = i / (len(C) - 1)
+        if tam and i == len(C) - 1: q = [r[0] for r in R]
+        else:
+            d = np.array([x * boy * (1 if tam else .30), -dus * (1 if tam else (.25 + 1.0 * (k / c0) ** 2)), z * boy]) * f; q = [S.kopya(j, d=(0, .001, 0)), S.kopya(j, d=tuple(d + [0, .001, 0])), S.kopya(j, d=tuple(d * .985 + [0, -.0035, 0])), S.kopya(j, n=-.004, d=(0, -.0025, 0))]
+        for r, a, w, v in zip(R, q, uv, (.02, .10, .10, .02)): r.append(a); w.append((u, v))
+    return Izgara(R, uv, ayna=len(C) // 2)
+def siper_kad(b, k):
+    n = 19 if b['siper'][1] == 9 else 2 * b['siper'][1] - 1; o = n // 2; return [(None, None), ([0, 1, 2, 3], sorted({0, o, n - 1} | {o + i for i in (-6, -3, 3, 6, 2, -2) if 0 < o + i < n - 1 and (n > 10) == (abs(i) != 2)})), ([0, 1], [0, o // 2, o, o + (o + 1) // 2, n - 1]), None][k]
+def topuz(S, y=1.700, z=-.075, r=.036):
+    """Tepenin arkasında toplanmış saç: küçük kapalı küre."""
+    b = S.yakin([0, y, z], 'bas'); P = b[2]; m = P + unit(P - MERKEZ) * r * .82; ids = []; uv = []
+    for j, e in enumerate((-90, -40, 5, 50, 90)):
+        t = S.ekle(b, d=tuple(m + [0, np.sin(rad(e)) * r, 0] - P), bolge=BAS) if abs(e) == 90 else None; q = []
+        for i in range(8): a = rad(i * 45); q.append(t if t is not None else S.ekle(b, d=tuple(m + np.array([np.sin(a) * np.cos(rad(e)), np.sin(rad(e)), np.cos(a) * np.cos(rad(e))]) * r - P), bolge=BAS))
+        ids.append(q + [q[0]]); uv.append([(i / 8, .1 + .2 * j) for i in range(9)])
+    return Izgara(ids, uv, ayna=0)
+def gozluk(S, tur='yuvarlak'):
+    """Çerçeve ve saplar: her camda kapalı ince halka, burnun üstünde köprü. -> (çerçeve ızgaraları, cam ızgaraları)"""
+    cer, cam = [], []; rx, ry, us = {'yuvarlak': (.0225, .0205, 2.2), 'kose': (.0245, .0180, 3.6), 'gunes': (.0275, .0215, 3.0)}[tur]; on = S.isin([.031, 1.640, .6], [0, 0, -1]); mer = np.array([.0335, 1.6365, on[2][2] + .0135])
+    def nokta(p): h = S.yakin([np.sign(p[0]) * min(abs(p[0]), .06) if abs(p[0]) > 1e-6 else 0, p[1], .12], 'bas') if p[2] > .1 else S.yakin(p, 'bas'); return S.ekle(on if False else h, d=tuple(np.array(p) - h[2]), bolge=BAS)
+    for g in (1, -1):
+        A = [rad(a) for a in range(0, 360, 36)]; e = lambda k, dz: [nokta(np.array([g * (mer[0] + (rx + k) * np.sign(np.cos(a)) * abs(np.cos(a)) ** (2 / us)), mer[1] + (ry + k) * np.sign(np.sin(a)) * abs(np.sin(a)) ** (2 / us), mer[2] - dz - .0035 * np.cos(a) * .9])) for a in A]
+        ic, dis = e(0, 0), e(.0032, 0); kap = lambda q: (q + [q[0]])[::g]; cer.append(Izgara([kap(dis), kap(ic)], [[(.1 + .08 * i, v) for i in range(11)] for v in (.6, .4)], ayna=0)); o = nokta(np.array([g * mer[0], mer[1], mer[2] + .0008])); cam.append(Izgara([kap(ic), [o] * 11], [[(.5 + .4 * np.cos(a), .5 + .4 * np.sin(a)) for a in A + [0]], [(.5, .5)] * 11], ayna=0))
+        x = mer[0] + rx + .002; kul = S.isin([.2, 1.648, .030], [-1, 0, 0], 'bas')[2][0] + .004; y = mer[1] + ry * .45; q = [[nokta(np.array([g * x, y + s, mer[2] - .003])), nokta(np.array([g * kul, y + s * .8 + .002, .098])), nokta(np.array([g * kul, y + s * .7 + .002, .040]))] for s in (.0028, -.0022)]; cer.append(Izgara([r[::g] for r in q], [[(.2, v), (.5, v), (.9, v)] for v in (.6, .4)], ayna=0))
+    p = [[nokta(np.array([sx * (mer[0] - rx - .001), mer[1] + .004 + s, mer[2] + .002])) for sx in (-1, 1)] for s in (.0018, -.0018)]; cer.append(Izgara(p, [[(.3, v), (.7, v)] for v in (.6, .4)], ayna=0)); return cer, cam

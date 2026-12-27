@@ -49,3 +49,8 @@ def ayak(w=128, h=96, renk='#e9e6df', taban='#f7f5ef', bag='#ffffff', corap='#f3
         y = smooth(.03, .0, np.abs(np.abs(a - .5) - .27 - (v - .6) * .25)) * s * (v > .36) * (v < .80); C = C * (1 - y[..., None] * .8) + hexs(bag) * y[..., None] * .8
     if tur == 'deri': C = C * (1 + .20 * bur * s * np.exp(-((v - .48) / .09) ** 2))[..., None]; C *= (1 - .3 * _hat(np.abs(a - .5) - .16 - (v - .6) * .1, .006, .012) * s * (v > .5))[..., None]
     C[(v < .12)] *= .45; C = np.where((u > .605)[..., None], hexs(corap), C); return np.clip(C, 0, 1)
+def baslik(w=96, h=96):
+    """Kasket, bere, şapka: dilim dikişleri, alt bant."""
+    u, v = _uv(w, h); sh = np.ones((h, w)) - .09 * _hat((u * 6) % 1 - .5, .012, .03) * (v > .14) - .12 * _hat(v - .13, .006, .015) - .06 * (v < .02); return np.clip(np.repeat((sh * .97)[..., None], 3, 2), 0, 1)
+def duz(renk, w=8, h=8): return np.tile(hexs(renk), (h, w, 1))
+def cam(w=32, h=32): u, v = _uv(w, h); a = smooth(.30, .75, v + (u - .5) * .3); return hexs('#15181c') * (1 - a[..., None]) + hexs('#5a6b78') * a[..., None]
