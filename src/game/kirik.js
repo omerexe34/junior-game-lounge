@@ -124,5 +124,13 @@ export function createBreakage({ bike: first = null, ground, fx = null, sound = 
   };
   return A;
 }
+/**
+ * Dağılırken zaman bir an ağırlaşır. begin(açık mı) kazada; step(gerçek süre, oyun süresi) o karede yürüyecek süreyi verir.
+ * lost: bu kazada ağırlaşmaya giden süre (sn): kalkış onu beklemez, avatar.js sürücüyü o kadar çabuk doğrultur; assist.js gösterinin görülen süresini kırılmanın kendi saatinden okur (createBreakage t).
+ */
+export const HEAVY = 0.6;
+export function createHeavy() {
+  let left = 0.0001; const H = { lost: 0.0001, begin(on) { left = on ? HEAVY : 0; H.lost = 0; }, step(real, dt) { if (!(left > 0)) return dt; left -= real; const k = 0.68 * smooth(0, 0.12, left) * smooth(HEAVY, HEAVY - 0.06, left); H.lost += dt * k; return dt * (1 - k); }, stop() { left = 0; } }; return H;
+}
 /** Kamera ne kadar parçaya bakar (0..1): kopuştan hemen sonra, kısa bir süre. */
 export const glance = t => smooth(0.05, 0.3, t) * (1 - smooth(0.9, 1.5, t));

@@ -10,7 +10,7 @@ import { B, SIDE_N } from '../models/rider-rig.js';
 import { layBar } from '../models/trick-shape.js';
 import { swingBar, swingCrank } from '../models/whip-shape.js';
 import { accent } from './stair-beat.js';
-import { createBreakage, glance } from './kirik.js';
+import { createBreakage, createHeavy, glance } from './kirik.js';
 import { createWheels } from './wheels.js';
 import { createLying } from './yatis.js';
 
@@ -28,7 +28,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), grip = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3(), was = new THREE.Vector3();
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
-  const wheels = createWheels({ ground, player: P }), lying = createLying(ground), broken = createBreakage({ bike, ground, fx, few: quality.level === 'low', sound: (...a) => A.clatter?.(...a) });
+  const wheels = createWheels({ ground, player: P }), lying = createLying(ground), heavy = createHeavy(), broken = createBreakage({ bike, ground, fx, few: quality.level === 'low', sound: (...a) => A.clatter?.(...a) });
   let crank = 0, crankP = 0, coast = 0, pitchP = 0, landT = 0, toLand = 9, touchT = 0, edge = 9, lipT = 0.01; // görünen krank, fiziğinki, kaç sn'dir çevrilmiyor; taklanın hızı için önceki yunuslama; inişe ve kenara kalan süre
   let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0, gaze = -0.12, gazeT = 0, gazeTo = -0.12, sway = 0; // gaze: sürücünün baktığı yerin eğimi (rad); sway: pedala asılırken bisikletin sağa sola yatması
   /** Ragdoll'un zemini: kaplamanın üstü. */
@@ -60,7 +60,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   }
   function ragdoll(dt) {
     m4.compose(vf.position, vf.quaternion, one); const r = rider.updateRagdoll(dt, deck, m4); if (!r) return;
-    A.settled = r.settled ? A.settled + dt : 0; A.risen = r.up || 0; rag.set(r.x, r.y, r.z); const up = P.rules.rise; if (up && dt > 0 && !A.risen && P.crashT > up[0] && !isDemo()) rider.getUp(up[1], up[2]); // yerde yatıp kalmaz: ellerini dayar, dizine çöker, ayağa kalkar
+    A.settled = r.settled ? A.settled + dt : 0; A.risen = r.up || 0; rag.set(r.x, r.y, r.z); const up = P.rules.rise; if (up && dt > 0 && !A.risen && P.crashT > up[0] && !isDemo()) rider.getUp(up[1], Math.max(0.55, up[2] - heavy.lost)); // yerde yatıp kalmaz: ellerini dayar, dizine çöker, ayağa kalkar; ağırlaşan zamanın yediğini kalkarken geri alır
     if (broken.lead) { const k = 0.6 * glance(broken.t) * sat(2 - broken.star.distanceTo(rag) / 5); rag.x += (broken.star.x - rag.x) * k; rag.y += (broken.star.y - rag.y) * k; rag.z += (broken.star.z - rag.z) * k; } // kameranın gözü bir an yuvarlanan tekere takılır
     if (!(dt > 0) || isDemo()) return;
     ragV.subVectors(rag, ragP).divideScalar(Math.max(dt, 1e-3)); ragP.copy(rag); const y = ground.height(rag.x, rag.z, rag.y + 0.4);
@@ -126,7 +126,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   }
 
   const A = {
-    vf, bike, rider, lamps, crashView, /** Elindeki telefon: { f, mesh } (game/telefon.js). */ tel: null, wheels: wheels.out, settled: 0, /** Düşen sürücünün ne kadar doğrulduğu (0..1; 1 ayakta). */ risen: 0, endCrash, startCrash, broken, /** Ayar: sert düşüşte bisiklet kırılsın mı. */ fragile: true, /** Kırılan parçaların sesi: (ad, güç, x, y, z). */ clatter: null,
+    vf, bike, rider, lamps, crashView, /** Elindeki telefon: { f, mesh } (game/telefon.js). */ tel: null, wheels: wheels.out, settled: 0, /** Düşen sürücünün ne kadar doğrulduğu (0..1; 1 ayakta). */ risen: 0, endCrash, startCrash, broken, /** Dağılırken ağırlaşan zaman (kirik.js). */ heavy, /** Ayar: sert düşüşte bisiklet kırılsın mı. */ fragile: true, /** Kırılan parçaların sesi: (ad, güç, x, y, z). */ clatter: null,
     dress(l) { worn = l; bike.apply(l); rider.apply(l); },
     /** Aynısı, karelere yayılarak (core/slice.js). */
     *dressing(l) { yield* bike.dressing(l); yield* rider.dressing(l); worn = l; },
