@@ -1,11 +1,13 @@
 /**
- * Kalabalık: açık şehirde öteki sürücülerin en yakın birkaçı dışında HEPSİ ortak ağlarla çizilir. Beş biçim vardır (SHAPES: sert kuyruk, enduro, iniş bisikleti; tam ya da yarım kask), her biçim tek çizimdir; uzaktakiler için bisiklet başına bir sade düzey, o da tek çizim (far-model.js, 760 ve 340 üçgen).
+ * Kalabalık: açık şehirde öteki sürücülerin en yakın birkaçı dışında HEPSİ ortak ağlarla çizilir. Beş biçim vardır (SHAPES: sert kuyruk, enduro, iniş bisikleti; tam ya da yarım kask), her biçim tek çizimdir; uzaktakiler için bisiklet başına bir sade düzey, o da tek çizim (far-model.js, 800 ve 400 üçgen).
  * Kişiyi ayıran biçimi ve renkleridir: kadro, çatal, kask, forma, pantolon, ayakkabı, eldiven (tonesOf). Kendi ağı kurulmaz, beklenmez: yirmi kişi birden gelse de kare başına düşen iş renk hesabıdır.
  * Kişi başına bir doku satırı (lite-model.js CROWD): kemikler, köklerin yeri, görünme payı, renkler. Kemikler biçimin bisikletinindir: duruşu hesaplayan çift de onu giyer (game/others.js).
  */
 import { Color, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshStandardMaterial, NearestFilter, RGBAFormat, Sphere, Vector3, DynamicDrawUsage } from 'three';
 import { DEFAULT_LOADOUT, worn } from '../data/catalog.js';
 import { Lights, WORLD } from './lite-light.js';
+import { BONE } from './bike-spec.js';
+import { lowersOf } from './paint.js';
 import { CROWD, isLite, liteCrowd } from './lite-model.js';
 
 /** Kişinin renkleri: üçgenin hangisini alacağı ortak ağ kurulurken bir kez yazılır. */
@@ -15,7 +17,7 @@ const SKIN = '#b98666', BLACK = '#17181a', _c = new Color(), lum = c => c[0] * 0
 /** Donanımdan on altı renk (doğrusal, dörder sayı). */
 export function tonesOf(l, o = new Float32Array(CROWD.tones * 4)) {
   const g = s => worn(l, s), bike = g('bike'), fork = g('fork'), helmet = g('helmet'), jersey = g('jersey'), pants = g('pants'), shoes = g('shoes'), gloves = g('gloves'), goggles = g('goggles'), pads = g('pads'), base = g('paint').color || bike.colors.frame, accent = g('paint2').color || bike.colors.accent, two = (i, k = 0, d = BLACK) => i?.colors?.[k] || i?.colors?.[0] || d, put = (k, h) => { const c = lin(h); o[k * 4] = c[0]; o[k * 4 + 1] = c[1]; o[k * 4 + 2] = c[2]; o[k * 4 + 3] = 1; };
-  put(T.paint, base); put(T.accent, accent); put(T.lowers, fork.lowers || bike.colors.fork || BLACK); put(T.rim, g('rims').color || '#1b1c1e'); put(T.shell, helmet.style === 'none' && !helmet.colors ? '#2b1c13' : two(helmet)); put(T.shellB, two(helmet, 1)); put(T.jersey, two(jersey)); put(T.jerseyB, two(jersey, 1)); put(T.pants, two(pants)); put(T.pantsB, two(pants, 1));
+  put(T.paint, base); put(T.accent, accent); put(T.lowers, lowersOf(bike, base, accent, fork)); put(T.rim, g('rims').color || '#1b1c1e'); put(T.shell, helmet.style === 'none' && !helmet.colors ? '#2b1c13' : two(helmet)); put(T.shellB, two(helmet, 1)); put(T.jersey, two(jersey)); put(T.jerseyB, two(jersey, 1)); put(T.pants, two(pants)); put(T.pantsB, two(pants, 1));
   put(T.shoe, two(shoes)); put(T.hand, gloves.style === 'none' ? SKIN : two(gloves)); put(T.strap, goggles.style === 'none' ? two(helmet) : goggles.strap?.[0] || goggles.frame || BLACK); put(T.arm, jersey.sleeve === 'short' ? SKIN : two(jersey)); put(T.leg, pants.style !== 'short' ? two(pants) : pads?.style && pads.style !== 'none' ? two(pads) : SKIN); return o;
 }
 /** Ortak ağların donanımı. form: hangi bisiklet, uzaktayken yalnız o ayrılır (kaskın biçimi 22 metrede okunmaz). */
@@ -26,7 +28,8 @@ export function shapeOf(l) { const { geo } = worn(l, 'bike'); return geo.fork ==
 const plainOf = l => { const h = worn(l, 'helmet').colors.map(lin), j = worn(l, 'jersey').colors.map(lin), p = worn(l, 'pants').colors.map(lin); return { h, j, p }; }, BIKE = { paint: T.paint, weld: T.paint, paintB: T.accent, lowers: T.lowers, rim: T.rim }, OUT = [0, 0];
 export function toner(loadout = DEFAULT_LOADOUT) { const plain = plainOf(loadout); return function toneOf(name, bone, c) {
   const pick = (k, a, b) => { const second = near(c, b) < near(c, a); OUT[0] = second ? k + 1 : k; OUT[1] = Math.min(1.35, Math.max(0.45, lum(c) / lum(second ? b : a))); return OUT; }, flat = k => { OUT[0] = k; OUT[1] = 1; return OUT; };
-  if (bone < 17) return flat(BIKE[name] || 0); const [kit, part] = name.split(':'), k = bone < 23 ? -1 : (bone - 23) % 13;
+  if (bone < 17) return flat(bone === BONE.lowers && name === 'paintB' ? T.lowers : BIKE[name] || 0); // çatalın yazısı tek üçgende koca bir leke olur: bacağın renginde kalır
+   const [kit, part] = name.split(':'), k = bone < 23 ? -1 : (bone - 23) % 13;
   if (kit === 'forma') return pick(T.jersey, ...plain.j); if (kit === 'pantolon') return pick(T.pants, ...plain.p); if (kit.startsWith('kask') && /^(shell|plate)/.test(part) && part !== 'shellC') return pick(T.shell, ...plain.h); if (kit === 'gozluk' && part === 'plate') return flat(T.strap); if (kit === 'ayak' && /^(leather|knitB|knit)$/.test(part)) return flat(k === 10 ? T.leg : T.shoe);
   if (kit === 'ten' && part === 'skin') { if (k === 6) return flat(T.hand); if (k >= 2 && k <= 5) return flat(T.arm); if (k >= 8 && k <= 11) return flat(T.leg); } return flat(0);
 }; }

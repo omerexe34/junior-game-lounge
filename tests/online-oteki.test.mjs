@@ -146,3 +146,8 @@ test('sade düzeylerde kurulan lastiğin yüzü dışarı bakar: ters olsa teker
   for (let i = L[0]; i < L[0] + L[1]; i += 3) { const [a, b, c] = [0, 1, 2].map(k => index.getX(i + k) * 3); if (![BONE.wheelF, BONE.wheelR].includes(aSkin.array[a / 3 * 4])) continue; const u = [0, 1, 2].map(k => p[b + k] - p[a + k]), v = [0, 1, 2].map(k => p[c + k] - p[a + k]), g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const m = [0, 0, 0]; for (const t of [a, b, c]) { const x = q[t / 3 * 2] / 32767, y = q[t / 3 * 2 + 1] / 32767, z = 1 - Math.abs(x) - Math.abs(y), f = Math.max(-z, 0); m[0] += x + (x >= 0 ? -f : f); m[1] += y + (y >= 0 ? -f : f); m[2] += z; } n++; if (g[0] * m[0] + g[1] * m[1] + g[2] * m[2] <= 0) bad++; } assert.ok(n >= 120 && bad < n * 0.05, `${bad}/${n}`);
 });
+
+test('ortak ağdaki çatal bisikletin gerçek boyasındadır: katalogdaki kaba renk değil', async () => {
+  const { tonesOf } = await import('../src/models/far-crowd.js'), { ITEMS } = await import('../src/data/catalog.js'), { createBike } = await import('../src/models/bike.js');
+  for (const { id } of ITEMS.filter(i => i.slot === 'bike')) { const l = { ...DEFAULT_LOADOUT, bike: id }, t = tonesOf(l), b = createBike(l, { lod: 1 }), k = b.mats.indexOf('lowers'), d = b.group.children[0].material.uniforms2.uPal.value.image.data; for (let j = 0; j < 3; j++) assert.ok(Math.abs(Math.sqrt(d[k * 4 + j]) - Math.sqrt(t[12 + j])) < 0.08, `${id}: ${d.slice(k * 4, k * 4 + 3)} / ${t.slice(12, 15)}`); }
+});
