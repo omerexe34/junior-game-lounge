@@ -5,7 +5,7 @@ import numpy as np
 import shapely
 from numba import njit
 from .catal import *
-from .catal import F, M, S
+from .catal import F, M, S, bake
 from . import serit
 from .dokum import Cast, plate, FACE, WINDOW, LEVEL, lettering, arch as kose, hoop as yay  # noqa: F401
 
@@ -108,7 +108,7 @@ def torna(q, c=(0, 0, 0)):
     return f.mirror() if c[0] else f
 
 
-def kavis(p, mat, blend, raw, h, keep=1, crease=(56, 50, 50, 50), half=False):
+def kavis(p, mat, blend, raw, h, crease=(56, 50, 50, 50), half=False):
     """Yalnız kavisler ve ham gövdede olmayan katılar kalır: blend'in, keskin yüzlü raw'ın içinde kalan üçgenleri atılır. Keskin yüzler şeritten ve tornadan gelir, SDF ağı onları yumuşatıp dalgalandırmaz."""
     v, n, t = M.solid(blend, h, half=half)
     t = t[(raw(v) > -SINK * 0.45)[t].any(1)]
@@ -119,7 +119,19 @@ def kavis(p, mat, blend, raw, h, keep=1, crease=(56, 50, 50, 50), half=False):
     g = M.unit(np.stack([raw(v + a) - raw(v - a) for a in e], 1))
     w = np.clip((raw(v) + SINK) / 0.0016, 0, 1)[:, None]
     w = np.where((g * n).sum(1)[:, None] > 0.5, w * w * (3 - 2 * w), 1)
-    p.cast((v, M.unit(g + (n - g) * w), i.reshape(-1, 3)), mat, keep, crease)
+    a = v, M.unit(g + (n - g) * w), i.reshape(-1, 3)
+    for L in (0, 1):
+        ince(p, a, mat, L, crease)
+
+
+def ince(p, mesh, mat, L, crease=(50, 50, 56, 62)):
+    """Katıyı yalnız L düzeyi için kendi boyuna göre sadeleştirip ekler: bütün gövdeyle birlikte sadeleşince iki katı üçgen kalıyordu."""
+    v, n, t = mesh
+    e, w = bake.LEVELS[L]
+    q = p.lod[L] * (1.5, 1.3, 1, 1)[L]
+    t = bake.simplify(v, n, t, e * q, w * q)
+    u, i = np.unique(t, return_inverse=True)
+    p.cast((v[u], n[u], i.reshape(-1, 3)), mat, LEVEL[L], crease)
 
 
 def lengthen(s):
@@ -160,10 +172,10 @@ def alt(p, d, rim, feet, tube, bridges, *cuts, extra=(), leg=0.0225, foot=0.015,
     arches = [S.inter(kemer(q).grow(-SINK), near_leg) for q in bridges]
     if len(arches) > 1:  # kafes köprü: kirişlerin buluştuğu yerler de kavislidir
         arches = [S.union(S.union(*[kemer(q).grow(-SINK) for q in bridges], k=0.005), *braces, k=0.004)]
-    kavis(p, 'lowers', S.cut(S.union(legs, *arches, k=join), *cuts, k=0.0006), raw, H['lowers'], 1, (50, 50, 56, 56))
+    kavis(p, 'lowers', S.cut(S.union(legs, *arches, k=join), *cuts, k=0.0006), raw, H['lowers'], (50, 50, 56, 56))
     low = S.union(*feet, k=0.004) if len(feet) > 1 else feet[0]
-    p.cast(M.solid(S.cut(low, *cuts, k=0.0006), 0.0020), 'lowers', MID, (50, 50, 56, 56))
-    p.cast(M.solid(low, 0.0040), 'lowers', LAST, (62,) * 4)
+    ince(p, M.solid(S.cut(low, *cuts, k=0.0006), 0.0018), 'lowers', 2)
+    ince(p, M.solid(low, 0.0040), 'lowers', 3)
 
 
 def kasa(id, d, tube, lip, neck, boots, mount, bridges, r, y, nut, hose, pr, cuts=(), foot=0.014, **k):
