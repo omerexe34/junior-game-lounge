@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process'; import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import { avcConfig, createMp4, readFilm, readSps, units } from '../src/core/mp4.js';
+import { annexB, avcConfig, createMp4, readFilm, readSps, units } from '../src/core/mp4.js';
 import { ascOf, onGrid, plainFilm } from '../src/game/film-sade.js';
 
 const ff = spawnSync('ffmpeg', ['-version']).status === 0 && spawnSync('ffprobe', ['-version']).status === 0, D = ff ? mkdtempSync(join(tmpdir(), 'jf-mp4-')) : '', at = n => join(D, n); process.on('exit', () => { if (D) rmSync(D, { recursive: true, force: true }); });
@@ -26,6 +26,10 @@ test('H.264 başlığı: SPS okunur, boy ve profil doğrudur', { skip: !ff }, ()
 test('parçalı mp4 (kaydedicinin yazdığı): sıradan mp4 olur, tek kare ve tek ses örneği değişmez', { skip: !ff }, async () => {
   run(...film(), ...X264, '-c:a', 'aac', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', at('parcali.mp4')); const b = blobOf('parcali.mp4'), F = await readFilm(b); assert.equal(F.plain, false); assert.equal(F.video.samples.length, 90); const p = await plainFilm(b, { native: null }), f = await good(p, 'a.mp4', { frames: 90, sec: 3, loose: true /* ffmpeg parçalı dosyanın ilk karesini uzatır */ });
   assert.equal(sound(f, '-map', '0:v', '-c', 'copy'), sound(at('parcali.mp4'), '-map', '0:v', '-c', 'copy')); assert.equal(sound(f, '-map', '0:v'), sound(at('parcali.mp4'), '-map', '0:v')); const again = await plainFilm(p, { native: null }); assert.equal(again, p, 'sıradan dosyaya dokunulmaz');
+});
+test('durgun film: 256-511 baytlık kare 00 00 01 ile başlar ama Ek B sanılmaz', { skip: !ff }, async () => {
+  run('-f', 'lavfi', '-i', 'testsrc=s=640x360:r=30:d=1', '-f', 'lavfi', '-i', 'sine=r=48000:d=1.5', '-ac', '2', '-c:v', 'libx264', '-bf', '0', '-crf', '30', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', 'frag_keyframe+empty_moov', at('durgun.mp4')); const b = blobOf('durgun.mp4'), F = await readFilm(b); assert.ok(F.video.samples.some(s => s.n > 260 && s.n < 516), 'örnekte öyle kare var ' + F.video.samples.map(s => s.n)); await good(await plainFilm(b, { native: null }), 'd.mp4', { frames: 30, sec: 1, loose: true });
+  const u = new Uint8Array(304); u[2] = 1; u[3] = 300 - 256; u[4] = 0x41; assert.equal(annexB(u), false); assert.equal(annexB(Uint8Array.of(0, 0, 0, 1, 0x67, 1, 2)), true); assert.equal(annexB(Uint8Array.of(0, 0, 1, 0x41, 9, 9, 9)), true);
 });
 test('60 kare, B kareleri ve her türlü parça: gösterme sırası korunur', { skip: !ff }, async () => {
   run(...film(2, 60), '-c:v', 'libx264', '-preset', 'veryfast', '-bf', '2', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', 'frag_every_frame+empty_moov', at('b.mp4')); const f = await good(await plainFilm(blobOf('b.mp4'), { native: null }), 'b2.mp4', { frames: 120, sec: 2, fps: 60, loose: true }); const kare = n => execFileSync('ffmpeg', ['-v', 'error', '-i', n, '-map', '0:v', '-fps_mode', 'passthrough', '-f', 'framemd5', '-']).toString().split('\n').filter(l => l[0] === '0').map(l => l.split(',').pop().trim()), A = kare(f), B = kare(at('b.mp4')); assert.equal(A.length, 120); assert.deepEqual([A[0], A[5], A[119]], [B[0], B[5], B.at(-1)]);

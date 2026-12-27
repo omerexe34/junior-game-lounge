@@ -63,7 +63,10 @@ export function units(b) {
   const at = []; for (let i = 0; i + 2 < b.length; i++) if (b[i + 2] > 1) i += 2; else if (b[i] === 0 && b[i + 1] === 0 && b[i + 2] === 1) { at.push(i); i += 2; }
   return at.map((s, i) => { let e = i + 1 < at.length ? at[i + 1] : b.length; while (e > s + 3 && b[e - 1] === 0) e--; return b.subarray(s + 3, e); }).filter(u => u.length);
 }
-export const annexB = b => b.length > 4 && b[0] === 0 && b[1] === 0 && (b[2] === 1 || b[2] === 0 && b[3] === 1);
+/** Birimler boylarıyla mı dizili? Boyların toplamı baytlara tam oturur. */
+const sized = b => { let i = 0; while (i + 4 <= b.length) i += 4 + num(b, i); return i === b.length; };
+/** Ek B mi? Boyu 256 ile 511 arasında olan birim de 00 00 01 ile başlar: boylar tutuyorsa Ek B değildir. */
+export const annexB = b => b.length > 4 && b[0] === 0 && b[1] === 0 && (b[2] === 1 || b[2] === 0 && b[3] === 1) && !sized(b);
 /** Birimler mp4'teki gibi: önlerinde boyları. SPS, PPS ve ayraçlar başlıkta olduğu için atılır. */
 export const lengthed = list => cat(list.filter(u => ![7, 8, 9].includes(u[0] & 31)).flatMap(u => [u32(u.length), u]));
 /** SPS'in içi: profil, boy. */
