@@ -44,7 +44,8 @@ export function toFrames(ev) {
 /** Örnekleyicinin yığınlarını karelere dağıtır: her karede sürenin yarısından çoğunu taşıyan zincir izlenir. */
 function addPaths(frames, prof, ev) {
   const own = ev.find(e => e.name === 'jf:f0'), nodes = new Map(), S = []; let t = 0;
-  for (const e of prof.filter(p => p.pid === own?.pid).sort((a, b) => a.ts - b.ts)) {
+  const mine = new Set(prof.filter(p => p.name === 'Profile' && p.pid === own?.pid && p.tid === own.tid).map(p => p.id)); // işçilerin örnekleri de aynı süreçtedir, düğüm numaraları çakışır
+  for (const e of prof.filter(p => p.pid === own?.pid && mine.has(p.id)).sort((a, b) => a.ts - b.ts)) {
     const d = e.args.data || {}, c = d.cpuProfile || {}; if (d.startTime) t = d.startTime;
     for (const n of c.nodes || []) nodes.set(n.id, { name: n.callFrame.functionName || '(adsız)', up: n.parent });
     (c.samples || []).forEach((id, i) => { t += d.timeDeltas[i]; S.push([t, id]); });
