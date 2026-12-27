@@ -97,6 +97,11 @@ def levha(p, poly, z, t, mat='lowers', b=0.0012, d=None, levels=(0, 1, 2, 3), bo
     return mesh
 
 
+def sabit(p, mesh, mat, keep):
+    """Yalnız vitrinde görünen ince baskı olduğu gibi kalır: sadeleşince harfin gözü ve çatalı kapanıyordu."""
+    p.ready.append((mesh, mat, keep)) if keep == NEAR else p.add(mesh, mat, keep)
+
+
 def yazi(p, name, h, at, u, n, mat='lowers', keep=HIGH, step=6.0):
     """Düz yüzde yazı: at ortası, u okuma yönü, n yüzün dikmesi."""
     from parts.shocks_ortak import dice
@@ -106,7 +111,7 @@ def yazi(p, name, h, at, u, n, mat='lowers', keep=HIGH, step=6.0):
     u = M.unit(u - n * (u @ n))
     v = np.cross(n, u)
     q = np.asarray(at, float) + V[:, :1] / 1000 * u + V[:, 1:] / 1000 * v
-    p.add(M._outward(q, np.tile(n, (len(q), 1)), T), mat, keep)
+    sabit(p, M._outward(q, np.tile(n, (len(q), 1)), T), mat, keep)
 
 
 def boru_yazi(p, name, h, x, y, ang, r, z, mat='dark', e=1, up=1):
@@ -116,7 +121,7 @@ def boru_yazi(p, name, h, x, y, ang, r, z, mat='dark', e=1, up=1):
     V, T = dice(mark(name, h * 1000), 0, 3.0)
     a = np.radians(ang) + V[:, 0] / 1000 / r * up  # önden bakana soldan sağa
     n = np.stack([np.sin(a), np.zeros(len(a)), np.cos(a)], 1)
-    p.add(M._outward(np.array([e * x, y, z]) + n * r + np.array([0, 1.0, 0]) * (V[:, 1:] / 1000 * up), n, T), mat, NEAR)
+    sabit(p, M._outward(np.array([e * x, y, z]) + n * r + np.array([0, 1.0, 0]) * (V[:, 1:] / 1000 * up), n, T), mat, NEAR)
 
 
 def cizik(p, d, y, ang, w, h=0.0008, mat='steel', e=1):
@@ -126,7 +131,7 @@ def cizik(p, d, y, ang, w, h=0.0008, mat='steel', e=1):
     c, r = np.array([e * d.X, y, d.Z]), d.r + 0.0004
     v = np.vstack([c + n * r + [0, h / 2, 0], c + n * r - [0, h / 2, 0]])
     t = np.array([q for i in range(4) for q in ((i, i + 5, i + 6), (i, i + 6, i + 1))])
-    p.add(M._outward(v, np.vstack([n, n]), t), mat, NEAR)
+    sabit(p, M._outward(v, np.vstack([n, n]), t), mat, NEAR)
 
 
 def mil_yazi(p, d, name, h, x, dy=0.0, r=0.0072):
@@ -192,6 +197,7 @@ TAC_KOL = (30, 18, 9, 4)
 def tac(p, d, R, y1, base, keys, section, low=-0.0294, k=0.0045, bevel=(), smooth=(), hubtop=0.0, cuts=(), bore=0.0143, lip=0.0, extra=(), waist=0.0, sk=0.0110):
     """Dövme tek taç: ölçülen kol (şerit), torna yatak tablası ve boru yuvaları, aralarında kavis. section(a): kolun kesiti (serit.arm), y1: yuvanın üstü, base: tablanın yarıçapı; waist: tablanın kol içindeki dar yarıçapı (kolun önü tek düz yüz kalsın), sk: kolun yuvaya kavisi."""
     X, Z, b, c, y0 = d.X, d.Z, base, (d.X, 0, d.Z), d.low
+    p.lod = (0.8, 1.4, *p.lod[2:])  # parlak siyah yüz üçgenlerini ele verir: kavisler sık kalır
     q = serit.arm(keys, section, 0.0035)
     if smooth:
         q.smooth = list(smooth)

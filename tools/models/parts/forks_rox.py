@@ -363,9 +363,9 @@ def rox36_crown():
 def tup(p, d):
     """Altın kaplamanın adı ve yol çizgileri: iki borunun önünde, iç yana yakın, yuvanın hemen altında."""
     for e in (1, -1):
-        boru_yazi(p, 'kashiwa', 0.0025, d.X, d.low - 0.0130, e * -38, d.r + 0.00025, d.Z, 'dark', e)
+        boru_yazi(p, 'kashiwa', 0.0025, d.X, d.low - 0.0130, e * -31, d.r + 0.00025, d.Z, 'dark', e)
         for k, w in ((0.0070, 30), (0.0190, 20)):
-            cizik(p, d, d.low - k, -38, w, 0.0007, 'dark', e)
+            cizik(p, d, d.low - k, -31, w, 0.0007, 'dark', e)
 
 
 def esnet(K, d, top, low=None, x0=0.0700, e=1.0):
