@@ -4,6 +4,7 @@ import { BONE as BIKE } from './bike-spec.js';
 import { SCALE } from './builder.js';
 import { filming } from './phone.js';
 import { B as BONE, L, frameYZ } from './rider-rig.js';
+import { TURN, WHIP_POSE as W } from './whip-shape.js';
 
 /**
  * Duruş çözücü. Her kare bir HEDEF parametre dizisi yazılır (kalça, gövde, eller, ayaklar), geçerli dizi ona sönümle
@@ -180,7 +181,7 @@ export class Pose {
     }
     if (p.wheelie?.off > 0.01) this.stepOff(p.wheelie.off, p.wheelie.a, p.bike.points);
     if (id && k > 0) this.trick(id, k, p, land);
-    return id === 'tailwhip' || id === 'tabletop' ? 40 : id === 'cancan' ? 32 : id === 'barspin' || id === 'xup' ? 24 : id === 'superman' ? 12 : id ? 17 : air > 0.5 ? (at < 0.4 ? 20 : 13) : crouch > 0.3 || sink < -0.03 ? 20 : 17;
+    return id === 'whip' ? 34 : id === 'tailwhip' || id === 'tabletop' ? 40 : id === 'cancan' ? 32 : id === 'barspin' || id === 'xup' ? 24 : id === 'superman' ? 12 : id ? 17 : air > 0.5 ? (at < 0.4 ? 20 : 13) : crouch > 0.3 || sink < -0.03 ? 20 : 17;
   }
 
   /**
@@ -209,12 +210,24 @@ export class Pose {
       m('hy', bb.y + 0.7); m('hz', bb.z - 0.2); m('cp', 0.86); m('pp', 0.42); m('np', 0.05); mb('fa', 0); for (let s = 0; s < 2; s++) { this.foot(s, 0.82, bb.y + 0.5 + wave * (s ? 1.8 : -1.8), bb.z + 0.14, -0.1, e); this.knee(s, 0.4, 0.9, 0.5, k); this.elbow(s, 1, 0.35, -0.4, k); } mb('fw', 0.75); mb('tb', -0.15);
     } else if (id === 'tabletop') { // bisiklet sürücünün soluna yatar, bacaklar onunla gider; gövde ters yana kayar (kütle merkezi yerinde kalır), baş düz durur ve inişe bakar
 const q = smoothK(k), arc = Math.sin(Math.PI * q); m('hx', -0.17 - 0.06 * arc, q); m('hy', 1.19 + 0.05 * arc, q); m('hz', bb.z - 0.04 - 0.07 * arc, q); m('pr', 0.5, q); m('py', -0.1, q); m('pp', 0.75, q); m('cp', 0.95, q); m('cr', 0.12 + 0.16 * arc, q); m('cy', 0.1, q); m('np', 0.35, q); m('nr', 0, q); this.elbow(0, 1.3, 0.75, -0.55, fast); this.elbow(1, 0.9, 0.1, -0.7, q); this.knee(0, 0.3, 0.9, 1, q); this.knee(1, 0.1, -0.5, 1.1, q);
+    } else if (id === 'whip') { this.whip(p, m); // arka yana savrulur, gövde gittiği yere bakar
     } else if (id === 'xup') { // gidon ters, kollar çapraz; kalça geride, elcik bacağın önünden geçer
       const g = Math.sign(P.barDir.z || 1); m('hy', bb.y + 0.97, fast); m('hz', bb.z - 0.31, fast); m('cp', 0.6); m('pp', 0.72); m('np', -0.05); m('cy', -0.08 * g); m('cr', -0.07 * g); m('pr', -0.31 * g); for (let s = 0; s < 2; s++) { this.elbow(s, 1.7, 0.63, -0.4, k); this.knee(s, 1.06, -0.13, 1.12, k); }
     } else if (id === 'onehand') { // sol kol havada selam; kalça selenin üstünde kalır
       m('hx', 0); m('hy', bb.y + Math.max(0.64, this.onSeat(-0.18, 0.42, 0.155))); m('hz', bb.z - 0.18); m('cp', 0.42); m('pp', 0.36); m('cr', -0.2); m('cy', 0.42); m('np', -0.12); m('ny', 0.5); m('ga0', 0); m('cu0', 0.05); m('sp0', 1); this.hand(0, 0.36 + wave * 1.5, 0.4 + wave * 2, -0.1, e); this.back(0, -0.2, 0.1, -1, k); this.elbow(0, 0.6, -0.5, -0.6, k); this.knee(0, 0.5, 0.1, 1, k);
     }
     const wind = Math.sin(Math.PI * Math.min(1, this.actT / 0.14)), home = smooth(0.5, 0.28, land) * k; this.t[K.hy] -= 0.055 * wind; this.t[K.cp] += 0.1 * wind; m('ny', this.look, 0.75 * home); this.t[K.np] += 0.2 * home;
+  }
+
+  /**
+   * Whip: bisiklet altında yana döner, gövde dönmez. Kalça kadronun arka yanına geçer; dıştaki bacak üst borunun üstünden aşıp büküldükçe öbürü aşağı uzanır, dıştaki kol göğsün önünden gidona varır, öbürü dik iner.
+   * Bacak ve kol yerleri savruluşun kendisinden gelir (P.swing): açılışta da dönüşte de bisikletle birliktedirler. Kurulurken gövde önce ters yana yaslanır, baş hep inişe bakar.
+   */
+  whip(p, m) {
+    const s = p.trick.swing || 0, g = Math.sign(s) || 1, u = clamp(Math.abs(s) / TURN, 0, 1.06), k = smoothK(u), arc = Math.sin(Math.PI * Math.min(1, u)), o = g > 0 ? 0 : 1, i = 1 - o, set = Math.sin(Math.PI * Math.min(1, this.actT / 0.22)) * (1 - k), q = Math.min(1, u * 5);
+    m('hx', g * (W.hx * k + W.ax * arc + 0.05 * set), q); m('hy', this.bb.y + W.hy * k + (1 - k) * W.my + W.ay * arc, q); m('hz', this.bb.z + W.hz * k - (1 - k) * 0.22 + W.az * arc, q);
+    m('pp', W.pp, k); m('pr', g * (W.pr * k - 0.1 * set), q); m('py', g * W.py * k, q); m('cp', W.cp, k); m('cr', g * (W.cr * k - 0.12 * set), q); m('cy', g * W.cy * k, q); m('np', W.np, k); m('nr', g * W.nr * k, q); m('ny', g * W.ny * k, q);
+    this.elbow(o, ...W.eo, k); this.elbow(i, ...W.ei, k); this.knee(o, ...W.ko, k); this.knee(o, ...W.km, arc * W.kq); this.knee(i, ...W.ki, k); this.blend(Q.fw, o, W.fo, k); this.blend(Q.fw, i, W.fi, k);
   }
 
   /** Tek tekerden geriye inen sürücü: eller gidonda, bisikletin ardında iki ayağının üstünde koşar. a: bisikletin yere göre açısı; at(d, h): arka tekerin d m gerisinde, yerden h m yukarıdaki nokta (bisiklet çatkısında). */

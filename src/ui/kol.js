@@ -4,7 +4,7 @@ import { h, text, toggler } from './dom.js';
 
 /** Oyun kolunun tuşları: [düğme sırası, çizimdeki işareti, yerde, havada]. Çubuklar 'L' ve 'R'. Bağlar core/input.js'tedir. */
 const SOL = [[6, 'LT', t('Brake')], [4, 'LB', t('Lift the front wheel')], ['L', 'L', t('Steer'), t('Flip and spin')], [12, '▲', t('Plant a flag')], [13, '▼', t('Back to my flag')], [14, '◀', t('Get up, back on track')], [15, '▶', t('Challenges')], [8, '▣', t('Map')]];
-const SAG = [[7, 'RT', t('Pedal')], [5, 'RB', t('Crouch, pump'), t('Three more tricks')], [0, 'A', t('Hop'), t('Trick')], [2, 'X', '', t(TRICKS.tailwhip.name)], [1, 'B', t('Get off, get on'), t(TRICKS.barspin.name)], [3, 'Y', t('Go in, pick up'), t(TRICKS.superman.name)], ['R', 'R', t('Look around')], [9, '≡', t('Pause')]];
+const SAG = [[7, 'RT', t('Pedal')], [5, 'RB', t('Crouch, pump'), t('Four more tricks')], [0, 'A', t('Hop'), t('Trick')], [2, 'X', '', t(TRICKS.tailwhip.name)], [1, 'B', t('Get off, get on'), t(TRICKS.barspin.name)], [3, 'Y', t('Go in, pick up'), t(TRICKS.superman.name)], ['R', 'R', t('Look around')], [9, '≡', t('Pause')]];
 /** Kol: gövde, iki çubuk, yön tuşları, dört renkli düğme, omuzlar. data-b: düğme sırası. */
 const DRAWING = `<svg viewBox="0 0 300 200" aria-hidden="true"><g stroke="#14202b" stroke-width="3" stroke-linejoin="round">
 <g fill="#efe7d3"><path data-b="6" d="M58 34C58 14 72 6 92 8l12 20z"/><path data-b="7" d="M242 34c0-20-14-28-34-26l-12 20z"/><path data-b="4" d="M52 46c8-12 34-18 62-15v11z"/><path data-b="5" d="M248 46c-8-12-34-18-62-15v11z"/></g>

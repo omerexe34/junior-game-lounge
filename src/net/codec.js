@@ -20,7 +20,7 @@ export const RAINS = ['auto', 'dry', 'rain'];
 export const CALLS = ['Nice!', 'Follow me', 'Race?', 'Wait', 'Again!', 'Sorry'];
 
 // Sıraları iletinin parçasıdır: yenisi sona eklenir, eskisinin yeri değişmez
-export const MODES = ['ride', 'walk', 'crash'], TRICKS = [null, 'barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand'], FLAGS = ['air', 'pedal', 'brake', 'stairs', 'skid', 'still'];
+export const MODES = ['ride', 'walk', 'crash'], TRICKS = [null, 'barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand', 'whip'], FLAGS = ['air', 'pedal', 'brake', 'stairs', 'skid', 'still'];
 const VEL = 0.25, STEER = 1.6; // m/s adım; gidonun iki yana en büyük açısı (rad)
 
 export const put16 = (b, o, v) => { b[o] = v; b[o + 1] = v >> 8; };
@@ -33,7 +33,7 @@ const angle = v => (v << 16 >> 16) / 65536 * TAU;
 
 /**
  * Durumu yazar. s: { t, x, y, z, vx, vy, vz, yaw, pitch, lean, steer, crouch, manual, mode, trick, k, spin, compF, compR, air, pedal, brake, stairs, skid, still }.
- * t sunucu saati (ms); yaw pitch lean görünen bisikletin açıları; spin hareketin döndürdüğü parçanın açısı (barspin: gidon, tailwhip: kadro, tabletop: yatış);
+ * t sunucu saati (ms); yaw pitch lean görünen bisikletin açıları; spin hareketin döndürdüğü parçanın açısı (barspin: gidon, tailwhip: kadro, tabletop: yatış, whip: arkanın savruluşu, + sola);
  * still: duruyorum, yeniden kımıldayana dek seyrek yazacağım (karşıdaki beni kopmuş sanmasın).
  */
 export function writeState(s, b, o = 0) {

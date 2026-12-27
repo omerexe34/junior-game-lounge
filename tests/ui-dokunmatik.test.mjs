@@ -110,7 +110,7 @@ test('basılı kalan parmak kalkıştan hemen sonra hareket yapar, bırakınca b
 });
 test('havada: dokun = oto, kaydır = yön; kısa dokunuş ve fiske de hareketi gösterir', () => {
   const { T, F, play } = setup(); F.setMode('ride', true, 0); F.down(1, 560, 250, 1000); assert.equal(T.trick, null, 'önce kaydırma beklenir'); play(1000, 120); assert.equal(T.trick, 'oto');
-  for (const [dir, dx, dy] of [['up', 0, -24], ['left', -24, 0], ['right', 24, 0], ['down', 0, 24]]) { F.release(); F.down(1, 560, 250, 1200); F.move(1, 560 + dx, 250 + dy); assert.equal(T.trick, SWIPES[dir]); assert.ok(TRICKS[T.trick], T.trick); assert.equal(F.view.swipe, dir); }
+  for (const [dir, dx, dy] of [['up', 0, -24], ['left', -24, 0], ['right', 24, 0], ['down', 0, 24], ['downleft', -24, 24], ['downright', 24, 24]]) { F.release(); F.down(1, 560, 250, 1200); F.move(1, 560 + dx, 250 + dy); assert.equal(T.trick, SWIPES[dir]); assert.ok(TRICKS[T.trick.split(':')[0]], T.trick); assert.equal(F.view.swipe, dir); }
   F.move(1, 560, 330); F.move(1, 560, 270); assert.equal(T.trick, SWIPES.up, 'yön değiştirmek için başa dönmek gerekmez'); F.release();
   F.down(2, 560, 250, 2000); play(2000, 30); F.up(2); assert.equal(T.trick, 'oto', 'dokun çek'); play(2030, 200); assert.equal(T.trick, null); F.down(3, 560, 250, 2300); F.move(3, 595, 250); play(2300, 30); F.up(3); play(2330, 150); assert.equal(T.trick, 'barspin', 'fiske'); play(2480, 200); assert.equal(T.trick, null);
 });
