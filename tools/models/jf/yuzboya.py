@@ -91,10 +91,10 @@ def yuz(Y, O, isr, kim, kulak=None):
 def _sakal(X, y, z, L, k, B):
     """-> (sakalın örtüsü, tıraş gölgesinin örtüsü). Üst çizgi favoriden yanağın altına yayla iner, bıyık dudağın çevresinde sakala kavuşur."""
     by, kx, sx = L['agiz'][1], L['agiz'][0], L['sak'][0]; t = np.clip((X - kx) / (sx - kx), 0, 1.3); yan = by - .001 + (L['sak'][1] - by - .010) * t ** 1.75; n = .0011 * _gurultu(B, 800, 3); alt = L['cene'][1] - .026 + np.clip(X - .012, 0, 1) * .62; m = smooth(.0030, -.0030, y - yan + n) * smooth(alt - .006, alt + .006, y + n) * smooth(L['goz'][2] - .100, L['goz'][2] - .088, z) * smooth(sx + .012, sx + .006, X + n)
-    on_ = z > L['goz'][2] - .06; oy = (L['altd'][1] + L['ustd'][1]) / 2; dud = np.hypot(X / (kx + .0002), (y - oy) / ((L['ustd'][1] - L['altd'][1]) / 2 + .0004)); m = m * smooth(1.0, 1.10, dud + n * 20); bu = L['ustd'][1] + .0082 - .10 * np.clip(X - .010, 0, 1) - .55 * np.clip(X - kx + .003, 0, 1); biy = on_ * smooth(.0016, -.0012, y - bu + n) * smooth(1.0, 1.10, dud + n * 20) * smooth(by - .012, by - .004, y) * smooth(kx + .0085, kx + .0045, X) * (1 - .55 * smooth(.0022, .0006, X) * smooth(L['ustd'][1] + .001, L['ustd'][1] + .003, y))
+    on_ = z > L['goz'][2] - .06; oy = (L['altd'][1] + L['ustd'][1]) / 2; dud = np.hypot(X / (kx + .0002), (y - oy) / ((L['ustd'][1] - L['altd'][1]) / 2 + .0004)); m = m * smooth(1.0, 1.10, dud + n * 20); bu = L['ustd'][1] + .0082 - .10 * np.clip(X - .010, 0, 1) - .55 * np.clip(X - kx + .003, 0, 1); biy = on_ * smooth(.0016, -.0012, y - bu + n) * smooth(1.0, 1.10, dud + n * 20) * smooth(by - .012, by - .004, y) * smooth(kx + .0085, kx + .0045, X) * (1 - .30 * smooth(.0022, .0006, X) * smooth(L['ustd'][1] + .001, L['ustd'][1] + .003, y))
     tip = k['sakaltip']; tam = np.maximum(m, biy)
     if tip == 'keci': tam = np.maximum(m * smooth(kx + .006, kx + .002, X + n), biy)
-    if tip == 'biyik': tam = biy
+    if tip == 'biyik': tam = biy * smooth(by - .0055, by + .0015, y)  # uçları ağzın köşesinde biter, çeneye inmez
     return np.clip(tam, 0, 1) * .96, np.maximum(m, biy * .8)
 
 def _agiz(C, x, X, y, L, k, on, kar, mul):

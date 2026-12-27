@@ -10,7 +10,7 @@ from jf.bak import resimle
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..')
 DURUS = 'rahat:3:0,@:1.75:1,otur:1.3:0.7,kollar:1.9:0.8'
 def main():
-    a = sys.argv[1:]; opt = lambda n, d: a[a.index('--' + n) + 1] if '--' + n in a else d; tur, cik = a[0], a[1]; yol = opt('paket', ROOT + '/.preview/halk/temel'); K = oku_paket(yol + '.bin'); img = np.asarray(Image.open(yol + '.webp').convert('RGB'), np.float32) / 255; kisi = opt('kisi', ','.join(K)).split(',')
+    a = sys.argv[1:]; opt = lambda n, d: a[a.index('--' + n) + 1] if '--' + n in a else d; tur, cik = a[0], a[1]; yol = opt('paket', ROOT + '/.preview/halk/halk'); K = oku_paket(yol + '.bin'); img = np.asarray(Image.open(yol + '.webp').convert('RGB'), np.float32) / 255; kisi = opt('kisi', ','.join(K)).split(',')
     dur = opt('durus', 'rahat:3:0' if tur == 'yuz' else DURUS).split(','); don = [np.radians(float(x)) for x in opt('don', '0,42' if tur == 'yuz' else '22').split(',')]; kad = [int(x) for x in opt('kad', '0' if tur != 'kad' else '0,1,2').split(',')]; px = int(opt('px', 420 if tur == 'yuz' else 250)); isin = '--isin' in a
     j = f'{cik}.json'; subprocess.run(['node', '--import', './tools/node-assets.mjs', 'tools/models/poz.mjs', yol + '.bin', j, *[f'{k}:{d}' for k in kisi for d in dur]], cwd=ROOT, check=True); Q = json.load(open(j)); os.remove(j); sat = []
     for i, k in enumerate(kisi):

@@ -104,3 +104,16 @@ def fular(I, yuva=3):
     """Boyunda bağlı fular: iki halka ve önde uçları."""
     K = _gogus(I); a = np.arange(9) * np.pi / 4; nk = I.S.B.joint('neck01'); P = np.stack([np.sin(a) * .074, nk[1] - .012 - np.cos(a) * .024, nk[2] + .008 + np.cos(a) * .074], 1); K.boru(P, .017, 4, 'beyaz', yuva, kad=2)
     for s in (1, -1): K.serit([[s * .010, 1.455, .105], [s * .030, 1.36, .148]], [[s * .036, 1.455, .100], [s * .075, 1.345, .142]], 'beyaz', yuva, kad=2)
+def onluk(I, boy=.56, gogus=True, renk='beyaz', yuva=0, ust=.0):
+    """Önlük: belden aşağısı bacakların önünde bir örtü (iki bacağı da izler), üstü göğüs parçası; arkada bağı."""
+    S = I.S; f0 = Kur(I, GOGUS, (0, 1.25, .14), GOVDE).uv(renk); A = [-80, -52, -24, 0, 24, 52, 80]; on = lambda y, a: S.isin([0, y, .01], [np.sin(rad(a)) * 1.35, 0, np.cos(rad(a))], 'govde'); L, V = [], []
+    for y, k in ([(1.355, .42), (1.22, .55)] if gogus else []) + [(1.055, 1.), (.93, 1.05), (.76, 1.05), (boy, 1.05)]:
+        h = []
+        for a in A:
+            if y > .9: i = S.ekle(on(y, a * k), n=.032 + ust if y > 1.1 else .036 + ust); h.append(i); continue
+            t = (.93 - y) / .40; p = np.array([np.sin(rad(a * k)) * (.196 + .03 * t), y, .016 + np.cos(rad(a * k)) * (.150 + .035 * t)]); b = S.yakin(p); i = S.ekle(b, d=tuple(p - b[2])); s_ = .5 + .5 * np.clip(1.7 * np.sin(rad(a)), -1, 1); w = np.zeros(13); q = min(1, t * 2.2); w[0], w[7], w[9] = 1 - q, q * s_, q * (1 - s_); S.w[i] = w; h.append(i)
+        L.append(h); V.append(y)
+    n = len(L); g = Izgara(L, [[f0(i / 6, (y - boy) / (V[0] - boy)) for i in range(7)] for y in V]); O = n - 4; I.ekle('onluk', g, [(None, None), ([0, O, n - 2, n - 1] if gogus else [0, 2, 3], [0, 2, 4, 6]), ([0, O, n - 1] if gogus else [0, 3], [0, 3, 6]), None], 'esya', yuva, .05, sis=False, yon=lambda V, T: V[T].mean(1) * [1, 1, 0] - [0, 0, .3])
+    if gogus:
+        K = _gogus(I)
+        for s in (1, -1): X = np.array([[s * .075, 1.355, .150], [s * .072, 1.455, .100], [s * .055, 1.505, .015]]); K.serit(X - [.010, 0, 0], X + [.010, 0, 0], renk, yuva, kad=2)
