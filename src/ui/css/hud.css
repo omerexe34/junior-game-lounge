@@ -61,7 +61,7 @@
 .cek b { min-width: 2.1em; font: 700 1.375rem/1 var(--iri); }
 .cekiyor i { border-radius: 0; animation: vnokta 1s steps(2, jump-none) infinite; }
 .mikres { position: relative; display: inline-grid; flex: none; }
-.mik.kapali .ic path:last-child, .btn.sesi.kapali .ic path:last-child { stroke: #ff6a4d; stroke-width: 2.8; }
+.mik.kapali .ic path:last-child, .btn.sesi.kapali .ic path:last-child { fill: #ff6a4d; }
 .mik.kapali .ic { color: #b4c0ca; }
 .mini-btn.konusuyor, .btn.konusuyor { color: var(--ink); background: var(--ak); }
 
@@ -123,35 +123,35 @@
 
 /* ---------- Dokunmatik kumanda ---------- */
 /* Parmağı .touchlayer izler; diskler ve halkalar yalnız resimdir. Yerler ve boylar ui/padlayout.js'ten satır içi gelir (--r yarıçap, --k topuz).
- * Tek görünüş: koyu cam, beyaz halka, beyaz çizim. Basılan ters döner: beyaz disk, koyu çizim. Her zeminde görünsün diye halkanın dışında ince koyu kenar vardır. */
+ * Basılan şey levhadır: logonun eğimi, iki çapraz köşesi kesik (--levha dışı, --ici 3 px kenarın içi). Sarı zıpla ve takla, kırmızı fren, gerisi koyu; basılan beyaza döner. İtilen, dönen şey (çubuk, topuz) yuvarlaktır. */
 .touch-ui { display: none; }
 .touch .touch-ui { display: block; position: absolute; inset: 0; }
 .safebox { position: absolute; left: 0; top: 0; visibility: hidden; padding: var(--st) var(--sr) var(--sb) var(--sl); }
 .touchlayer { position: absolute; inset: 0; touch-action: none; pointer-events: auto; }
-.pads { position: absolute; inset: 0; pointer-events: none; }
-
-/* Çubuk: boştayken içi boş halka (topuzunda krank), parmak nereye inerse oraya gelir. İleri itilince krank döner, geri çekilince topuz koyulaşır ve freni gösterir */
-.stick {
-  position: absolute; left: 0; top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%;
-  box-shadow: inset 0 0 0 2.5px #fff, 0 0 0 1px #14202b80, inset 0 0 0 3.5px #14202b80; opacity: calc(var(--pa, .85) * .85); transition: opacity var(--orta); will-change: transform, opacity;
+.pads {
+  --levha: polygon(13.4% 7%, 84.4% 7%, 95.7% 20%, 86.6% 93%, 15.6% 93%, 4.3% 80%);
+  --ici: polygon(calc(13.4% + 2.7px) calc(7% + 3px), calc(84.4% - 1.3px) calc(7% + 3px), calc(95.7% - 3.2px) calc(20% + 1.2px), calc(86.6% - 2.7px) calc(93% - 3px), calc(15.6% + 1.3px) calc(93% - 3px), calc(4.3% + 3.2px) calc(80% - 1.2px));
+  position: absolute; inset: 0; pointer-events: none;
 }
-.stick.on { background: #14202b59; opacity: var(--pa, .85); }
-.stick::before, .stick::after { content: ''; position: absolute; top: 50%; margin-top: calc(var(--r) * -.15); border: calc(var(--r) * .15) solid transparent; }
-.stick::before { left: calc(var(--r) * .02); border-right-color: #fff; }
-.stick::after { right: calc(var(--r) * .02); border-left-color: #fff; }
-.stick i { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: calc(var(--k) * 2); height: calc(var(--k) * 2); margin: calc(var(--k) * -1) 0 0 calc(var(--k) * -1); border-radius: 50%; color: var(--ink); background: #fff; box-shadow: 0 0 0 1.5px #14202b80; will-change: transform; }
-.stick em { position: absolute; left: 50%; margin-left: calc(var(--r) * -.15); border: calc(var(--r) * .15) solid transparent; }
-.stick .ileri { top: calc(var(--r) * -.04); border-bottom-color: #fff; transform: scale(1.35); }
-.stick .cekis { bottom: calc(var(--r) * -.02); border-top-color: #fff; }
-.stick i s { grid-area: 1 / 1; display: grid; place-items: center; width: 76%; height: 76%; opacity: 0; }
+
+/* Çubuk: boştayken içi boş halka (topuzunda krank), parmak nereye inerse oraya gelir. İleri itilince krank döner, geri çekilince topuz kızarır ve freni gösterir */
+.stick { position: absolute; left: 0; top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%; opacity: var(--pa, .85); transition: opacity var(--orta); will-change: transform, opacity; }
+.stick.on { background: #14202b59; }
+.halkasi { position: absolute; inset: -4%; }
+.halkasi svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.halkasi path { fill: #fff; stroke: #14202b8c; stroke-width: 3; paint-order: stroke; }
+.halkasi .alt { stroke: #14202b8c; stroke-width: 8.5; stroke-dasharray: 46.6 25.03; }
+.halkasi .yay { stroke: #fff; stroke-width: 5; stroke-dasharray: 44.6 27.03; }
+.go .yay, .slow .yay { stroke-width: 7; }
+.stick i { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: calc(var(--k) * 2); height: calc(var(--k) * 2); margin: calc(var(--k) * -1) 0 0 calc(var(--k) * -1); border-radius: 50%; color: var(--ink); background: #fff; box-shadow: 0 0 0 2px var(--ink); will-change: transform; }
+.stick i s { grid-area: 1 / 1; display: grid; place-items: center; width: 74%; height: 74%; opacity: 0; }
+.stick i .ic { width: 100%; height: 100%; }
 .stick i .krank { opacity: 1; }
 .stick.on i .krank { opacity: 0; }
-.go .stick { box-shadow: inset 0 0 0 4px #fff, 0 0 0 1px #14202b80; }
 .go .stick i .krank { opacity: 1; animation: cevir .8s infinite linear; }
 @keyframes cevir { to { transform: rotate(1turn); } }
-.slow .stick { box-shadow: inset 0 0 0 4px #fff, 0 0 0 1px #14202b80; }
-.slow .stick::before, .slow .stick::after, .slow .stick .ileri { opacity: 0; }
-.slow .stick i, .slow .pad.left .face, .slow .pad.right .face { color: #fff; background: var(--ink); }
+.slow .sol, .slow .sag, .slow .ileri, .egik .sol, .egik .sag { opacity: 0; } /* .egik: yön telefondan, çubuk yalnız ileri ve geri */
+.slow .stick i { color: #fff; background: var(--hata); }
 .slow .stick i .fren { opacity: 1; }
 .slow .stick i .krank { opacity: 0; animation: none; }
 .indir .ogut { color: #ff6a4d; }
@@ -164,46 +164,54 @@
 .ogut svg { display: block; width: 100%; }
 @keyframes it2 { from { transform: translateY(5px); } to { transform: translateY(-5px); } }
 
-.pad { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); opacity: var(--pa, .85); }
-.pad.on { opacity: 1; }
+.pad { --dolu: var(--ink); --cizgi1: #fff; position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); opacity: var(--pa, .85); }
+.pad.jump { --dolu: var(--sari); --cizgi1: var(--ink); }
+.pad.brake { --dolu: var(--hata); }
+/* .face kenarın rengindedir, içini 3 px içeriden .face::before doldurur: kesik levhaya çizgi böyle çekilir */
 .face {
-  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; overflow: hidden; border-radius: 50%; color: #fff; background: #14202b8c;
-  font-weight: 800; font-size: max(13px, calc(var(--r) * .3)); line-height: 1; box-shadow: inset 0 0 0 2.5px #fff, 0 0 0 1px #14202b80; will-change: transform;
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; color: var(--cizgi1); background: currentColor; clip-path: var(--levha);
+  font-weight: 800; font-size: max(13px, calc(var(--r) * .3)); line-height: 1; will-change: transform;
 }
-.pad.on .face, .pad.full .face { color: var(--ink); background: #fff; }
-.sade .pad:not(.jump) .face { inset: 9%; } /* küçük işler asıl diskten küçük görünür; basılan yer aynıdır */
-.face > * { position: relative; }
-/* Zıpla diski havada hareket diskine döner */
-.hava .pad.jump b:not(.hhareket), .pads:not(.hava) .hhareket { display: none; }
-.sade .move .face > :not(b), .pads:not(.sade) .move b { display: none; } /* basitte resim, klasikte adıyla küçük simge */
-.egik .stick::before, .egik .stick::after { opacity: 0; } /* yön telefondan: çubuk yalnız ileri ve geri */
-.pad.sec::before { opacity: 1; border-color: var(--sari); }
-.stick.sec { box-shadow: inset 0 0 0 2.5px #fff, 0 0 0 4px var(--sari); opacity: 1; }
-.face > .ic { width: calc(var(--r) * .9); height: calc(var(--r) * .9); }
-.face > b { width: calc(var(--r) * 1.36); }
-.face svg { display: block; }
-.move .face > .ic { width: calc(var(--r) * .75); height: calc(var(--r) * .75); }
-.pad::before { content: ''; position: absolute; inset: -9px; border: 3.5px solid #fff; border-radius: 50%; opacity: 0; } /* parmağın altından taşan basılı halkası */
-.pad.on::before, .pad.full::before { opacity: 1; }
+.face::before, .face > u { content: ''; position: absolute; inset: 0; background: var(--dolu); clip-path: var(--ici); }
+.face > u { background: none; }
+.face > u i { position: absolute; inset: 0; background: #fff; clip-path: polygon(0 12%, 45% 12%, 45% 0, 100% 0, 100% 100%, 0 100%); transform: scaleY(0); transform-origin: 50% 100%; } /* kurulan zıplama: beyaz basamak dipten yükselir */
+.pad.on, .pad.full { --dolu: #fff; --cizgi1: var(--ink); }
+.pad.on { opacity: 1; }
+.slow .pad.left, .slow .pad.right { --dolu: var(--hata); }
+.sade .pad:not(.jump) .face { inset: 4%; } /* küçük işler asıl düğmeden küçük görünür; basılan yer aynıdır */
+.face > :not(u) { position: relative; }
+.face > .ic { display: block; width: calc(var(--r) * 1.4); height: calc(var(--r) * 1.4); overflow: visible; } /* zemin çizgisi levhanın kenarına dek uzanır, fazlasını levha keser */
+.pad.left .ic, .pad.right .ic { width: calc(var(--r) * .9); height: calc(var(--r) * .9); }
+/* Zıpla düğmesi havada takla düğmesine döner */
+.hava .pad.jump u + .ic, .pads:not(.hava) .pad.jump .ic + .ic { display: none; }
+.sade .move span { display: none; } /* basitte yalnız resim, klasikte altında adı */
+.pads:not(.sade) .move .ic { width: calc(var(--r) * .98); height: calc(var(--r) * .98); }
+.pads:not(.sade) .move .face { gap: .1rem; }
+.pad::before { content: ''; position: absolute; inset: -9px; background: #fff; clip-path: var(--levha); opacity: 0; } /* parmağın altından taşan basılı levha */
+.pad.on::before, .pad.sec::before { opacity: 1; }
+.pad.sec::before { background: var(--sari); }
+.stick.sec { box-shadow: 0 0 0 4px var(--sari); opacity: 1; }
 .on > .face { transform: scale(.94); }
-.face > u { position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: #ffffff8c; transform: scaleY(0); transform-origin: 50% 100%; }
 
 /* Havada basılı parmağın çevresindeki dört yön (--w uzaklık); seçilen ters döner */
 .ways { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .1s; will-change: transform, opacity; }
 .ways.on { opacity: 1; }
-.ways em { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 42px; height: 42px; margin: -21px; color: #fff; background: #14202bd9; border-radius: 50%; transform: var(--yon); }
-.ways .ic { width: 27px; height: 27px; stroke-width: 2.5; }
+.ways em { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 52px; height: 52px; margin: -26px; color: #fff; background: currentColor; clip-path: var(--levha); transform: var(--yon); }
+.ways em::before { content: ''; position: absolute; inset: 0; background: var(--ink); clip-path: var(--ici); }
+.ways .ic { position: relative; width: 36px; height: 36px; }
 .ways .up { --yon: translate(0, calc(var(--w) * -1)); }
 .ways .down { --yon: translate(0, var(--w)); }
 .ways .left { --yon: translate(calc(var(--w) * -1), 0); }
 .ways .right { --yon: translate(var(--w), 0); }
 .ways .downleft { --yon: translate(calc(var(--w) * -.74), calc(var(--w) * .74)); }
 .ways .downright { --yon: translate(calc(var(--w) * .74), calc(var(--w) * .74)); }
-.ways em.on { color: var(--ink); background: #fff; transform: var(--yon) scale(1.2); } /* seçilen yön yanar */
+.ways em.on { color: var(--ink); transform: var(--yon) scale(1.2); }
+.ways em.on::before { background: #fff; } /* seçilen yön yanar */
 
 /* Yazısız ders: köşeden uzanan başparmak yapılacak şeyi yapar */
 .ghost { position: absolute; width: 0; height: 0; pointer-events: none; }
-.ghost u { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1); border: 3px solid #fff; border-radius: 50%; }
+.ghost u { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1); background: #fff; clip-path: polygon(13.4% 7%, 84.4% 7%, 95.7% 20%, 86.6% 93%, 15.6% 93%, 4.3% 80%, 13.4% 7%, 18.4% 12%, 9.6% 78.6%, 17.8% 88%, 82.4% 88%, 90.4% 21.4%, 82.2% 12%, 18.4% 12%); } /* levhanın çerçevesi */
+.ghost[data-id=pedal] u, .ghost[data-id=steer] u, .ghost[data-id=stoppie] u { background: none; border: 3px solid #fff; border-radius: 50%; clip-path: none; }
 .ghost span { position: absolute; will-change: transform; }
 .ghost i { position: absolute; left: -33px; top: -6px; width: 66px; transform: rotate(var(--a)); transform-origin: 50% 6px; }
 .ghost svg { display: block; width: 100%; }

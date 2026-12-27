@@ -34,8 +34,7 @@ button:disabled { cursor: default; }
 .ui [hidden] { display: none !important; }
 .ui :focus { outline: none; }
 .ui :focus-visible { outline: 3px solid var(--sari); outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--ink); } /* iki renk: her zeminde görünür; içeride: basamak kesiği yemez */
-.ic { width: 1.5em; height: 1.5em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: butt; stroke-linejoin: miter; }
-.ic .f { fill: currentColor; stroke: none; }
+.ic { width: 1.5em; height: 1.5em; flex: none; fill: currentColor; }
 kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .92em/1.2 var(--yazi); text-align: center; color: var(--ink); background: var(--ak); }
 .scroll {
   overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;

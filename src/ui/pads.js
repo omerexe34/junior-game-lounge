@@ -2,27 +2,29 @@ import { TRICKS } from '../game/tricks.js';
 import { t } from '../i18n/index.js';
 import { h, icon, toggler, shower, mover } from './dom.js';
 import { SWIPES } from './fingers.js';
-import { FREN, HAREKET, HOP, SUPERMAN, TAILWHIP, TEKER } from './icons.js';
+import { ARROW } from './icons.js';
 
-/** Düğme -> simge. Ana diskte yazı yoktur: hep aynı yerde, hep aynı resim. */
-const DRAWN = { jump: HOP, teker: TEKER, brake: FREN, superman: SUPERMAN, tailwhip: TAILWHIP }, FACES = { jump: 0, teker: 0, brake: 0, pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
-const ADVICE = '<svg viewBox="0 0 56 52"><path d="M28 4L52 30H38V48H18V30H4Z" fill="currentColor" stroke="#14202b" stroke-width="4"/></svg>'; // tek tekerin öğüdü: ileri it, geri çek
+/** Düğme -> simge. Ana düğmede yazı yoktur: hep aynı yerde, hep aynı resim. Klasikte dört hareket yan yanadır: adları da yazar. */
+const FACES = { jump: 'zipla', teker: 'teker', brake: 'stop', pedal: 'krank', mount: 'bike', left: 'sola', right: 'saga', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
+const ADVICE = `<svg viewBox="-1 -1 26 26"><path d="${ARROW}" fill="currentColor" stroke="#14202b" stroke-width="1.8"/></svg>`; // tek tekerin öğüdü: ileri it, geri çek
+/** Çubuğun halkası: dört yay ve dört ok; altlarındaki koyu eş açık zeminde de okutur. Dönen, itilen şey yuvarlaktır, basılan şey levha. */
+const RING = `<svg viewBox="-52 -52 104 104"><g fill="none" stroke-dashoffset="-13.6"><circle class="alt" r="45.6"/><circle class="yay" r="45.6"/></g>${['sag', 'cekis', 'sol', 'ileri'].map((c, i) => `<path class="${c}" transform="rotate(${i * 90})" d="M52 0 40.5-10.5V10.5z"/>`).join('')}</svg>`;
 const STEPS = 10, WHEEL = 72; // WHEEL px: yönlerin parmağa uzaklığı, başparmağın altında kalmasınlar
 
 /**
- * Dokunmatik kumandanın görünüşü: koyu, beyaz halkalı diskler, parmağın altına gelen çubuk halkası (ileri pedal, geri fren) ve parmak havada basılıyken çıkan yön halkası.
+ * Dokunmatik kumandanın görünüşü: logonun eğimiyle kesilmiş levhalar (sarı zıpla, kırmızı fren, gerisi koyu), parmağın altına gelen çubuk halkası (ileri pedal, geri fren) ve parmak havada basılıyken çıkan yön halkası.
  * Oyun ve ayarlardaki canlı önizleme aynı parçaları kullanır; dokunuşu ui/touch.js izler.
  *   place(L): padLayout sonucunu uygular · show(kip): 'ride' | 'air' | 'walk' | 'crash' · paint(F): parmak durumunu gösterir · charge(0..1) · poise(-1 | 0 | 1): tek tekerde çubuğun öğüdü, ileri it ya da geri çek
  */
 export function createPads() {
-  const knob = h('i', null, h('s.fren', null, icon('stop')), h('s.krank', null, icon('krank'))), stick = h('div.stick', null, h('em.ileri'), h('em.cekis'), knob, h('b.ogut', { svg: ADVICE })), ways = h('div.ways', null, Object.entries(SWIPES).map(([dir, move]) => h('em.' + dir, null, icon(move))));
+  const knob = h('i', null, h('s.fren', null, icon('stop')), h('s.krank', null, icon('krank'))), stick = h('div.stick', null, h('b.halkasi', { svg: RING }), knob, h('b.ogut', { svg: ADVICE })), ways = h('div.ways', null, Object.entries(SWIPES).map(([dir, move]) => h('em.' + dir, null, icon(move))));
   const el = h('div.pads', { 'aria-hidden': 'true' }, stick), pads = {};
   for (const id in FACES) {
-    // Klasikte dört hareket düğmesi yan yanadır: adsız ayırt edilmez
-    const face = h('div.face', null, id === 'jump' && h('b.hhareket', { svg: HAREKET }), FACES[id] ? icon(FACES[id]) : null, DRAWN[id] && h('b', { svg: DRAWN[id] }), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
+    const face = h('div.face', null, icon(FACES[id]), id === 'jump' && icon('takla'), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
     pads[id] = { box, show: shower(box), press: toggler(box, 'on'), at: '' };
   }
-  const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(fill); el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz
+  const fill = h('i'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(h('u', null, fill)); // u levhanın içidir, dolan kat ondan taşmaz
+  el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz
   const showStick = shower(stick), setAir = toggler(el, 'hava'), setPlain = toggler(el, 'sade'), setTilt = toggler(el, 'egik'), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setUp = toggler(el, 'kaldir'), setDown = toggler(el, 'indir'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map((d, i) => [d, toggler(ways.children[i], 'on')]);
   const ring = mover(stick), thumb = mover(knob), wheel = mover(ways); let L = null, mode = '', filled = 0;
 
