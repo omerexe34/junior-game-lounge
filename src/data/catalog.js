@@ -310,5 +310,5 @@ export function deriveStats(l) {
     brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, wet: t.wet || 0, calm: 0,
     guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0) + (g('neck').guard || 0)) * 100 / 78,
   };
-  const bike = g('bike'), gone = missing(l); for (const slot in FACTORY) { const it = g(slot), { add } = it, no = gone.includes(slot); if (!no) for (const k in add) r[k] += add[k]; tune(r, slot, it, bike, !!l.frame, !!l.frame && l[slot] === FACTORY[slot], no); } if (g('mech').add) { const own = stockMech(g('bike')); for (const k in own) if (k in r) r[k] -= own[k]; } return r; // bisikletin sayılarında fabrika aktarıcısı zaten vardır
+  const bike = g('bike'), gone = missing(l); for (const slot in FACTORY) { const it = g(slot), { add } = it, no = gone.includes(slot); if (!no) for (const k in add) r[k] += add[k]; tune(r, slot, it, bike, !!l.frame, !!l.frame && l[slot] === FACTORY[slot], no); } if (g('mech').add) { const own = stockMech(g('bike')); for (const k in own) if (k in r) r[k] -= own[k]; } r.brake = Math.max(0, r.brake); return r; // bisikletin sayılarında fabrika aktarıcısı zaten vardır
 }

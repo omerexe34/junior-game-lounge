@@ -70,7 +70,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
 
   function* parts(lv) {
     const put = (p, name, opt) => p.has(name) ? b.part(p, name, lv, opt) : miss(name);
-    b.of('frame'); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); b.sub('drive'); if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
+    b.of('frame'); const taco = kit.taco && b.hide?.has('drive') ? (y, z) => { const v = y - o.bb[0], u = z - o.bb[1], r = Math.hypot(u, v); return r > 0.044 && r < 0.08 && v < 0 && u > -0.03; } : null; /* kadronun ağındaki darbe siperi aynayla gelir */ for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side, ...(n === 'frame' && taco && { but: taco }) }); b.sub('drive'); if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
     b.of('fork');
     // Çatal; kadronun kendi tamponu ile çamurluğu yalnız fabrika çatalına oturur
     if (F.has('fender') && o.fork === FORKS[forkBody(o.id)] && !set.fender?.model) { if (F.has('bumper')) put(F, 'bumper', { bone: BONE.steer }); put(F, 'fender', { bone: BONE.lowers }); }
