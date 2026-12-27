@@ -25,7 +25,7 @@ export function createSeats({ ground, world, sight }) {
   /** Tribünde önünde ya da arkasında biri var mı: pisti o kapatır, kamera ona sığmaz. */
   function hemmed(q) { const c = Math.cos(q.yaw), s = Math.sin(q.yaw); for (const p of crowd) { const dx = p.x - q.x, dz = p.z - q.z; if (Math.abs(dx * c - dz * s) < 0.45 && Math.abs(dx * s + dz * c) < 3 && Math.abs(p.y - q.y) < 2) return true; } return false; }
   /** Bedeni ya da bacağı begonvilin, çalının içinde mi? */
-  const green = [], BODYPARTS = [[-0.02, 0, 0.3], [-0.02, 0, 0.7], [0, -0.2, 0.55], [0, 0.2, 0.55], [0.1, 0, 0.9], [0.32, 0.12, 0.1], [0.32, -0.12, 0.1], [0.5, 0.12, -0.2], [0.5, -0.12, -0.2]]; // öne, yana, yukarı (kalçanın değdiği yerden)
+  const green = [], BODYPARTS = [[-0.02, 0, 0.14], [0, 0.17, 0.14], [0, -0.17, 0.14], [-0.02, 0, 0.35], [-0.02, 0, 0.7], [0, -0.2, 0.55], [0, 0.2, 0.55], [0.1, 0, 0.9], [0.32, 0.12, 0.1], [0.32, -0.12, 0.1], [0.5, 0.12, -0.2], [0.5, -0.12, -0.2]]; // öne, yana, yukarı (kalçanın değdiği yerden)
   function thorny(q) { sight.near(q.x, q.y, q.z, 1, green, 2); const s = Math.sin(q.yaw), c = Math.cos(q.yaw); for (const b of green) if (b.leaf) for (const [f, u, h] of BODYPARTS) { const x = q.x + s * f + c * u, z = q.z + c * f - s * u, y = q.y + h; if (y > b.y - 0.05 && y < b.y + b.h && Math.hypot(x - b.x, z - b.z) < b.r + 0.06) return true; } return false; }
   function check(q) {
     if (q.ok !== null) return q.ok; q.ok = false; const s = Math.sin(q.yaw), c = Math.cos(q.yaw), d = q.on + 0.33, floor = ground.height(q.x + s * d, q.z + c * d, q.y + 0.1), h = q.y - floor; if (h < LOW || h > HIGH || floor < 0.3) return false;
@@ -41,7 +41,7 @@ export function createSeats({ ground, world, sight }) {
   /** Bisikletin orta çizgisine uzaklık. */
   const apart = (x, z) => { if (!bike.on) return 9; const a = x - bike.x, b = z - bike.z, t = Math.max(-LONG, Math.min(LONG, a * bike.s + b * bike.c)); return Math.hypot(a - bike.s * t, b - bike.c * t); };
   /** (x0, y0, z0)'dan (x1, z1)'e yürünür mü? Duvar, uçurum, oturağın kendisi ve bisiklet yolu keser; tribünün sırası basamak gibi çıkılır. */
-  function clear(x0, y0, z0, x1, z1, step) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.22); let y = y0, was = apart(x0, z0); for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, h = ground.height(x, z, y + step + 0.02), a = apart(x, z); if (y - h > step + 0.1 || a < PAST && a < was - 0.004 || !open(x, z, h, 0.26, step + 0.1)) return false; y = h; was = a; } return true; }
+  function clear(x0, y0, z0, x1, z1, step) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.22); let y = y0, was = apart(x0, z0); for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, h = ground.height(x, z, y + step + 0.02), a = apart(x, z); if (y - h > step + 0.1 || a < PAST && a < was - 0.004 || !open(x, z, h, 0.26, step + 0.04)) return false; /* yokuşta gövde geriden gelir: pay */ y = h; was = a; } return true; }
   /** Bulunan yolun ara durakları: [x, z]; sonu yerin önüdür. */
   const path = []; let by0 = 0.5; // bisikletin durduğu yükseklik
   /**
