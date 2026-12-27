@@ -3,7 +3,7 @@ import { clamp, rng, sat } from '../core/math.js';
  * Arka göbeğin sesi. Boşta dönerken her tırnak dişten düşer ve kovana vurur: saniyedeki vuruş = teker hızı × diş sayısı. Yürürken tık tık sayılır, hızlanınca takırdar, sonra vızıltıya erir.
  * Ses iki parçadır, gerçekte de öyle:
  *   1. Vuruş (hubLoop): tırnağın dişe değdiği o çok kısa an. Döngülerde kendi yerinde, örneğin arasına bile düşerek durur; göbek başına 24 ayrı tane, her tırnağın kendi gecikmesi ve gücü, sekmesi, dişe sürtünmesi.
- *      Döngü 1 m/s'nin üstünde en az bir tam turdur: tekerin kendi örüntüsü yinelenir, tek bir "tık" değil. Hız 1,4 katına çıkınca sıradaki döngüye (BANDS) aynı dişten geçilir, ritim kaymaz.
+ *      Döngü en az bir tam turdur (sık dişli göbekte yavaşta en az 40 vuruş): tekerin kendi örüntüsü yinelenir, tek bir "tık" değil. Hız 1,4 katına çıkınca sıradaki döngüye (BANDS) aynı dişten geçilir, ritim kaymaz.
  *   2. Gövde (hubBody): kovanın, dişli halkanın, mil ve tellerin tınısı. Kipler gerçek ölçülerden halka formülüyle hesaplanır; sabit bir katlama süzgecidir, hız değişince yerinde kalır (kayıt hızlandırılsaydı göbek küçülmüş gibi duyulurdu).
  *
  * Göbeğin sesi (data/parts.js, VOICE):
@@ -27,7 +27,7 @@ function drop(d, g, at, a, wrap) { const i0 = Math.ceil(at), N = d.length, L = M
 
 /** BANDS[b] hızında bir döngü: yalnız vuruşlar, gövdesiz. Takım sayısının katı kadar vuruş içerir, eklemi duyulmaz. */
 export function hubLoop(o, b, r = rng(97 + b), grains = hubGrains(o)) {
-  const v = BANDS[b], rate = rateOf(o, v), sets = o.sets || 1, P = o.pawls || 1, turn = TURN / v, len = clamp(turn * Math.max(1, Math.ceil(0.5 / turn)), 0.5, clamp(40 / rate, 1.05, 2.1)), n = Math.max(sets, Math.round(len * rate / sets) * sets), d = new Float32Array(Math.round(n / rate * HZ)), N = d.length, step = N / n, odd = o.odd ?? 0.05, s = rng(o.pts * 7 + 5); // s: göbeğin değişmez ölçüleri, her hızda aynı
+  const v = BANDS[b], rate = rateOf(o, v), sets = o.sets || 1, P = o.pawls || 1, turn = TURN / v, len = clamp(turn * Math.max(1, Math.ceil(0.5 / turn)), 0.5, clamp(40 / rate, 1.05, 4.2)), n = Math.max(sets, Math.round(len * rate / sets) * sets), d = new Float32Array(Math.round(n / rate * HZ)), N = d.length, step = N / n, odd = o.odd ?? 0.05, s = rng(o.pts * 7 + 5); // s: göbeğin değişmez ölçüleri, her hızda aynı
   const teeth = Array.from({ length: o.pts }, () => [s() - 0.5, s() - 0.5]), late = Array.from({ length: sets }, (_, i) => (sets > 1 ? (s() - 0.5) * 0.7 : 0)), force = Array.from({ length: sets }, (_, i) => (sets > 1 ? 1 - 0.45 * ((i * 0.618) % 1) : 1));
   const pawl = Array.from({ length: P }, (_, i) => [i ? (0.2 + 0.8 * s()) * i : 0, i ? 0.5 + 0.45 * s() : 1]), wide = Math.min(step * sets * 0.035, HZ * 0.0011), back = HZ * (0.0011 + 0.0007 * s()), hop = step * sets > back * 1.6 ? o.hop ?? 0.25 : 0; let last = 0;
   const pick = () => { let g = (r() * (GRAINS - 1)) | 0; if (g >= last) g++; last = g; return grains[g]; };

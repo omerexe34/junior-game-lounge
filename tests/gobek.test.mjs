@@ -12,7 +12,7 @@ function lab() {
 /** v (m/s) hızının döngüsü. */
 const nth = v => BANDS.findIndex(b => Math.abs(b / v - 1) < 0.02);
 /** Darbeler: enerjinin birden yükseldiği yerler. */
-function onsets(d) { let n = 0, e = 0, quiet = 99; const top = d.reduce((m, x) => Math.max(m, Math.abs(x)), 0); for (const x of d) { e = Math.abs(x) > top * 0.3 ? 1 : 0; if (e && quiet > SR * 0.004) n++; quiet = e ? 0 : quiet + 1; } return n; }
+function onsets(d) { let n = 0, e = 0, quiet = 99; const top = d.reduce((m, x) => Math.max(m, Math.abs(x)), 0); for (const x of d) { e = Math.abs(x) > top * 0.2 ? 1 : 0; if (e && quiet > SR * 0.004) n++; quiet = e ? 0 : quiet + 1; } return n; }
 /** Döngünün en güçlü yinelenme sıklığı, beklenen değerin çevresinde: aynı fazda toplanan enerji. */
 function phase(d, f) { let a = 0, b = 0, s = 0; for (let i = 0; i < d.length; i++) { const e = d[i] * d[i], w = 2 * Math.PI * f * i / SR; a += e * Math.cos(w); b += e * Math.sin(w); s += e; } return Math.hypot(a, b) / s; }
 test('vuruş sıklığı = teker hızı × diş: yavaşta sayılır, hızlıda gerçek perdededir', () => {
@@ -61,6 +61,9 @@ function spectrum(d) {
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; }, sound = (it, b) => { const x = hubLoop(it.voice, b), h = hubBody(it.voice, SR, hash(it.id), hash(it.voice.root || it.id)), n = Math.min(x.length, SR * 0.5) | 0, y = new Float32Array(n); for (let i = 0; i < n; i++) if (Math.abs(x[i]) > 1e-6) for (let j = 0; j < h.length && i + j < n; j++) y[i + j] += x[i] * h[j]; return y; };
 test('kulağı yormaz: hiçbir göbeğin gücü 3-5 kHz arasında toplanmaz; telefon hoparlörünün çaldığı yerdedir, tizi kısıktır', () => {
   for (const it of loud) for (const b of [nth(2), nth(8)]) { const { name } = it, P = spectrum(sound(it, b)), all = P(20, 24000); assert.ok(P(3000, 5000) / all < 0.34, `${name} ${b} sert ${(P(3000, 5000) / all).toFixed(2)}`); assert.ok(P(900, 9000) / all > 0.7, `${name} ${b} hoparlör ${(P(900, 9000) / all).toFixed(2)}`); assert.ok(P(12500, 24000) / all < 0.05, name + ' tiz'); }
+});
+test('yürüyüş hızında da aynı birkaç vuruş dönüp durmaz: her döngü en az bir tam tur ya da 38 vuruştur', () => {
+  for (const { name, voice } of loud) for (let b = 0; b < BANDS.length; b++) { const n = Math.round(hubLoop(voice, b).length / SR * rateOf(voice, BANDS[b])); assert.ok(n >= Math.min(38, voice.pts), `${name} ${BANDS[b]} m/s ${n} vuruş`); }
 });
 test('makineli tüfek değildir: göbek başına en az 16 ayrı tane vardır, art arda gelen vuruşlar birbirinin aynı değildir; yavaşta vuruşlar tek tek ayrılır', () => {
   const like = (a, b) => { let s = 0, p = 0, q = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) { s += a[i] * b[i]; p += a[i] ** 2; q += b[i] ** 2; } return s / Math.sqrt(p * q); };
