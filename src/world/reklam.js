@@ -38,12 +38,12 @@ const CIZ = {
   uzun3(g, w, h) { cizgi(g, -40, 0, h, 1, 60, 0, mavi); cizgi(g, w - 90, 0, h, 1, 120, 0, mavi); g.fillStyle = mavi; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 9, w, 9); yaz(g, [[YAZI.site, mavi]], w / 2, h * 0.47, h * 0.84, 780); },
   pano1(g, w, h) { cizgi(g, w - 170, 0, h, 1, 44, 0, acik); cizgi(g, w - 104, 0, h, 1, 300, 0, kara); yaz(g, ad(beyaz), 44, h * 0.31, h * 0.38, w - 124, -1); yaz(g, [[YAZI.site, beyaz]], 44, h * 0.62, h * 0.23, w - 300, -1); yaz(g, [[YAZI.alt, beyaz]], 44, h * 0.86, h * 0.11, 300, -1, 0); },
   pano2(g, w, h) { g.fillStyle = mavi; g.fillRect(0, h * 0.66, w, h); yaz(g, ad(beyaz, acik), w / 2, h * 0.34, h * 0.4, w - 60); yaz(g, [[YAZI.site, beyaz]], w / 2, h * 0.83, h * 0.22, w - 80); },
-  afis(g, w, h) { g.fillStyle = mavi; g.fillRect(0, 0, w, h * 0.6); cizgi(g, -90, h * 0.6, h * 0.075, 12, 22, 40, acik); yaz(g, [[bas, beyaz], ['X', acik]], w / 2, h * 0.19, 80, w - 52); yaz(g, [[son.trim(), beyaz]], w / 2, h * 0.41, 150, w - 40); yaz(g, [[YAZI.site, mavi]], w / 2, h * 0.79, 56, w - 36); yaz(g, [[YAZI.alt, kara]], w / 2, h * 0.92, 28, w - 80, 0, 0); },
+  afis(g, w, h) { g.fillStyle = mavi; g.fillRect(0, 0, w, h * 0.6); cizgi(g, -90, h * 0.6, h * 0.075, 12, 22, 40, acik); yaz(g, [[bas + 'X', beyaz]], w / 2, h * 0.19, 80, w - 52); yaz(g, [[son.trim(), beyaz]], w / 2, h * 0.41, 150, w - 40); yaz(g, [[YAZI.site, mavi]], w / 2, h * 0.79, 56, w - 36); yaz(g, [[YAZI.alt, kara]], w / 2, h * 0.92, 28, w - 80, 0, 0); },
   serit1(g, w, h) { yaz(g, [[YAZI.site, beyaz]], w / 2, h * 0.46, h * 0.92, w * 0.5); cizgi(g, 18, 0, h, 5, 14, 27, acik); cizgi(g, w - 176, 0, h, 5, 14, 27, acik); },
   serit2(g, w, h) { cizgi(g, -14, 0, h, 3, 14, 27, mavi); cizgi(g, w - 88, 0, h, 3, 14, 27, mavi); const q = yaz(g, ad(beyaz, acik), 106, h * 0.47, h * 0.92, w * 0.5, -1); yaz(g, [[YAZI.site, beyaz]], w - 106, h * 0.48, h * 0.76, w - 106 - q - 30, 1); },
 };
-/** Dikey bayrak: yazı aşağıdan yukarı okunur; direk soldadır, yazı bezin düz kalan yerine kayar. */
-const yelken = (P, S, alt) => (g, w, h) => { g.fillStyle = alt; g.fillRect(0, h - 46, w, 46); g.save(); g.translate(w * 0.5, h * 0.47); g.rotate(-Math.PI / 2); yaz(g, P, 0, -w * 0.11, w * 0.5, h * 0.72); yaz(g, [[YAZI.site, S]], 0, w * 0.27, w * 0.24, h * 0.7); g.restore(); };
+/** Dikey bayrak: yazı aşağıdan yukarı okunur; direk soldadır, direğin tepede kıvrılıp örttüğü sol üst köşeye yazı girmez (cloth.js feather). */
+const yelken = (P, S, alt) => (g, w, h) => { g.fillStyle = alt; g.fillRect(0, h - 46, w, 46); g.save(); g.translate(w * 0.5, h * 0.53); g.rotate(-Math.PI / 2); yaz(g, P, 0, -w * 0.06, w * 0.5, h * 0.66); yaz(g, [[YAZI.site, S]], 0, w * 0.3, w * 0.23, h * 0.66); g.restore(); };
 Object.assign(CIZ, { yelken1: yelken(ad(beyaz), beyaz, acik), yelken2: yelken(ad(beyaz, acik), beyaz, mavi), yelken3: yelken(ad(mavi, acik), kara, kara) });
 const ZEMIN = { uzun1: mavi, uzun2: kara, uzun3: beyaz, pano1: mavi, pano2: kara, afis: beyaz, serit1: mavi, serit2: kara, yelken1: mavi, yelken2: kara, yelken3: beyaz };
 
