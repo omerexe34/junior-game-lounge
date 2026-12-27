@@ -42,7 +42,7 @@ const heaved = v => { const a = G * HEAVE / 2; return Math.sqrt(a * a + v * v) -
  * cling: merdivende tekerleri basamağa bastıran en büyük ivme (m/s²). Üst kenardan v hızıyla dönmek kabaca 0,41·v² - 10 ister: 95 her hızda, 45 11 m/s'ye, 24 9 m/s'ye dek yeter.
  */
 export const RULES = {
-  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6, pop: false, low: 0, lift: 1, snap: 1, cling: 24, lip: 0.34, late: 0.125, legs: 1, rise: [1.2, 1.2, 0.85], teker: 'pro' },
+  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6, pop: false, low: 0, lift: 1, snap: 1, cling: 24, lip: 0.34, late: 0.118, legs: 1, rise: [1.2, 1.2, 0.85], teker: 'pro' },
   normal: { wall: 9.5, slide: 0.6, fall: 1.25, open: 0.75, tip: 75, side: 70, keep: 0.25, life: 2.9, pop: false, low: 0.15, lift: 1, snap: 1.4, cling: 45, lip: 0.5, late: 0.15, legs: 1, rise: [1, 2, 0.75], teker: 'normal' },
   kolay: { wall: 14, slide: 1, fall: 1.6, open: 9, tip: 105, side: 180, keep: 0.6, life: 3.4, pop: false, low: 0.45, lift: 1, snap: 2.2, cling: 95, lip: 0.65, late: 0.15, legs: 0, rise: [0.6, 3.6, 0.6], teker: 'kolay' },
 };
