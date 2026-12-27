@@ -33,7 +33,7 @@ function mercek(k, L, { x, y, H, R, cik, G, g, ic, dis, kap = 1.1, kure }, z, so
   const b = Math.min(kap, H - G - 0.3), S = [[H, H, R, z - 0.5]]; for (let j = 0; j <= (L ? 1 : 3); j++) { const a = j / (L ? 1 : 3) * Math.PI / 2, q = b * (1 - Math.cos(a)); S.push([H - q, H - q, R - q, u - b + b * Math.sin(a)]); }
   if (kure) { k.kat(M.halka, [...S, [ic, ic, ic, u]], { x, y, k: n }); const D = []; const N = L ? 4 : 9; for (let j = 0; j <= N; j++) { const a = j / N * Math.PI / 2, q = Math.max(0.02, ic * Math.cos(a)); D.push([q, q, q, u + kure * Math.sin(a)]); } k.kat(M.cam, D, { x, y, k: n, uv: uvC, sert: -1 }); return; }
   // çerçevenin önü, camın yuvası, yazılı halka, kademeli koyu hazne, ön mercek
-  const t = u - 1.1, R2 = Math.min(G, g > G - 0.1 ? G * 0.86 : G * 0.92), dip = t - Math.min(L ? 2.2 : 3.4, cik - 1.6); /* hazne gövdenin ön yüzüne inmez */ S.push([G, G, g, u, M.siyah], [G, G, g, t, M.halkay], [R2, R2, R2, t - 0.25, M.siyah]);
+  const t = u - 1.1, R2 = Math.min(G, g > G - 0.1 ? G * 0.86 : G * 0.9), dip = t - Math.min(L ? 2.2 : 3.4, cik - 1.6); /* hazne gövdenin ön yüzüne inmez */ S.push([G, G, g, u, M.siyah], [G, G, g, t, M.halkay], [R2, R2, R2, t - 0.25, M.siyah]);
   if (L) S.push([ic, ic, ic, dip]); else for (let j = 1; j <= 4; j++) { const q = R2 + (ic - R2) * j / 4, h = t - 0.25 + (dip - t + 0.25) * j / 4; S.push([R2 + (ic - R2) * (j - 1) / 4, R2 + (ic - R2) * (j - 1) / 4, R2 + (ic - R2) * (j - 1) / 4, h, M.siyah, 200 - j * 26], [q, q, q, h, M.siyah, 190 - j * 26]); }
   k.kat(M.halka, S, { x, y, k: n, uv: uvH });
   const N = L ? 2 : 6, D = []; for (let j = 0; j <= N; j++) { const q = Math.max(0.02, ic * (1 - j / N)); D.push([q, q, q, dip + (L ? 1.4 : 2.3) * (1 - (q / ic) ** 2)]); } k.kat(M.cam, D, { x, y, k: n, uv: uvC, sert: -1 });
@@ -48,7 +48,7 @@ function dugme(k, L, x, y, w, h, { r = Math.min(w, h) / 2, kirmizi = 0, m = M.pl
   if (kirmizi) k.kat(M.vurgu, [[kirmizi, kirmizi, kirmizi, 1.1], [kirmizi, kirmizi, kirmizi, 1.17], [kirmizi * 0.72, kirmizi * 0.72, kirmizi * 0.72, 1.17]], { x, y, k: L ? 2 : 6 });
 }
 const vida = (k, x, y, z, r = 1.15) => { k.pul(M.vida, x, y, z, r, 0.28, { b: 0.1, k: 3 }); for (const a of [0.5, 0.5 + Math.PI / 2]) k.ic(ard(yer(x, y, z + 0.27), donZ(a)), () => k.kutu(M.siyah, 0, 0, 0, r * 1.2, r * 0.3, 0.08, { r: 0.1, b: 0, k: 0 })); };
-const delikler = (k, x, y, z, n, adim, r = 0.42) => { for (let i = 0; i < n; i++) k.pul(M.siyah, x + (i - (n - 1) / 2) * adim, y, z, r, 0.05, { b: 0, k: 1 }); };
+const delikler = (k, x, y, z, n, adim, r = 0.42) => { for (let i = 0; i < n; i++) k.pul(M.siyah, x + (i - (n - 1) / 2) * adim, y, z, r, 0.05, { b: 0, k: 3 }); };
 
 /** Cihazı kurar: k, düzey L. Alt yüzü y = -boy/2. */
 export function cihaz(k, ad, L) {
@@ -78,7 +78,7 @@ export function cihaz(k, ad, L) {
   const e = [l.x - l.H - 1, l.y - l.H - 1, l.x + l.H + 1, l.y + l.H + 1], E = K.ekran && [K.ekran[0] - K.ekran[2] / 2 - 1, K.ekran[1] - K.ekran[3] / 2 - 1, K.ekran[0] + K.ekran[2] / 2 + 1, K.ekran[1] + K.ekran[3] / 2 + 1], A = [K.ad[0] - K.ad[2] / 2 - 2.2, K.ad[1] - K.ad[3] / 2 - 1.9, K.ad[0] + K.ad[2] / 2 + 2.2, K.ad[1] + K.ad[3] / 2 + 1.9], q = K.r * 0.3; if (K.parmak) { A[1] = -H; A[3] = A[1] + 17; } // adın çevresi düzdür, kısa çubuk artığı kalmaz
   for (const a of K.nerv || []) k.nervur(M.govde, a, z - 0.02, K.dik ? { dik: true, adim: ad === 'ace' ? 1.7 : 2.05, en: ad === 'ace' ? 0.95 : 1.25, boy: 0.85, engel: [e, E, A].filter(Boolean) } : { dik: false, adim: ad === 'yuvar' ? 2.3 : 1.5, en: ad === 'yuvar' ? 1.4 : 0.85, boy: ad === 'yuvar' ? 0.7 : 0.55, engel: [e, E, A, [-W - 1, H - q - 3, W + 1, H + 1], [-W - 1, -H - 1, W + 1, -H + q + 1]].filter(Boolean) });
   // mikrofon yarıkları
-  if (ad === 'hero' || ad === 'vizyon') delikler(k, l.x + 4, l.y - l.H - 2.4, z + 0.01, 5, 1.7, 0.5); else if (ad === 'mini' || ad === 'ultra' || ad === 'nano') delikler(k, ad === 'ultra' ? -10.5 : ad === 'nano' ? -10 : -8.4, ad === 'ultra' ? -14.6 : ad === 'nano' ? 10.4 : -7, z + 0.01, ad === 'mini' ? 0 : 3, 1.5, 0.4);
+  if (ad === 'hero' || ad === 'vizyon') delikler(k, l.x + 4, l.y - l.H - 1.1, z + 0.01, 5, 1.7, 0.42); else if (ad === 'mini' || ad === 'ultra' || ad === 'nano') delikler(k, ad === 'ultra' ? -10.5 : ad === 'nano' ? -10 : -8.4, ad === 'ultra' ? -14.6 : ad === 'nano' ? 10.4 : -7, z + 0.01, ad === 'mini' ? 0 : 3, 1.5, 0.4);
   // yanlar: menüsü olan yanda düğme ve ad, öbüründe conta çizgili kapak ve mandalı
   k.ic(ard(yer(W, 0, 0), SAG), () => {
     if (K.kucuk || ad === 'yuvar') return; const uvS = oku('sag', d, h); k.kutu(M.yan, 0, 0, 0, d - K.pah * 2 - 2, h - K.r * 2, 0.5, { r: 2.2, b: 0.2, k: 4, arka: false, uv: uvS });
