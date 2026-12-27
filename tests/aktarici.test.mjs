@@ -1,7 +1,7 @@
 // Aktarıcı değiştirme: her takım her uyduğu bisiklette zinciriyle, makarasıyla, rublesiyle yerine oturur; yere, lastiğe değmez; kayıtta ve internette taşınır.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_LOADOUT, FACTORY, ITEMS, byId, choices, fits, worn } from '../src/data/catalog.js';
+import { DEFAULT_LOADOUT, FACTORY, ITEMS, byId, choices, deriveStats, fits, partClass, stockMech, whyNot, worn } from '../src/data/catalog.js';
 import { repairSave } from '../src/game/store.js';
 import { BONE, PITCH, makeLinkState, makeSpec, solveLink } from '../src/models/bike-spec.js';
 import { createBike } from '../src/models/bike.js';
@@ -12,6 +12,7 @@ import { ChainPath, jockeys, swingAt, swingOf } from '../src/models/flex.js';
 import { MATS } from '../src/models/lite-model.js';
 import { FLEX } from '../src/models/model-material.js';
 import { pack } from '../src/models/packs.js';
+import { createRide } from '../src/audio/ride.js';
 import { wearOf } from '../src/net/wear.js';
 import { readWear } from '../server/src/rooms.js';
 
@@ -64,6 +65,26 @@ test('rengi değişen aynı ağdır; değişen takım ağı yeniler', () => {
 
 test('ses: kavramalı aktarıcı zinciri susturur, tek dişlide vites sesi yoktur', () => {
   const s = (bike, mech) => driveSound(byId[bike], worn({ ...DEFAULT_LOADOUT, bike, mech }, 'mech')); assert.ok(s('kartal', 'ak_saynt').hush > s('kartal', 'ak_orj').hush); assert.equal(s('kartal', 'ak_saynt').gears, 7); assert.equal(s('kartal', 'ak_gergi').gears, 1); assert.equal(s('keci', 'ak_orj').gears, 1); assert.equal(s('marti', 'ak_orj').gears, 12); assert.equal(s('kaya', 'ak_orj').gears, 1); assert.equal(s('sis', 'ak_orj').gears, 1);
+});
+
+test('sayılar mantıklı: düşük takım üst takımın yokuşunu geçemez, tek vitesin bedeli vardır, pahalısı ucuzundan geri kalmaz', () => {
+  const stat = (b, mech) => deriveStats({ ...DEFAULT_LOADOUT, ...FACTORY, bike: b.id, mech }), rank = d => (d.pod ? 13 : d.bare ? 1 : d.cogs.length), stockOf = b => DRIVES[STOCK_DRIVE[b.id] || 'saynt'];
+  for (const b of bikes) { const own = b.id === 'kaya' || !STOCK_DRIVE[b.id] && b.id !== 'ari' ? 1 : rank(stockOf(b)), base = stat(b, 'ak_orj'); assert.equal(base.accel, b.stats.accel, b.id); for (const m of choices(b, 'mech').slice(1)) { const s = stat(b, m.id), r = rank(DRIVES[m.model]); if (r < own) assert.ok(s.accel <= base.accel, `${b.id} ${m.id}: ${base.accel} -> ${s.accel}`); if (m.model === 'gergi') assert.ok(s.accel <= base.accel - 3, `${b.id} tek vitesin bedeli`); for (const k in s) assert.ok(Number.isFinite(s[k])); } }
+  for (const b of bikes) for (const m of choices(b, 'mech').slice(1)) for (const q of choices(b, 'mech').slice(1)) if (rank(DRIVES[q.model]) < rank(DRIVES[m.model]) && rank(DRIVES[m.model]) > 1 && rank(DRIVES[q.model]) < 9 && rank(DRIVES[m.model]) >= 12) assert.ok((q.add.accel || 0) < m.add.accel, `${q.id} ${m.id}`); // yedi vites on ikinin altındadır
+  const v = m => [m.add.accel || 0, m.add.agility || 0, m.add.speed || 0, m.hush || 0]; for (const b of bikes) { const l = choices(b, 'mech').slice(1); for (const m of l) for (const q of l) if (q.name !== m.name && q.price < m.price) assert.ok(v(m).some((x, i) => x > v(q)[i]), `${b.id}: ${m.id} ${q.id} yanında boşuna pahalı`); }
+  for (const b of bikes) assert.ok(stockMech(b).hush > 0);
+});
+
+test('olmayan takımın sözü nedenini söyler: bindiğin bisikletin sınıfı "olur" diye yazmaz', () => {
+  for (const b of bikes) for (const i of ITEMS) if (i.fits && i.slot !== 'bike' && !fits(i, b) && !(i.slot === 'shock' && !b.geo.shock)) assert.ok(whyNot(i, b) || !i.fits.includes(partClass(b)), `${b.id} ${i.id}`);
+  assert.equal(whyNot(byId.ak_telsiz, byId.marti), 'old'); assert.equal(whyNot(byId.ak_xxo, byId.sahin), 'hub'); assert.equal(whyNot(byId.ak_saynt, byId.sis), 'box'); assert.equal(whyNot(byId.ak_gergi, byId.kaya), 'one'); assert.equal(whyNot(byId.ak_xxo, byId.kartal), null); assert.equal(whyNot(byId.am_nordin, byId.devran), 'size');
+});
+
+test('vites sesi seyrektir: dalgalanan hızda susar, hızlanırken birkaç dişli tek seferde geçer, düğme sesi değildir', () => {
+  const node = () => new Proxy(function () {}, { get: (t, k) => (k === 'value' ? 0 : k === Symbol.toPrimitive ? () => 0 : node()), apply: () => node(), set: () => true });
+  const run = (gears, speed, sec) => { const at = [], F = [], M = { ctx: { currentTime: 0, sampleRate: 48000, createOscillator: node, createBiquadFilter: node, createGain: node }, hush: 0, loop: () => ({ set() {} }), tone: f => { F.push(f); return { set() {} }; }, node: () => node(), bus: { ride: node() }, hit: (b, n) => { assert.notEqual(n, 'tik'); if (n === 'vites') at.push(t); } }; let t = 0;
+    const r = createRide(M, () => byId.marti, { drive: () => ({ hush: 0.5, gears }) }); F.forEach(f => f(node())); const P = { mode: 'ride', grounded: true, airborne: false, pedaling: true, crank: 0, speed: 0, vel: { x: 0, y: 0, z: 0 }, mat: 'asphalt', pitch: 0, lean: 0, manual: 0 }; for (; t < sec; t += 1 / 60) { P.speed = P.vel.z = speed(t); P.crank += P.speed / 60; r.update(1 / 60, P, true); } return at; };
+  for (const g of [7, 12]) { assert.equal(run(g, t => 8 + 1.2 * Math.sin(t * 2.1), 20).length, 0, 'dalgalanma'); const up = run(g, t => Math.min(12, t * 2.4), 12); show(g, up.map(q => q.toFixed(1)).join(' ')); assert.ok(up.length >= 1 && up.length <= 4); for (let i = 1; i < up.length; i++) assert.ok(up[i] - up[i - 1] >= 2.9); } assert.equal(run(1, t => t, 12).length, 0);
 });
 
 test('kayıt ve internet: takılan aktarıcı saklanır, uymayan düşer, odadakilere gider', () => {

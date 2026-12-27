@@ -22,6 +22,7 @@ export const hardness = b => (b ? 1 - 0.75 * sat(b.geo.travelR / 0.17) - 0.25 * 
 /** Gevşek parçaların payı: ucuz bisiklet basamakta takırdar, iyisi susar. */
 export const looseness = b => (b ? 1 - sat((b.price || 0) / 350) : 0.3);
 
+const SHIFT = { span: 2, hold: 0.6, rest: 3 };
 /** Göbeğin düzeyi: havada en önde, yerde lastiğin üstünde, basamakta vuruşların arasında. */
 const HUB = { air: 0.8, roll: 0.62, crash: 0.62, steps: 0.3, clack: 0.55 }, GEAR = 1.1; // m: kol bir radyan dönünce tekerin aldığı yol
 export function createRide(M, bike, { hub: hubOf = null, drive = null, hubVol = () => 1 } = {}) {
@@ -37,13 +38,19 @@ export function createRide(M, bike, { hub: hubOf = null, drive = null, hubVol = 
   const chain = L('drive', { type: 'bandpass', f: 2200, q: 0.5 }), wind = L('wind', { type: 'bandpass', f: 400, q: 0.45 }), gust = L('hiss', { type: 'bandpass', f: 1800, q: 0.5 }), disc = L('disk', { type: 'lowpass', f: 5000 }), skid = L('hiss', { type: 'bandpass', f: 900, q: 1.1 }), slide = L('scrape', { type: 'lowpass', f: 3500 }), squeak = L('ciyak', { type: 'lowpass', f: 3200 }), dig = L('kazi', { type: 'lowpass', f: 3600 }), spray = L('islak', { type: 'lowpass', f: 5000 });
   // Tek tekerin dengesi: yumuşak, tek perdeli ses; bölgede fısıltı, arkaya kaçtıkça incelir ve belirir
   let den; const denT = M.tone(out => { const f = filt('lowpass', 900, 0, out); den = osc('triangle', 196); den.connect(f); return [den, f]; }, 'ride');
-  /** Vites sesi: tetiğin tıkı, ardından zincirin yeni dişliye oturması. Dişliler 1,5 - 14 m/s'ye yayılır; eşikte gidip gelmesin diye yarım basamak pay vardır. */
-  function shift(dt, v, gears) { shiftT -= dt; const f = clamp((v - 1.5) / 12.5, 0, 0.999) * gears; if (gear < 0) { gear = Math.floor(f); return; } if (Math.abs(f - gear - 0.5) < 0.85 || shiftT > 0) return; gear = Math.floor(f); shiftT = 0.7; M.hit('ride', 'tik', 0.09, 1.5); M.hit('ride', 'chain', 0.07 / (1 - 0.8 * M.hush), 1.5, 0.05); }
+  /**
+   * Vites sesi: kumandanın tok tıkı, ardından zincirin yeni dişliye oturması. Dişliler 1,5 - 14 m/s'ye yayılır. Sürücü her dalgalanmada vites atmaz: hız eski dişlinin bir tam basamak (en az SHIFT.span m/s) dışında SHIFT.hold sn kalınca atar,
+   * aradaki dişliler tek seferde geçilir, iki vites arasında SHIFT.rest sn sessizlik vardır.
+   */
+  function shift(dt, v, gears) {
+    shiftT -= dt; const f = clamp((v - 1.5) / 12.5, 0, 0.999) * gears; if (gear < 0) gear = Math.floor(f); if (Math.abs(f - gear - 0.5) < 0.5 + Math.max(1, SHIFT.span * gears / 12.5)) { hold = 0; return; }
+    if ((hold += dt) < SHIFT.hold || shiftT > 0) return; gear = Math.floor(f); shiftT = SHIFT.rest; hold = 0; M.hit('ride', 'vites', 0.13); M.hit('ride', 'chain', 0.05, 1.2, 0.07);
+  }
   const go = (p, v, tau = 0.04) => p.setTargetAtTime(v, ctx.currentTime, tau);
 
   const hub = createHub(ctx, M.bus.ride, { send: M.send }); let coast = 9, level = 0; if (hubOf) hub.use(hubOf()); // döngüler ses ağıyla birlikte kurulur, sürerken değil
   const steps = createStairs(M), moves = createMoves(M);
-  let gear = -1, shiftT = 0; // vites: hız eşiği geçince pedal çevrilirken zincir atlar
+  let gear = -1, shiftT = 0, hold = 0;
   let bite = 0, wheel = 0, slap = 0.3, compF = 0.2, compR = 0.2, pssT = 0, outT = 0, deep = 0, squeal = 0, braking = false, sqBase = 2100, stride = 0, scuff = 0, cur = SURF.asphalt;
   return {
     /** wall: yanlardaki duvarın yakınlığı 0..1 (world/life-pass.js); dar sokakta ses geri döner. wet: yolun ıslaklığı 0..1. roof: üstü kapalı mı 0..1 (köprü altı). */

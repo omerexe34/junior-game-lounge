@@ -1,5 +1,5 @@
-import { FACTORY, PARTS, fits, stockHub } from './parts.js';
-export { FACTORY, fits, partClass, sameModel } from './parts.js';
+import { FACTORY, PARTS, fits, stockHub, stockMech } from './parts.js';
+export { FACTORY, fits, partClass, sameModel, stockMech, whyNot } from './parts.js';
 
 /**
  * Oyundaki tüm bisiklet, parça ve ekipmanlar (boya ve bisiklet parçaları parts.js'te). Marka ve ürün adları uydurmadır, her dilde aynıdır (çevrilmez). Öteki sözler İngilizcedir, ekrana basan t() ile çevirir.
@@ -251,5 +251,5 @@ export function deriveStats(l) {
     brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, wet: t.wet || 0, calm: 0,
     guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0)) * 100 / 78,
   };
-  for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } return r;
+  for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } if (g('mech').add) { const own = stockMech(g('bike')); for (const k in own) if (k in r) r[k] -= own[k]; } return r; // bisikletin sayılarında fabrika aktarıcısı zaten vardır
 }
