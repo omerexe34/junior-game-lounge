@@ -1,6 +1,6 @@
 // Sürüş yardımı: acemi botla kısa denetimler (uzun ölçüm: node dev/feel-olcum.mjs hepsi) ve yardımın oyuncuya verdiği sözler.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { makeWorld } from './feel-world.mjs';
+import { DEFAULT_LOADOUT, makeWorld } from './feel-world.mjs';
 import { casual, clamp, createGame, DT, follower, novice, rng, wrap } from './feel-bots.mjs';
 import { LINES } from '../src/world/town-plan.js';
 import { createLab, DESCENTS, nextMark } from './feel-lab.mjs';
@@ -20,7 +20,7 @@ test('kolay: dağ hatlarını ve kasaba inişlerini acemi en çok bir kazayla bi
   assert.ok(ok >= DESCENTS.length - 1, bad.join(', '));
 });
 test('kolay: transferlere eğri büğrü yaklaşan acemi çoğunu ilk denemede yapar', () => {
-  let ok = 0, n = 0; const bad = []; world.transfers.forEach((t, i) => { const r = lab.sloppy(t, 'kolay', 1, { first: i % 7 }); ok += r.ok; n += r.n; if (!r.ok) bad.push(t.id); });
+  let ok = 0, n = 0; const bad = []; world.transfers.forEach((t, i) => { if (t.id.startsWith('macka')) return; /* oradaki üçlü marifet ister, kolayda en çok beşte biri tutar (macka.test.mjs) */ const r = lab.sloppy(t, 'kolay', 1, { first: i % 7 }); ok += r.ok; n += r.n; if (!r.ok) bad.push(t.id); });
   assert.ok(ok / n >= 0.85, `%${(ok / n * 100).toFixed(0)}: ${bad.join(', ')}`);
 });
 
@@ -102,11 +102,11 @@ test('Hareket düğmesi: kalan süreye sığanı seçer, çeşitlenir, inişten 
   assert.ok(seen.size >= 4, 'çeşit: ' + [...seen]); assert.equal(g.count.crash || 0, 0);
 });
 test('kolay: Hareket düğmesi insan tepkisiyle düz zeminde de çalışır; geç ya da yerde basılan istek sonraki sıçrayışta yapılır', () => {
-  const go = (late, inp, level = 'kolay') => { // rıhtım boyunca düz yol; Zıpla'ya 1. saniyede dokunulur, late sn sonra harekete basılır
-    const g = createGame(W, { level, auto: true }), got = []; g.bus.on('trick', e => got.push(e.id)); g.ph.place(-20, 2.6, 171.5, Math.PI / 2, 7);
-    run(g, 3.4, t => ({ jump: t > 0.95 && t < 1, trick: t > 1 + late && t < 1.15 + late ? inp : null })); return got.filter(id => /^(barspin|tailwhip|nohander|superman|cancan|nofoot|tabletop|xup|onehand)/.test(id));
+  const go = (late, inp, level = 'kolay', bike = 'marti') => { // rıhtım boyunca düz yol; Zıpla'ya 1. saniyede dokunulur, late sn sonra harekete basılır
+    const g = createGame(W, { level, auto: true, lo: { ...DEFAULT_LOADOUT, bike } }), got = []; g.bus.on('trick', e => got.push(e.id)); g.ph.place(-20, 2.6, 171.5, Math.PI / 2, 7);
+    run(g, 3.4, t => ({ jump: t > 0.95 && t < 1, trick: t > 1 + late && t < 1.15 + late ? inp : null })); return got.filter(id => /^(barspin|tailwhip|nohander|superman|cancan|nofoot|tabletop|xup|onehand|whip)/.test(id));
   };
-  for (const late of [0.1, 0.2, 0.3, 0.45, 0.6, 0.9]) { assert.ok(go(late, 'oto').length, `${late} sn sonra basınca hareket olmadı`); assert.ok(go(late, 'barspin').some(id => id.startsWith('barspin')), `${late} sn: barspin olmadı`); }
+  for (const late of [0.1, 0.2, 0.3, 0.45, 0.6, 0.9]) { assert.ok(go(late, 'oto').length, `${late} sn sonra basınca hareket olmadı`); for (const bike of ['marti', 'taklaci']) assert.ok(go(late, 'barspin', 'kolay', bike).length, `${late} sn, ${bike}: barspin sığmayınca küçüğü de olmadı`); }
   assert.equal(go(0.6, 'oto', 'pro').length, 0, 'yardımsızken kendiliğinden zıpladı');
 });
 test('kazadan sonra: kolayda kendiliğinden kalkar ve yuvarlanarak sürer, dokununca hemen; yardımsızken eski süreler', () => {
