@@ -18,7 +18,7 @@ const G = '#c08f35', RED = '#b3271f';
 /** Markanın donanımı: malzeme -> [renk, pürüz, metal, vernik]. Dükkân satırı (data/parts.js) knob, knobB, cap ile rengi değiştirir. */
 const ROX = { crown: ['#302f2e', 0.34, 0.8], knob: [G, 0.27, 1], knobB: [RED, 0.30, 0.92] };
 /** Tek taçlılar: üst kapaklar mavi. */
-const ROX1 = { ...ROX, crown: ['#26272a', 0.26, 0.7], knob: ['#1c6ac6', 0.26, 0.95] };
+const ROX1 = { ...ROX, crown: ['#242528', 0.20, 0.7], knob: ['#1c6ac6', 0.26, 0.95] };
 const SUNR = { crown: ['#26282c', 0.40, 0.7], knob: ['#1f6fd0', 0.30, 0.92], knobB: [RED, 0.30, 0.92] };
 const MANI = { crown: ['#1c1d20', 0.40, 0.7], knob: ['#c8331f', 0.28, 0.95], knobB: ['#c39a3a', 0.28, 1] };
 const MARZ = { crown: ['#232426', 0.36, 0.72], knob: ['#c9cdd2', 0.24, 1], knobB: [RED, 0.30, 0.92] };
@@ -44,10 +44,10 @@ export const FORKS = {
   rox36dj: body('dirt', 0.018, 0.0700, 0.012, 0.044, 0.472, [0.08, 0.10], ['36', 'dj'], { pack: 'forks_rox', arch: 0.338, seal: 0.338, wrap: [-0.0230, 0.0660], look: ROX1 }),
   baxxer: body('dh', 0.019, 0.0755, 0.022, 0.050, 0.599, [0.180, 0.203], ['baxxer', 'ultimate'], { pack: 'forks_rokko', dual: true, tube: 'siyah', look: ROKKO }),
   baxxer_dar: body('dh', 0.019, 0.0755, 0.022, 0.050, 0.599, [0.180, 0.203], ['baxxer', 'ultimate'], { pack: 'forks_dar', dual: true, tube: 'siyah', look: { crown: ['#131416', 0.36, 0.6], knob: ['#1d1e21', 0.3, 0.8], knobB: ['#1d1e21', 0.3, 0.8] } }), // V12'nin dar bacaklısı
-  zek: body('enduro', 0.019, 0.0725, 0.010, 0.044, 0.584, [0.160, 0.180], ['zek', 'ultimate'], { pack: 'forks_rokko', wrap: [-0.049, 0.046], tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.24, 0.7], plate: ['#3f4246', 0.40, 0.3] } }),
-  lyrix: body('enduro', 0.0175, 0.0720, 0.010, 0.044, 0.564, [0.140, 0.160], ['lyrix', 'ultimate'], { pack: 'forks_rokko', wrap: [-0.049, 0.046], tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.24, 0.7], plate: ['#3f4246', 0.40, 0.3] } }),
-  spike: body('trail', 0.0175, 0.0715, 0.010, 0.044, 0.544, [0.120, 0.140], ['spike', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.24, 0.7] } }),
-  spikedj: body('dirt', 0.0175, 0.0680, 0.010, 0.044, 0.472, [0.080, 0.100], ['spike', 'dj'], { pack: 'forks_rokko', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.24, 0.7] } }),
+  zek: body('enduro', 0.019, 0.0725, 0.010, 0.044, 0.584, [0.160, 0.180], ['zek', 'ultimate'], { pack: 'forks_rokko', wrap: [-0.049, 0.046], tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.20, 0.7], plate: ['#3f4246', 0.40, 0.3] } }),
+  lyrix: body('enduro', 0.0175, 0.0720, 0.010, 0.044, 0.564, [0.140, 0.160], ['lyrix', 'ultimate'], { pack: 'forks_rokko', wrap: [-0.049, 0.046], tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.20, 0.7], plate: ['#3f4246', 0.40, 0.3] } }),
+  spike: body('trail', 0.0175, 0.0715, 0.010, 0.044, 0.544, [0.120, 0.140], ['spike', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.20, 0.7] } }),
+  spikedj: body('dirt', 0.0175, 0.0680, 0.010, 0.044, 0.472, [0.080, 0.100], ['spike', 'dj'], { pack: 'forks_rokko', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: { ...ROKKO, crown: ['#1f2023', 0.20, 0.7] } }),
   altin35: body('trail', 0.0175, 0.0685, 0.010, 0.044, 0.544, [0.120, 0.140], ['35', 'gold'], { pack: 'forks_rokko', tube: 'sari', look: { ...ROKKO, knob: ['#9a9da1', 0.32, 0.95] } }),
   bombard58: body('dh', 0.020, 0.0760, 0.022, 0.050, 0.599, [0.180, 0.203], ['58', 'marzano'], { pack: 'forks_marzano', dual: true, tube: 'siyah', look: MARZ }),
   z1: body('enduro', 0.018, 0.0695, 0.012, 0.044, 0.584, [0.160, 0.180], ['z1', 'marzano'], { pack: 'forks_marzano', tube: 'siyah', look: MARZ }),

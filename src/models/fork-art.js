@@ -18,10 +18,11 @@ const RAKAM = {
 const kutu = (L, t, b) => { L.bar(t - 0.044, t, b - 0.0180, b + 0.0180); for (const [k, y] of [['ROK', t - 0.0210], ['KO', t - 0.0415]]) { const e = L.left ? 1 : -1, q = 0.0180 / CAP, n = glyphs(k), a = 0.0310 / n.w; L.ink(k, '#000', 0, a * e, q, 0, T1 - y, b - e * 0.0155 - L.s0); } };
 const T0 = -0.012, T1 = 0.372, WRAP = [-0.006, 0.064], INK = 0.366, CAP = 200, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
-/** Köşe -> [u, v]. o: ölçü seti, R: baskının yattığı bacak yarıçapı, x0, y0, w, h: şeridin atlastaki yeri (piksel), W, H: atlas. */
+/** Atlasın hangi yarısı: köşenin yanı (x) burada seçer; boya kodu çatal şeridinde yüzün baktığı yana bakmaz (lite-model.js, model-material.js STRIP): yazı bacağın önünde de tam görünür, iç yüzde aynalanmaz.
+ * Köşe -> [u, v]. o: ölçü seti, R: baskının yattığı bacak yarıçapı, x0, y0, w, h: şeridin atlastaki yeri (piksel), W, H: atlas. */
 export const legUv = (o, R, [x0, y0, w, h], W, H) => (x, y, z) => {
   const [a, b] = o.fork.wrap || WRAP, dy = y - o.S0[0], dz = z - o.S0[1], t = dy * o.up[0] + dz * o.up[1] - (o.fork.usd ? o.a2c - o.fork.usd : 0), f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, s = Math.atan2(Math.abs(x) - o.legX, f) * R;
-  return [(x0 + 4 + clamp((T1 - t) / (T1 - T0), 0, 1) * (w - 8)) / W, 1 - (y0 + 1.5 + clamp((s - a) / (b - a), 0, 1) * (h - 3)) / H];
+  return [(x < 0 ? 0.5 : 0) + (x0 + 4 + clamp((T1 - t) / (T1 - T0), 0, 1) * (w - 8)) / W, 1 - (y0 + 1.5 + clamp((s - a) / (b - a), 0, 1) * (h - 3)) / H];
 };
 
 /** Şeridin en üstündeki mürekkepli köşe: bacağa basılmayan yazı ağları rengini oradan alır. */

@@ -15,6 +15,7 @@ import { DUR, SCALE } from './rider-build.js';
 import { FLAP, LENS } from './rider-material.js';
 import { SKIN_COUNT } from './rider-rig.js';
 import { GLSL_MUD_F, GLSL_MUD_V, mudMap } from './mud-map.js';
+import { STRIP } from './livery.js';
 import { SLICES, SPOKE, treadMap } from './wheel.js';
 
 const DESK = /[?&]gpu=0/.test(globalThis.location?.search || ''); // ?gpu=0: kıyas için masaüstü yolu (world/materials.js ile aynı)
@@ -123,8 +124,8 @@ void main() {
   vec4 rest = vec4(position.xyz * ${f1(BIKE_SCALE)}, 1.); vec3 n = octN(normal); mat3x4 bm = boneOf(aMix.z > 199.5 ? 0 : int(aMix.z + .5)); float side = n.x; flexible(rest, n, bm);
   int m = int(aMix.x + .5) * 3; vec4 p0 = uPal[m], p1 = uPal[m + 1], p2 = uPal[m + 2]; float kind = p2.w, metal = floor(p1.w) / 255., coat = fract(p1.w); vec3 P = rest * bm, N = normalize(n * mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz));
   if (kind == .5) P += N * max(.4 * uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) - ${SPOKE}, 0.); // tel pikselden ince çizilirse kopuk noktalara döner, sürerken pırıldar
-  vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
-  vUv.zw = mudSpot(rest.xyz, 2.4); mud = mudBike(rest.xyz, n, kind > 3.5 && kind < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uL[${V.lift}].yzw); vUv.xy = vec2(kind > 4.5 ? rest.zy : kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? smoothstep(.1, .28, abs(side)) : min(uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) * 1000., 4.);
+  vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. && aUv.y > ${STRIP} ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
+  vUv.zw = mudSpot(rest.xyz, 2.4); mud = mudBike(rest.xyz, n, kind > 3.5 && kind < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uL[${V.lift}].yzw); vUv.xy = vec2(kind > 4.5 ? rest.zy : kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? (aUv.y < ${STRIP} ? 1. : smoothstep(.1, .28, abs(side))) : min(uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) * 1000., 4.);
   vec3 L = uL[${V.sun}].xyz, l = L.x * bm[0].xyz + L.y * bm[1].xyz + L.z * bm[2].xyz, t = vec3(0., n.z, -n.y); float w = max(length(t.yz), .2); t /= w; vec3 b = vec3(w, -n.x * n.yz / w); vT = kind > 3.5 ? vec4(dot(t, l), dot(b, l), dot(t, bm[1].xyz) * .5, dot(b, bm[1].xyz) * .5) * vec4(uSpin.yzyz) : vec4(0.);
   if (kind > 4.5) N = brushed(n, mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz), normalize(L + normalize(uL[${V.eye}].xyz - P)));
   float k = crease(aMix.y / 255.); place(P, N, k, blur(p0.a, metal, coat), .02); surface(p0.a, metal, coat, k); vD.y = clamp(.0023 / (uL[${V.eye}].w * length(uL[${V.eye}].xyz - P)), 1., 9.);
