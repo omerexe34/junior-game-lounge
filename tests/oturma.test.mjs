@@ -66,3 +66,6 @@ test('arkadaş oturanı doğru yerde ve tavırda görür; eski sürümün yayan�
   const run = (sec, code) => { v.crouch = code / 15; for (let t = 0; t < sec; t += DT) { pose.place(v, DT, true, 'marti'); pose.pose(v, DT, true, true); if (pose.clap) claps++; } return far.rider.rig.pos[0].y; }; let claps = 0;
   const up = run(1, 0); assert.ok(up > 0.8 && !pose.rp.sit, 'ayakta ' + up); const low = run(2.5, act.rest); assert.ok(Math.abs(low - q.h - 0.1) < 0.05, 'kalça ' + low.toFixed(2)); assert.equal(pose.rp.sit.back, 1); run(1.5, act.clap); assert.equal(claps, 1); assert.equal(pose.rp.sit.hand, act.clap); assert.ok(run(2, 0) > 0.8); v.x += 8; pose.reset(); run(1, act.rest);
 });
+test('kimse sürmüyorken de izlenecek biri vardır: bankların beşte dördünden bir atlayış görünür', async () => {
+  const { createStunt } = await import('../src/game/telefon-dublor.js'), K = createStunt({ ground, world }), L = good.filter(q => q.tip === 'bank'), n = L.filter(q => K.seen({ x: q.x + Math.sin(q.yaw) * 0.1, y: q.y + 0.78, z: q.z + Math.cos(q.yaw) * 0.1 })).length; console.log(`atlayış gören bank: ${n} / ${L.length}`); assert.ok(n > L.length * 0.75);
+});
