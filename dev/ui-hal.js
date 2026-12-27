@@ -1,0 +1,24 @@
+// Çevrimiçi ekranların ender hâlleri (dev/ui-screens.js bunları da tanır; turda adı yazılınca çizilir):
+// node dev/ui-tour.mjs --v kendin,kod,uye,silme,giris,bosliste,listesiz,davetgel,gidis,yarissoru,yarisben,arkadasbasladi,vizor,vizorkayit,adresac,mesgul,koptu,ikili,kalabalik,sahip,sehir,gok,albumsil
+const $ = q => document.querySelector('.screen:not([hidden]) ' + q), tap = q => $(q).click(), net = (e, what, o) => e.bus.emit('net', { what, ...o });
+const account = (e, me, f = {}) => Object.assign(e.net.account, f, { me: { ...e.net.account.me, ...me } });
+const race = (e, o, together) => { e.net.race = { phase: 'open', id: 'dag_cam', by: 1, until: 2e4, at: 2e4, riders: [{ s: 1, name: 'Milo' }], ...o }; e.net.clock = { now: () => 0 }; e.ui.bind({ together: { mine: () => null, item: { name: 'Pine Flow' }, race: e.net.race, next: e.missions.nextLine(), ...together } }); net(e, 'race', { race: e.net.race }); };
+const lens = (e, o) => { const rider = { kind: 'rider', name: 'Milo', ref: {} }; e.ui.bind({ tel: { up: true, lens: true, kind: 'photo', canVideo: true, rec: { on: false, time: 0 }, longest: 30, shots: 0, last: null, following: false, seen: true, nearby: true, near: rider, target: rider, rect: { x: 0, y: 0 }, eye: { self: false, zoom: 1, want: 1 }, mark: (q, m) => Object.assign(m, { on: true, x: innerWidth * 0.55, y: innerHeight * 0.45, s: 120 }), album: { list: [] }, sync() {}, can: () => true, ...o } }); return e.run(6); };
+export const KIND = { kendin: '', kod: '', uye: '', silme: '', giris: '', davetgel: '', gidis: '', adresac: '', bosliste: '', listesiz: '', yarissoru: 'oda', yarisben: 'oda', arkadasbasladi: 'oda', mesgul: 'oda', koptu: 'oda', ikili: 'oda', kalabalik: 'oda', vizor: '', vizorkayit: '', sahip: 'oda', sehir: 'oda', gok: 'oda' };
+const sky = e => { e.net.room.owner = 0; e.net.sky = { hour: 19, hold: true, rain: 'rain', mine: true }; e.net.setSky = o => { Object.assign(e.net.sky, o); net(e, 'sky'); }; };
+export const HALLER = {
+  kendin: async e => { e.ui.open('person', ''); await e.run(2); tap('.kutu'); e.net.account.rename = async () => ({ ok: false, error: 'name_taken' }); $('.kutu').value = 'Milo'; tap('.girdi .btn'); },
+  kod: async e => { account(e, {}, { register: async () => ({ ok: true, code: 'K7QF-92MX-TBWA' }) }); e.ui.open('account'); await e.run(2); for (const i of document.querySelectorAll('.hform input')) i.value = 'Rider4821'; tap('.hform .yellow'); },
+  uye: e => { account(e, { guest: false, name: 'Aleksandra_R' }); e.ui.open('account'); }, silme: async e => { account(e, { guest: false }); e.ui.open('account'); await e.run(2); tap('.hdort .btn:last-child'); },
+  giris: async e => { account(e, { out: true }, { login: async () => ({ ok: false, error: 'wrong' }) }); e.ui.open('account'); await e.run(2); for (const i of document.querySelectorAll('.hform input')) i.value = 'Rider4821'; tap('.hform .yellow'); },
+  bosliste: e => { e.net.scores.board = async () => ({ ok: true, of: 0, me: null, top: [] }); e.ui.open('board'); }, listesiz: e => { e.net.scores.board = async () => ({ ok: false, error: 'closed' }); e.ui.open('board'); },
+  davetgel: e => { e.net.invite = { code: 'KVRTP', name: 'play.example.net' }; e.ui.open('online'); }, gidis: e => { e.net.phase = 'busy'; e.ui.open('online'); },
+  adresac: async e => { e.net.server.set = async () => ({ ok: false, why: 'net' }); e.net.server.typed = 'play.example.net'; e.ui.open('online'); await e.run(2); tap('.oalt .btn:last-child'); tap('.adres .btn:last-child'); },
+  mesgul: e => { e.ui.bind({ together: { mine: () => null, item: { name: 'Pine Flow' }, race: { phase: 'run' }, busy: true } }); e.ui.open('online'); }, koptu: e => { e.net.phase = 'back'; e.ui.open('online'); },
+  ikili: e => { e.net.riders.delete(1); e.net.riders.delete(3); e.net.riders.get(2).talks = true; e.ui.open('online'); net(e, 'voice'); }, kalabalik: e => { for (let s = 4; s < 8; s++) e.net.riders.set(s, { ...e.net.riders.get(1), id: 'k' + s, name: ['Nadia', 'Kofi_the_great16', 'Yuki', 'Sam'][s - 4], s, muted: s === 5 }); e.ui.open('online'); },
+  sahip: e => { sky(e); e.ui.open('online'); }, gok: e => { sky(e); e.ui.open('sky'); },
+  sehir: e => { for (let s = 4; s < 14; s++) e.net.riders.set(s, { ...e.net.riders.get(1), id: 'k' + s, name: ['Nadia', 'Kofi_the_great16', 'Yuki', 'Sam', 'Bruno'][s % 5], s: s * 17 }); Object.assign(e.net.room, { city: true, open: true }); e.net.count = 213; e.ui.open('online'); },
+  yarissoru: e => race(e), yarisben: async e => { race(e, { by: 0, riders: [{ s: 0, name: 'Rider4821' }, { s: 1, name: 'Milo' }, { s: 2, name: 'Aleksandra_R' }] }, { mine: () => ({}) }); }, arkadasbasladi: e => race(e, { phase: 'count' }, { mine: () => ({}) }),
+  vizor: e => lens(e), vizorkayit: e => lens(e, { kind: 'video', rec: { on: true, time: 12 }, following: true }),
+  albumsil: async e => { e.ui.open('galeri'); await e.run(3); tap('.cekim:nth-child(2)'); await e.run(3); tap('.cyan .btn'); },
+};
