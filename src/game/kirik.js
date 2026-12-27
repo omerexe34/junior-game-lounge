@@ -93,7 +93,7 @@ export function createBreakage({ bike: first = null, ground, fx = null, sound = 
       A.end(); if (!bike?.spec || !H.grade) return; grade = H.grade; t = 0; const o = bike.spec, s = H.seed, W = bike.hurt, e = dice(s, 1) > 0 ? 1 : -1;
       if (grade === 1) { // oyuncunun kamerasından, beş metreden okunan tek bir hasar: ya ortasından katlanmış teker ya janttan sarkan lastik; darbe nereden geldiyse o yanda
         const k = (s * 7 + H.part * 3) % 4, rear = H.part === PART.tail || H.part === PART.flat && k & 1, tyre = H.part !== PART.side && k > 1;
-        if (tyre) { W[rear ? 'tyreR' : 'tyreF'] = 0.085 * e; W[rear ? 'turnR' : 'turnF'] = rear ? -2.6 : -0.5; } // sarkan yanı çatalın ve arka kolların karşısında
+        if (tyre) { W[rear ? 'tyreR' : 'tyreF'] = 0.12 * e; W[rear ? 'turnR' : 'turnF'] = rear ? -2.6 : -0.5; } // sarkan yanı çatalın ve arka kolların karşısında
         else { W[rear ? 'wheelR' : 'wheelF'] = (0.15 + 0.025 * Math.abs(dice(s, 2))) * e; W[rear ? 'turnR' : 'turnF'] = rear ? 0.4 : Math.atan2(o.up[1], o.up[0]) - Math.PI / 4; } // kat yeri çatalın içinden geçmez: teker katlandığı yerde sıkışıp durur
         if (H.part === PART.side) W.yaw = 1.1 * e; if (rear) bike.chainOff(1); W[e > 0 ? 'leverL' : 'leverR'] = 0.5 + 0.5 * Math.abs(dice(s, 4)); return;
       }
