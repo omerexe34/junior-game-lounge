@@ -4,6 +4,7 @@ import { BOUNDS } from '../world/layout.js';
 import { frontTravel } from '../data/catalog.js';
 import { accent, clearBeats, countBeats } from './stair-beat.js';
 import { mark } from '../i18n/index.js';
+import { grabOf, needOf, shapeOf, spins, turnOf } from './trick-time.js';
 import { SIDES, TURN } from '../models/whip-shape.js';
 import { BALANCE, createWheelie, nimble } from './wheelie.js';
 import { wetGrip } from './weather.js';
@@ -19,6 +20,7 @@ const COM = 0.92, STEP = 0.28, DEG = Math.PI / 180, LIE = 1.25, CLIMB = 7, STEEP
 const POP = 0.15; // sn: tekerler yerden bu kadar önce kesildiyse ya da bu kadar sonra değecekse Zıpla yine geçerlidir
 const FULL = 0.86, HELD = 0.1; // havada tur isteyen çubuk: bu kadar itilmiş, bu kadar tutulmuş (sn)
 const TAPPED = 0.76, LONG = [0.03, 0.1]; // kısa dokunuşun kalkış hızı (tam boyun payı; boyu yarısı eder), basışın tam boya vardığı süre (sn). Karar tekerler yerdeyken verilir: havada kaldıran bir şey yoktur, uçuş hep yer çekiminindir
+const GATHER = 0.19, SPARE = 0.05; // sn: yarım kalan hareketin yerde toplanma süresi; havada el ve ayak yerine vardıktan sonra inişe kalan pay
 const PRE = 0.045, HEAVE = 0.09, NOSE = 0.42; // zıplayış: PRE sn çömelir (yaylar kurulur), ön teker kalkar, arka teker HEAVE sn daha yerde iter (en çok NOSE rad şahlanır), sonra o da ayrılır
 /** Bisikletin yaklaşık ağırlığı (kg): süspansiyon yolu, çift taç ve teker boyu ağırlaştırır. */
 export const weightOf = g => 11.2 + 14 * (g.travelF + (g.travelR || 0)) + (g.fork === 'dual' ? 1 : 0) + (g.wheelR - 0.31) * 14;
@@ -55,7 +57,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
   const P = {
     mode: 'ride', pos: new Vector3(), vel: new Vector3(), quat: new Quaternion(), yaw: 0, pitch: 0, lean: 0, speed: 0,
     grounded: true, airTime: 0, height: 0, mat: 'asphalt', wet: 0, onStairs: false, overStairs: false, brake: 0, pedaling: false, steer: 0, crouch: 0, charge: 0,
-    trick: null, spin: 0, flip: 0, compF: 0.25, compR: 0.25, wheelF: 0, wheelR: 0, crank: 0, barspin: 0, whip: 0, table: 0, swing: 0, flat: 0, poise: 0, // whip tailwhip'in açısıdır; swing whip'te arkanın savruluşu (rad, + sola; models/whip-shape.js), flat inişten sonra yatışın söndüğü pay, poise dudakta kuruluş (-1..1)
+    trick: null, spin: 0, flip: 0, compF: 0.25, compR: 0.25, wheelF: 0, wheelR: 0, crank: 0, deft: 0.4, left: 9, barspin: 0, whip: 0, table: 0, swing: 0, flat: 0, poise: 0, // deft: harekette ustalık 0..1, left: havadayken tekerlerin değmesine kalan süre (sn); whip tailwhip'in açısıdır; swing whip'te arkanın savruluşu (rad, + sola; models/whip-shape.js), flat inişten sonra yatışın söndüğü pay, poise dudakta kuruluş (-1..1)
     skid: 0, manual: 0, impact: 0, landing: null, crashT: 0, fling: new Vector3(), ahead: { yaw: 0, w: 0 }, from: new Vector3(), fromYaw: 0, takeoffVel: new Vector3(), walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 },
     bikePos: new Vector3(), bikeYaw: 0, bikePitch: 0, stopT: 0, turn: 0, slip: 0, wobble: 0, rub: 0, airborne: false, stuck: false,
     slam: { n: 0, v: 0, f: 0.5, air: false }, // yere çarpış: n sayaç, v yüzeye dik hız (m/s), f ön tekerin payı (0 yalnız arka, 1 yalnız ön), air: uçuştan indi (yoksa merdivenin dibi). Görünen ağırlık (wheels.js, rider-pose.js) buradan gelir
@@ -68,11 +70,11 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
   const wheelie = createWheelie({ bus }), T1 = P.wheelie = wheelie.W, ctl = { hold: false, gas: false, brake: 0.5, speed: 0.5, mat: '', stair: 0.5, agile: 0.5, level: 'pro' }; const stop = createStoppie({ bus }), T2 = P.stoppie = stop.W, cts = { nose: 0.5, gas: false, steer: 0.5, speed: 0.5, agile: 0.5, level: 'pro', down: false }; let fresh = 0, sag = 0.0001, nosed = -1; // ön tekerin üstünde (stoppie.js); fresh: çifte çekişin geçerli kaldığı süre, sag: başlarken gövdenin tekerden sapması (m), yumuşakça kapanır; nosed: ön tekerin üstüne inişin açısı (-1: yok)
   let tail = false; // tek teker (wheelie.js); tail: oyuncu arka tekerin üstüne inmek istiyor
   let swingV = 0.0001, side = 1, about = 0.0001, skate = 0.0001, scrub = 0, loosen = false, cased = false, hung = 0, room = 1, deckY = 1e9; // about: geri geri inişten sonra görüntünün dönüşü; skate: arka lastiğin saldığı pay; scrub: savruk inişin hızı yediği süre; cased: bu uçuşta damın kenarına takıldı; hung: karnı kenarda asılı geçen süre; room: kenara takılan bisikletin bu adımda daha ne kadar yükselebileceği, deckY: bu uçuşta takıldığı damın yüksekliği: ondan yükseğe tırmanılmaz
-  let pitchRate = 0, leanV = 0.0001, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, popT = 0, jumpWas = false, stuckT = 0, stuckX = 0, stuckZ = 0, sinceLand = 1, clock = 0, loose = false, stairY = 0, stairQ = 0, stairS = null, stairBack = false, offT = 9, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null, heave = 0, heaveA = 0, heaveB = 0, heaveS = 0, held = 0, wound = 0, mild = false, clearT = 0.06; // mild: son zıplama oyuncunun olağan zıplaması, hesaplı uçuş değil; clearT: zıplayınca tekerler bu kadar süre yeri görmez; heave: arka tekerin yeri itişine kalan süre, heaveA, heaveB: itişin sonunda kısa ve uzun basışın düşey hızı, heaveS: yokuş aşağıda öne düşen payı, held: Zıpla kaç sn'dir basılı, wound: çömelen zıplayışın kurulma payı
+  let pitchRate = 0, leanV = 0.0001, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, every = 0.1, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, popT = 0, jumpWas = false, stuckT = 0, stuckX = 0, stuckZ = 0, sinceLand = 1, clock = 0, loose = false, stairY = 0, stairQ = 0, stairS = null, stairBack = false, offT = 9, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null, heave = 0, heaveA = 0, heaveB = 0, heaveS = 0, held = 0, wound = 0, mild = false, clearT = 0.06; // mild: son zıplama oyuncunun olağan zıplaması, hesaplı uçuş değil; clearT: zıplayınca tekerler bu kadar süre yeri görmez; heave: arka tekerin yeri itişine kalan süre, heaveA, heaveB: itişin sonunda kısa ve uzun basışın düşey hızı, heaveS: yokuş aşağıda öne düşen payı, held: Zıpla kaç sn'dir basılı, wound: çömelen zıplayışın kurulma payı
   const n = new Vector3(0, 1, 0), f = new Vector3(), t = new Vector3(), s = new Vector3(), com = new Vector3(), v3 = new Vector3(), e = new Euler(0, 0, 0, 'YXZ');
   const hf = {}, hr = {}, hm = {}, hw = {}, col = {}, safe = []; let safeT = 0, backT = -9, backX = 0, backZ = 0, home = null, edge = false;
   let bite = 0, free = true, backing = false, fullS = 0, fullP = 0, kick = 0, climb = 0; // bite: parmağın sıktığı fren (birden değil, 0,15 sn'de tutar); free: fren kolu boş; backing: dururken yeniden sıkan geri geri gider; fullS, fullP: havada sonuna dek itilen çubuğun süresi; kick: frenle dönerken arkanın savrulan payı; climb: merdivende ara vermeden çıkılan yükseklik (m)
-  const landInfo = { t: 0, x: 0, y: 0, z: 0, slope: 0, nx: 0, ny: 1, nz: 0 };
+  const landInfo = { t: 0, touch: 0, x: 0, y: 0, z: 0, slope: 0, nx: 0, ny: 1, nz: 0 };
 
   const slam = (v, front, air) => { const S = P.slam; S.n++; S.v = v; S.f = front; S.air = air; };
   const setQuat = () => { e.set(-P.pitch, P.yaw + P.turn, -P.lean); P.quat.setFromEuler(e); };
@@ -100,12 +102,16 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     P.airborne = false; P.stuck = false; bus.emit('crash', { pos: P.pos.clone(), impact, reason }); fwd(); P.vel.set(P.vel.x * 0.55 + f.z * side, P.vel.y + 1.3 * k, P.vel.z * 0.55 - f.x * side);
   }
 
-  /** Uçuşun nereye ineceğini kestirir (otomatik denge, kamera ve ses için). */
+  /** Uçuşun nereye ineceğini kestirir (otomatik denge, kamera ve ses için). touch: iki tekerden birinin yere ilk değeceği an; inişin ön kenarına takılan teker ortadan önce değer. */
   function predict() {
-    let x = P.pos.x, y = P.pos.y, z = P.pos.z, vy = P.vel.y; const h = 0.05;
+    let x = P.pos.x, y = P.pos.y, z = P.pos.z, vy = P.vel.y, touch = 9, pf = -1, pr = -1; const h = 0.05, hs = Math.max(4, Math.hypot(P.vel.x, P.vel.z)), hb = geo().wheelbase / 2, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sent = Math.abs(P.spin) > 0.5 || Math.abs(P.flip) > 1;
     for (let i = 1; i <= 60; i++) {
-      const y0 = y; x += P.vel.x * h; z += P.vel.z * h; vy -= G * P.aim.g * h; y += vy * h; const g = ground.height(x, z, y0 + 0.35);
-      if (g >= y - 0.02) { if (P.aim.on) v3.set(P.aim.nx, P.aim.ny, P.aim.nz); else ground.deck(x, z, g + 0.4, v3, 0.6); landInfo.t = i * h; landInfo.x = x; landInfo.y = g; landInfo.z = z; landInfo.nx = v3.x; landInfo.ny = v3.y; landInfo.nz = v3.z; return P.landing = landInfo; }
+      const y0 = y; x += P.vel.x * h; z += P.vel.z * h; vy -= G * P.aim.g * h; y += vy * h; const g = ground.height(x, z, y0 + 0.35), end = g >= y - 0.02;
+      if (touch > 8 && !sent && P.airTime + i * h > 0.16) { // burun uçuş çizgisini izler
+        const a = lerp(P.pitch, clamp(Math.atan2(vy, hs) * 0.8, -0.62, 0.6), Math.min(1, i * h / 0.25)), c = hb * Math.cos(a), sn = hb * Math.sin(a), qf = ground.height(x + sy * c, z + cy * c, y0 + sn + 0.35) - y - sn, qr = ground.height(x - sy * c, z - cy * c, y0 - sn + 0.35) - y + sn, q = qf > 0 && pf <= 0 ? pf / (pf - qf) : qr > 0 && pr <= 0 ? pr / (pr - qr) : -1; pf = qf; pr = qr;
+        if (q >= 0) touch = (i - 1 + q) * h;
+      }
+      if (end) { if (P.aim.on) v3.set(P.aim.nx, P.aim.ny, P.aim.nz); else ground.deck(x, z, g + 0.4, v3, 0.6); landInfo.t = i * h; landInfo.touch = Math.min(touch, i * h); landInfo.x = x; landInfo.y = g; landInfo.z = z; landInfo.nx = v3.x; landInfo.ny = v3.y; landInfo.nz = v3.z; return P.landing = landInfo; }
     }
     return P.landing = null;
   }
@@ -153,24 +159,30 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
   function wind(k) { if (P.crouch > 0.4 || T1.on || T2.on) return hop(k); if (P.squat > 0) return; P.squat = PRE; wound = k; }
 
   function trickStep(dt, input) {
-    const air = airborne, ask = air ? input.trick : null, id = SIDES[ask] ? 'whip' : ask, tr = P.trick, q = Math.min(1, stats().air / 100 + 0.05 * (P.rules.skill?.tricks || 0)), snap = P.rules.snap, most = snap > 1 ? 1.65 : 1.4, rest = snap > 1 ? 0.085 : 0.1; // most: turun en çok hızlanması
-    const spinny = id === 'barspin' || id === 'tailwhip', quick = spinny ? (id === 'barspin' ? lerp(0.52, 0.36, q) : lerp(0.72, 0.5, q)) / most + rest : snap > 1 ? 0.24 : 0.3; // tamamlanamayacak harekete hiç başlamaz
-    if (id && timeLeft() > quick && (!tr || (tr.id !== id && tr.k < 0.15))) { const t = Math.max(0.3, timeLeft()), w = lerp(1, 0.86, q), far = id === 'superman' || id === 'cancan' ? 1.18 : 1; if (id === 'whip') { P.trick = whipOf(ask, input, t, q); return; } P.trick = { id, k: 0, hold: 0, turns: 0, fast: clamp(0.55 / t, 1, snap), size: spinny ? 1 : lerp(0.66, 1, smooth(0.36, 0.72, t + 0.12 * q)), in: clamp(t * 0.34, 0.15, 0.32) * w * far, out: clamp(t * 0.27, 0.13, 0.26) * w * far }; } // açılış, kapanış ve büyüklük uçuşun süresinden: kısa uçuşta hareket aceleye gelmez, küçük kalır
+    const air = airborne, ask = air ? input.trick : null, id = SIDES[ask] ? 'whip' : ask, tr = P.trick, q = P.deft = Math.min(1, stats().air / 100 + 0.05 * (P.rules.skill?.tricks || 0)), snap = P.rules.snap; P.left = air ? touch() : 9;
+    if (id && touch() > needOf(id, q) && (!tr || (tr.id !== id && tr.k < 0.15))) { // tamamlanamayacak harekete hiç başlamaz
+      const t = touch(); if (id === 'whip') { P.trick = whipOf(ask, input, Math.max(0.3, t), q); return; } P.trick = { id, k: 0, hold: 0, turns: 0, late: 0, k0: 0, a0: 0, fast: clamp(0.55 / t, 1, snap), ...(spins(id) ? { size: 1, in: 0.18, out: grabOf(id) } : shapeOf(id, t, t + Math.min(P.airTime, 0.12), q)) };
+    }
     const T = P.trick; if (!T) { barRate = whipRate = 0; return; } if (T.id === 'whip') return whipStep(dt, T, id === 'whip' && (!SIDES[ask] || SIDES[ask] === T.side));
-    const left = timeLeft(), F = T.fast || 1, spins = T.id === 'barspin' || T.id === 'tailwhip', held = id === T.id && left > (spins ? 0.2 / F : T.out * T.k / T.size + 0.04); // inişten önce kendiliğinden toplanır
-    if (spins) { // tam tur tamamlanana kadar döner
-      const a = T.id === 'barspin' ? 'barspin' : 'whip', rate = TAU / (T.id === 'barspin' ? lerp(0.52, 0.36, q) : lerp(0.72, 0.5, q));
+    if (T.late || !air) return gather(dt, T);
+    const left = touch(), spin = spins(T.id), held = id === T.id && left > (spin ? 0.2 : T.out * T.k / T.size + SPARE); // inişten önce kendiliğinden toplanır
+    if (spin) { // tam tur tamamlanana kadar döner
+      const a = T.id === 'barspin' ? 'barspin' : 'whip', best = turnOf(T.id, q), rate = TAU / best, slow = rate / 1.35, grab = T.out + SPARE;
       const next = Math.floor(P[a] / TAU + 1e-6) + 1, need = next * TAU - P[a], fresh = P[a] % TAU <= 0.02;
-      if (snap < 2 && !T.done && !fresh && id !== T.id && left > 0.25 && next * TAU - P[a] > TAU * 0.67) { P[a] = Math.max((next - 1) * TAU, P[a] - rate * most * dt); T.done = P[a] <= (next - 1) * TAU + 1e-4; if (T.done && next > 1) T.turns = next - 1; } // ilk üçte birinde bırakılan tur geri sarar; kolayda yardım başlanan turu bitirir
-      else if (fresh ? held && !T.done && (T.turns ? need / rate < left - 0.17 : need / rate / most < left - rest) : true) { P[a] += clamp(need / Math.max(0.05, left - 0.12), rate, rate * most) * dt; T.k = Math.min(1, T.k + dt * 5.5); if (P[a] >= next * TAU) { T.turns = next; P[a] = next * TAU; if (!held) T.done = true; } } else T.done = true;
-      if (T.done) { T.k -= dt * (left > 0.16 ? 5.5 : 8); if (T.k <= 0) { P[a] = 0; if (T.turns) P.done = { id: T.id, turns: T.turns, hold: 0 }; P.trick = null; } }
+      if (snap < 2 && !T.done && !fresh && id !== T.id && left > 0.25 && need > TAU * 0.67) { P[a] = Math.max((next - 1) * TAU, P[a] - rate * dt); T.done = P[a] <= (next - 1) * TAU + 1e-4; if (T.done && next > 1) T.turns = next - 1; } // ilk üçte birinde bırakılan tur geri sarar; kolayda yardım başlanan turu bitirir
+      else if (fresh ? held && !T.done && need / (T.turns ? slow : rate) < left - grab + 0.02 : true) { P[a] += clamp(need / Math.max(0.05, left - grab), slow, rate) * dt; T.k = Math.min(1, T.k + dt / T.in); if (P[a] >= next * TAU) { T.turns = next; P[a] = next * TAU; if (!held) T.done = true; } } else T.done = true;
+      if (T.done) { T.k -= dt / T.out; if (T.k <= 0) { P[a] = 0; if (T.turns) P.done = { id: T.id, turns: T.turns, hold: 0 }; P.trick = null; } }
     } else {
-      const Z = T.size; if (held && !T.done) { T.k = Math.min(Z, T.k + dt * Z / T.in); if (T.k > 0.6 * Z) T.hold += dt * F; } else { T.done = T.k > 0.4 * Z || T.done; T.k -= dt * Z / Math.min(T.out, Math.max(0.09, left - 0.02)); if (T.k <= 0) { if (T.hold > 0.05) P.done = { id: T.id, turns: 0, hold: T.hold }; P.trick = null; } }
+      const Z = T.size; if (held && !T.done) { T.k = Math.min(Z, T.k + dt * Z / T.in); if (T.k > 0.6 * Z) T.hold += dt * T.fast; } else { T.done = T.k > 0.4 * Z || T.done; T.k -= dt * Z / T.out; if (T.k <= 0) { if (T.hold > 0.03) P.done = { id: T.id, turns: 0, hold: T.hold }; P.trick = null; } }
       if (T.id === 'tabletop') P.table = sat(T.k) * 1.25;
     }
     if (!P.trick) P.table = 0;
   }
-
+  /** Yarım hareketle yere değen sürücü bir karede yerine ışınlanmaz: eller, ayaklar ve gidon GATHER sn'de toplanır, bisiklet sallanır. Yerden kesilse de toplanma sürer. */
+  function gather(dt, T) {
+    const a = T.id === 'barspin' ? 'barspin' : T.id === 'tailwhip' ? 'whip' : null; if (!T.late) { T.late = GATHER; T.k0 = T.k; T.a0 = a ? P[a] : 0; } T.late -= dt; const u = smooth(0, GATHER, T.late); T.k = T.k0 * u;
+    if (a) { const to = Math.round(T.a0 / TAU) * TAU; P[a] = to + (T.a0 - to) * smooth(0.25, 1, u); } if (T.id === 'tabletop') P.table = sat(T.k) * 1.25; if (T.late <= 0) { P.trick = null; P.barspin = P.whip = P.table = 0; }
+  }
   /**
    * Whip. Boyu uçuşun süresindendir: kısa zıplayışta 25-40 derecelik küçük bir savruluş, tamı ancak 0,9 saniyelik uçuştan sonra. Yan: isteğin yanı, yoksa direksiyon, o da yoksa yatılan yan, sonra sıra ile.
    * Uçuş çizgisine dokunmaz: yalnız P.swing'i yazar.
@@ -181,7 +193,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
   }
   /** Yay gibi izlenir: hızlı açılır, tepede yumuşayıp süzülür, inişten önce toplanır; nerede bırakılırsa bırakılsın hız kesilmez. */
   function whipStep(dt, T, asked) {
-    const left = timeLeft(), held = asked && !T.done && left > T.out * 1.15 + 0.03 + 0.08 * T.size; if (held) { T.age += dt; T.from = P.swing; T.back = 0; } else { T.back += dt; if (T.k > 0.25 * T.size) T.done = true; }
+    const left = touch(), held = asked && !T.done && left > T.out * 1.15 + 0.03 + 0.08 * T.size; if (held) { T.age += dt; T.from = P.swing; T.back = 0; } else { T.back += dt; if (T.k > 0.25 * T.size) T.done = true; }
     const wind = 0.07 * sat(T.in * 8 - 1.2) * smooth(0, 0.18, T.age / T.in) * smooth(0.42, 0.2, T.age / T.in), full = T.side * T.size * TURN * (0.95 + 0.05 * smooth(0, 0.5, T.hold)), out = Math.min(Math.max(T.out, 0.42 * (left + T.back)), 0.45, Math.max(0.08, (left + T.back - 0.02 - 0.06 * T.size) / 1.2)); // bol vakitte ağır ağır, dar vakitte çabuk toplar
     spring(dt, held ? full * smooth(0.14 * sat(T.in * 8 - 1.2), 0.8, T.age / T.in) - T.side * wind : T.from * smooth(0.72, 0, T.back / out), held ? 7.5 / T.in : 8 / out);
     T.swing = P.swing; T.k = Math.min(1, Math.abs(P.swing) / TURN); T.peak = Math.max(T.peak, T.k); if (held && T.k > 0.6 * T.size) T.hold += dt;
@@ -195,8 +207,10 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     const g = airborne || P.mode !== 'ride' ? 0 : SIDES[input.ready] || SIDES[input.trick] || (input.trick === 'whip' || input.ready === 'whip' ? (Math.abs(input.steer) > 0.2 ? Math.sign(input.steer) : side) : 0); P.poise = Math.abs(P.poise) < 1e-3 && !g ? 0 : damp(P.poise, P.speed > 3 ? g : 0, airborne ? 9 : 7, dt);
   }
 
+  /** Tekerlerden birinin yere (ya da inişin ön kenarına) değmesine kalan süre (sn): hareket buna göre toplanır. */
+  const touch = () => (P.landing ? Math.max(0, P.landing.touch - (every - Math.max(0, predictT))) : 1.5);
   /** Kestirilen inişe kalan süre (sn). */
-  const timeLeft = () => (P.landing ? Math.max(0, P.landing.t - (0.1 - Math.max(0, predictT))) : 1.5);
+  const timeLeft = () => (P.landing ? Math.max(0, P.landing.t - (every - Math.max(0, predictT))) : 1.5);
 
   function land(vn, slope) {
     const st = stats(), soft = clamp(P.rules.skill?.landing || 0, 0, 5), limit = (8 + st.susp * 0.042 + st.guard * 0.018) * (1 + 0.03 * soft), hs = Math.hypot(P.vel.x, P.vel.z), raw = vn;
@@ -204,7 +218,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     vn = Math.min(vn, Math.sqrt(2 * G * Math.max(0, topY - P.pos.y)) + 0.9);
     const rel = wrap(P.pitch - slope), pe = (tail || T1.on) && rel > 0.1 && rel < 1.3 ? Math.max(0, Math.abs(rel - 0.62) - 0.45) : fresh > 0 && rel < 0 ? Math.max(0, -rel - 0.5) : Math.abs(rel), // arka tekerin üstüne bilerek inen eğri inmiş sayılmaz
       ye = hs > 2.5 ? Math.abs(wrap(Math.atan2(P.vel.x, P.vel.z) - P.yaw)) : 0, fakie = ye > Math.PI - 0.75;
-    const yawErr = fakie ? Math.PI - ye : ye, T = P.trick, open = T ? ((T.id === 'barspin' || T.id === 'tailwhip') ? (Math.min(P[T.id === 'barspin' ? 'barspin' : 'whip'] % TAU, TAU - P[T.id === 'barspin' ? 'barspin' : 'whip'] % TAU) / Math.PI) * 1.6 : T.k) : 0;
+    const yawErr = fakie ? Math.PI - ye : ye, T = P.trick?.late ? null : P.trick, open = T ? (spins(T.id) ? Math.max(T.k * 0.6, (Math.min(P[T.id === 'barspin' ? 'barspin' : 'whip'] % TAU, TAU - P[T.id === 'barspin' ? 'barspin' : 'whip'] % TAU) / Math.PI) * 1.6) : T.k) : 0;
     // İki teker de basamakta, burun ve yön merdivene oturdu: seat, kalkıştan beri aşılan basamak sayısı
     const q = hf.solid?.kind === 2 && hr.solid?.kind === 2 && P.airTime > 0.45 && pe < 9 * DEG && yawErr < 27 * DEG && raw < limit * 0.72 ? hf.solid : null, seat = q ? Math.max(1, Math.round((P.from.y - P.pos.y) / q.rise)) : 0;
     const info = { seat, pos: P.pos.clone(), from: P.from.clone(), fromYaw: P.fromYaw, airTime: P.airTime, dist: Math.hypot(P.pos.x - P.from.x, P.pos.z - P.from.z), drop: topY - P.pos.y, impact: vn, limit, spin: P.spin, flip: P.flip, fakie, trick: P.trick, quality: 'clean' };
@@ -214,12 +228,12 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
       const R = P.rules, why = open > R.open ? mark('Trick not finished') : pe > R.tip * DEG && flipped ? (wrap(P.pitch - slope) > 0 ? mark('Fell off the back') : mark('Front wheel dug in'))
         : yawErr > R.side * DEG && spun ? mark('Landed sideways') : vn > limit * 1.12 * R.fall ? mark('Landed too hard') : null;
       if (why) { bus.emit('land', { ...info, quality: 'crash', tricks: [], score: 0 }); return crash(why, vn); }
-      if (pe > (32 + soft) * DEG || yawErr > (30 + soft) * DEG || vn > limit * 0.86 || open > 0.25 || cased || (fakie && !spun)) info.quality = 'sketchy';
+      if (pe > (32 + soft) * DEG || yawErr > (30 + soft) * DEG || vn > limit * 0.86 || open > 0.2 || cased || (fakie && !spun)) info.quality = 'sketchy';
       else if (seat || pe < (13 + soft) * DEG && yawErr < (13 + soft) * DEG && raw < limit * 0.6 && P.airTime > 0.45 && (P.from.y - P.pos.y > 0.6 || slope < -0.14 || P.airTime > 1.1)) info.quality = 'perfect'; // düz yolda zıplayış uçuş sayılmaz: aşağı inen, eğime oturan ya da uzun uçan kazanır
     }
     if (T) { const a = T.id === 'barspin' ? 'barspin' : T.id === 'tailwhip' ? 'whip' : null; if (a ? P[a] > TAU * 0.6 : T.hold > 0.05) P.done = { id: T.id, turns: a ? Math.round(P[a] / TAU) : 0, hold: T.hold, size: T.peak }; if (T.id === 'whip') { swingV = 0; const k = T.k; if (k > 0.08) bus.emit('skid', { k: Math.min(1, 0.3 + k) }); } }
-    P.trick = null; P.barspin = P.whip = P.table = 0;
-    P.pitch = wrap(P.pitch); P.impact = Math.max(P.impact, sat(vn / limit)); if (yawErr > 1 && !spun) P.yaw = dampAngle(P.yaw, Math.atan2(P.vel.x, P.vel.z), 40, 0.02);
+    if (!T || T.id === 'whip' || !(open > 0.02)) { if (P.trick === T) P.trick = null; if (!P.trick) P.barspin = P.whip = P.table = 0; } else if (open > 0.2) P.wobble = 0.45; // açık kalan yerde toplanır (gather)
+    P.pitch = wrap(P.pitch); P.impact = Math.max(P.impact, sat(vn / limit)); if (yawErr > 1 && !spun) { glance = 0.3; glanceBy = null; glanceYaw = Math.atan2(P.vel.x, P.vel.z); } // duvardan sekip ters düşen bisiklet bir karede dönmez, 0,3 sn'de döner
     if (fakie) { P.turn = about = (P.spin >= 0 ? -1 : 1) * Math.PI; P.yaw = wrap(P.yaw + Math.PI); P.pitch = -P.pitch; } // görüntü P.turn ile yumuşakça döner
     // Savruk iniş: hız bir karede değil, bisiklet toparlanırken gider (scrub)
     if (info.quality === 'sketchy') { P.vel.multiplyScalar(0.92); scrub = 0.4; P.wobble = 0.5; } else if (info.quality === 'perfect') { const k = Math.min(1.08, (hs + 0.9 * (1 - smooth(8.5, 11.5, hs))) / Math.max(hs, 1)); P.vel.x *= k; P.vel.z *= k; } // ödül hızı: zaten hızlı gelen almaz, yoksa art arda inişler bisikleti durdurulmaz kılar
@@ -272,6 +286,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     ground.height(P.pos.x + f.x * hb * cp, P.pos.z + f.z * hb * cp, yf + reach, hf); ground.height(P.pos.x - f.x * hb * cp, P.pos.z - f.z * hb * cp, yr + reach, hr); ground.height(P.pos.x, P.pos.z, P.pos.y + reach, hm);
     const rim = short() ? ledge(yf, yr, hb, cp) : null; room = CLIMB * dt; let cF = hf.y - yf, cR = hr.y - yr; const cM = hm.y - P.pos.y;
     const hold = cling(input), slack = hold ? -0.5 : -0.015; contactF = cF > (up ? -0.015 : slack) && sinceJump > clearT; contactR = cR > slack && sinceJump > clearT;
+    if (airborne && contactR && !contactF && P.vel.y > 0 && P.airTime < 0.45 && cR < 0.12) contactR = false; // dudaktan ayrılan arka teker: yükselen bisiklet inmiş sayılmaz
     let any = contactF || contactR; const belly = !any && cM > 0.05 && sinceJump > clearT; hung = !any && cM > -0.06 && !airborne && sinceJump > 0.5 && input.pedal && !(input.brake > 0.3) && Math.abs(P.speed) < 1 && P.pitch > -0.2 ? hung + dt : Math.max(0, hung - 2 * dt); if (belly) { any = true; contactF = contactR = true; cF = Math.max(cF, cM); cR = Math.max(cR, cM); } // karın teması (rampa sırtı)
     if (hung > 0.3) heft(); // karnı kenarda asılı kaldı
     P.height = Math.max(0, P.pos.y - hm.y); P.overStairs = hm.solid?.kind === 2; // altında merdiven var (uçarken de)
@@ -379,7 +394,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
       P.vel.y -= G * dt * (input.press && P.height < 1.6 && sinceJump > 0.35 && !P.trick ? 2.1 : P.aim.g);
       P.pedaling = false; P.brake = input.brake; P.speed = P.vel.x * f.x + P.vel.z * f.z; P.skid = damp(P.skid, 0, 10, dt); P.charge = jumpHeld ? P.charge : 0;
       if (airborne) {
-        predictT -= dt; if (predictT <= 0) { predict(); predictT = 0.1; }
+        predictT -= dt; if (predictT <= 0) { predict(); predictT = every = P.trick ? 0.05 : 0.1; }
         // Pedal, fren ya da virajdan tuşa basılı çıkmak hareket sayılmaz: tuş havada bırakılıp yeniden basılmalı
         if (latchP && Math.sign(input.pitch) !== latchP) latchP = 0; if (latchS && Math.sign(input.steer) !== latchS) latchS = 0;
         const q = st.air / 100, A = P.aim, L = A.on ? A : P.landing, left = A.on ? A.left : timeLeft(), steer = !latchS && Math.abs(input.steer) > 0.2 && input.trick !== 'whip' ? input.steer : 0, dip = fresh > 0 && !input.trick && !T1.on, pit = !dip && !latchP && Math.abs(input.pitch) > 0.25 ? input.pitch : 0; // dip: çifte çekişi tutan ön tekerin üstüne iner

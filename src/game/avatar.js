@@ -28,7 +28,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3(), was = new THREE.Vector3();
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
   const wheels = createWheels({ ground, player: P });
-  let crank = 0, crankP = 0, coast = 0, pitchP = 0, landT = 0, toLand = 9, edge = 9, lipT = 0.01; // görünen krank, fiziğinki, kaç sn'dir çevrilmiyor; taklanın hızı için önceki yunuslama; inişe ve kenara kalan süre
+  let crank = 0, crankP = 0, coast = 0, pitchP = 0, landT = 0, toLand = 9, touchT = 0, edge = 9, lipT = 0.01; // görünen krank, fiziğinki, kaç sn'dir çevrilmiyor; taklanın hızı için önceki yunuslama; inişe ve kenara kalan süre
   let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0, gaze = -0.12, gazeT = 0, gazeTo = -0.12, sway = 0; // gaze: sürücünün baktığı yerin eğimi (rad); sway: pedala asılırken bisikletin sağa sola yatması
   /** Ragdoll'un zemini: kaplamanın üstü. */
   const deck = { height: (x, z, y, out) => { const h = ground.height(x, z, y, out); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out) };
@@ -89,8 +89,8 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
    */
   const com = new THREE.Vector3(), com0 = new THREE.Vector3(), sum = new THREE.Vector3(), slip = new THREE.Vector3(); let acting = null;
   function balance(dt, T) {
-    if (T) { const b = bike.points, g = rider.rig.pos, J = rider.rig.J; sum.addVectors(b.bb, b.axleF).add(b.axleR).multiplyScalar(0.17 / 3); com.copy(g[B.pelvis]).multiplyScalar(0.36).addScaledVector(g[B.chest], 0.29).addScaledVector(J.K[0], 0.09).addScaledVector(J.K[1], 0.09).add(sum); if (acting !== T) { acting = T; com0.copy(com).add(slip); } com.sub(com0).multiplyScalar(-smooth(0, 0.8, T.k / (T.size || 1))).clampLength(0, 0.45); } else { acting = null; com.set(0, 0, 0); }
-    slip.lerp(com, 1 - Math.exp(-(T ? 30 : 16) * dt)); if (slip.lengthSq() > 1e-6 && P.airborne) { vf.translateX(slip.x); vf.translateY(slip.y); vf.translateZ(slip.z); } else if (!P.airborne) slip.set(0, 0, 0);
+    if (T) { const b = bike.points, g = rider.rig.pos, J = rider.rig.J; sum.addVectors(b.bb, b.axleF).add(b.axleR).multiplyScalar(0.17 / 3); com.copy(g[B.pelvis]).multiplyScalar(0.36).addScaledVector(g[B.chest], 0.29).addScaledVector(J.K[0], 0.09).addScaledVector(J.K[1], 0.09).add(sum); if (acting !== T) { acting = T; com0.copy(com).add(slip); } com.sub(com0).multiplyScalar(-smooth(0, 0.8, T.k / (T.size || 1)) * smooth(0.06, 0.24, toLand)).clampLength(0, 0.3); } else { acting = null; com.set(0, 0, 0); }
+    if (!P.airborne) com.set(0, 0, 0); slip.lerp(com, 1 - Math.exp(-(P.airborne && toLand > 0.2 ? 24 : 34) * dt)); if (slip.lengthSq() > 1e-7) { vf.translateX(slip.x); vf.translateY(slip.y); vf.translateZ(slip.z); } else slip.set(0, 0, 0); // inişe doğru söner, kalanı yerde yumuşakça kapanır: teker değdiği karede hiçbir şey sıçramaz
   }
   let flairK = 0.0001, flairS = 0.5, flights = 0, up = false;
   function flair(dt) {
@@ -106,7 +106,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     crank = wrap(crank); return turning;
   }
   /** İnişe kalan süre: fizik onu saniyede on kez kestirir, arada saat işler. */
-  function countdown(dt) { const L = P.airborne && P.landing; if (!L) { toLand = 9; landT = 0; } else if (L.t !== landT) toLand = landT = L.t; else toLand = Math.max(0, toLand - dt); return toLand; }
+  function countdown(dt) { const L = P.airborne && P.landing; if (!L) { toLand = 9; landT = 0; } else if (L.t !== landT || L.touch !== touchT) { landT = L.t; touchT = L.touch; toLand = L.touch < L.t - 0.06 ? L.touch + 0.02 : L.t; } else toLand = Math.max(0, toLand - dt); return toLand; }
   /**
    * Yarım saniye ileride kenar (duvarın üstü, rampanın ucu) var mı: zemin, gidilen çizginin altına birden düşüyor mu? Kalan süreyi verir (yoksa 9): sürücü oraya varmadan
    * çömelir, kenarda patlar. Basamak inişi ve kaldırım kenar sayılmaz. Zemin saniyede yirmi kez sorulur, arada saat işler.
