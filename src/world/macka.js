@@ -6,6 +6,7 @@ import { keep } from './pismis.js';
 import { arrow, bust, obelisk, openCase, statue, swing } from './kit-macka.js';
 import { OTURAK, PARK, POSES } from './crowd-looks.js';
 import { MACKA_TRANSFERS } from './macka-data.js';
+import { bolge, pankartlar } from './reklam-plan.js';
 import { ALT, AXIS, CEP, FOOT_Z, GIRIS, KAPI, KENAR, MACKA_HOUSES, MACKA_ROADS, PARTS, RAMPA, STREET, UST, edges, mackaPlan, offRoad, part, surfY } from './macka-plan.js';
 /**
  * Maçka parkı, yukarıdan aşağı tek eksen: apartmanlı sokak, kapı ve rampa, yuvarlak meydan, 3-1-3 kızıl tuğla merdiven, aralarında banklı teraslar, dipte ağaçlı gezinti yolu.
@@ -101,7 +102,9 @@ export function build(ctx, hot = null) {
   const gateAt = (z, w = 6) => ({ x: AXIS, y: at(AXIS, z, surfY(z) + 1.6), z, yaw: 0, w });
   const walk = L => L.map(([x, z]) => ({ x, y: at(x, z, surfY(z) + 0.5), z }));
   const T1 = part('teras'), T2 = part('teras', 1), G = part('gezinti'), M0 = part('meydan'), zAt = (p, u) => p.z0 + u * p.len;
+  const { bezler } = pankartlar({ ground, sec: bolge('macka'), uygun: (x, z) => { const [a, b] = edges(z); return (x < a - 0.15 || x > b + 0.15) && offRoad(x, z) > 3.2; } }); // tuğlanın üstüne hiçbir şey konmaz
   return keep('veri-macka', {
+    bezler,
     transfers, places: { macka: { ...spot(AXIS + 0.4, -44, 0), name: 'Maçka' } }, shuttleStops: [{ id: 'macka', name: 'Maçka', ...spot(AXIS + 6, -44, -PI / 2) }],
     races: [{ id: 'macka', name: 'Maçka', desc: 'Three, one, three, all in one line', points: [gateAt(STREET.z1 + 1), gateAt(zAt(M0, 0.4), 8), gateAt(zAt(T1, 0.55)), gateAt(zAt(T2, 0.6)), gateAt(zAt(G, 0.1)), gateAt(zAt(G, 0.8), 7)], times: { gold: 20.5, silver: 24, bronze: 31 } }],
     scoreZones: [], deliveries: [], zones: [{ name: 'Maçka', x: AXIS, z: 0, r: 40 }, { name: 'Maçka', x: AXIS, z: 75, r: 40 }, { name: 'Maçka', x: AXIS, z: 146, r: 40 }], carPaths: [],

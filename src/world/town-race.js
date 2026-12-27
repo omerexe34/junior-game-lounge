@@ -1,6 +1,7 @@
 import { rng } from '../core/math.js';
 import { LEVEL, STAIRS, layoutStair, roadDist } from './town-plan.js';
 import { FINALE } from './town-data.js';
+import { baslangicBezi, bitisKusagi } from './reklam-plan.js';
 import { LEANS, LOOKS, POSES, SEATED, STANDING } from './crowd-looks.js';
 /**
  * Kasabanın yarışı, SCALARA DOWNHILL: Skygate'te başlangıç takı, limanda bitiş, arada hattın iki yanında şerit, pano, balya, bayrak ve seyirci.
@@ -47,8 +48,8 @@ export function race({ ground, kit, quality }, { near, take, free }, houses = []
   };
   /** Direkler ve aralarında yarış şeridi. */
   const serit = (P, Y, c, h = 0.98) => { for (let i = 0; i < P.length; i++) { const [x, z] = P[i], y = y0(x, z, Y); put('direk', { at: [x, y, z], h: h + 0.12, color: i % 2 ? '#e8402c' : '#f3ebda', far: 70 }); take(x, z, 0.15); if (!i) continue; const [px, pz] = P[i - 1], L = Math.hypot(x - px, z - pz), u = R.int(0, 2) / 4; put('bez', { c, a: [px, y0(px, pz, Y) + h, pz], b: [x, y + h, z], h: 0.17, sag: 0.09 + L * 0.02, wind: 0.05, bend: 1, ns: 4, nt: 1, u: [u, u + L / 8], far: 90 }); } };
-  /** Panolu çelik bariyer; ön yüzü yaw'a bakar. */
-  const bariyer = (x, z, Y, yaw, ad) => { const y = y0(x, z, Y), c = Math.cos(yaw), s = Math.sin(yaw), P = (a, b) => [x + a * c + b * s, y + 1.0, z - a * s + b * c]; kit.barrier({ x, y, z, yaw }); take(x, z, 1.1); put('bez', { c: 'pano:' + ad, a: P(-1.1, 0.045), b: P(1.1, 0.045), h: 0.82, wind: 0.02, ns: 2, nt: 1, far: 120 }); };
+  /** Panolu çelik bariyer; ön yüzü yaw'a bakar. ad yoksa panosuzdur. */
+  const bariyer = (x, z, Y, yaw, ad) => { const y = y0(x, z, Y), c = Math.cos(yaw), s = Math.sin(yaw), P = (a, b) => [x + a * c + b * s, y + 1.0, z - a * s + b * c]; kit.barrier({ x, y, z, yaw }); take(x, z, 1.1); if (ad) put('bez', { c: 'pano:' + ad, a: P(-1.1, 0.045), b: P(1.1, 0.045), h: 0.82, wind: 0.02, ns: 2, nt: 1, far: 120 }); };
   const yelken = (x, z, Y, ad, h = 3.5) => { put('yelken', { at: [x, y0(x, z, Y), z], yaw: PI + R.range(-0.5, 0.5), c: 'yelken:' + ad, h, far: 170 }); take(x, z, 0.3); };
   /** Balya yığını: yan yana iki, üstte bir. */
   const balya = (x, z, Y, yaw) => { const y = y0(x, z, Y), c = Math.cos(yaw), s = Math.sin(yaw); for (const [a, b, q] of [[-0.52, 0, 0.04], [0.52, 0.03, -0.05], [-0.1, 0, 0.12]]) kit.hay({ x: x + a * c + b * s, y: y + (a === -0.1 ? 0.455 : 0), z: z - a * s + b * c, yaw: yaw + q }); take(x, z, 0.9); };
@@ -80,7 +81,7 @@ export function race({ ground, kit, quality }, { near, take, free }, houses = []
     const s = STAIRS.find(q => q.id === 'skygate'), Y = s.y, z = s.z - 0.75, top = 3.45; const g = kit.startGate({ x: 0, y: Y, z, yaw: 0, w: 8.8, top }), [hw, hy, hh] = g.header, look = [0, z - 1]; for (const e of [1, -1]) take(e * 4.9, z, 1);
     put('bez', { c: 'tak', a: [hw, Y + hy, z - 0.27], b: [-hw, Y + hy, z - 0.27], h: hh, ns: 4, nt: 1, wind: 0.025 }); put('bez', { c: 'tak', a: [-hw, Y + hy, z + 0.27], b: [hw, Y + hy, z + 0.27], h: hh, ns: 4, nt: 1, wind: 0.025 });
     for (const [e, c] of [[1, '#ffb21c'], [-1, '#e8402c']]) put('kurdele', { at: [e * 4.9, Y + g.pole, z], yaw: PI / 2 + 0.35, l: 3.8, w: 0.5, color: c });
-    ['ROX', 'KNOTT', 'DR'].forEach((ad, i) => bariyer(-5.75, z - 1.9 - i * 2.36, Y, PI / 2, ad)); bariyer(5.75, z - 1.9, Y, -PI / 2, 'SANTA LUZ');
+    for (let i = 0; i < 3; i++) bariyer(-5.75, z - 1.9 - i * 2.36, Y, PI / 2); put('bez', baslangicBezi([-5.7, y0(-5.75, z - 4.26, Y) + 1.03, z - 4.26], PI / 2)); bariyer(5.75, z - 1.9, Y, -PI / 2, 'SANTA LUZ');
     yelken(-6.9, z + 0.35, Y, 'SCALARA', 4.2); yelken(6.9, z + 0.35, Y, 'SCALARA', 4.2);
     kume(9, -10.4, -6.2, z - 8.2, z - 1, Y, look, -6.2, { hat: true }); kume(4, 6.2, 8.6, z - 3.2, z - 0.8, Y, look, 6.2, { hat: true });
     [['#1747a6', 'ROX', -9.4, -112.2, 1.2], ['#e8402c', 'DR', -9.2, -116.4, 1.75]].forEach(([c, ad, x, tz, a]) => { kit.tent({ x, y: y0(x, tz, Y), z: tz, yaw: a, color: c }); take(x, tz, 2.2); yelken(x + 2.3, tz + 1.9, Y, ad); }); kume(3, -7.4, -5.6, -115.4, -111, Y, [-9.3, -113.5], null, { hat: true });
@@ -91,6 +92,7 @@ export function race({ ground, kit, quality }, { near, take, free }, houses = []
   function liman() {
     const Y = LEVEL[0], z = FINALE.z - FINALE.d - 0.35, look = [0, 150], T = { x: 13.6, z: 166.4 }; kit.finishArch({ x: 0, y: Y, z, yaw: 0, color: '#e8402c' }); for (const e of [1, -1]) take(e * 5.2, z, 0.9);
     put('bez', { c: 'finish', a: [2.9, Y + 6.62, z - 0.57], b: [-2.9, Y + 6.62, z - 0.57], h: 1.15, ns: 3, nt: 1, wind: 0.02 }); put('bez', { c: 'finish', a: [-2.9, Y + 6.62, z + 0.57], b: [2.9, Y + 6.62, z + 0.57], h: 1.15, ns: 3, nt: 1, wind: 0.02 });
+    put('bez', bitisKusagi([0, Y + 5.42, z]));
     [['KNOTT', 'SHIMADA'], ['MAGMA', 'RAVINE']].forEach((M, i) => { const e = i ? 1 : -1; M.forEach((ad, j) => bariyer(e * 6.1, z - 1.3 - j * 2.36, Y, -e * PI / 2, ad)); kume(5, Math.min(e * 6.6, e * 9), Math.max(e * 6.6, e * 9), z - 5, z + 0.4, Y, [0, 160], e * 6.6, { hat: true }); });
     const t = kit.grandstand({ x: T.x, y: Y, z: T.z, yaw: PI, l: 9.2, colors: BOYA[0] }), [bz, bh, bl] = t.back; take(T.x, T.z + 1.2, 2.4); take(T.x - 3, T.z + 1.2, 2.2); take(T.x + 3, T.z + 1.2, 2.2);
     put('bez', { c: 'tak', a: [T.x - bl / 2, Y + bh, T.z - bz + 0.02], b: [T.x + bl / 2, Y + bh, T.z - bz + 0.02], h: bl / 8, ns: 3, nt: 1, wind: 0.02 }); // arkası denize bakar: iskeleden ve kayıktan okunur
