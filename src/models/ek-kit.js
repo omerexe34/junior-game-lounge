@@ -70,7 +70,7 @@ function fender(b, x, lv, L) {
   const { o, FM, set } = x, K = FENDER[set.fender.model.split('+')[0]], s = new Ink(), R = o.R + Math.max(0.0125, (o.gap || 0) * 0.55), hw = Math.min(K.w, o.legX - 0.026), nu = L(10, 7, 4, 4), nv = L(26, 15, 9, 7), [a0, a1] = K.a, zc = o.rake, print = uvIn(EK_BOX.print);
   const W = v => { const q = Math.min(1, v / 0.16), e = Math.min(1, (1 - v) / 0.12), k = 1 - (1 - q) ** 2.2 * 0.62, t = 1 - (1 - e) ** 2.2 * 0.55; return hw * k * t * (v < 0.42 ? 1 + (K.flare ? 0.34 : 0.10) * Math.sin(Math.PI * Math.min(1, v / 0.42)) : 1); }; // bacakların arkasında genişler
   const P = (u, v, side) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, X = q * W(v), r = R - 0.022 * Math.abs(q) ** 2.6 + 0.0035 * Math.exp(-((q / 0.16) ** 2)) - (side < 0 ? 0.0018 : 0); return [X, Math.cos(a) * r, zc + Math.sin(a) * r]; }, N = (u, v) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, t = 0.022 * 2.6 * Math.abs(q) ** 1.6 * Math.sign(q) / W(v), l = Math.hypot(1, t); return [t / l, Math.cos(a) / l, Math.sin(a) / l]; };
-  sheet(s, nu, nv, P, N, ink(b, 'camurluk'), b.id.plastic, (u, v) => print(1 - v, u));
+  sheet(s, nu, nv, P, N, ink(b, 'camurluk'), b.id.plastic, (u, v) => print(1 - v, 1 - u)); // yazı soldan bakınca düz okunur
   if (lv < 2) { s.mat = b.id.dark; for (const v of [0.50]) for (const e of [1, -1]) { const p = P(0.5 + e * 0.46, v, 1), q = [e * (o.legX - 0.004), p[1] + 0.006, Math.min(Math.max(p[2], o.legZ - 0.022), o.legZ + 0.022)]; s.rod(p, q, 0.0022, 0.0022, L(6, 5, 4, 3)); } } // plastik bağlar kemere
   b.soup(s, { m: FM, bone: BONE.lowers });
   if (set.fender.model.endsWith('+')) { // arkada selenin altından uzanan dil

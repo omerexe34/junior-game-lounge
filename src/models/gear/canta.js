@@ -49,16 +49,16 @@ export const corap = {
 };
 
 /** Kemerin çevresinde kumaşın en çok ne kadar açılabileceği: gövdenin yarıçap haritasından (meta.bel). */
-function cinch({ y: [y0, dy], c, r }, at, half) {
+function cinch({ y: [y0, dy], c, r }) {
   const n = r[0].length, m = r.length; return p => {
-    const f = Math.max(0, Math.min(m - 1.001, (p[1] - y0) / dy)), i = Math.floor(f), t = f - i, z0 = c[i] + (c[i + 1] - c[i]) * t, x = p[0], z = p[2] - z0, l = Math.hypot(x, z), off = Math.max(0, Math.abs(p[1] - at) - half); if (off > 0.05 || l < 0.03) return;
+    const f = Math.max(0, Math.min(m - 1.001, (p[1] - y0) / dy)), i = Math.floor(f), t = f - i, z0 = c[i] + (c[i + 1] - c[i]) * t, x = p[0], z = p[2] - z0, l = Math.hypot(x, z), off = Math.max(0, Math.abs(p[1] - 1.036) - 0.016); if (off > 0.05 || l < 0.03) return;
     const a = ((Math.atan2(x, z) + Math.PI) / (2 * Math.PI) * n) % n, j = Math.floor(a), u = a - j, q = k => r[k][j % n] + (r[k][(j + 1) % n] - r[k][j % n]) * u, lim = q(i) + (q(i + 1) - q(i)) * t + 0.0065 + off * 0.62 + 6 * Math.max(0, off - 0.034) ** 1.5; if (l > lim && l < lim + 0.07) { /* ötesi kolun kumaşıdır */ p[0] = x * lim / l; p[2] = z0 + z * lim / l; }
   };
 }
-const belt = {};
+let belt = null;
 /** Formanın çanta ve boyunluk altında bastırılması: { alt, dur: göğüslük altındaki biçimler, k(x, y, z): nerede ne kadar, pull(p): kemer }. Göğüslük zaten bastırıyorsa yalnız kemer. */
 export function fit(g) {
-  const bag = g.bag?.style, neck = worn(g.neck), hard = plated(g), on = !hard && (bag === 'sirt' || neck), pull = bag === 'bel' || (bag === 'sirt' && !hard) ? (belt[bag] ||= cinch(pack('canta').meta.bel, ...(bag === 'bel' ? [1.036, 0.016] : [1.094, 0.012]))) : null; if (!on && !pull) return null;
+  const bag = g.bag?.style, neck = worn(g.neck), hard = plated(g), on = !hard && (bag === 'sirt' || neck), pull = bag === 'bel' ? (belt ||= cinch(pack('canta').meta.bel)) : null; if (!on && !pull) return null;
   const strap = (x, y, z) => 0.82 * (1 - ease(0.0, -0.05, z) * ease(1.405, 1.345, y)), ring = (x, y, z) => 0.70 * ease(0.125, 0.045, Math.abs(x)) * ease(1.26, 1.32, y);
   return { alt: on ? 'gogus' : null, dur: on ? 'durg' : null, k: bag === 'sirt' ? strap : ring, pull };
 }

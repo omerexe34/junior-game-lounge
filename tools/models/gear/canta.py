@@ -1,4 +1,4 @@
-"""Sırt çantası, bel çantası ve boyunluk. sirt: küçük enduro çantası (hortum, göğüs ve bel kayışı), bel: kemerli bel çantası (matarası yanında), boyun: omuzlara oturan boyunluk.
+"""Sırt çantası, bel çantası ve boyunluk. sirt: küçük enduro çantası (hortum ve göğüs kayışı; bel kayışı yok: bol formanın üstünde havada kalıyordu), bel: kemerli bel çantası (matarası yanında), boyun: omuzlara oturan boyunluk.
 Hepsi formanın üstüne giyilir; alt 'zirh': altında göğüslük (boyunlukta ayrıca çanta askısı) varken bir kat dışarıda durur. Bel kemerinin altında kumaşı oyun sıkar: meta.bel, gövdenin o yükseklikteki yarıçapları (rider-build.js).
 Amblem kendi karesindedir (0..1); gerisi düz renktir. JS: src/models/gear/canta.js."""
 import numpy as np
@@ -76,8 +76,6 @@ def sirt(H):
         ince = S.curve([(.1010, 1.300, 0), (.1130, 1.258, 0), (.1380, 1.205, 0), (.1850, 1.160, 0), (.2500, 1.132, 0), (.3150, 1.126, 0), (.3560, 1.126, 0)], 40)[:, :2]; levha(add, G, shapely.LineString(ince).buffer(.0068, cap_style='flat'), lambda u, y: of - .003 + .004 * np.exp(-((u - .101) / .02) ** 2), .0020, 'strap', res=.0090, wrap=2, both=True, kaldir=.0030)
         # göğüs kayışı ve tokası
         levha(add, G, shapely.box(-.082, 1.3060, .082, 1.3180), of + .0050, .0020, 'strap', res=.0090, wrap=2, kaldir=.0030); c = G.P(np.array([0.]), np.array([1.312]), of + .0075)[0]; add(M.move(M.solid(S.union(S.box((-.010, 0, 0), (.0110, .0098, .0040), r=.0026), S.box((.0120, 0, 0), (.0095, .0080, .0034), r=.0022), k=.001), .0016), c), 'buckle', chest, 1)
-        # bel kayışı: yan kanatlar ve önde ince kayış
-        ws = np.eye(R.n)[R('spine')]; levha(add, G, poly([(.300, 1.074), (.300, 1.114), (.345, 1.128), (.372, 1.128), (.372, 1.070), (.345, 1.070)], .004), of + .0060, .0070, 'mesh', ws, res=.0100, wrap=3, both=True); levha(add, G, shapely.box(-.312, 1.0850, .312, 1.1030), lambda u, y: of + .0060 + .0030 * np.sin(np.abs(u) / .312 * np.pi), .0020, 'strap', ws, res=.0120, wrap=2, kaldir=.0030); c = G.P(np.array([0.]), np.array([1.094]), of + .0090)[0]; add(M.move(M.solid(S.union(S.box((-.012, 0, 0), (.0135, .0130, .0044), r=.0030), S.box((.0140, 0, 0), (.0115, .0108, .0038), r=.0026), k=.001), .0018), c), 'buckle', ws, 1)
         # su hortumu: sağ omuzdan aşağı, askının üstünde; ucunda ağızlık
         P = np.array([[.030, 1.396, egik(1.396) - .020 - k], [.056, 1.408, egik(1.40) - .014 - k], *Om.P(np.array([.80, .62, .50, .38, .24, .12]), np.full(6, -.004), of + .0110), *G.P(np.array([.0890, .0900]), np.array([1.330, 1.290]), of + .0110)]); C = S.curve(P, 60); add(M.mirror(M.sweep(C, .0046, 8)), 'rubber', chest, 1); add(M.mirror(M.sweep(C[::4], .0052, 5)), 'rubber', chest, 4); e = M.unit(C[-1] - C[-4]); add(M.mirror(M.rod(C[-1] - e * .002, C[-1] + e * .020, .0066, .0060, 14)), 'leather', chest, 3); add(M.mirror(M.rod(C[-1] + e * .019, C[-1] + e * .033, .0046, .0052, 12)), 'label', chest, 1)
     return parca('sirt', R, kur, {'scale': [3.4, 2.6, 1.7, 1.35]})

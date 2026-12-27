@@ -23,7 +23,7 @@ export function extrasArt(g, { plaka, basma, etiket }, strip) {
     strip(g, plaka.no, x + w * 0.14, y + h * (top ? 0.21 : 0.12), w * 0.72, h * (d === 'alev' ? 0.62 : 0.67), { size: 0.80, stretch: 1.06, heavy: true }); if (d === 'serit') strip(g, 'CITY SERIES', x + w * 0.1, y + h * 0.875, w * 0.8, h * 0.125, { size: 0.56, stretch: 1.3, ch: '#000' });
     if (d !== 'duz') { g.fillStyle = '#000'; for (const e of [0.055, 0.945]) { g.beginPath(); g.arc(x + w * e, y + h * 0.105, h * 0.022, 0, 7); g.fill(); } } // cırt delikleri
   });
-  // Çamurluk açılmış şerittir: sol ön uç, sağ arka uç; ortası (dikeyde) tekerin sırtı
+  // Çamurluk açılmış şerittir: sol ön uç, sağ arka uç; ortası (dikeyde) tekerin sırtı.
   if (basma) box(EK_BOX.print, (x, y, w, h) => { g.fillStyle = '#f00'; for (let i = 0; i < 7; i++) for (const e of [0, 1]) { const a = x + w * (0.60 + i * 0.05), k = h * (0.30 - i * 0.026), b = e ? y + h : y, q = e ? -1 : 1; poly(g, [[a, b], [a + w * 0.026, b], [a + w * 0.052, b + q * k], [a + w * 0.026, b + q * k]], '#f00'); } strip(g, basma.yazi || 'MUDHOG', x + w * 0.10, y, w * 0.46, h, { size: 0.42, stretch: 1.15, heavy: true, ch: '#0f0' }); });
   if (etiket) box(EK_BOX.label, (x, y, w, h) => { g.fillStyle = '#f00'; g.fillRect(x, y + h * 0.80, w, h * 0.07); if (/kafes/.test(etiket.model)) for (let i = 0; i < 3; i++) poly(g, [[x + w * (0.05 + i * 0.05), y + h * 0.70], [x + w * (0.08 + i * 0.05), y + h * 0.70], [x + w * (0.12 + i * 0.05), y + h * 0.20], [x + w * (0.09 + i * 0.05), y + h * 0.20]], '#f00'); strip(g, etiket.yazi || 'DROMEDARY', x + w * 0.24, y + h * 0.12, w * 0.68, h * 0.62, { size: 0.42, stretch: 1.05, heavy: true }); });
 }
