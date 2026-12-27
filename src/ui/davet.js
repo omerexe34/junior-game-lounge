@@ -1,4 +1,5 @@
 import { t, tn } from '../i18n/index.js';
+import { SEATS } from '../net/codec.js';
 import { sentence } from '../net/words.js';
 import { h, text } from './dom.js';
 import { photo, setPhoto } from './foto.js';
@@ -23,6 +24,8 @@ export function createRaceSign(ctx) {
     if (['race', 'room', 'riders'].includes(e.what)) draw(); if (e.what === 'no' && /^race/.test(e.to || '') && !(e.why === 'race_on' && ctx.together?.mine())) /* iki kişi aynı anda başlattı: ikisi de aynı yarıştadır */ ctx.toast({ text: sentence(e.why, e.more), kind: 'bad' });
     if (e.what === 'race' && !e.race && e.why === 'alone') ctx.toast({ text: t('No one joined') });
     if (e.what === 'race' && e.race?.phase === 'done' && e.was?.phase !== 'done' && !ctx.together?.mine()?.end) { const w = e.race.riders[0]; if (w?.end) ctx.toast({ text: t('{name} won', { name: w.name }) }); } // koşmayan ya da bitiremeyen de sonucu duyar
+    if (e.what === 'race' && e.race?.phase === 'count' && e.was?.at !== e.race.at && ctx.net.room && !ctx.net.room.open && e.race.riders.length >= SEATS && !ctx.together?.mine()) ctx.toast({ text: t('Race on: {name}', { name: t(ctx.together?.item?.name || '') }), sub: t('It takes the {n} nearest riders', { n: SEATS }) }); // kalabalık odada dışarıda kalan nedenini duyar
+    if ((e.what === 'in' || e.what === 'out') && ctx.net.riders.size > SEATS) return; // yüz kişilik odada her gelen gidene bildirim sürüşü bölerdi
     if (e.what === 'in') ctx.toast({ text: t('{name} is here', { name: e.rider.name }) }); if (e.what === 'out') ctx.toast({ text: t('{name} left', { name: e.rider.name }) }); if (e.what === 'rank' && e.rank <= 100) ctx.toast({ text: tn('Number {n} in the world|Number {n} in the world', e.rank) });
   });
   return { el, draw };
