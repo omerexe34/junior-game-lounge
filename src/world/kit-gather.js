@@ -60,7 +60,7 @@ export function gatherKit(job) {
     return L;
   }
   /** Begonvil küme küme eklenir; uzakta dört-beş kümenin, çok uzakta bütün öbeğin yerini tek büyük küme alır: [başladığı uzaklık, en çok küme, bir araya gelme yarıçapı]. */
-  const FAR_VINE = 44, VINES = [[FAR_VINE, 5, 1.35], [115, 9, 1.75]], OVER = 1.15; // OVER: küçülerek kaybolan, yerini alacak olan göründükten sonra küçülmeye başlasın
+  const FAR_VINE = 44, VINES = [[FAR_VINE, 5, 1.35], [low ? 92 : 115, 9, 1.75]], OVER = 1.15; // OVER: küçülerek kaybolan, yerini alacak olan göründükten sonra küçülmeye başlasın
   function gatherVines(swarm, key) {
     const all = props.filter(p => p.type === 'begonvil').map(p => { const o = { at: new Vector3(), q: new Quaternion(), s: new Vector3(), color: p.color }; p.matrix.decompose(o.at, o.q, o.s); return o; }); if (!all.length) return;
     const far = shape('begonvil').far.bufs[key], buf = key === 'leaf' ? coarsenLeaves(far, 2) : coarsenSolid(far, 0.05, true), c = new Vector3(), z = new Vector3(), turn = new Quaternion(), M = new Matrix4();

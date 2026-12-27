@@ -76,7 +76,7 @@ export function makeSpec(item, { fork, shock, bar, show = false } = {}) {
     loop: s.loop, head0: along(a2c), head1: along(a2c + s.head), st: s.st.map(p => add(bb, p)), seat: add(bb, show && s.up ? [s.seat[0] + s.up, s.seat[1]] : s.seat), ringR: toothR(s.ring), cogR: toothR(s.cogs[s.gear]), axleOn: s.axleOn || 'stay', shockOn: s.shockOn || 'rock' };
   // Alt bacak: dipte tacın altına değmeyecek kadar kısalır, tekere değmeyecek kadar uzar; ikisi çatışırsa taç kazanır
   const most = a2c - g.travelF - F.seal - F.gap; o.legs = Math.min(most, s.low ?? Math.max(0, R + gap0 - gapF - F.arch - 0.002)); o.leg = y => y + o.legs * clamp((y - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1);
-  if (o.fs) { for (const k of ['P1', 'P3', 'P4', 'P5', 'P6']) o[k] = add(bb, s[k]); o.P2 = s.P2d ? add(axleR, s.P2d) : add(bb, s.P2); o.link = linkConst(o); }
+  if (o.fs) { for (const k of ['P1', 'P3', 'P4', 'P5', 'P6']) o[k] = add(bb, s[k]); o.P2 = s.P2d ? add(axleR, s.P2d) : add(bb, s.P2); o.link = linkOf(o); }
   // Dişlilerin yanal dizilimi: seçili dişli zincir hattına gelecek şekilde
   o.cogGap = s.cogs.length > 9 ? 0.0037 : 0.0044; o.cogX = i => o.chainX + (i - s.gear) * o.cogGap;
   // Avara dişli: yüksek milli kadroda zincir aynakoldan ana mile çıkar, oradan rubleye iner. idler: diş sayısı (mil P1'de) ya da [diş, y, z]
@@ -87,7 +87,9 @@ export function makeSpec(item, { fork, shock, bar, show = false } = {}) {
   return o;
 }
 
-const STEPS = 32;
+const STEPS = 32, LINKS = new Map();
+/** Kol tablosu bisiklet başına bir kez hesaplanır (1500 çözüm, bir giydirmenin en uzun adımıydı): takılan parçalar arka üçgeni değiştirmez. */
+function linkOf(o) { const k = [o.id, o.geo.travelR, o.shockOn, o.axleOn, ...o.axleR, ...o.P1, ...o.P2, ...o.P3, ...o.P4, ...o.P5, ...o.P6].join(); let c = LINKS.get(k); if (!c) LINKS.set(k, c = linkConst(o)); return c; }
 function linkConst(o) {
   const { P1, P2, P3, P4, P5, P6 } = o, c = { L12: dist(P1, P2), a12: ang(P1, P2), L23: dist(P2, P3), a23: ang(P2, P3), r3: dist(P4, P3), a43: ang(P4, P3), S: dist(P5, P6), a65: ang(P6, P5), side: 1, arm: new Float64Array(STEPS + 1) };
   c.side = Math.sign((P4[1] - P2[1]) * (P3[0] - P2[0]) - (P4[0] - P2[0]) * (P3[1] - P2[1]));
