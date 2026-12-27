@@ -114,7 +114,7 @@ KOL_CAR = [
 def tac_mani(d, R, base, top, K, rc, k=0.0080):
     """Yayvan yuvarlak kollar, boru yuvası kolun hem üstünden hem altından taşan iri bir kovan; altı köşe kapaklar içine gömülü."""
     p = Cast(d.id + '.crown')
-    tac(p, d, R, top, base, K, kol_mani, k=k, bevel=(6, 7, 8, 9), smooth=YUV, oval=0.0052)
+    tac(p, d, R, top, base, K, kol_mani, k=k, bevel=(6, 7, 8, 9), smooth=YUV, oval=0.0038)
     caps(p, d, top, rc)
     isaret(p, d, 'manitoba', 'steel', 0.0030)
     return p.done()

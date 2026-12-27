@@ -13,6 +13,11 @@ LIBS = ('jf/serit.py', 'jf/dokum.py', 'jf/tektac.py', 'jf/foto.py', 'jf/aile.py'
 LOD.update(bombard58=(2.8, 3.0, 1.9, 1.6), z1=(1.4, 1.6, 1.7, 1.5), bombarddj=(1.4, 1.6, 1.7, 1.5))
 
 
+def collar(p, d, y, r, h=0.0050):
+    """Ağız bileziğinin altındaki ikinci halka."""
+    p.lathe([(r - 0.0016, -h), (r, -h + 0.0010), (r, -0.0010), (r - 0.0016, 0)], (d.X, y, d.Z), (0, 1, 0), 'leg', (36, 18, 12, 0)[:3] + (6,))
+
+
 ON = np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]], float)  # M.plate: kalınlık +z
 
 
