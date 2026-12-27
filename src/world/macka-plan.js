@@ -69,9 +69,9 @@ const bez = (a, b, c, n) => Array.from({ length: n + 1 }, (_, i) => { const t = 
 const way = (P, y0, y1) => { let l = 0; const at = P.map((p, i) => (l += i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0)); return P.map(([x, q], i) => ({ x, z: q, y: lerp(y0, y1, at[i] / l) })); };
 const row = (x0, x1, q, n) => Array.from({ length: n + 1 }, (_, i) => [lerp(x0, x1, i / n), q]);
 /** Yan yolların parka girdiği yerler [z0, z1]: batı kenarda bordür ve çit burada kesilir. İlki Old Town'dan gelen, ikincisi limana giden. */
-export const GIRIS = [[60.5, 67.5], [160.5, 167.5]];
+export const GIRIS = [[53.5, 60.5], [160.5, 167.5]];
 /** Old Town sokağının ucundan ilk terasa gelen yol, bulvarın Maçka önündeki parçası ve gezinti yolundan limana giden sahil yolu. */
-const LANE = [{ x: 106, z: 79.6, y: 24.7 }, ...way([...bez([111.4, 79.6], [116.5, 79.6], [121, 73.5], 6), ...bez([121, 73.5], [127, 65], [UST[0] + 0.2, 64], 6).slice(1)], 24.7, surfY(64))], TOP = way(row(133, 141, STREET.axis, 3), STREET_Y, STREET_Y), SHORE = way(row(110, UST[0] + 0.2, 164, 9), 2.6, surfY(164));
+const LANE = [{ x: 106, z: 79.6, y: 24.7 }, ...way([...bez([111.4, 79.6], [116.5, 79.6], [121, 73.5], 6), ...bez([121, 73.5], [126, 58.2], [UST[0] + 0.2, 57], 6).slice(1)], 24.7, surfY(57))], TOP = way(row(133, 141, STREET.axis, 3), STREET_Y, STREET_Y), SHORE = way(row(110, UST[0] + 0.2, 164, 9), 2.6, surfY(164));
 export const MACKA_ROADS = [{ pts: LANE, w: 5, mat: 'cobble' }, { pts: TOP, w: 6.4, mat: 'asphalt' }, { pts: SHORE, w: 5, mat: 'cobble' }];
 /** Ok ağının (game/guide-net.js) meydanı bağladığı çizgi: ilk dudaktan kapıya, oradan yukarıdaki sokağa. */
 export const MACKA_KAPI = [STREET.axis, STREET.z1 + 2, part('meydan').z0, MEYDAN.z, part('meydan').z1 - 4].map(q => ({ x: AXIS, y: surfY(q), z: q }));
