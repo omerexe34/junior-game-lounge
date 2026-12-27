@@ -70,9 +70,10 @@ _f = lambda t, a, c: field(*[(*tt(s, .015), t) for s in (0, .2, .4)], *[(*dt(s, 
 PORT = {'rear': (dt(.5180, .0235), 1)}  # hortumun gövdeye girdiği yer: kafanın hemen arkası
 _halka = [shapely.Point(*q).buffer(c, quad_segs=3).exterior for q, _ in PORT.values() for c in (.0135, .0170)]
 _on = lambda f, a, c, L: [_ciz(f, .34, L, lambda s: c(s) - .004)] + [shapely.LineString([f(s, a(s) + .001), f(s, c(s))]) for s in (.36, .41, .45)]  # pencerenin ucundaki gölge yanağa yayılmasın
+def _bogaz(y, z): d, u = _se(y, z); return np.where((u > SU - .0120) & (d < STR + .012), np.sqrt(np.maximum(STR ** 2 - d * d, 1e-8)), .2)  # kelepçenin sardığı yer düz borudur
 BODY_D = fast.flat(YAN, .001, .03)
 BODY = (R(YAN, _perde, .0016).add(_tt, _ciz(tt, 0, TL, lambda s: PT), _ciz(tt, 0, TL, lambda s: TD(s) - PB), *_on(tt, lambda s: PT, lambda s: TD(s) - PB, TL)).add(_dt, _ciz(dt, 0, DL, lambda s: PD), _ciz(dt, 0, DL, lambda s: DD(s) - PD), *_on(dt, lambda s: PD, lambda s: DD(s) - PD, DL - .04)).add(_st).cut(_tum, *_halka, to=1)
-        .cut(lambda y, z: _tum(y, z) - _fc(y, z) * (1 + BODY_D(y, z) / _fd(y, z))).tube(H(0), H(L), HR0, .006, HR1).tube(se(.08), se(SU), STR, .005).boss(B2, .0240, HALF, to=3))
+        .cut(lambda y, z: _tum(y, z) - _fc(y, z) * (1 + BODY_D(y, z) / _fd(y, z))).tube(H(0), H(L), HR0, .006, HR1).tube(se(.08), se(SU), STR, .005).cut(_bogaz, shapely.LineString([se(SU - .0120, -STR), se(SU - .0120, STR)])).boss(B2, .0240, HALF, to=3))
 GOVDE = BODY.sdf()
 
 

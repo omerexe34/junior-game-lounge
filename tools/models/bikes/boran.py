@@ -3,7 +3,7 @@ Kimliği: kafadan cetvelle inen ince üst boru, ondan yukarı yelken gibi kalkan
 üst maşalar, alt boruyla sele borusunun arasında yatan siyah salıncak ve alt borunun sırtına bağlanan hazneli havalı amortisör. Koyu gümüş karbon; alt boruda öne yatık siyah marka (bike-art.js)."""
 import numpy as np
 import shapely
-from jf import mesh as M, frame as F, kalip as K
+from jf import mesh as M, frame as F, kalip as K, sdf as S
 from jf.enduro import Enduro
 from jf.karbon import gland, occluders, part, slab
 
