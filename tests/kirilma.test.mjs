@@ -19,7 +19,7 @@ test('derece darbenin sertliğinden: hafif düşüş kırmaz, dağılma sınır�
   const H = createHurt(), j = (v, how = 'land', lim = 8, hs = 0) => H.judge(v, hs, how, PART.flat, lim, 3, 4).grade;
   assert.equal(j(3), 0); assert.equal(j(HARD - 0.2, 'wall', 6.9), 0); assert.equal(j(HARD + 0.5, 'wall', 6.9), 1); assert.equal(j(APART + 0.1), 2);
   for (let i = 0; i < 4; i++) assert.equal(j(APART + 1), 1, 'hemen ardından yine dağılmaz'); assert.equal(j(APART + 1), 2);
-  const K = createHurt(), easy = v => K.judge(v, 0, 'wall', PART.front, 14, 0, 0).grade; assert.equal(easy(14.2), 0, 'kolayda sınırdaki kaza kırmaz'); assert.equal(easy(15.5), 1); assert.equal(easy(19.2), 2);
+  const K = createHurt(), easy = v => K.judge(v, 0, 'wall', PART.front, 14, 0, 0).grade; assert.equal(easy(14.2), 1, 'kolayda düşmek zordur, düşenin bisikleti hep bir şey yaşar'); assert.equal(easy(15.5), 1); assert.equal(easy(16.2), 2);
   const a = { ...createHurt().judge(10, 5, 'wall', PART.front, 7, 12.3, 45.6) }, b = createHurt().judge(10, 5, 'wall', PART.front, 7, 12.3, 45.6); assert.deepEqual(a, { ...b }); assert.ok(b.seed >= 0 && b.seed < 16);
 });
 
