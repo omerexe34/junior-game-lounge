@@ -236,8 +236,8 @@ export const PARTS = [
   mech('ak_saynt_gumus', 'Shimada Saynt', 'Silver', 200, { desc: 'Short, strong, shrugs off rocks', fits: LONG, skip: ['sis'], model: 'saynt', print: 'SAYNT', color: '#a9aeb4', trim: '#d9a43a', hush: 0.7, add: { accel: 2 } }),
   mech('ak_trq', 'TRQ DH7 Evo', 'Gold', 320, { desc: 'Locks tight, no chain slap', fits: LONG, skip: ['sis'], model: 'saynt', print: 'TRQ', color: '#1b1c1f', trim: '#c98a35', cogs: '#c3c7ca', karbon: true, hush: 0.9, add: { accel: 3 } }),
   mech('ak_gxedh', 'Stram GXE DH', 'Black', 170, { desc: 'Seven speeds, made for descents', fits: LONG, skip: ['sis'], model: 'gxdh', print: 'GXE DH', color: '#202226', trim: '#9da2a7', hush: 0.6, add: { accel: 2 } }),
-  mech('ak_xodh', 'Stram XO DH', 'Black', 360, { desc: 'What the race teams ride', fits: LONG, skip: ['sis'], model: 'gxdh', print: 'XO DH', color: '#2a2c31', trim: '#c9202a', cogs: '#c3c7ca', karbon: true, hush: 0.8, add: { accel: 3, agility: 1 } }),
-  mech('ak_xodh_kirmizi', 'Stram XO DH', 'Red', 370, { desc: 'What the race teams ride', fits: LONG, skip: ['sis'], model: 'gxdh', print: 'XO DH', color: '#a8141c', trim: '#c5cacf', cogs: '#c3c7ca', karbon: true, hush: 0.8, add: { accel: 3, agility: 1 } }),
+  mech('ak_xodh', 'Stram XO DH', 'Black', 360, { desc: 'Race day pick, carbon cage', fits: LONG, skip: ['sis'], model: 'gxdh', print: 'XO DH', color: '#2a2c31', trim: '#c9202a', cogs: '#c3c7ca', karbon: true, hush: 0.8, add: { accel: 3, agility: 1 } }),
+  mech('ak_xodh_kirmizi', 'Stram XO DH', 'Red', 370, { desc: 'Race day pick, carbon cage', fits: LONG, skip: ['sis'], model: 'gxdh', print: 'XO DH', color: '#a8141c', trim: '#c5cacf', cogs: '#c3c7ca', karbon: true, hush: 0.8, add: { accel: 3, agility: 1 } }),
   mech('ak_sade', 'Sunrise Shift 9', 'Black', 60, { desc: 'Nine speeds, small price', fits: MID, skip: ['sahin'], model: 'sade9', color: '#24262a', add: { accel: 1 } }),
   mech('ak_boks', 'Boks Prime 9', 'Black', 180, { desc: 'Nine tough gears', fits: MID, skip: ['sahin'], model: 'boks', print: 'BOKS', color: '#1b1c1f', trim: '#d02a20', hush: 0.6, add: { accel: 3 } }),
   mech('ak_deora', 'Shimada Deora', 'Black', 130, { desc: 'Honest twelve speeds', fits: MID, skip: ['sahin'], model: 'deora', print: 'DEORA', color: '#212327', trim: '#8d949b', hush: 0.5, add: { accel: 3 } }),
@@ -260,7 +260,7 @@ export const PARTS = [
   // Zincir. color: dış baklalar, inner: iç baklalar ve makaralar (yalnız çok renkli zincirde)
   chain('zi_orj', 'Factory chain', null, 0, { desc: 'Came with the bike' }),
   chain('zi_celik', 'KMX X Chain', 'Silver', 20, { desc: 'Fresh, clean, rolls easy', color: '#c5c9cd', hush: 0.1, add: { accel: 1 } }), chain('zi_siyah', 'KMX X Chain', 'Black', 25, { desc: 'Fresh, clean, rolls easy', color: '#26282c', hush: 0.1, add: { accel: 1 } }),
-  chain('zi_altin', 'KMX SL Chain', 'Gold', 55, { desc: 'Hollow pins, golden coat', color: '#dcab3e', hush: 0.1, add: { accel: 2 } }), chain('zi_bakir', 'KMX SL Chain', 'Copper', 55, { desc: 'Hollow pins, golden coat', color: '#c07a4a', hush: 0.1, add: { accel: 2 } }),
+  chain('zi_altin', 'KMX SL Chain', 'Gold', 55, { desc: 'Hollow pins, slick coating', color: '#dcab3e', hush: 0.1, add: { accel: 2 } }), chain('zi_bakir', 'KMX SL Chain', 'Copper', 55, { desc: 'Hollow pins, slick coating', color: '#c07a4a', hush: 0.1, add: { accel: 2 } }),
   chain('zi_petrol', 'KMX Oil Slick', 'Rainbow', 70, { desc: 'Changes colour as it rolls', color: '#7d4fd0', inner: '#27b59a', hush: 0.1, add: { accel: 2 } }), chain('zi_petrol_gece', 'KMX Oil Slick', 'Blue', 70, { desc: 'Changes colour as it rolls', color: '#2f63d8', inner: '#b23a9a', hush: 0.1, add: { accel: 2 } }),
   ...[['kirmizi', 'Red', '#c4201d'], ['yesil', 'Green', '#4fae37'], ['mor', 'Purple', '#7a3fc4'], ['beyaz', 'White', '#e9e4d8']].map(([id, tone, color]) => chain('zi_' + id, 'Shadow Street Link', tone, 30, { desc: 'Painted, strong, street style', color, add: { accel: 1 } })),
 ];

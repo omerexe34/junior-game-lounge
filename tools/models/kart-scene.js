@@ -67,7 +67,7 @@ const SHOT = {
   rims: i => partShot(i, [1, 0.06, 0.4], (s, m, [, , z]) => /^(wheels|rims)$/.test(s) && z > 0 && !/^(tread|wall)$/.test(m)),
   bar: i => partShot(i, [0.80, 0.42, 0.55], s => s === 'bar', { roll: 0.3 }),
   hub: i => partShot(i, [0.85, 0.3, 0.45], (s, m, [, , z]) => s === 'rims' && z < 0),
-  mech: i => partShot(i, [-1, 0.10, 0.34], (s, m, [x, , z]) => s === 'mech' && x < 0 && z < -0.3, { bring: (s, m, p, q, bone) => { const d = DRIVES[i.model || STOCK_DRIVE[i.bike]]; return bone === BONE.wheelR && d?.mech ? (/12|9/.test(d.cass) ? [0, -0.10, 0.165] : [0, -0.085, 0.115]) : null; } }), // aktarıcı ile rublesi yan yana: üst üste dururken küçük kalıyordu; kumanda gidonda kalır
+  mech: i => partShot(i, [-1, 0.10, 0.34], (s, m, [x, , z]) => s === 'mech' && x < 0 && z < -0.3, { bring: (s, m, p, q, bone) => { const d = DRIVES[i.model || STOCK_DRIVE[i.bike]]; return bone === BONE.wheelR && d?.mech ? (/12|9/.test(d.cass) ? [0, -0.10, 0.185] : [0, -0.085, 0.137]) : null; } }), // aktarıcı ile rublesi yan yana: üst üste dururken küçük kalıyordu; kumanda gidonda kalır
   chain: i => partShot(i, [-0.9, 0.24, 0.5], (s, m, p, q, link) => s === 'chain' && link < 13), // aynadişlinin çevresindeki yay: on üç bakla
   grips: i => partShot(i, [0.5, 0.35, 0.8], (s, m, [x]) => s === 'grips' && x > 0, { roll: 0.5 }),
   saddle: i => partShot(i, [0.9, 0.42, 0.35], s => s === 'saddle'),
