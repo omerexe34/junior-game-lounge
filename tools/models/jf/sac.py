@@ -55,7 +55,8 @@ def _bagla(y):
     """Sarkan saçın ucu gövdeyle, kökü başla döner."""
     k = float(smooth(1.42, 1.58, y)); w = np.zeros(13); w[2] = .35 + .65 * k; w[1] = 1 - w[2]; return w
 def kademe(k, b=None):
-    r, c = KAD[2 if k == 3 and b and b.get('dip') else k]  # sarkan saç ve örtü en uzakta da alnı ve şakağı açık bırakır; return ([SATIR.index(x) for x in r] if r else None, sorted({9 - i for i in c} | {9 + i for i in c}) if c else None)
+    r, c = KAD[2 if k == 3 and b and b.get('dip') else k]  # sarkan saç ve örtü en uzakta da alnı ve şakağı açık bırakır
+    return ([SATIR.index(x) for x in r] if r else None, sorted({9 - i for i in c} | {9 + i for i in c}) if c else None)
 def ortu(b, uv=None, pay=.012):
     """Başın, saçın altında kalan gözleri (kisi.bas ızgarası için at işlevi)."""
     from .kisi import BAS_SATIR
