@@ -19,9 +19,9 @@ const G = '#c08f35', RED = '#b3271f';
 const ROX = { crown: ['#302f2e', 0.34, 0.8], knob: [G, 0.27, 1], knobB: [RED, 0.30, 0.92] };
 /** Tek taçlılar: üst kapaklar mavi. */
 const ROX1 = { ...ROX, crown: ['#242528', 0.20, 0.7], knob: ['#1c6ac6', 0.26, 0.95] };
-const SUNR = { crown: ['#2a2c31', 0.30, 0.7], knob: ['#1f6fd0', 0.30, 0.92], knobB: [RED, 0.30, 0.92] };
-const MANI = { crown: ['#25272a', 0.38, 0.6], knob: ['#c8331f', 0.28, 0.95], knobB: ['#c39a3a', 0.28, 1] };
-const MARZ = { crown: ['#2a2b2e', 0.34, 0.68], knob: ['#c9cdd2', 0.24, 1], knobB: [RED, 0.30, 0.92] };
+const SUNR = { crown: ['#2c2f35', 0.25, 0.72], knob: ['#1f6fd0', 0.30, 0.92], knobB: [RED, 0.30, 0.92] };
+const MANI = { crown: ['#2a2c30', 0.28, 0.7], knob: ['#c8331f', 0.28, 0.95], knobB: ['#c39a3a', 0.28, 1] };
+const MARZ = { crown: ['#2c2d31', 0.25, 0.72], knob: ['#c9cdd2', 0.24, 1], knobB: [RED, 0.30, 0.92] };
 const ROKKO = { crown: ['#2a2c30', 0.36, 0.72], knob: ['#1f6fc4', 0.28, 0.95], knobB: [RED, 0.30, 0.92] };
 /** Paketteki ad -> bisikletin ortak malzemesi: palette yer 44'tür. leg, lowers ile aynı boyadır, baskısızlığı köşesinin atlastaki boş noktasından gelir (bike-build.js). */
 export const forkSwap = F => ({ leg: 'lowers', cap: F.look?.cap ? 'cap' : 'ano' });
