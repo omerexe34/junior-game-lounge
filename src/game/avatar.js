@@ -38,22 +38,31 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     rise += ((lift(p.x + s, p.y, p.z + c) + lift(p.x - s, p.y, p.z - c)) / 2 - rise) * k; if (walk) step += (lift(P.pos.x, P.pos.y, P.pos.z) - step) * k; else step = rise;
   }
 
-  const n = new THREE.Vector3(), ax = new THREE.Vector3(), pt = new THREE.Vector3(), tilt = new THREE.Quaternion(); let propF = 0, propR = 0;
+  const n = new THREE.Vector3(), ax = new THREE.Vector3(), pt = new THREE.Vector3(), tilt = new THREE.Quaternion(); let propF = 0, propR = 0, propY = 0;
   /** Bisiklet uzayındaki noktanın yerden yüksekliği (m4: araç çerçevesi). */
-  const over = (x, y, z) => { pt.set(x, y, z).applyMatrix4(m4); return pt.y - deck.height(pt.x, pt.z, pt.y + 0.5); };
+  const over = (x, y, z) => { pt.set(x, y, z).applyMatrix4(m4); return clear(); };
+  /** pt'nin altındaki yüzeye göre yüksekliği. Yüzey bisikletin durduğu yerin eğiminden aranır: burnu basamağın yarım metre altında kalan da üstündeki basamağı bulsun. */
+  const clear = () => pt.y - deck.height(pt.x, pt.z, Math.max(pt.y, P.pos.y + clamp(-(n.x * (pt.x - P.pos.x) + n.z * (pt.z - P.pos.z)) / n.y, -0.8, 0.8)) + 0.5);
   /** Tekerin yere en yakın noktasının yüksekliği. c: dingil, M: tekeri taşıyan kemik, r: yarıçap. */
   function rim(c, M, r, bulge = 0) { // bulge: cips gibi yamulan jantın yana taşması, yarısı toprağa girmesin
     ax.setFromMatrixColumn(M, 0).transformDirection(m4); pt.copy(c).applyMatrix4(m4); const k = n.dot(ax), l = (r - TIRE) / Math.sqrt(Math.max(1e-6, 1 - k * k)); // jantın en alt noktası, sonra lastiğin yuvarlağı
-    pt.addScaledVector(n, -l - TIRE).addScaledVector(ax, l * k); return pt.y - deck.height(pt.x, pt.z, pt.y + 0.5) - Math.abs(bulge * k) * 0.8;
+    pt.addScaledVector(n, -l - TIRE).addScaledVector(ax, l * k); return clear() - Math.abs(bulge * k) * 0.8;
   }
-  /** Devrilen bisiklet yere değen parçalarıyla durur: önü (dönük tekerin kenarı, gidon ucu) ve arkası (teker, pedal, sele) ayrı ayrı yerin üstüne kalkar. */
+  /** Yere değebilen uçların en alçağı. front: teker, gidon uçları; rear: teker, pedallar, sele. Kopan parça bisikleti yerden kaldırmaz. */
+  function front() {
+    const o = bike.spec, q = bike.points, w = q.barDir, e = 0.07, g = 0.017; if (broken.head) return over(q.head.x, q.head.y - 0.06, q.head.z);
+    return Math.min(broken.front ? over(q.axleF.x, q.axleF.y, q.axleF.z) : rim(q.axleF, bike.bones[BONE.steer], o.R, bike.hurt.wheelF), over(q.gripL.x - w.x * e, q.gripL.y - w.y * e, q.gripL.z - w.z * e) - g, over(q.gripR.x + w.x * e, q.gripR.y + w.y * e, q.gripR.z + w.z * e) - g);
+  }
+  function rear() {
+    const o = bike.spec, q = bike.points; return Math.min(broken.rear ? over(q.axleR.x, q.axleR.y - 0.03, q.axleR.z) : rim(q.axleR, bike.bones[BONE.frame], o.Rr, bike.hurt.wheelR), over(q.pedalL.x + 0.05, q.pedalL.y - 0.02, q.pedalL.z), over(q.pedalR.x - 0.05, q.pedalR.y - 0.02, q.pedalR.z), over(q.seat.x + 0.07, q.seat.y, q.seat.z), over(q.seat.x - 0.07, q.seat.y, q.seat.z));
+  }
+  /** Devrilen bisiklet yere değen parçalarıyla durur: önü ve arkası ayrı ayrı yerin üstüne kalkar. Havada burnunun üstüne dönen önce burnunun ucuna basar, sonra yatar (propY): basamağın içine girmez. */
   function settle(dt) {
-    const o = bike.spec, q = bike.points, B = bike.bones, w = q.barDir, e = 0.07, g = 0.017; if (!o || Math.abs(P.lean) < 0.3) return void (propF = propR = 0); m4.compose(vf.position, vf.quaternion, one); ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.5, n);
-    const sink = broken.front || broken.rear ? -0.45 * sat(1 - (P.pos.y - deck.height(P.pos.x, P.pos.z, P.pos.y + 0.5)) / 0.3) : 0; // tekeri giden uç yere kadar iner, havada asılı kalmaz
-    const f = broken.head ? Math.max(sink, -over(q.head.x, q.head.y - 0.06, q.head.z)) : Math.max(broken.front ? sink : 0, -Math.min(broken.front ? over(q.axleF.x, q.axleF.y, q.axleF.z) : rim(q.axleF, B[BONE.steer], o.R, bike.hurt.wheelF), over(q.gripL.x - w.x * e, q.gripL.y - w.y * e, q.gripL.z - w.z * e) - g, over(q.gripR.x + w.x * e, q.gripR.y + w.y * e, q.gripR.z + w.z * e) - g)); // kopan parça bisikleti yerden kaldırmaz
-    const r = Math.max(broken.rear ? sink : 0, -Math.min(broken.rear ? over(q.axleR.x, q.axleR.y - 0.03, q.axleR.z) : rim(q.axleR, B[BONE.frame], o.Rr, bike.hurt.wheelR), over(q.pedalL.x + 0.05, q.pedalL.y - 0.02, q.pedalL.z), over(q.pedalR.x - 0.05, q.pedalR.y - 0.02, q.pedalR.z), over(q.seat.x + 0.07, q.seat.y, q.seat.z), over(q.seat.x - 0.07, q.seat.y, q.seat.z)));
-    propF = damp(propF, Math.min(f, 0.4), 25, dt); propR = damp(propR, Math.min(r, 0.4), 25, dt); // basamak kenarına gelince birden zıplamaz
+    const q = bike.points; if (!bike.spec || Math.abs(P.lean) < 0.3) return void (propF = propR = propY = 0); if (P.crashT < 0.05) propY = 0; m4.compose(vf.position, vf.quaternion, one); ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.5, n);
+    const sink = -0.45 * sat(1 - (P.pos.y - deck.height(P.pos.x, P.pos.z, P.pos.y + 0.5)) / 0.3); // tekeri giden uç yere kadar iner, havada asılı kalmaz
+    propF = damp(propF, clamp(-front(), broken.front || broken.head ? sink : 0, 0.4), 25, dt); propR = damp(propR, clamp(-rear(), broken.rear ? sink : 0, 0.4), 25, dt); // basamak kenarına gelince birden zıplamaz
     const k = (propF - propR) / (q.axleF.z - q.axleR.z); vf.position.y += propR - k * q.axleR.z; vf.quaternion.premultiply(tilt.setFromAxisAngle(ax.set(-Math.cos(P.yaw), 0, Math.sin(P.yaw)), Math.atan(k)));
+    m4.compose(vf.position, vf.quaternion, one); const low = Math.max(0, -Math.min(front(), rear()) - 0.05); propY = damp(propY, low, low > propY ? 60 : 14, dt); vf.position.y += propY;
   }
 
   function home() { vf.add(rider.group); rider.group.position.set(0, 0, 0); rider.group.rotation.set(0, 0, 0); }

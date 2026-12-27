@@ -65,6 +65,21 @@ test('kırılma kalkışı ne geciktirir ne yerini değiştirir', () => {
   const a = run(true), b = run(false); assert.equal(a.grade, 2); assert.equal(b.grade, 0); assert.deepEqual(a.at, b.at);
 });
 
+test('havada burnunun üstüne dönen bisiklet basamağın içine girmez: ne sağlamı ne kırığı', () => {
+  const G = new Ground(), M = 41, IN = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false }, p = new Vector3(), ax = new Vector3(), dn = new Vector3(), m = new Matrix4(), hit = {}; G.setHeightmap({ x0: -80, z0: -80, cell: 4, nx: M, nz: M, data: new Float32Array(M * M).fill(4) }, () => 'stone'); G.addStairs({ x: 0, z: 10, w: 12, d: 20, y0: 3, yLow: 4, yHigh: 14, steps: 60, yaw: Math.PI });
+  const step = (x, z, y) => { const h = G.height(x, z, y, hit), q = hit.solid; return q?.kind === 2 ? q.yLow + (Math.min(q.steps - 1, Math.max(0, Math.floor(((x - q.x) * q.s + (z - q.z) * q.c + q.hd) / q.run))) + 1) * q.rise : h; }, lo = { ...PRO_LOADOUT };
+  for (const grade of [0, 1, 2]) for (const v of [6, 9]) for (const lean of [-0.2, 0.2]) {
+    const ph = createPhysics({ ground: G, bus: createBus(), stats: () => deriveStats(lo), geo: () => byId[lo.bike].geo }), P = ph.player, A = createAvatar({ scene: new Scene(), ground: G, quality: { level: 'low' }, player: P, loadout: lo, cam: { yaw: 0 }, fx: { scrape() {}, sparks() {}, shards() {} }, isDemo: () => false }); Object.assign(P.rules, RULES.normal);
+    ph.place(0, 14, 1, 0, v); P.pos.y += 1.4; P.lean = lean; A.pose(DT); ph.crash('x', 9, 0, 'land', PART.front, 0); Object.assign(P.hurt, { grade, part: 0, seed: 3 }); A.startCrash(ph.matrix); let low = 9, tip = 0;
+    for (let i = 0; i < 100; i++) {
+      ph.step(DT, IN); A.pose(DT); if (P.mode !== 'crash') break; tip = Math.min(tip, P.pitch); A.vf.updateMatrixWorld(true); const W = A.vf.matrixWorld, q = A.bike.points, see = () => { low = Math.min(low, p.y - step(p.x, p.z, P.pos.y + 1.2)); };
+      for (const [c, b, r, off] of [[q.axleF, BONE.steer, A.bike.spec.R, A.broken.front || A.broken.head], [q.axleR, BONE.frame, A.bike.spec.Rr, A.broken.rear]]) { if (off) continue; m.multiplyMatrices(W, A.bike.bones[b]); ax.setFromMatrixColumn(m, 0).normalize(); dn.set(0, -1, 0).addScaledVector(ax, ax.y).normalize(); p.copy(c).applyMatrix4(W).addScaledVector(dn, r * 0.95); see(); }
+      if (!A.broken.head) for (const c of [q.gripL, q.gripR]) { p.copy(c).applyMatrix4(W); see(); } p.copy(q.seat).applyMatrix4(W); see();
+    }
+    assert.ok(tip < -0.9, 'sınama burnunun üstüne düşürmüyor'); assert.ok(low > -0.2, `derece ${grade} hız ${v}: ${low.toFixed(2)} m gömüldü`);
+  }
+});
+
 test('kırılma karede nesne kurmaz (kalan birkaç yüz bayt, işlevlerin döndürdüğü sayılardır), sahneye bir şey eklemez', () => {
   const bike = createBike({ bike: bikes[0].id }, { quality: { level: 'low' }, game: true }); bike.update(POSE); const K = createBreakage({ bike, ground }), vf = new Matrix4().setPosition(0, Y, -2), v = new Vector3(0, -4, 7), n = bike.group.children.length, run = k => { for (let i = 0; i < k; i++) { if (i % 600 === 0) K.start(vf, v, hurt(2, 0, i / 600 & 15)); K.update(DT, vf); } };
   run(6000); setFlagsFromString('--expose-gc'); runInNewContext('gc')(); const a = process.memoryUsage().heapUsed; run(6000); const b = (process.memoryUsage().heapUsed - a) / 6000; assert.ok(b < 4096, `karede ${b.toFixed(0)} bayt`); assert.equal(bike.group.children.length, n);
