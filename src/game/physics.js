@@ -178,7 +178,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     if (spin) { // tam tur tamamlanana kadar döner
       const a = T.id === 'barspin' ? 'barspin' : 'whip', best = turnOf(T.id, q), rate = TAU / best, slow = rate / 1.35, grab = T.out + SPARE;
       const next = Math.floor(P[a] / TAU + 1e-6) + 1, need = next * TAU - P[a], fresh = P[a] % TAU <= 0.02;
-      if (snap < 2 && !T.done && !fresh && id !== T.id && left > 0.25 && need > TAU * 0.67) { P[a] = Math.max((next - 1) * TAU, P[a] - rate * dt); T.done = P[a] <= (next - 1) * TAU + 1e-4; if (T.done && next > 1) T.turns = next - 1; } // ilk üçte birinde bırakılan tur geri sarar; kolayda yardım başlanan turu bitirir
+      if (snap < 2 && !T.done && !fresh && id !== T.id && left > 0.25 && need > TAU * 0.75) { P[a] = Math.max((next - 1) * TAU, P[a] - rate * dt); T.done = P[a] <= (next - 1) * TAU + 1e-4; if (T.done && next > 1) T.turns = next - 1; } // ilk çeyreğinde bırakılan tur geri sarar; kolayda yardım başlanan turu bitirir
       else if (fresh ? held && !T.done && need / (T.turns ? slow : rate) < left - grab + 0.02 : true) { P[a] += clamp(need / Math.max(0.05, left - grab), slow, rate) * dt; T.k = Math.min(1, T.k + dt / T.in); if (P[a] >= next * TAU) { T.turns = next; P[a] = next * TAU; if (!held) T.done = true; } } else T.done = true;
       if (T.done) { T.k -= dt / T.out; if (T.k <= 0) { P[a] = 0; if (T.turns) P.done = { id: T.id, turns: T.turns, hold: 0 }; P.trick = null; } }
     } else {
@@ -403,7 +403,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
       P.vel.y -= G * dt * (input.press && P.height < 1.6 && sinceJump > 0.35 && !P.trick ? 2.1 : P.aim.g);
       P.pedaling = false; P.brake = input.brake; P.speed = P.vel.x * f.x + P.vel.z * f.z; P.skid = damp(P.skid, 0, 10, dt); P.charge = jumpHeld ? P.charge : 0;
       if (airborne) {
-        predictT -= dt; if (predictT <= 0) { predict(); predictT = every = P.trick ? 0.05 : 0.1; }
+        predictT -= dt; if (predictT <= 0) { predict(); predictT = every = P.landing?.t > 0.9 ? 0.1 : 0.05; }
         // Pedal, fren ya da virajdan tuşa basılı çıkmak hareket sayılmaz: tuş havada bırakılıp yeniden basılmalı
         if (latchP && Math.sign(input.pitch) !== latchP) latchP = 0; if (latchS && Math.sign(input.steer) !== latchS) latchS = 0;
         const q = st.air / 100, A = P.aim, L = A.on ? A : P.landing, left = A.on ? A.left : timeLeft(), steer = !latchS && Math.abs(input.steer) > 0.2 && input.trick !== 'whip' ? input.steer : 0, dip = fresh > 0 && !input.trick && !T1.on, pit = !dip && !latchP && Math.abs(input.pitch) > 0.25 ? input.pitch : 0; // dip: çifte çekişi tutan ön tekerin üstüne iner
