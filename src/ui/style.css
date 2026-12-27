@@ -1043,8 +1043,9 @@ button.cekim { display: block; padding: 5px 5px 14px; background: #fff; box-shad
   .obal .uyari { grid-area: 1 / 1; align-self: end; }
   .obal .uyari:not(:empty) + .ikili { grid-row: 2; }
   .obal .ikili { grid-column: 2; }
-  .ozet { grid-area: 1 / 1; font-size: var(--y1); }
+  .ozet { grid-area: 1 / 1; }
 }
+@media (max-width: 600px) { .ozet { font-size: var(--y1); } .cevrimici .ust .btn { min-width: 48px; padding: 0 .35rem .1rem; } .odaplaka b { font-size: 1.5rem; } }
 @media (max-width: 480px) { .obal { display: flex; } .sakla { display: none; } }
 .odayeri .paket[aria-pressed=true] { background: var(--kagit2); box-shadow: inset 0 0 0 4px var(--gece); }
 @media (max-width: 760px) { .gokyazi, .odaplaka small:first-child { display: none; } }
