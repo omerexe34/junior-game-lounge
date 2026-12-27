@@ -32,10 +32,11 @@ def _unit(v):
 
 class Strip:
     """P: (durak, köşe, 3) sık kesitler, kapalı çokgen. bevel: köşe başına pah (m) ya da tek sayı. mats: şerit başına malzeme ya da tek ad. mirror: x=0'da aynası da vardır, dikiş yumuşak kalır.
-    plug: (x, malzeme, pay): ortadan |x|'e kadarki dilim başka malzemedir ve pay kadar içeride durur (kemere oturan plaka); basamağın yüzü kapanır."""
+    plug: (x, malzeme, pay): ortadan |x|'e kadarki dilim başka malzemedir ve pay kadar içeride durur (kemere oturan plaka); basamağın yüzü kapanır.
+    smooth: iki komşu yüzün ortak normal paylaştığı köşeler: pahsız ve dikişsiz, kesit yuvarlak okunur. cap: son durak kapaklıdır."""
 
-    def __init__(s, P, mat, bevel=0.0007, mirror=True, plug=None):
-        s.P, s.mirror, s.cut = P, mirror, None
+    def __init__(s, P, mat, bevel=0.0007, mirror=True, plug=None, smooth=(), cap=False):
+        s.P, s.mirror, s.cut, s.smooth, s.cap = P, mirror, None, list(smooth), cap
         n, c = P.shape[:2]
         s.bevel = np.broadcast_to(np.asarray(bevel, float), (c,)).copy()
         s.mats = [mat] * c if isinstance(mat, str) else mat
@@ -61,10 +62,11 @@ class Strip:
         turn = np.linalg.norm(np.diff(N, axis=0), axis=-1) * np.minimum(L[1:], 0.02) / 0.02
         s.cost = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P.mean(1), axis=0), axis=-1) / 0.16 + turn.max(1))]
 
-    def mesh(s, count, bevel=True):
-        """count durakla ağ; bevel: pahlı köşeler (True, False ya da köşe listesi). -> [(ağ, malzeme)]"""
-        i = np.unique(np.searchsorted(s.cost, np.linspace(0, s.cost[-1], count)).clip(0, len(s.P) - 1))
-        i[0], i[-1] = 0, len(s.P) - 1
+    def mesh(s, count, bevel=True, stop=None):
+        """count durakla ağ; bevel: pahlı köşeler (True, False ya da köşe listesi); stop: yolun kesildiği durak (gerisini katı verir). -> [(ağ, malzeme)]"""
+        e = len(s.P) - 1 if stop is None else stop
+        i = np.unique(np.searchsorted(s.cost, np.linspace(0, s.cost[e], count)).clip(0, e))
+        i[0], i[-1] = 0, e
         if s.cut is None:
             return s._skin(s.P, i, bevel, s.mats)
         i[np.abs(i - s.cut).argmin()] = s.cut
@@ -82,6 +84,7 @@ class Strip:
         P, N, L, d = P[i], s.N[i], s.L[i], s.d[i]
         c = P.shape[1]
         r = s.bevel * (np.isin(np.arange(c), bevel) if isinstance(bevel, (list, tuple)) else float(bevel))
+        r[s.smooth] = 0
         w = np.minimum(r[None], 0.42 * np.minimum(L, np.roll(L, 1, 1)))  # sıfıra inen yüzün köşesinde pah da kapanır
         rn = np.roll(r, -1)
         A = P + d * w[..., None]
@@ -97,12 +100,22 @@ class Strip:
             n += [na, nb]
             t.append(quad(o + np.arange(m), o + m + np.arange(m)))
 
+        soft = np.isin(np.arange(c), s.smooth)
+        S = _unit(np.roll(N, 1, 1) * np.maximum(np.roll(L, 1, 1), 1e-5)[..., None] + N * np.maximum(L, 1e-5)[..., None])[0]
         for j in range(c):
-            put(A[:, j], N[:, j], B[:, j], N[:, j], mats[j])
+            k = (j + 1) % c
+            put(A[:, j], S[:, j] if soft[j] else N[:, j], B[:, j], S[:, k] if soft[k] else N[:, j], mats[j])
             if rn[j] > 0:
                 k = (j + 1) % c
                 e = 0.6 * _unit(N[:, j] + N[:, k])[0]  # pahın iki ucu kendine doğru eğilir: arkası dönük yüzün normali kenarda siyah kıl çizmez
                 put(B[:, j], _unit(N[:, j] + e)[0], A[:, k], _unit(N[:, k] + e)[0], mats[j])
+        if s.cap and i[-1] == len(s.P) - 1:
+            q, h = P[-1], np.arange(1, c - 1)
+            z = _unit(s.P[-1].mean(0) - s.P[-9].mean(0))[0]
+            v, n, t = out.setdefault(mats[0], ([], [], []))
+            t.append(sum(map(len, v)) + np.stack([h * 0, h, h + 1], 1))
+            v.append(q)
+            n.append(np.tile(z, (c, 1)))
         res = []
         for mat, (v, n, t) in out.items():
             v, n, t = np.vstack(v), np.vstack(n), np.vstack(t)
@@ -125,7 +138,7 @@ def _weld(v, n, t):
 COUNT = (32, 15, 10, 5)
 
 
-def bridge(keys, shape, soft=0.010, mat='leg', bevel=0.0008, plug=None):
+def bridge(keys, shape, soft=0.010, mat='leg', bevel=0.0008, plug=None, **k):
     """Köprünün yarısı. keys satırı: (dış x, dış y, iç x, iç y, ön z, arka z, serbest ölçüler...), ortadan bacağın içindeki köke.
     shape(w, a) -> [(kenardan içten dışa uzaklık u, z)] köşeler; w: genişlik, a: anahtar sütunlarının durak değerleri (a[4] ön, a[5] arka). 15. sütun varsa kesitin geriye doğru eğimidir: arkadaki köprü lastiğin yuvarlağını izler."""
     _, y = track(keys, soft, odd=(0, 2))
@@ -137,7 +150,7 @@ def bridge(keys, shape, soft=0.010, mat='leg', bevel=0.0008, plug=None):
     P = np.stack([np.column_stack([I + e * (np.broadcast_to(u, w.shape))[:, None], np.broadcast_to(z, w.shape)]) for u, z in q], 1)
     if len(a) > 14:
         P[:, :, 1] += a[14][:, None] * (P[:, :, 2] - a[4][:, None])
-    q = Strip(P, mat, bevel, plug=plug)
+    q = Strip(P, mat, bevel, plug=plug, **k)
     q.keys = a  # tektac.py kemer: aynı kesitlerin katısı
     return q
 
