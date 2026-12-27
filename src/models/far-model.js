@@ -18,13 +18,16 @@ import { pack } from './packs.js';
 import { createRider } from './rider.js';
 import { SCALE } from './rider-build.js';
 import { B, BONE_COUNT, SIDE_N } from './rider-rig.js';
-import { simplify } from './simplify.js';
+import { openWorker } from '../core/worker.js';
+import { boil } from './far-soup.js';
+import code from './far-worker.js?isci';
 
 export const TARGET = 2900, LOW = 1900, TINY = 1000, CROWDED = [760, 340]; // düşük ayarda sahnenin bütün bütçesi 140 bin üçgendir. CROWDED: kalabalığın ortak ağının iki düzeyi (far-crowd.js)
 const NB = Object.keys(BONE).length, CORE = B.clav, ARM = B.f0a - B.clav, CLOTH = 24, ART = 96; // ARM: bir yanın parmaksız kemik sayısı; CLOTH, ART: örneklenen tuvaller (px): küçük, çünkü her örnek çevresinin ortalaması olsun
 /** Sürücü kemiği -> uzak ağın kemiği. Parmaklar ele katılır. */
 const TO = Array.from({ length: BONE_COUNT }, (_, i) => { if (i < CORE) return NB + i; const s = i >= CORE + SIDE_N ? 1 : 0, k = i - CORE - s * SIDE_N; return NB + CORE + s * ARM + (k < ARM ? k : B.hand - CORE); }), FROM = TO.flatMap((to, i) => (TO.indexOf(to) === i ? [i] : []));
-const oct = (a, b, o) => { let z = 1 - Math.abs(a) - Math.abs(b); const t = Math.max(-z, 0); a += a >= 0 ? -t : t; b += b >= 0 ? -t : t; const l = Math.hypot(a, b, z) || 1; o[0] = a / l; o[1] = b / l; o[2] = z / l; return o; };
+
+let helper = null; /** Ağır sadeleştirme ayrı çekirdekte yapılsın: odaya girilince bir kez. İşçi açılamazsa iş burada, karelere bölünür. */ export function hireFar() { if (code) helper ||= openWorker(code); }
 
 /** Küçük tuval -> okunabilir nokta dizisi { w, h, d }. big: çizildiği kat (küçültülürken ortalaması alınır). Tuval yoksa (testler) null. */
 function* pixels(w, h, big, paint) {
@@ -41,17 +44,8 @@ function* livery(id, o) {
 
 /** Bisikletin ve sürücünün lod 1 ağından ortak bir üçgen çorbası çıkarır, sadeleştirir, boyar. Üreteç (core/slice.js); dönüş BufferGeometry. toneOf(malzeme, uzak kemik, renk): üçgen kalabalıkta kişinin hangi rengini alır (far-crowd.js), [sıra, koyuluk]. */
 function* build(loadout, bike, rider, targets, toneOf = null) {
-  const parts = [bike.group.children[0], rider.group.children[0]].map(m => m.geometry), P = [], N = [], U = [], S = [], W = [], A = [], grp = [], heavy = [], I = [], tint = [], seen = new Map(), n3 = [0, 0, 0];
-  for (const [q, geo] of parts.entries()) {
-    const a = geo.attributes, p = a.position.array, n = a.normal.array, m = a.aMix.array, uv = (a.uv || a.aUv).array, idx = geo.index.array, main = geo.userData.main, scale = (q ? SCALE : BIKE_SCALE) / 32767, to = new Int32Array(p.length / 4).fill(-1);
-    const add = v => { // aynı yerdeki köşeler birleşir: dikiş yerinden açılmasın
-      let b0, b1 = 0, w = 1; if (q) { const s = a.skinIndex.array, k = a.skinWeight.array, j = v * 4; b0 = TO[s[j]]; w = k[j]; let w1 = 0; for (let i = 1; i < 4; i++) { const b = TO[s[j + i]], x = k[j + i]; if (b === b0) w += x; else if (x > w1) { b1 = b; w1 = x; } } w = w / (w + w1 || 1); if (w1 === 0) b1 = b0; } else b0 = b1 = m[v * 4 + 2] < NB ? m[v * 4 + 2] : 0;
-      const j = v * 4, key = (q ? 'r' : b0) + ',' + Math.round(p[j] / 20) + ',' + Math.round(p[j + 1] / 20) + ',' + Math.round(p[j + 2] / 20); oct(n[v * 2] / 32767, n[v * 2 + 1] / 32767, n3); let k = seen.get(key);
-      if (k === undefined) { k = grp.length; seen.set(key, k); P.push(p[j] * scale, p[j + 1] * scale, p[j + 2] * scale); N.push(0, 0, 0); S.push(b0, b1, w); A.push(m[j + 1]); grp.push(q ? 99 : b0); heavy.push(q ? (b0 === TO[B.head] ? 5 : 1.6) : 1); } for (let i = 0; i < 3; i++) N[k * 3 + i] += n3[i]; return k;
-    };
-    for (let i = 0; i < main; i += 3) { for (let j = 0; j < 3; j++) { const v = idx[i + j]; if (to[v] < 0) to[v] = add(v); I.push(to[v]); } const v = idx[i], w = idx[i + 1], x = idx[i + 2]; tint.push(q * 256 + m[v * 4]); U.push((uv[v * 2] + uv[w * 2] + uv[x * 2]) / 196605, (uv[v * 2 + 1] + uv[w * 2 + 1] + uv[x * 2 + 1]) / 196605, n[v * 2] + n[w * 2] + n[x * 2]); if (i % 2400 === 2397) yield; }
-  } yield;
-  const idx = Uint32Array.from(I), pos = Float32Array.from(P), levels = yield* simplify({ P: pos, I: idx, group: grp, tint, heavy, targets }); yield;
+  const parts = [bike.group.children[0], rider.group.children[0]].map((m, q) => { const { geometry: g } = m, a = g.attributes; return { p: a.position.array, n: a.normal.array, m: a.aMix.array, uv: (a.uv || a.aUv).array, idx: g.index.array, main: g.userData.main, scale: (q ? SCALE : BIKE_SCALE) / 32767, ...(q && { bone: a.skinIndex.array, weight: a.skinWeight.array }) }; }), work = { parts, targets, to: TO, head: TO[B.head], bikeBones: NB };
+  let soup = null; if (helper) { let done = false; helper.run('ag', work).then(v => { soup = v; done = true; }); while (!done) yield WAIT; } soup ||= yield* boil(work); yield; const { pos, N, U, S, A, tint, levels } = soup;
 
   // Boya: her üçgene bir renk. Malzemesi kendisinin, deseni küçük tuvalden
   const paint = bike.group.children[0].material.uniforms2.uPal.value.image, art = yield* livery(worn(loadout, 'bike').id, bike.spec); yield; const { g, J, Pn, list, names, spec } = rider.info;

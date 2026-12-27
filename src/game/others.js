@@ -3,7 +3,7 @@ import { clamp, damp, sat, smooth } from '../core/math.js';
 import { WAIT as WAIT_GPU, advance } from '../core/slice.js';
 import { createBike } from '../models/bike.js';
 import { createFarCrowd, tonesOf, toneOf } from '../models/far-crowd.js';
-import { bonesOf, createFarRider } from '../models/far-model.js';
+import { bonesOf, createFarRider, hireFar } from '../models/far-model.js';
 import { FAR_BONES } from '../models/lite-model.js';
 import { pack, packNames } from '../models/packs.js';
 import { createRider } from '../models/rider.js';
@@ -49,7 +49,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** Odaya ilk girişte: gölgelendiriciler sürüş başlamadan derlenir, kalabalığın ortak ağı kurulur. */
   async function open() {
     if (!from.solo && !slots.length) for (let i = 0; i < (quality.level === 'low' ? 1 : 2); i++) slots.push(slot()); // yarıştaki rakipler hep uzak modelledir: hareket ederler, bütçeleri dardır
-    if (opening) return; opening = true; const one = createFarRider({ quality, toneOf }), it = one.dressing(DEFAULT_LOADOUT), pause = () => new Promise(r => setTimeout(r)); scene.add(one.mesh); while (!advance(it, 6)) await pause(); crowd.start(one.mesh.geometry); plain = one;
+    if (opening) return; opening = true; hireFar(); const one = createFarRider({ quality, toneOf }), it = one.dressing(DEFAULT_LOADOUT), pause = () => new Promise(r => setTimeout(r)); scene.add(one.mesh); while (!advance(it, 6)) await pause(); crowd.start(one.mesh.geometry); plain = one;
     for (let i = 0; i < own; i++) { await pause(); const far = createFarRider({ quality, plain }); scene.add(far.mesh); owns.push({ far, q: null, look: '', done: false }); }
     const keep = [one.mesh, tags.mesh, crowd.meshes[0]].map(m => [m, m.visible]); for (const [m] of keep) m.visible = true; try { for (const [m] of keep) await renderer.compileAsync(m, camera, scene); } catch (e) { console.warn('öteki sürücüler derlenemedi', e); } for (const [m, v] of keep) m.visible = v; one.mesh.removeFromParent(); ready = true;
   }
