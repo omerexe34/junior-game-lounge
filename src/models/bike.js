@@ -22,7 +22,7 @@ import { DESIGN } from './bike-art.js';
 import { STYLE, materials } from './paint.js';
 import { treadMap } from './wheel.js';
 import { lay } from './trick-shape.js';
-import { swing } from './whip-shape.js';
+import { swing, swingToe } from './whip-shape.js';
 
 export { PEDAL } from './bike-build.js';
 const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında pay kalır
@@ -103,7 +103,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     } else for (const k of REAR) B[k].copy(frame);
     const carrier = o.fs ? B[o.axleOn === 'arm' ? BONE.arm : BONE.stay] : frame; B[BONE.wheelR].multiplyMatrices(frame, planar(_m, last.wheelR || 0, axleR, rear)); B[BONE.crank].multiplyMatrices(frame, planar(_m, crank, bb, bb));
     // Pedallar krankla dönmez; ayak bileği hareketi kadar salınır (+: burun aşağı)
-    const tilt = points.pedalAngle = 0.1 * Math.sin(crank), cl = o.crank;
+    const tilt = points.pedalAngle = 0.1 * Math.sin(crank) + (last.swing ? swingToe(last.swing) : 0), cl = o.crank;
     for (const e of SIDES) { jA[0] = bb[0]; jA[1] = bb[1] + e * cl; jB[0] = bb[0] - Math.sin(crank) * cl * e; jB[1] = bb[1] + Math.cos(crank) * cl * e; const M = B[e > 0 ? BONE.pedalL : BONE.pedalR].multiplyMatrices(frame, planar(_m, tilt, jA, jB)); points[e > 0 ? 'pedalL' : 'pedalR'].set(A.pedal.x * e, jA[0] + A.pedal.top, jA[1]).applyMatrix4(M); }
     const { lever } = A; B[BONE.leverL].multiplyMatrices(front, about(_m, lever.pL, lever.aL, lever.pull * sat(last.brakeF || 0))); B[BONE.leverR].multiplyMatrices(front, about(_m, lever.pR, lever.aR, lever.pull * sat(last.brakeR || 0)));
     if (o.jock0) {
