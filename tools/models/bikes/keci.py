@@ -35,14 +35,14 @@ CS = boru(_CS, *_CK, n=320, flat=False)
 
 
 def bogaz():
-    """Boğaz takviyesi (y, z): iki borunun arasını dolduran tek levha, arkası içbükey, üç deliği kafa borusuna doğru küçülür."""
+    """Boğaz takviyesi (y, z): iki borunun arasını dolduran tek levha, arkası içbükey, delikleri kafa borusuna doğru küçülür."""
     sd, stt = silu(DT, .0, .6), silu(TT, .0, .6); q = shapely.unary_union([sd, stt]).buffer(.0185, quad_segs=24).buffer(-.0185, quad_segs=24)
     a = q.difference(sd.union(stt)); a = max(a.geoms, key=lambda g: g.area) if hasattr(a, 'geoms') else a
     lev = a.buffer(.0090).intersection(q).intersection(shapely.Polygon([h(-.02, -.010)[1:], h(L + .02, -.010)[1:], h(L + .02, -.4)[1:], h(-.02, -.4)[1:]])); hol = []
     for f_ in (-.0430, -.0620, -.0840):  # delik ekseni: iki borunun ortası, çapı levhanın o yerdeki enine göre
         s_ = np.array([h(d, f_)[1:] for d in np.linspace(-.03, L, 160)]); ic = shapely.contains(a.buffer(.0003), shapely.points(s_))
         if ic.any(): r = np.linalg.norm(s_[ic][-1] - s_[ic][0]) / 2 - .0052; hol += [shapely.Point(s_[ic].mean(0)).buffer(min(r * .86, .0088), quad_segs=12)] if r > .0025 else []
-    return lev.buffer(-.0008).buffer(.0008), hol
+    return lev.buffer(-.0008).buffer(.0008), [d for d in hol if lev.buffer(-.0030).contains(d)]  # arka kenarı ısıran delik açılmaz
 
 
 def govde(f):
@@ -104,9 +104,10 @@ def dikisler(f):
     """İnce çelik TIG dikişleri."""
     HT, _ = kafa(o, R0, R1, RM, .0140, .0125, .0015); D = S.slab(dropout(), XA, XB, .0006); LV = S.slab(bogaz()[0], -.0030, .0030, .0004)
     K = S.slab(kulak()[0], .0612, .0670, .0008); arka = lambda c: c[2] < o.bb[2] + .003; yan = lambda c: c[0] > .0025
+    uc = lambda T: (lambda q: lambda c: yan(c) and c[2] > q)(bogaz()[0].intersection(silu(T, .0, .6).buffer(.0015)).bounds[1] + .0090)  # dikiş levhanın sivri ucuna varmadan biter
     dik(f, [(HT, DT, dict(lod=1)), (HT, TT, dict(lod=1)), (ST, TT, dict(lod=1)), (SHELL, DT, dict(keep=lambda c: c[2] > o.bb[2] - .003)),
         (SHELL, ST, dict(keep=arka)), (SHELL, CS, dict(ayna=1)), (ST, SS, dict(ayna=1, r=.0018, minlen=.012)), (HT, LV, dict(ayna=1, r=.0014, minlen=.01, keep=yan)),
-        (SS, D, dict(ayna=1, r=.0018)), (CS, D, dict(ayna=1, r=.0018)), (DT, LV, dict(ayna=1, r=.0014, keep=yan)), (TT, LV, dict(ayna=1, r=.0014, keep=yan)),
+        (SS, D, dict(ayna=1, r=.0018)), (CS, D, dict(ayna=1, r=.0018)), (DT, LV, dict(ayna=1, r=.0014, keep=uc(DT))), (TT, LV, dict(ayna=1, r=.0014, keep=uc(TT))),
         (SS, K, dict(r=.0017, keep=lambda c: c[0] < .0685))], r=.0025, pitch=.0027)
 
 
