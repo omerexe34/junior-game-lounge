@@ -11,9 +11,9 @@ import { sea } from './assist-look.js';
 export const SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2; const G = 12;
 const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1; // SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
 /** Dudaktan bu kadar saniye önce istenen zıplayış dudağa saklanır (assist.js). pop: basınca zıplayan düzen; öbüründe bırakınca zıplanır. */
-export const waitOf = (pop, k) => (pop ? 0.15 + 0.6 * gain('transfer', k) : 0.5 * gain('transfer', k));
+export const waitOf = (pop, k) => (pop ? 0.15 + 0.6 * Math.sqrt(gain('transfer', k)) : 0.5 * gain('transfer', k));
 /** Uçuş en çok ne kadar düzeltilir: düzeyin yardımı (fly) ve üstüne transfer ustalığı (data/skills.js). Boya dokunmaz: usta daha yükseğe değil, daha doğru yere uçar. */
-const HAND = 0.9; export const reachOf = (P, fly) => fly + HAND * gain('transfer', P.rules.skill?.transfer);
+const HAND = 0.9; export const reachOf = (P, fly) => { const g = gain('transfer', P.rules.skill?.transfer); return fly + HAND * (fly < 1 ? g : Math.sqrt(g)); }; // tam yardımın üstünde pay daha zor duyulur: ilk basamaklar büyük
 // Denenecek düzeltmeler, küçükten büyüğe: [ileri, yana] (-1..1)
 const TRY = []; for (const a of [0, -0.5, 0.5, -1, 1]) for (const b of [0, -0.5, 0.5, -1, 1]) TRY.push([a, b]);
 TRY.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]));
