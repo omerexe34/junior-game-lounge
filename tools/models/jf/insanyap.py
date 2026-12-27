@@ -2,7 +2,7 @@
 
   I = Insan(kim)   kim: {beden: insan.Beden sürgüleri, yuz: yuzboya KIM, sac, sacrenk, ust: {...}, alt: {...}, ayak: {...}, renk: {1: üst, 2: alt, 3: ek, 4: saç, 5: ten}}
   I.kademe(k)      -> {V, N, W, uv (atlasta), slot, koyu, parlak, T}
-Kademe 0 yakın (~1500 üçgen), 1 orta (~560), 2 uzak (~200), 3 en uzak (~90). Hepsi aynı halkalardandır, aynı dokuyu okur; sadeleştirici çalışmaz."""
+Kademe 0 yakın (1800-2000 üçgen), 1 orta (650-770), 2 uzak (250-290), 3 en uzak (~150). Hepsi aynı halkalardandır, aynı dokuyu okur; sadeleştirici çalışmaz."""
 import numpy as np
 import trimesh
 from trimesh.ray.ray_pyembree import RayMeshIntersector
@@ -34,7 +34,7 @@ class Parca:
 
 class Insan:
     def __init__(s, kim, aa=2):
-        s.kim = kim; S = s.S = sablon(); S.sifirla(); s.P = []; s.karo = {}; s.bas(); s.ust(); s.alt(); s.ayak()
+        s.kim = kim; S = s.S = sablon(); S.sifirla(); s.karart = {}; s.P = []; s.karo = {}; s.bas(); s.ust(); s.alt(); s.ayak()
         for f in kim.get('ek', []): f(s)
         s.O = Oturt(S, B_.Beden(**kim['beden'])); s.boy = float(s.O.V[:, 1].max()); s.kur()
     def ekle(s, *a, **k): s.P.append(Parca(*a, **k))
@@ -42,7 +42,7 @@ class Insan:
 
     # ------------------------------------------------------------ baş
     def bas(s):
-        S, k = s.S, s.kim; s.bas_ = g = K.bas(S); s.isr = YB.isaretler(S); s.kulak = [K.kulak(S, a) for a in (1, -1)]; h = k.get('sac'); s.sacb = None; bas = 0 if k.get('acik') else 1
+        S, k = s.S, s.kim; s.bas_ = g = K.bas(S, bool(s.kim.get('acik'))); s.isr = YB.isaretler(S); s.kulak = [K.kulak(S, a) for a in (1, -1)]; h = k.get('sac'); s.sacb = None; bas = 0 if k.get('acik') else 1
         if h: s.sac_, s.sacb = SC.sac(S, h, k.get('sackat', 1.))
         bl = k.get('baslik'); b2 = None
         if bl: s.bas2, b2 = SC.sac(S, bl)
@@ -81,7 +81,7 @@ class Insan:
     # ------------------------------------------------------------ üst giysi, kol, el
     def ust(s):
         S, u = s.S, {**dict(etek=.935, kol='kisa', yaka=0., genis=0., bol=0., band=.0), **s.kim.get('ust', {})}; b = u['bol']; n = [.021 + b, .018 + b * 1.2, .012 + b, .010 + b * .7, .008 + b * .4, .006 + b * .3, .006, .007]; g, ag = K.ust(S, u['etek'], n, u['yaka'], u['genis']); C = list(range(13))
-        s.ekle('ust', g, [(None, None), ([1, 3, 5, 6, 8, 9], C), ([1, 3, 5, 7, 9], C), ([1, 5, 9], [0, 2, 3, 4, 6, 8, 9, 10, 12])], 'ust', u.get('yuva', UST), .06, at=lambda q: K.ust_at)
+        s.ekle('ust', g, [(None, None), ([1, 3, 5, 6, 8, 9], C), ([1, 3, 7, 9], C), ([1, 7, 9], C)], 'ust', u.get('yuva', UST), .06, at=lambda q: K.ust_at)
         for g_, a in ((0, 3), (1, 5)):  # koltuk altı kolla biraz kalkar
             i = g.id[GS_['r0']][9 if g_ == 0 else 3]; S.w[i] = (lambda a: lambda w: w * .80 + np.eye(13)[a] * .20)(a)
         for r, c in ((0, .30), (1, .30), (2, .60)):  # etek ucu kalçayla durur, oturunca bacakla kalkıp diş diş olmaz
@@ -89,7 +89,7 @@ class Insan:
         # yaka: boyun çevresinde kalınlığı olan ince bant; her köşesi boynun eksenine doğru içeri ve biraz yukarıdadır
         G = g.id; yol = [G[8][0], G[8][1], G[9][1], G[8][5], G[8][6], G[8][7], G[9][11], G[8][11]]; m = np.array([0, 0, .012]); y1, y2 = [], []
         for j, i in enumerate(yol):
-            P = S.yer(i); d = (m - P) * [1, 0, 1]; d = d / np.linalg.norm(d); yan = j in (2, 6); y1.append(S.kopya(i, d=tuple(d * .0035 + [0, (.0080 if yan else .0065) + u['band'], 0]))); y2.append(S.kopya(i, d=tuple(d * .0075 + [0, (.0070 if yan else .0) + u['band'] * .8, 0])))
+            P = S.yer(i); d = (m - P) * [1, 0, 1]; d = d / np.linalg.norm(d); yan = j in (2, 6); y1.append(S.kopya(i, d=tuple(d * (.0055 if yan else .0035) + [0, (.0030 if yan else .0065) + u['band'], 0]))); y2.append(S.kopya(i, d=tuple(d * (.0110 if yan else .0075) + [0, (.0010 if yan else .0) + u['band'] * .8, 0])))
         kap = lambda L: L + [L[0]]; U = np.linspace(0, 1, 9); s.ekle('yaka', Izgara([kap(yol), kap(y1), kap(y2)], [[(a, v) for a in U] for v in (.345, .335, .325)]), [([0, 1, 2], None), ([0, 2], None), None, None], 'ust', u.get('yuva', UST), .06, sis=False, yon=lambda V, T: V[T].mean(1) * [0, 1, 0] + [0, -.02, .012])
         kol = u['kol']; s.kolboy = kol
         for a in (1, -1):
@@ -97,9 +97,9 @@ class Insan:
             if kol == 'yok': ten = ['omuz', .30, .62, .86, 1., 1.13, 1.45, 1.95]; tn = [.0] * 8; bas = ag[a]
             else:
                 bas = None
-                sat, pay = {'kisa': (['omuz', .33, .60], [.008, .011, .015]), 'yarim': (['omuz', .33, .62, .84], [.008, .011, .014, .016]), 'uzun': (['omuz', .33, .60, .86, 1., 1.13, 1.45, 1.88], [.008, .010, .010, .011, .012, .012, .012, .011])}[kol]; pay = [p + b * .5 for p in pay]; ids, V = K.kol(S, a, sat, ag[a], pay, ic=.007); m = len(ids); R = {'kisa': ([0, 1, 3], [0, 3], [1, 3]), 'yarim': ([0, 1, 3, 4], [0, 4], [1, 4]), 'uzun': ([0, 1, 3, 5, 8], [0, 5, 8], [1, 8])}[kol]
+                sat, pay = {'kisa': (['omuz', .33, .60], [.008, .011, .015]), 'yarim': (['omuz', .33, .62, .84], [.008, .011, .014, .016]), 'uzun': (['omuz', .33, .60, .86, 1., 1.13, 1.45, 1.88], [.008, .010, .010, .011, .012, .012, .012, .011])}[kol]; pay = [p + b * .5 for p in pay]; ids, V = K.kol(S, a, sat, ag[a], pay, ic=.007); m = len(ids); R = {'kisa': ([0, 1, 3], [0, 3], [0, 3]), 'yarim': ([0, 1, 3, 4], [0, 4], [0, 4]), 'uzun': ([0, 1, 3, 5, 8], [0, 5, 8], [0, 8])}[kol]
                 s.ekle('ust', K.kapa(ids, V, a, uv), [(None, None)] + [(r, K.kesit(a, K8[q + 1])) for q, r in enumerate(R)], 'ust', u.get('yuva', UST), .06); ten, tn = {'kisa': ([.50, .86, 1., 1.13, 1.45, 1.95], [-.002] + [0.] * 5), 'yarim': ([.76, 1., 1.13, 1.45, 1.95], [-.002] + [0.] * 4), 'uzun': ([1.78, 1.95], [-.003, 0.])}[kol]
-            ids, V = K.kol(S, a, ten, bas, tn); (e, ev), (bp, bv) = K.el(S, a, ids[-1]); n0 = len(ids); ids += e[1:]; V = [v * .60 for v in V] + [.60 + v * .40 for v in ev[1:]]; son = len(ids) - 1; dir_ = ten.index(1.) + (bas is not None) if 1. in ten else 0; R = [sorted({0, dir_, n0 - 1, n0 + 1, son - 1, son}), sorted({0, dir_, n0 - 1, son}), [0, son]]; q = K.kapa(ids, V, a, lambda p, v: (p * .8, 1 - v)); s.ekle('kol', q, [(None, None)] + [(r, K.kesit(a, K8[i + 1])) for i, r in enumerate(R)], 'ten', TEN, .14)
+            ids, V = K.kol(S, a, ten, bas, tn); (e, ev), (bp, bv) = K.el(S, a, ids[-1]); n0 = len(ids); ids += e[1:]; V = [v * .60 for v in V] + [.60 + v * .40 for v in ev[1:]]; son = len(ids) - 1; dir_ = ten.index(1.) + (bas is not None) if 1. in ten else 0; R = [sorted({0, dir_, n0 - 1, n0 + 1, son - 1, son}), sorted({0, dir_, n0 + 1, son}), [0, n0 + 1, son]]; q = K.kapa(ids, V, a, lambda p, v: (p * .8, 1 - v)); s.ekle('kol', q, [(None, None)] + [(r, K.kesit(a, K8[i + 1])) for i, r in enumerate(R)], 'ten', TEN, .14)
             w = [0, 1, 2, 3, 0]; w = w if a > 0 else w[::-1]; s.ekle('bp', Izgara([[r[i] for i in w] for r in bp], [[(.82 + .16 * i / 4, .40 * (1 - v)) for i in range(5)] for v in bv], ayna=2), [(None, None), ([0, 3], None), None, None], 'ten', TEN, .14, sis=False)
 
     # ------------------------------------------------------------ alt giysi, bacak
@@ -107,7 +107,7 @@ class Insan:
         S, u = s.S, {**dict(tur='pantolon', bol=0., boy=None), **s.kim.get('alt', {})}; t, b = u['tur'], u['bol']; s.altur = t
         if t == 'etek': return s.etek(u)
         pz, ag = K.pelvis(S, n=(.003, .007 + b * .5, .010 + b * .7)); C12 = list(range(13)); s.ekle('alt', pz, [(None, None), ([1, 2], tum([0, 2, 3, 4, 6], 6)), ([1, 2], tum([1, 3, 5], 6) + ([])), ([1, 2], tum([1, 3, 5], 6))], 'alt', ALT, .06, sis=False); kapa = tum([1, 3, 5], 6); s.P[-1].kad[2] = s.P[-1].kad[3] = ([1, 2], [1, 3, 5, 7, 9, 11]); x = ag[1][0]; G = pz.id
-        s.ekle('alt', Izgara([[G[1][11], G[1][1]], [G[2][11], G[2][1]], [x, x], [G[2][5], G[2][7]]], [[pz.uv[1][11], pz.uv[1][1]], [pz.uv[2][11], pz.uv[2][1]], [(.5, .8)] * 2, [pz.uv[2][5], pz.uv[2][7]]], ayna=0), [None, None, (None, None), (None, None)], 'alt', ALT, .06, sis=False)
+        s.ekle('alt', Izgara([[G[1][11], G[1][1]], [G[2][11], G[2][1]], [x, x], [G[2][7], G[2][5]]], [[pz.uv[1][11], pz.uv[1][1]], [pz.uv[2][11], pz.uv[2][1]], [(.5, .8)] * 2, [pz.uv[2][7], pz.uv[2][5]]], ayna=0), [None, None, (None, None), (None, None)], 'alt', ALT, .06, sis=False, yon=orta)
         for a in (1, -1):
             if t == 'pantolon': sat = [.26, .55, .85, 1., 1.15, 1.35, 1.70, u['boy'] or 1.96]; p = [.010, .010, .010, .011, .012, .012, .016, .020]; p = [q + b * k for q, k in zip(p, (.7, .9, 1, 1, 1.1, 1.2, 1.6, 1.8))]; R = ([0, 2, 4, 6, 8], [0, 4, 8], [0, 8])
             else: sat = [.26, (u['boy'] or .72) * .72, u['boy'] or .72]; p = [.012 + b * .8, .016 + b, .021 + b * 1.2]; R = ([0, 2, 3], [0, 3], [0, 3])
@@ -128,13 +128,13 @@ class Insan:
                     dal = 1 + .035 * t * np.cos(c * np.pi) * (0 < c < 6); p = np.array([g * rx * np.sin(a) * dal, y, zc + rz * np.cos(a) * dal]); b = S.yakin(p * [1, 1, 1] if abs(p[0]) > .02 else p + [.03 * g, 0, 0]); i = S.ekle(b, d=tuple(p - b[2])); k = 1. if t > .2 else .0; sol = .5 + .5 * np.clip(1.7 * np.sin(a), -1, 1) * g; w = np.zeros(13); w[0] = 1 - k; w[7] = k * sol; w[9] = k * (1 - sol); S.w[i] = w; q.append(i)
                 h.append(tuple(q) if c not in (0, 6) else (q[0],) * 2)
             ids.append(h); V.append(1 - .96 * j / 4)
-        ids.append([tuple(S.kopya(i, n=-.0, d=(0, .012, 0)) for i in q) for q in ids[-1]]); V.append(.0); o = S.ekle(S.yakin([0, boy + .06, .016]), d=tuple(np.array([0, boy + .06, .016]) - S.yakin([0, boy + .06, .016])[2])); w = np.zeros(13); w[7] = w[9] = .5; S.w[o] = w; ids.append([(o, o)] * 7); V.append(.02)  # astar: eteğin ağzı kapalıdır, oturunca içi görünmez
+        ids.append([tuple(S.kopya(i, n=-.0, d=(0, .012, 0)) for i in q) for q in ids[-1]]); V.append(.0); o = S.ekle(S.yakin([0, boy + .06, .016]), d=tuple(np.array([0, boy + .06, .016]) - S.yakin([0, boy + .06, .016])[2])); w = np.zeros(13); w[7] = w[9] = .5; S.w[o] = w; s.karart = {i: .22 for q in ids[-1] + [(o,)] for i in q}; ids.append([(o, o)] * 7); V.append(.02)  # astar: eteğin ağzı kapalıdır, oturunca içi görünmez
         for h in ids: h[0], h[6] = (h[0][0],) * 2, (h[6][0],) * 2
-        U = [0, .095, .175, .25, .325, .405, .5]; g = Izgara([K.cift(h) for h in ids], [[(.5 - U[c], v) for c in range(6, 0, -1)] + [(.5 + U[c], v) for c in range(7)] for v in V]); s.ekle('alt', g, [(None, None), ([1, 2, 4], tum([0, 1, 3, 5, 6], 6)), ([1, 4], tum([0, 2, 4, 6], 6)), ([1, 4], tum([0, 3, 6], 6))], 'alt', ALT, .06)
+        U = [0, .095, .175, .25, .325, .405, .5]; g = Izgara([K.cift(h) for h in ids], [[(.5 - U[c], v) for c in range(6, 0, -1)] + [(.5 + U[c], v) for c in range(7)] for v in V]); s.ekle('alt', g, [(None, None), ([0, 2, 4, 6], tum([0, 1, 3, 5, 6], 6)), ([0, 2, 4, 6], tum([0, 2, 4, 6], 6)), ([0, 4], tum([0, 3, 6], 6))], 'alt', ALT, .06)
         for a in (1, -1): s.bacak(a, np.clip((.90 - boy) / .40 - .22, .3, 1.2))
     def ayak(s):
         u = s.kim.get('ayak', {})
-        for a in (1, -1): g = K.ayakkabi(s.S, a, u.get('taban', .024), bilek=u.get('bilek', .105)); s.ekle('ayak', g, [(None, None), ([1, 2, 3, 4], [0, 2, 3, 5, 7, 8, 10]), ([1, 3, 4], [0, 3, 5, 7, 10]), ([1, 4], [0, 3, 7, 10])], 'ayak', u.get('yuva', 0), .20, sis=False, yon=orta, oku=lambda uv: uv * [.60, 1])
+        for a in (1, -1): g = K.ayakkabi(s.S, a, u.get('taban', .024), bilek=u.get('bilek', .105)); s.ekle('ayak', g, [(None, None), ([1, 2, 3, 4], [0, 2, 3, 5, 7, 8, 10]), ([1, 4], [0, 3, 5, 7, 10]), ([1, 4], [0, 3, 7, 10])], 'ayak', u.get('yuva', 0), .20, sis=False, yon=orta, oku=lambda uv: uv * [.60, 1])
 
     # ------------------------------------------------------------ hepsi bir arada
     def kur(s):
@@ -156,7 +156,7 @@ class Insan:
         for g, N in s.N.items():
             i = np.unique(np.concatenate([q[0].ravel() for k in range(4) for p, q in zip(s.P, s.par[k]) if p.grup == g])).astype(int); a = np.zeros(len(i)); w = np.zeros(len(i))
             for v in d: c = N[i] @ v; m = c > .05; w += m * c; a[m] += c[m] * ~I.intersects_any((O.V[i] + N[i] * .006)[m], np.tile(v, (m.sum(), 1)))
-            q = np.ones(n); q[i] = a / np.maximum(w, 1e-9); s.ao[g] = q
+            q = np.ones(n); q[i] = a / np.maximum(w, 1e-9); s.ao[g] = q; [q.__setitem__(i, min(q[i], b)) for i, b in s.karart.items()]
         s.kay = [np.zeros((n, 3))] + [s.sisir(k) for k in (1, 2, 3)]
     def sisir(s, k):
         """Halkadan sütun çıkınca çokgen küçülür: kalan köşeler halkanın ortasından dışa itilir, alan aynı kalır; kol incelmez, baş daralmaz."""

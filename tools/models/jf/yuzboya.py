@@ -90,7 +90,7 @@ def yuz(Y, O, isr, kim, kulak=None):
 def _sakal(X, y, z, L, k, B):
     """-> (sakalın örtüsü, tıraş gölgesinin örtüsü). Üst çizgi favoriden yanağın altına yayla iner, bıyık dudağın çevresinde sakala kavuşur."""
     by, kx, sx = L['agiz'][1], L['agiz'][0], L['sak'][0]; t = np.clip((X - kx) / (sx - kx), 0, 1.3); yan = by - .001 + (L['sak'][1] - by - .010) * t ** 1.75; n = .0011 * _gurultu(B, 800, 3); alt = L['cene'][1] - .026 + np.clip(X - .012, 0, 1) * .62; m = smooth(.0030, -.0030, y - yan + n) * smooth(alt - .006, alt + .006, y + n) * smooth(L['goz'][2] - .100, L['goz'][2] - .088, z) * smooth(sx + .012, sx + .006, X + n)
-    on_ = z > L['goz'][2] - .06; oy = (L['altd'][1] + L['ustd'][1]) / 2; dud = np.hypot(X / (kx + .0010), (y - oy) / ((L['ustd'][1] - L['altd'][1]) / 2 + .0014)); m = m * smooth(1.0, 1.10, dud + n * 20); bu = L['ustd'][1] + .0082 - .10 * np.clip(X - .010, 0, 1) - .55 * np.clip(X - kx + .003, 0, 1); biy = on_ * smooth(.0016, -.0012, y - bu + n) * smooth(1.0, 1.10, dud + n * 20) * smooth(by - .012, by - .004, y) * smooth(kx + .0085, kx + .0045, X) * (1 - .55 * smooth(.0022, .0006, X) * smooth(L['ustd'][1] + .001, L['ustd'][1] + .003, y))
+    on_ = z > L['goz'][2] - .06; oy = (L['altd'][1] + L['ustd'][1]) / 2; dud = np.hypot(X / (kx + .0002), (y - oy) / ((L['ustd'][1] - L['altd'][1]) / 2 + .0004)); m = m * smooth(1.0, 1.10, dud + n * 20); bu = L['ustd'][1] + .0082 - .10 * np.clip(X - .010, 0, 1) - .55 * np.clip(X - kx + .003, 0, 1); biy = on_ * smooth(.0016, -.0012, y - bu + n) * smooth(1.0, 1.10, dud + n * 20) * smooth(by - .012, by - .004, y) * smooth(kx + .0085, kx + .0045, X) * (1 - .55 * smooth(.0022, .0006, X) * smooth(L['ustd'][1] + .001, L['ustd'][1] + .003, y))
     tip = k['sakaltip']; tam = np.maximum(m, biy)
     if tip == 'keci': tam = np.maximum(m * smooth(kx + .006, kx + .002, X + n), biy)
     if tip == 'biyik': tam = biy
@@ -102,7 +102,7 @@ def _agiz(C, x, X, y, L, k, on, kar, mul):
     if k['disli']:  # açık gülüş: dişler tek beyaz kuşak, altında dudak
         ac = k['disli'] * .0085; da = ym - ac * np.clip(1 - (t / .92) ** 2.6, 0, 1); m = smooth(.95, .88, t) * on * smooth(da - .0006, da + .0006, y) * smooth(ym + .0006, ym - .0002, y); C = kar(C, [.30, .10, .10], m); dis = m * smooth(ym - ac * .72 - .0006, ym - ac * .72 + .0004, y) * smooth(.86, .74, t); C = kar(C, np.array([.95, .93, .88]) * (1 - .22 * t[:, None] ** 3), dis); al2 = smooth(da + .0005, da - .0003, y) * smooth(da - .0062 * np.clip(1 - t ** 2.2, 0, 1) - .0006, da - .0062 * np.clip(1 - t ** 2.2, 0, 1) + .0006, y) * ic; C = kar(C, r * 1.04, al2 * .9)
     else: C = mul(C, [.36, .22, .22], ic * smooth(1.02, .90, t) * _hat(y - ym, .00045, .0007) * .92)
-    C = mul(C, [.66, .55, .52], on * (.35 + .35 * g) * _egri(X - kx * 1.03, y - ym - .0002, (.0028, .0024))); return mul(C, [.80, .72, .70], .40 * on * _egri(X, y - alt + .0036, (.013, .0030)))
+    C = mul(C, [.66, .55, .52], on * (.30 + .18 * min(g, 1.)) * _egri(X - kx * 1.03, y - ym - .0002, (.0028, .0024))); return mul(C, [.80, .72, .70], .40 * on * _egri(X, y - alt + .0036, (.013, .0030)))
 
 def _goz(C, x, X, y, L, k, on, kar, mul, olc):
     """Göz: kapaklar iki yay, içinde ak, iris, bebek, ışık; üst kirpik koyu kalın hat, alt kirpik ince."""

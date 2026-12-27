@@ -26,7 +26,7 @@ def _yan(*y): return [v if v == '=' else ('r', a, v) for a, v in zip(_A, y)]
 BAS_SATIR = [
     ('gogus', [('f', 0, 1.375), ('f', .022, 1.380), ('f', .044, 1.392), ('f', .064, 1.415), ('f', .078, 1.440)] + ['+'] * 5),
     ('boyunalt', [('b', a, y) for a, y in zip(_B, [1.440, 1.441, 1.444, 1.452, 1.460, 1.468, 1.474, 1.480, 1.484, 1.486])]),
-    ('boyun', [('b', a, y) for a, y in zip(_B, [1.500, 1.500, 1.502, 1.506, 1.512, 1.518, 1.524, 1.528, 1.530, 1.532])]),
+    ('boyun', [('b', a, y) for a, y in zip(_B, [1.500, 1.500, 1.503, 1.509, 1.518, 1.527, 1.533, 1.536, 1.537, 1.538])]),
     ('ceneici', [('u', 0, .108), ('u', .012, .108), ('u', .023, .104), ('y', .034, 1.527, .087), ('y', .047, 1.540, .066), ('y', .054, 1.550, .046), ('y', .058, 1.553, .026)] + _yan(0, 0, 1.554, 1.554, 1.554)[2:]),
     ('cene', [('f', 0, 1.5305), ('f', .013, 1.531), ('f', .025, 1.534), ('f', .037, 1.541), ('f', .049, 1.555)] + _yan(1.570, 1.584, 1.580, 1.578, 1.578)),
     ('cukur', [('f', 0, 1.550), ('f', .012, 1.550), ('f', .024, 1.553), ('f', .037, 1.560), ('f', .050, 1.574)] + _yan(1.590, 1.604, '=', '=', '=')),
@@ -55,8 +55,8 @@ def yuzuv(ad, h, c, x, y):
     if ad == 'tac': v = 1.
     u = .33 * np.arcsin(min(abs(x), .0735) / .075) / np.arcsin(.066 / .075) if h == 'f' else [0, .045, .10, .17, .255, .335, .385, .425, .462, .5][c]
     return u, v
-def bas(S):
-    """Baş ızgarası: 19 satır, 19 sütun (yarımı 10)."""
+def bas(S, acik=False):
+    """Baş ızgarası: 19 satır, 19 sütun (yarımı 10). acik: göğsü açık giysi (tenin kendisi görünür); değilse boyun yakanın içine düz iner, omza yayılmaz."""
     ids, uvs = [], []; yer = {}
     for r, (ad, H) in enumerate(BAS_SATIR):
         sat, uv = [], []
@@ -71,10 +71,10 @@ def bas(S):
                 elif t == 'u': h = S.isin([g * q[1], 1.40, q[2]], [0, 1, 0])
                 elif t == 'y': h = S.yakin([g * q[1], q[2], q[3]], 'govde')
                 elif t == 'r': a = rad(q[1]); h = S.isin([0, q[2], .045], [g * np.sin(a), 0, np.cos(a)], 'bas')
-                elif t == 'b': a = rad(q[1]); h = S.isin([0, q[2], .030], [g * np.sin(a), 0, np.cos(a)], 'govde')
+                elif t == 'b': a = rad(q[1]); h = S.isin([0, q[2] if acik or ad != 'boyunalt' else BAS_SATIR[2][1][c][2], .030], [g * np.sin(a), 0, np.cos(a)], 'govde')
                 elif t == 't': h = S.isin([0, 1.6, .035], [0, 1, 0]) if 'tac' not in yer else yer['tac']
                 if t == 't': yer.setdefault('tac', h)
-                cif.append(S.ekle(h, n=-.013 if ad == 'boyunalt' else 0., d=(0, -.0065, .0005) if t == 'g' else (0, 0, 0), bolge=BAS))
+                in_ = ad == 'boyunalt' and not acik; cif.append(S.ekle(h, n=-.004 if in_ else 0., d=(0, -.0065, .0005) if t == 'g' else (0, -.058, -.012) if in_ else (0, 0, 0), bolge=BAS)); in_ and S.w.__setitem__(cif[-1], np.eye(13)[1])
             sat.append((cif[0], cif[-1])); x, y = (q[1], q[2]) if t in 'fg' else (0, q[2] if t in 'rb' else 0); u, v = yuzuv(ad, 'f' if t in 'fg' else t, c, x, y if t != 'g' else 1.637); uv.append(((.5 + u) * KULAK_PAY, (.5 - u) * KULAK_PAY, v))
         ids.append(sat); uvs.append(uv)
     t0 = ids[-1][0]
@@ -108,7 +108,7 @@ def ust(S, etek=.935, n=(.021, .018, .012, .010, .008, .006, .006, .006), yaka=0
          ('r1', 0): on(0, 1.340), ('r1', 1): on(.082, 1.342), ('r1', 2): on(.153, 1.352), ('r1', 4): ark(.155, 1.355), ('r1', 5): ark(.080, 1.350), ('r1', 6): ark(0, 1.350),
          ('r2', 0): on(0, 1.392 - yaka * .5), ('r2', 1): on(.074 + genis * .3, 1.396), ('r2', 2): on(.165, 1.398), ('r2', 4): ark(.168, 1.402), ('r2', 5): ark(.075, 1.410), ('r2', 6): ark(0, 1.415),
          ('r3', 0): on(0, 1.448 - yaka), ('r3', 1): on(.049 + genis, 1.458 - yaka * .35), ('r3', 2): on(.171, 1.434), ('r3', 4): ark(.172, 1.438), ('r3', 5): ark(.052 + genis, 1.488), ('r3', 6): ark(0, 1.492),
-         ('r4', 1): up(.071 + genis, .010), ('r4', 2): up(.174, .016)}
+         ('r4', 1): up(.0645 + genis, .010), ('r4', 2): up(.174, .016)}
     nn = {'r0': n[4], 'r1': n[5], 'r2': n[6], 'r3': n[7], 'r4': n[7]}
     for (r, c), f in P.items(): ids[GS[r]][c] = iki(f, nn[r])
     for c in (0, 6): ids[GS['r4']][c] = ids[GS['r3']][c]

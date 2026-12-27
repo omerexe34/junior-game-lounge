@@ -9,7 +9,7 @@ export { ROOT, root, setRoot, skeleton, solve } from './life-bones.js';
  * Canlıların ortak iskeleti: yüzlerce kemik tek SkinnedMesh'te toplanır (kaç canlı olursa olsun 1 çizim çağrısı).
  * Kemikler THREE.Bone değildir; matrisler doğrudan dokuya yazılır. Dinlenme pozunda her kemiğin dönüşü birimdir.
  * Her canlının dört kademesi vardır: 1 ayrıntılı, 2 kaba, 3 uzaktan (birkaç yüz üçgen), 4 çok uzaktan (birkaç piksellik karaltı: 3.'nün köşeleri bir kez daha kümelenir); 0 görünmez.
- * Hazır modellerin (life-pack.js) kademeleri kendi köşeleriyle gelir ve dokuludur; yontma ile çizilenlerinki aynı köşelerin kümelenmesidir.
+ * Hazır modellerin (life-pack.js) kademeleri kendi köşeleriyle gelir ve dokuludur, dördüncüsü de elle kurulmuşsa kümeleme yapılmaz; yontma ile çizilenlerinki aynı köşelerin kümelenmesidir.
  */
 const I = new THREE.Matrix4();
 /** Çizilecekler listesi en çok bu sıklıkta (sn) yeniden dizilir; görüş hacmi ve kademe sınırları payını buna göre bırakır. */
@@ -42,7 +42,7 @@ export class Rig {
     const g = this.geometry(), pos = g.attributes.position.array, col = this.buf.c, si = this.si, all = g.index.array;
     const q8 = v => (Math.min(1, Math.sqrt(Math.max(0, v))) * 7.9) | 0, tone = v => si[v * 4] * 512 + q8(col[v * 3]) * 64 + q8(col[v * 3 + 1]) * 8 + q8(col[v * 3 + 2]);
     const paint = g.attributes.color.array, limb = g.attributes.skinIndex.array, coat = v => limb[v * 4] * 64 + (paint[v * 4] >> 6) * 16 + (paint[v * 4 + 1] >> 6) * 4 + (paint[v * 4 + 2] >> 6);
-    const levels = this.ranges.map(R => { if (R.lods) { const L = R.lods.map(([a, b]) => all.subarray(a, b)); return L.length < 3 ? L : [...L, clusterIndex(pos, L[2], R.car ? 0.3 : 0.17, coat)]; } /* küçük kuşun kademesi iki, daha azı görünmez */ const near = all.subarray(R[0], R[1]); return [near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone), clusterIndex(pos, near, far * 1.5, tone)]; });
+    const levels = this.ranges.map(R => { if (R.lods) { const L = R.lods.map(([a, b]) => all.subarray(a, b)); return L.length !== 3 ? L : [...L, clusterIndex(pos, L[2], R.car ? 0.3 : 0.17, coat)]; } /* küçük kuşun kademesi iki, daha azı görünmez */ const near = all.subarray(R[0], R[1]); return [near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone), clusterIndex(pos, near, far * 1.5, tone)]; });
     this.buf = this.si = this.sw = this.packs = null; return { bones: this.bones, dyes: this.dyes, points: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, a.array])), levels };
   }
   mesh(name, material, look) { return rigMesh(this.cook(look), name, material, look); }
@@ -58,7 +58,7 @@ export class Rig {
           P.set(l.p, o * 3); N.set(l.n, o * 4); C.set(l.c, o * 4); F.set(l.f, o * 4); for (let v = 0; v < l.nv; v++) { S[(o + v) * 4] = base + l.bone[v]; W[(o + v) * 4] = 255; }
           const a = at; for (let k = 0; k < l.i.length; k++) I0[at++] = l.i[k] + o; o += l.nv; return [a, at];
         }
-        const T = [0, 1, 2, 3, 4].map(k => { const c = tint(q, k), x = Math.min(255, Math.ceil((Math.max(1, ...c) - 1) / 7 * 255)); return [...c.map(e => Math.sqrt(Math.min(1, e / (1 + x * 7 / 255)))), x]; }); P.set(l.p, o * 3);
+        const T = [0, 1, 2, 3, 4, 5].map(k => { const c = tint(q, k), x = Math.min(255, Math.ceil((Math.max(1, ...c) - 1) / 7 * 255)); return [...c.map(e => Math.sqrt(Math.min(1, e / (1 + x * 7 / 255)))), x]; }); P.set(l.p, o * 3);
         for (let v = 0; v < l.nv; v++) {
           const k = o + v, j = k * 4, s = l.s[v], c = T[s & 7], d = (s >> 3) / 31 * 255, w = Math.round(l.w[v] * 255 / 63); for (let e = 0; e < 3; e++) { N[j + e] = l.n[v * 3 + e]; C[j + e] = Math.min(255, c[e] * d); } C[j + 3] = 255; if (l.rgb) { const a = l.u[v], b = l.v[v]; C[j] *= HALF[a >> 5]; C[j + 1] *= HALF[(a & 31) << 3 | b >> 8]; C[j + 2] *= HALF[b & 255]; } if (dyed && (s & 7) === dyed) { const a = l.u[v], b = l.v[v]; at0.push(k); shade.push(...(l.rgb ? [HALF[a >> 5], HALF[(a & 31) << 3 | b >> 8], HALF[b & 255]] : [1, 1, 1]).map(e => e * d)); }
           F[j] = l.gloss[v]; F[j + 1] = l.rgb ? 0 : 255; F[j + 3] = c[3]; S[j] = base + (l.bone[v] & 15); S[j + 1] = base + (l.bone[v] >> 4); W[j] = 255 - w; W[j + 1] = w; if (!l.rgb) { U[k * 2] = l.u[v] * 8.0009; U[k * 2 + 1] = l.v[v] * 8.0009; }
