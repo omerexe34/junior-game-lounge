@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createBike } from '../../src/models/bike.js';
 import { pictureOf } from '../../src/models/bike-kit.js';
+import { BONE } from '../../src/models/bike-spec.js';
+import { DRIVES, STOCK_DRIVE } from '../../src/models/drive-kit.js';
 import { SCALE } from '../../src/models/builder.js';
 import { pack } from '../../src/models/packs.js';
 import { image, imageNames } from '../../src/models/images.js';
@@ -21,8 +23,8 @@ function partShot(i, dir, keep, { bring = null, roll = 0 } = {}) {
   const bike = i.bike || KIN.find(id => fits(i, byId[id])), b = createBike({ ...DEFAULT_LOADOUT, bike, [i.slot]: byId[i.id] ? i.id : FACTORY[i.slot] }, { quality: { level: 'high' } }); b.update({ crank: 0, steer: 0, wheelF: 0.2, wheelR: 0.2 });
   const mats = b.mats, g = b.group.children[0].geometry, I = g.index.array, M = g.attributes.aMix.array, P = g.attributes.position.array, at0 = P.slice(), parts = g.userData.parts, k = SCALE / 32767, out = [];
   for (let t = 0, at = 0; t < g.userData.main; t += 3) {
-    while (parts[at + 1]?.[1] <= t) at++; const slot = parts[at][0], v = I[t] * 4, mat = mats[M[v]], p = [at0[v] * k, at0[v + 1] * k, at0[v + 2] * k]; if (!keep(slot, mat, p, b.points, g.attributes.aUv.array[I[t] * 2] >> 8)) continue; const d = bring?.(slot, mat, p, b.points);
-    if (bring && [1, 2].some(e => { const c = I[t + e] * 4; return !bring(slot, mat, [at0[c] * k, at0[c + 1] * k, at0[c + 2] * k], b.points) !== !d; })) continue; // iki parçayı bağlayan üçgen (hortum) kayınca kare boyu uzuyordu
+    while (parts[at + 1]?.[1] <= t) at++; const slot = parts[at][0], v = I[t] * 4, mat = mats[M[v]], p = [at0[v] * k, at0[v + 1] * k, at0[v + 2] * k]; if (!keep(slot, mat, p, b.points, g.attributes.aUv.array[I[t] * 2] >> 8)) continue; const d = bring?.(slot, mat, p, b.points, M[v + 2]);
+    if (bring && [1, 2].some(e => { const c = I[t + e] * 4; return !bring(slot, mat, [at0[c] * k, at0[c + 1] * k, at0[c + 2] * k], b.points, M[c + 2]) !== !d; })) continue; // iki parçayı bağlayan üçgen (hortum) kayınca kare boyu uzuyordu
     for (let e = 0; e < 3; e++) { const c = I[t + e]; out.push(c); if (d) for (let n = 0; n < 3; n++) P[c * 4 + n] = at0[c * 4 + n] + d[n] / k; }
   }
   I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); return { group: b.group, dir, roll: typeof roll === 'function' ? roll(b.spec, pack(bike).meta) : roll, dispose: () => b.dispose() };
@@ -65,7 +67,7 @@ const SHOT = {
   rims: i => partShot(i, [1, 0.06, 0.4], (s, m, [, , z]) => /^(wheels|rims)$/.test(s) && z > 0 && !/^(tread|wall)$/.test(m)),
   bar: i => partShot(i, [0.80, 0.42, 0.55], s => s === 'bar', { roll: 0.3 }),
   hub: i => partShot(i, [0.85, 0.3, 0.45], (s, m, [, , z]) => s === 'rims' && z < 0),
-  mech: i => partShot(i, [-1, 0.10, 0.34], (s, m, [x, , z]) => s === 'mech' && x < 0 && z < -0.3), // ruble ile aktarıcı; kumanda gidonda kalır
+  mech: i => partShot(i, [-1, 0.10, 0.34], (s, m, [x, , z]) => s === 'mech' && x < 0 && z < -0.3, { bring: (s, m, p, q, bone) => { const d = DRIVES[i.model || STOCK_DRIVE[i.bike]]; return bone === BONE.wheelR && d?.mech ? (/12|9/.test(d.cass) ? [0, -0.10, 0.165] : [0, -0.085, 0.115]) : null; } }), // aktarıcı ile rublesi yan yana: üst üste dururken küçük kalıyordu; kumanda gidonda kalır
   chain: i => partShot(i, [-0.9, 0.24, 0.5], (s, m, p, q, link) => s === 'chain' && link < 13), // aynadişlinin çevresindeki yay: on üç bakla
   grips: i => partShot(i, [0.5, 0.35, 0.8], (s, m, [x]) => s === 'grips' && x > 0, { roll: 0.5 }),
   saddle: i => partShot(i, [0.9, 0.42, 0.35], s => s === 'saddle'),
