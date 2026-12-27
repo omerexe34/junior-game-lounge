@@ -6,6 +6,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LANGS } from '../src/i18n/index.js';
 import { readServer } from '../src/net/config.js';
+import { stil, yaziCss } from './stil.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Arkadaşın sesleri (.ses) resim gibi istenince okunur (audio/konus.js). Oyunda hepsi betiğin dışında durur (crates). */
@@ -17,12 +18,7 @@ export const ONLINE = readServer(process.env.ONLINE); if (process.env.ONLINE && 
 /** Herkese açık adres dosyasının yeri: POINTER=https://…/online.json; verilmezse src/net/config.js'teki. */
 export const POINTER = process.env.POINTER || ''; if (POINTER && !/^https:\/\/\S+$/.test(POINTER)) throw new Error('POINTER https:// ile başlamalı: ' + POINTER);
 
-/** Gömülü yazı tipleri. Alt kümeler tools/fonts.py ile üretilir. */
-const FACES = [['Asap Condensed', 500, 'asap-condensed-500'], ['Asap Condensed', 700, 'asap-condensed-700'], ['Rowdies', 700, 'rowdies-700']];
 const read = path => readFileSync(join(ROOT, path));
-const fontCss = () => FACES.map(([family, weight, file]) =>
-  `@font-face{font-family:'${family}';font-weight:${weight};font-style:normal;font-display:block;`
-  + `src:url(data:font/woff2;base64,${read(`src/fonts/${file}.woff2`).toString('base64')}) format('woff2')}`).join('\n');
 
 /** Sekme simgesi (tools/android/icons.mjs üretir). Gömülü olmazsa tarayıcı /favicon.ico ister. */
 function iconTag() {
@@ -99,11 +95,11 @@ export const opening = (html, apart = false) => html.replace('/*ACILIS*/[]', () 
 /** Dönen: js; page: betiği konmamış sayfa, dil tablolarıyla; boxes: [ad, baytlar] (yalnız betiğin okudukları). */
 async function compile({ minify, apart = false, magaza = false }) {
   const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify), crates(boxes, apart)] }, magaza);
-  let css = readFileSync(join(ROOT, 'src/ui/style.css'), 'utf8');
+  let css = stil();
   if (minify) css = (await transform(css, { loader: 'css', minify: true, charset: 'utf8', target: 'chrome85' })).code.trim();
   const raw = readFileSync(join(ROOT, 'src/index.html'), 'utf8'), used = [...boxes].filter(([id]) => js.includes(id)).sort(), words = used.filter(([, b]) => typeof b === 'string'), page = opening(raw, apart).replace('/*DIL*/{}', () => pageWords(raw)).replace('<!--JS-->', () => words.map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + '<!--JS-->');
   if (minify) warnGlyphs(js, css + page);
-  return { js, boxes: used.filter(q => !words.includes(q)), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${magaza ? STORE_MARK + '\n' : ''}${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`) };
+  return { js, boxes: used.filter(q => !words.includes(q)), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${magaza ? STORE_MARK + '\n' : ''}${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${yaziCss()}\n${css}\n</style>`) };
 }
 /** Tek dosyalık sayfa (yazı). */
 export async function bundle({ minify = true } = {}) {

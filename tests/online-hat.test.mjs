@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'; import { describe, test } from 'node:test'; import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { WebSocketServer } from 'ws';
-import { CALLS, PROTOCOL, SEATS } from '../src/net/codec.js';
+import { CALLS, PROTOCOL } from '../src/net/codec.js';
+import { FREE } from '../server/src/passes.js';
 import { loadoutOf } from '../src/net/wear.js';
 import { sentence } from '../src/net/words.js';
 import { game, inside, other, pair, sees, wire } from './online-oyuncu.mjs';
@@ -67,7 +68,7 @@ test('sunucu hiç yokken: kısa sürede vazgeçer, bir kez söyler, kayda kimlik
 online('kapıda: dolu oda ve başka harita nedeniyle söylenir', async s => {
   const a = await game(s.port), b = await game(s.port, { map: 'b' }), c = await game(s.port); try {
     a.net.enter({ t: 'create' }); await inside(a); const { code } = a.net.room; b.net.enter({ t: 'join', code }); await until(() => b.no().length); assert.deepEqual(b.no(), ['map']); assert.equal(b.net.state, 'off', 'odasız kalan hat açık bırakıldı');
-    const map = (await s.people())[0].map; await Promise.all(Array.from({ length: SEATS - 1 }, async () => (await s.phone({ map })).join(code))); await until(() => a.net.riders.size === SEATS - 1); c.net.enter({ t: 'join', code }); await until(() => c.no().length); assert.deepEqual(c.no(), ['full']); assert.equal(c.net.phase, 'off');
+    const map = (await s.people())[0].map; await Promise.all(Array.from({ length: FREE - 1 }, async () => (await s.phone({ map })).join(code))); await until(() => a.net.riders.size === FREE - 1); c.net.enter({ t: 'join', code }); await until(() => c.no().length); assert.deepEqual(c.no(), ['full']); assert.equal(c.net.phase, 'off');
   } finally { close(a, b, c); }
 });
 

@@ -15,7 +15,7 @@ export function createArrange(ctx) {
   const pads = createPads(), layer = h('div.dlayer'), all = () => ctx.store.data.settings; let L = null, own = {}, mode = 'ride', id = 'jump', held = null, second = null;
   const size = h('input', { type: 'range', min: SIZE[0], max: SIZE[1], step: 0.05, 'aria-label': t('Button size') }), segs = [['ride', t('Riding')], ['air', t('In the air')]].map(([m, name]) => ctx.btn('seg', name, () => { mode = m; if (!discs().some(p => p.id === id)) id = 'jump'; draw(); }));
   const say = h('div.dsoz', null, t('Drag a button, spread two fingers to resize it'));
-  const el = h('section.screen.duzen', { role: 'dialog', 'aria-label': t('Move the buttons') }, layer, pads.el, say, h('div.dust', null,
+  const el = h('section.screen.duzen', { role: 'dialog', 'aria-label': t('Move the buttons') }, layer, pads.el, say, h('div.dust.koyu', null,
     ctx.btn('geri', h('span', null, t('Done')), () => ctx.back(), { 'data-sfx': 'close' }), h('div.segs', { role: 'group' }, segs), h('label.dboy', null, h('i'), size, h('i')), ctx.btn('btn', t('Reset|buttons'), () => { delete own[kind()]; save(); draw(); })));
   const kind = () => (all().controls === 'klasik' ? 'klasik' : 'basit'), discs = () => [...L.sets[mode], ...(L.arrows || [L.stick])], mine = () => own[kind()] || {};
   const save = () => ctx.store.setting('own', Object.keys(own).length ? JSON.stringify(own) : '');

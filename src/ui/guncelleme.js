@@ -32,7 +32,7 @@ export function createUpdateRow(ctx) {
 
 /** Başlıkta, köşedeki simgelerin altında sessiz haber: hazır güncelleme (basınca yeniden açar) ya da yeni uygulama gereği. Sürerken hiç görünmez, başlık yalnız sürüş yokken açıktır. */
 export function createUpdateSign(ctx) {
-  const name = h('b'), sub = h('small'), el = ctx.btn('btn.bos.guncel', [name, sub], () => ctx.native?.update.restart());
+  const name = h('b'), sub = h('small'), el = ctx.btn('levha.guncel', [name, sub], () => ctx.native?.update.restart());
   function draw() { const u = ctx.native?.update?.state, on = u?.durum === 'hazir', old = u?.durum === 'kabuk'; el.hidden = !on && !old; el.disabled = !on; if (el.hidden) return; text(name, on ? t('Update ready') : t('Get the new app')); text(sub, on ? t('Restart now') : t('Version {v} needs it', { v: u.surum })); }
   el.hidden = true; hear(draw); return { el, draw };
 }

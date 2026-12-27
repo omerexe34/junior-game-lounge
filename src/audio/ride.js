@@ -41,13 +41,13 @@ export function createRide(M, bike, { hub: hubOf = null, drive = null, hubVol = 
   function shift(dt, v, gears) { shiftT -= dt; const f = clamp((v - 1.5) / 12.5, 0, 0.999) * gears; if (gear < 0) { gear = Math.floor(f); return; } if (Math.abs(f - gear - 0.5) < 0.85 || shiftT > 0) return; gear = Math.floor(f); shiftT = 0.7; M.hit('ride', 'tik', 0.09, 1.5); M.hit('ride', 'chain', 0.07 / (1 - 0.8 * M.hush), 1.5, 0.05); }
   const go = (p, v, tau = 0.04) => p.setTargetAtTime(v, ctx.currentTime, tau);
 
-  const hub = createHub(ctx, M.bus.ride); let coast = 9, level = 0; if (hubOf) hub.use(hubOf()); // döngüler ses ağıyla birlikte kurulur, sürerken değil
+  const hub = createHub(ctx, M.bus.ride, { send: M.send }); let coast = 9, level = 0; if (hubOf) hub.use(hubOf()); // döngüler ses ağıyla birlikte kurulur, sürerken değil
   const steps = createStairs(M), moves = createMoves(M);
   let gear = -1, shiftT = 0; // vites: hız eşiği geçince pedal çevrilirken zincir atlar
   let bite = 0, wheel = 0, slap = 0.3, compF = 0.2, compR = 0.2, pssT = 0, outT = 0, deep = 0, squeal = 0, braking = false, sqBase = 2100, stride = 0, scuff = 0, cur = SURF.asphalt;
   return {
-    /** wall: yanlardaki duvarın yakınlığı 0..1 (world/life-pass.js); dar sokakta ses geri döner. wet: yolun ıslaklığı 0..1. */
-    update(dt, P, on, wall = 0, ear = 1, wet = 0) {
+    /** wall: yanlardaki duvarın yakınlığı 0..1 (world/life-pass.js); dar sokakta ses geri döner. wet: yolun ıslaklığı 0..1. roof: üstü kapalı mı 0..1 (köprü altı). */
+    update(dt, P, on, wall = 0, ear = 1, wet = 0, roof = 0) {
       const ride = on && P.mode === 'ride', walk = on && P.mode === 'walk', crash = on && P.mode === 'crash', v = Math.abs(P.speed) || 0, touch = ride && !P.airborne && P.grounded, air = ride && P.airborne, vel = P.vel ? Math.hypot(P.vel.x, P.vel.y, P.vel.z) : v, stiff = hardness(bike?.()), stepping = touch && P.onStairs, mat = floorOf(P);
       const D = drive?.(); M.hush = D?.hush || 0;
       // Lastik
@@ -61,10 +61,10 @@ export function createRide(M, bike, { hub: hubOf = null, drive = null, hubVol = 
       spray.set(touch && wet > 0.05 ? wet * 0.34 * smooth(1, 9, v) * (0.5 + 0.5 * stairK) * (1 + 0.4 * bite) : 0, clamp(0.75 + v * 0.03, 0.75, 1.3), 2600 + v * 260, 0.06); // ıslak yol: lastik suyu yırtar
       steps.update(dt, P, stepping, v, stiff, looseness(bike?.()), mat); moves.update(P, on);
       // Cırcır: teker döner, pedal dönmez. Havada tekerler dönmeyi sürdürür ve ses öne çıkar.
-      if (ride) wheel = touch ? v : wheel * Math.exp(-0.35 * dt); else wheel *= Math.exp(-(crash ? 0.7 : 6) * dt); const legs = touch && P.pedaling && !(P.stair?.k > 0.3 || P.pitch <= -0.16 || P.manual >= 0.1), spin = (ride && !legs && !(touch && P.brake > 0.85)) || crash ? wheel : 0;
+      if (ride) wheel = touch ? v : wheel * Math.exp(-0.12 * dt); else wheel *= Math.exp(-(crash ? 0.7 : 6) * dt); const legs = touch && P.pedaling && !(P.stair?.k > 0.3 || P.pitch <= -0.16 || P.manual >= 0.1), spin = (ride && !legs && !(touch && P.brake > 0.85)) || crash ? wheel : 0;
       // Tuşa basılı olsa da bacaklar basamakta, dik inişte, tek tekerde ve havada durur (game/avatar.js cranks): göbek o zaman da boştadır. Durunca kollar yere paralele geri çevrilir, dişler bir an daha hızlı geçer.
       if (hubOf) hub.use(hubOf()); const back = ride && coast > 0.1 ? Math.max(0, level) * 9 * Math.exp(-9 * (coast - 0.1)) * GEAR : 0;
-      const free = spin + back, gH = free > 0.12 ? hubVol() * hubGain(free) * (air ? HUB.air : crash ? HUB.crash : stepping ? HUB.steps : HUB.roll) * ear : 0; hub.set(free, gH);
+      const free = spin + back, gH = free > 0.12 ? hubVol() * hubGain(free) * (air ? HUB.air : crash ? HUB.crash : stepping ? HUB.steps : HUB.roll) * ear : 0; hub.set(free, gH); hub.echo(0.05 + 0.3 * wall + 0.3 * roof * (1 - 0.5 * wall)); // dar sokakta ve köprü altında duvarlar göbeği geri verir
       if (legs) { if (coast > 0.15) hub.clack(hubVol() * HUB.clack * smooth(0, 1, coast) * (0.6 + 0.4 * sat(v / 8))); coast = 0; if (D?.gears > 1) shift(dt, v, D.gears); level = P.crank - Math.round(P.crank / Math.PI) * Math.PI || 0; } else coast += dt; // tırnaklar dişe oturdu: kısa bir duraklamadan sonra vuruş hafiftir
       chain.set(legs ? 0.15 * ear * (0.12 + 0.88 * Math.cos(P.crank || 0) ** 2) * sat(0.35 + v / 9) : 0, clamp(0.6 + v * 0.06, 0.6, 1.4), 1700 + v * 90, 0.02);
       // Zincir vurması: bozuk zeminde ara sıra
