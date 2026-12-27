@@ -22,7 +22,7 @@ export function kitJob({ props, trims, nearTrims = [], low, lodK, px }) {
 /** İşin kopyalanmadan geçecek tamponları (arşivler hariç: onlar burada da gerekir). */
 export const jobBuffers = j => [j.m, j.type.at, j.color.at, ...j.trims.flatMap(t => [t.p, t.n, t.c, t.f, t.i])].map(v => v.buffer);
 /** Düşük ayarda kademe başına pervaz eşiği: korkuluk telleri ve flamalar orta uzaklığa kadar kalır, ötesinde bir iki pikselden ince her şey düşer. */
-const TRIMS = 24, TRIM_LOW = [0.45, 0.45, 0.54, 1, 1, 0.95, 0.74, 0.95], TRIM_MID = [1, 1, 1, 1.25, 1.4, 1.5, 1.6, 1.6];
+const TRIMS = 24, TRIM_LOW = [0.45, 0.45, 0.6, 1.1, 1.2, 1.2, 1, 1.2], TRIM_MID = [1, 1, 1, 1.35, 1.55, 1.7, 1.8, 1.8];
 /**
  * Pervaz, tel ve korkulukları üçgen üçgen hücrelere ayırıp sürüye katar; ince parçalar uzakta düşer. near olanlar (evlerin doğraması) yapıların karolarıyla (weave.js PATCH)
  * aynı hücrelerdedir ve duvar uzak hâline geçtikten az sonra bütünüyle kaybolur: pencereler artık duvara boyanmıştır.
@@ -52,7 +52,7 @@ export function gatherKit(job) {
   function levels(type, key) {
     const q = shape(type), base = (q.last || q.far || q.near).bufs[key], L = [{ from: 0, buf: q.near.bufs[key] }], end = q.d.d * lodK, leaf = key === 'leaf', tree = type.startsWith('tree_'), k = !low || !q.far ? lodK : tree || type === 'begonvil' ? 0.6 : 0.5, first = (q.d.lod || 34) * k, one = q.d.once ? first * lodK / k : first;
     if (q.far) L.push({ from: one, buf: q.far.bufs[key] }); if (q.last) L.push({ from: first * 2.2, buf: q.last.bufs[key] }); if (q.d.keep || (q.last && !q.d.trim)) return L;
-    const D = q.last ? [first * 4, first * 8] : [q.far ? first * 2 : first, Math.max(first * 3.2, 90 * k), Math.max(first * 5, 150 * k)]; let was = L[L.length - 1].buf.i.length;
+    const near = low ? 0.8 : 1, D = q.last ? [first * 4, first * 8] : [q.far ? first * 2 : first, Math.max(first * 3.2, 90 * k) * near, Math.max(first * 5, 150 * k) * near]; let was = L[L.length - 1].buf.i.length;
     D.forEach((d, i) => {
       if (d > end * 0.85) return; const buf = leaf ? coarsenLeaves(base, tree ? (q.last ? [2, 4] : [1, 3, 5])[i] : i + (q.far ? 1 : 2)) : (tree && i && coarsenTree(base, 2)) || coarsenSolid(base, Math.min(d * px * 0.75, q.last ? 0.2 : 9), i > 0 || !!q.far); // aracın tekerleği hiç atılmaz
       if (buf.i.length < was * 0.86) { L.push({ from: d, buf }); was = buf.i.length; }
@@ -60,7 +60,7 @@ export function gatherKit(job) {
     return L;
   }
   /** Begonvil küme küme eklenir; uzakta dört-beş kümenin, çok uzakta bütün öbeğin yerini tek büyük küme alır: [başladığı uzaklık, en çok küme, bir araya gelme yarıçapı]. */
-  const FAR_VINE = 44, VINES = [[FAR_VINE, 5, 1.35], [115, 9, 1.75]], OVER = 1.15; // OVER: küçülerek kaybolan, yerini alacak olan göründükten sonra küçülmeye başlasın
+  const FAR_VINE = 44, VINES = [[FAR_VINE, 5, 1.35], [low ? 92 : 115, 9, 1.75]], OVER = 1.15; // OVER: küçülerek kaybolan, yerini alacak olan göründükten sonra küçülmeye başlasın
   function gatherVines(swarm, key) {
     const all = props.filter(p => p.type === 'begonvil').map(p => { const o = { at: new Vector3(), q: new Quaternion(), s: new Vector3(), color: p.color }; p.matrix.decompose(o.at, o.q, o.s); return o; }); if (!all.length) return;
     const far = shape('begonvil').far.bufs[key], buf = key === 'leaf' ? coarsenLeaves(far, 2) : coarsenSolid(far, 0.05, true), c = new Vector3(), z = new Vector3(), turn = new Quaternion(), M = new Matrix4();

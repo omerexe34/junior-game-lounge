@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Oyunun paleti: src/ui/style.css ile aynı adlar -->
+<!-- Oyunun paleti: src/ui/css/temel.css ile aynı renkler -->
 <resources>
-    <color name="emaye">#1747A6</color>
-    <color name="gunes">#FFC629</color>
-    <color name="kirec">#FBF7EE</color>
-    <color name="gece">#14202B</color>
+    <color name="ink">#14202B</color>
+    <color name="sari">#FFC629</color>
 </resources>

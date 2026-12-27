@@ -73,11 +73,11 @@ export function createWheels({ ground, player: P }) {
     sinkF[1] -= k * f * trF * Math.sqrt(0.12 / trF) * SINK * 1.7; sinkR[1] -= k * r * trR * Math.sqrt(0.12 / trR) * SINK * 1.7; squash = Math.max(squash, 0.016 * Math.min(1, S.v / 7));
   }
 
-  /** geo: bisikletin ölçüleri; hs: hızın büyüklüğü; load: sürücünün bastırdığı pay (0..1); axF, axR: çizilen dingiller (araç çerçevesinde, bir önceki kareden); lift: araç çizgisinin fizikten yukarı çizildiği pay (kaplama). */
+  /** geo: bisikletin ölçüleri; hs: hızın büyüklüğü; load: sürücünün bastırdığı pay (0..1); axF, axR: çizilen dingiller (araç çerçevesinde, bir önceki kareden); lift: araç çizgisinin fizikten yukarı çizildiği pay (kaplama), dip: zıplayıştan önce yaylara basış (0..1). */
   const nosed = () => { const W = P.stoppie; return W && W.k > 0.01 && P.grounded ? raise(wrap(W.slope - P.pitch)) : 0; }; // ön tekerin üstünde
   const raised = () => { const W = P.wheelie; return W && (W.on || W.k > 0.02) && P.grounded ? raise(wrap(P.pitch - W.slope)) : 0; };
 
-  function update(dt, geo, hs, load, axF, axR, lift = 0) {
+  function update(dt, geo, hs, load, axF, axR, lift = 0, dip = 0) {
     const wb = geo.wheelbase, zF = axF && axF.z > 0.3 ? axF.z : wb / 2, zR = axR && axR.z < -0.3 ? axR.z : -wb / 2, trF = Math.max(0.05, frontTravel(geo)) * BUMPER, hard = !(geo.travelR > 0), trR = hard ? 0.07 : geo.travelR, sy = Math.sin(P.yaw + (P.turn || 0)), cy = Math.cos(P.yaw + (P.turn || 0)), sp = Math.sin(P.pitch), cp = Math.cos(P.pitch), on = P.grounded && !P.airborne;
     frameT += (dt - frameT) * Math.min(1, dt * 2); const soft = sat(geo.travelF / 0.2);
     if (dt > 0) { const a = clamp((P.speed - vWas) / dt, -14, 9); acc = damp(acc, on ? a : 0, (a < acc ? 16 : 9) * (1 - 0.7 * (P.stair?.k || 0)), dt); } vWas = P.speed; out.accel = acc; // merdivende hız basamak basamak titrer: çatal ona değil, gerçek frene dalar
@@ -91,7 +91,7 @@ export function createWheels({ ground, player: P }) {
     const hang = raised(), hangF = nosed(), free = hang > 0.006, freeR = hangF > 0.004, nose = freeR ? P.stoppie.k : 0; // free: ön teker havada, çatal boyunca açık durur; freeR: arka havada, amortisör açık, bütün yük çatalda
     eF = clamp(tF - hangF + rough * stony(jig), eF - down, Math.min(0.4, eF + up)); eR = clamp(tR - hang + rough * stony(jig - 0.334), eR - down, Math.min(0.4, eR + up));
     // Kadronun iki ucu: ağır pay (yük aktarımı, çöküş, bastırma) ve çınlama
-    const dive = clamp(-acc / G, -0.5, 1) * (on ? 1 : 0), press = load * 0.2, sF = sinkF[0] - trF * (dive > 0 ? 0.36 * dive : 0.12 * dive) - press * trF - 0.62 * nose * trF, sR = sinkR[0] + trR * (dive > 0 ? 0.25 * dive : 0.3 * dive) - press * trR;
+    const dive = clamp(-acc / G, -0.5, 1) * (on ? 1 : 0), press = load * 0.2 + dip * 0.08, sF = sinkF[0] - trF * (dive > 0 ? 0.36 * dive : 0.12 * dive) - press * trF - 0.62 * nose * trF, sR = sinkR[0] + trR * (dive > 0 ? 0.25 * dive : 0.3 * dive) - press * trR;
     let uF = sF + ringF[0] * lerp(1, 0.75, soft), uR = sR + ringR[0] * lerp(1, 0.7, soft); const wF = eF - squash, wR = eR - squash;
     // Teker kadronun en açık yerinden aşağı sarkamaz: havada orada durur, yerdeyken kadro bir santimden çok kopmaz
     let cF = (wF - uF) / trF, cR = 0; if (cF > 1) { uF = wF - trF; cF = 1; } else if (cF < 0) { if (on && !free) uF = Math.max(-0.05, Math.min(uF, wF + 0.012)); cF = 0; eF = Math.max(eF, uF); }
