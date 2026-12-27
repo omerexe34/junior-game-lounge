@@ -25,7 +25,7 @@ import { createRain } from './world/rain.js';
 import { MUD } from './models/mud-map.js';
 import { createPhysics } from './game/physics.js';
 import { createTricks } from './game/tricks.js';
-import { createCamera, CAM_MODES } from './game/camera.js';
+import { createCamera, CAM_MODES, HELMET } from './game/camera.js';
 import { createFx } from './game/fx.js';
 import { gather, wash } from './game/mud.js';
 import { createWeather } from './game/weather.js';
@@ -115,9 +115,12 @@ async function boot() {
   /** Film çekilirken üstündeki değişmez (iz tek donanımla çizilir): giysi film bitince giyilir. */ const filmed = () => !tel?.rec.on && (!kask || kask.yield());
   let undressed = false, fitting = null, fromRoom = false, tidy = false; const calm = () => ui.screen || P.mode === 'walk' || (P.mode === 'ride' && Math.abs(P.speed) < 0.5);
   /** Bekleyen giysi değişimi: dükkândayken vitrinden artan zamanda, dışarıda sakin anlarda adım adım. Bitmeden dükkândan çıkılırsa kalanı perde arkasında. */
+  /** Kamera sürücüye bir kol boyu yakınken ayrıntılı giyinir: öz çekimde ve kask kamerasında (orada kollarla eller hep ekrandadır, bedenin kalanı çizilmez). Telefon inmeye başlayınca ya da görünüş değişince eskisine döner; geçiş sürerken de biter, ayrıntılı ağ yola çıkmasın. */
+  let near = false, back2 = false, up0 = 0; function closeUp() { const f = avatar.tel?.f; if (!f) return; const eye = (cam.mode === HELMET || cam.chin) && P.mode !== 'walk', on = eye || f.k >= up0 && (f.self > 0.02 || near && f.k > 0.01); up0 = f.k; if (on !== near && rider.fine(near = on)) { undressed = true; fitting = null; back2 = eye || !on; } }
   function redress(room) {
+    closeUp();
     if (undressed && !veiled) {
-      if (manualStep) { if (!room && calm() && filmed()) dress(); } else if (fromRoom && !room) { undressed = false; cut(dress, 120); } else if ((room ? shopRoom.ready && !shopRoom.show.busy : calm()) && filmed()) { fitting ||= avatar.dressing(wear()); if (advance(fitting, 4)) { fitting = null; undressed = false; } }
+      if (manualStep) { if (!room && (back2 || calm()) && filmed()) { dress(); back2 = false; } } else if (fromRoom && !room) { undressed = false; cut(dress, 120); } else if ((room ? shopRoom.ready && !shopRoom.show.busy : back2 || calm()) && filmed()) { fitting ||= avatar.dressing(wear()); if (advance(fitting, 4)) { fitting = null; tidy ||= back2; undressed = back2 = false; } }
     }
     if (fromRoom && !room) tidy = true; if (tidy && !undressed && !room && !veiled) { tidy = false; tidyUp(); } // bakılan bütün malların çözülmüş verisi bellekte kalmasın
     fromRoom = room;
@@ -154,7 +157,7 @@ async function boot() {
   }
 
   let others = null; const shopRoom = createRoom({ renderer, quality, scene, progress: k => ui.showroomWait(k) }), tidyUp = () => { freePacks(); freeImages(); freeThumbs(); };
-  let playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0; const ahead = { x: 0, z: 1 }, view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos, wet: 0, rain: 0, open: 1 };
+  let playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0; const ahead = { x: 0, z: 1 }, view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos, wet: 0, rain: 0, open: 1, /** Ayar: sert düşüşte bisiklet kırılsın mı (kendi ve arkadaşınki). */ get fragile() { return store.data.settings.kirik !== false; } };
   const teleport = (x, y, z, yaw, then, v = 0) => cut(() => { endCrash(); ph.clearSafe(); ph.place(x, y, z, yaw, v); bus.emit('respawn', { travel: true }); then?.(); });
   /** Kart kapandı, oyuncu burada kalıyor: denizdeki rıhtıma alınır. */
   function ashore() { const q = finale.phase === 'sea' && finale.sea.shore; if (q) teleport(q[0], ground.height(q[0], q[1], 4), q[1], q[2]); else { finale.clear(); shots.drop(); } }
@@ -207,7 +210,10 @@ async function boot() {
     if (a === 'dismount') { if (!ph.dismount() && P.mode === 'ride') bus.emit('toast', { text: t('Slow down to get off'), kind: 'info' }); return; }
     if (a === 'interact') { const p = missions.prompt(P); if (p) p.run(); }
   }
-  bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.startCrash(ph.matrix); fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
+  /** Sert düşüşte bisiklet kırılır (game/kirik.js). Dağılınca zaman bir an ağırlaşır; yarışta ağırlaşmaz, kalkma süresi de uzamaz. */
+  const racing = () => missions.clocked || net?.race?.phase === 'run'; // saat işlerken gösteri beklemez, zaman ağırlaşmaz
+  const clank = { name: '', g: 0.5, pan: 0.5, hits: 0 }; avatar.clatter = (name, g, x, y, z, P) => { const m = camera.matrixWorld.elements, dx = x - m[12], dy = y - m[13], dz = z - m[14], d = Math.hypot(dx, dy, dz); clank.name = name; clank.g = g / (1 + Math.max(0, d - 4) * 0.12); clank.pan = d > 0 ? (dx * m[0] + dy * m[1] + dz * m[2]) / d * 0.7 : 0; clank.hits = P.hits; bus.emit('parca', clank); };
+  bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.fragile = view.fragile; avatar.startCrash(ph.matrix); { const g = avatar.broken.grade; if (g) bus.emit('kirik', { grade: g, part: P.hurt.part }); avatar.heavy.begin(g > 1 && !REDUCED && !racing()); } fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
   bus.on('land', d => { if (d.quality !== 'crash' && d.airTime > 0.2) { const k = sat(d.impact / 11); if (d.seat) fx.burst(P.pos, 'basamak', 0.45 + k * 0.5, P); else if (k > 0.12) fx.burst(P.pos, P.mat, k * 0.8, P); cam.kick(k * 0.6); } });
   bus.on('chain', d => { if (d.phase === 'link' && d.n > 1) cam.open(Math.min(1, 0.4 + d.n * 0.1)); });
   bus.on('stairs', d => { if (d.phase === 'floor') { cam.kick(0.22 + d.v * 0.05); fx.burst(P.pos, P.mat, sat(d.v / 12), P); } });
@@ -274,7 +280,7 @@ async function boot() {
   function update(real) {
     paint = null; rest = false; const scr = ui.screen, room = roomScreens[scr]; if (scr !== behind && playing) { if (scr === 'kart') after = SHOW; else if (scr && !behind) missions.settle(); }
     const paused = !!scr && !(scr === 'kart' && (after -= real) > 0); let dt = real; redress(room); input.enabled = playing && !scr; if (scr && !demo) ph.letGo(); if (hitstop > 0) { hitstop -= real; dt *= 0.15; }
-    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow, REDUCED ? 1 : missions.beat(real)); } net?.update(real, paused, demo); view.time += dt; view.hour = world.env.hour;
+    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow, REDUCED ? 1 : missions.beat(real)); if (P.mode === 'crash') { const d = avatar.heavy.step(real, dt); P.crashT += dt - d; dt = d; } else avatar.heavy.stop(); } net?.update(real, paused, demo); view.time += dt; view.hour = world.env.hour;
     if (room) {
       if (manualStep) shopWork(); const showroom = shopRoom.ready && shopRoom.show; ui.update(hud); audio.update(real, { player: P, view, paused: true }); if (showroom) { showroom.soil(store.data.loadout); showroom.update(real, manualStep ? 1e9 : undefined); paint = drawRoom; } return;
     } shopRoom.rest(real);
@@ -283,7 +289,7 @@ async function boot() {
       const d = dt * cinema.slow; if (!cinema.still) ph.step(d, cinema.input()); const L = P.landInfo; if (L && L.airTime > 0.25) fx.burst(P.pos, P.mat, sat(L.impact / 14), P); cinema.update(dt); pose(d); fx.update(d, P, 1 - 0.75 * (world.env.nightFactor || 0)); rider.group.visible = true;
     } else if (!paused) {
       if (!veiled && !manualStep) flow.add(pacer.raw, pacer.every / 1000); assist.update(dt); if (finale.step(dt)) { const out = assist.filter(inp, dt); finale.steer(out, inp); lessons.steer(out); ph.step(dt, out, tel.up ? tel.eye.yaw : cam.yaw); } tricks.update(dt); kutu.lap(0); missions.update(dt, P); if (P.mode === 'ride') store.data.stats.dist = (store.data.stats.dist || 0) + Math.sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z) * dt;
-      if (P.mode === 'crash' && assist.recover(inp, avatar.settled, avatar.risen)) actions.respawn();
+      if (P.mode === 'crash' && assist.recover(inp, avatar.settled, avatar.risen, avatar.broken.grade > 1 && !racing() ? avatar.broken.t : 9)) actions.respawn();
       if (trial && (trial.left -= real) <= 0) endTry(); guide.update(dt, marker); kutu.lap(1);
       pose(dt); fx.update(dt, P, 1 - 0.75 * (world.env.nightFactor || 0));
       cam.chin = kask.chin; cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside && !tel.up; rider.see(view.inside ? camera : null, cam.chin); rider.group.visible = view.inside || shots.busy || !cam.near; tel.update(dt, real); if (view.filming !== tel.lens) arrows.visible = !(view.filming = tel.lens); kutu.lap(2);

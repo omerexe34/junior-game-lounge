@@ -61,7 +61,7 @@ const S = {
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const ang = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); // +z'den +y'ye doğru
 /** Kemikler: her hareketli parça bir kemik. */
-export const BONE = { frame: 0, steer: 1, lowers: 2, wheelF: 3, wheelR: 4, arm: 5, stay: 6, rock: 7, shockA: 8, shockB: 9, spring: 10, crank: 11, pedalL: 12, pedalR: 13, leverL: 14, leverR: 15, cage: 16 };
+export const BONE = { frame: 0, steer: 1, lowers: 2, wheelF: 3, wheelR: 4, arm: 5, stay: 6, rock: 7, shockA: 8, shockB: 9, spring: 10, crank: 11, pedalL: 12, pedalR: 13, leverL: 14, leverR: 15, cage: 16, seat: 17 };
 
 /**
  * Katalog bisikletinden ölçü seti. fork, shock, bar: takılan parçalar (data/parts.js; yoksa bisikletin kendininki). Çatal değişince furş yerinden oynamaz, teker yerde kalır:

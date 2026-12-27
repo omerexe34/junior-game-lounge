@@ -11,6 +11,7 @@ export function poseOf(P, o, paused = false, ground = null) {
   const walk = P.mode === 'walk', T = P.trick, air = P.mode === 'ride' && P.airborne; o.x = P.pos.x; o.y = P.pos.y; o.z = P.pos.z; o.mode = P.mode; o.yaw = P.yaw + (walk ? 0 : P.turn); o.pitch = P.pitch; o.lean = P.lean;
   o.steer = P.mode === 'ride' ? bars(P) : 0; o.crouch = Math.max(0, P.crouch); o.manual = P.manual; o.trick = T ? T.id : null; o.k = T ? T.k : 0; o.spin = T && SPIN[T.id] ? P[SPIN[T.id]] : 0; o.compF = P.compF; o.compR = P.compR;
   o.air = air || walk && !P.walk.grounded; o.pedal = P.pedaling && P.grounded; o.brake = P.brake > 0.3; o.stairs = P.stair.k > 0.3; o.skid = P.skid > 0.3;
+  if (o.mode === 'crash') { o.k = (P.hurt.grade | P.hurt.part << 2) / 15; o.crouch = P.hurt.seed / 15; } // kazada boş duran iki alan: bisiklet nasıl kırıldı (game/kirik-derece.js). Eski sürüm kazada bunlara bakmaz
   if (!paused) { o.vx = P.vel.x; o.vy = P.vel.y; o.vz = P.vel.z; return o; }
   o.vx = o.vy = o.vz = 0; o.pedal = o.brake = o.stairs = o.skid = false; if (o.mode === 'crash') o.mode = 'ride'; if (o.air || o.mode === 'ride') { o.air = false; o.trick = null; o.k = o.spin = o.crouch = o.manual = o.lean = o.steer = 0; if (ground) stand(o, ground); } return o;
 }

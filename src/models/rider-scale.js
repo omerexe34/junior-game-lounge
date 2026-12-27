@@ -5,7 +5,7 @@ import { B, SIDE_N } from './rider-rig.js';
  * Genç oran: baş, boyun ve ayaklar gerçek ölçüden biraz büyük çizilir; uzaktan bakınca oyuncu yetişkin bir manken değil, delikanlı görünür.
  * İskelet gerçek ölçüde kalır: duruş, IK, ragdoll ve kamera değişmez, yalnız deri matrisleri büyür. Kemiğe bağlı her şey (kask, gözlük, ayakkabı) onunla büyür.
  */
-export const BIG = { head: 1.09, full: 1.03, neck: 1.14, foot: 1.08 };
+export const BIG = { head: 1.09, full: 1.03, neck: 1.14, foot: 1.03 };
 /** Baş boyun boyunca bu kadar aşağı iner (m). Gerçek binicide boyun kısalır: baş omuzların arasına gömülür, çene öne uzanır; iskelet boynu ise ayakta duran mankenin boynudur. */
 export const SINK = 0.03;
 const SOLE = new Vector3(0, -0.1, 0), at = new Vector3(), sink = new Vector3(); // bilekten taban altına (ayak uzayı): ayak buradan büyür, taban pedalda ve yerde kalır
