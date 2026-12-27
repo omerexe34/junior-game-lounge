@@ -12,7 +12,7 @@ LIBS = ('jf/enduro.py',)
 X = F.X
 # Yan dizilim, içten dışa: sele borusu 18.5, amortisör çatalı 21.5-30, maşanın ucu 31.5-40.5, alt kol 41.5-49.5 mm
 ID = 'poyraz'; o = F.load(ID); b, h = o.b, o.h; P1, P2, P3, P4, P5, P6 = o.P1, o.P2, o.P3, o.P4, o.P5, o.P6; L = o.head; ax = o.axR
-E = Enduro(o, .60, STAY_AT=(.0315, .0405), STAY_CAP=.0092, STAY_C=[*Enduro.STAY_C[:-2], (-.118, .0438), (-.060, .0366), (.05, .0360)], STAY_T=[*Enduro.STAY_T[:-2], (-.118, .0100), (-.060, .0090), (.05, .0090)]); HR0, HR1 = E.r0, E.r1
+E = Enduro(o, .60, STAY_AT=(.0315, .0405), STAY_CAP=.0092, STAY_C=[(-.60, .0797), (-.338, .0797), (-.304, .0792), (-.268, .0650), (-.228, .0512), (-.178, .0454), (-.118, .0438), (-.060, .0366), (.05, .0360)], STAY_T=[*Enduro.STAY_T[:-2], (-.118, .0100), (-.060, .0090), (.05, .0090)]); HR0, HR1 = E.r0, E.r1
 
 # ---------------------------------------------------------------- yandan çizim: ana gövde
 SL = .323; st = lambda y: -.0364 - SL * (y - .3105); TOP = b(.4190, st(.4190)); UPST = M.unit(np.array([0, 1, -SL]))
@@ -37,15 +37,15 @@ W = K.widest(K.ridge([h(.055, .0), *DT_AX[1:]], [(0, .0290), (.12, .0285), (.45,
 CS = K.fill(K.join(K.poly(b(.0035, -.3930), b(.0085, -.3000), b(.0115, -.2350), b(.0125, -.1270), b(.0140, -.0850), b(.0350, -.0520), b(.0520, -.0300), b(.0200, -.0180), b(-.0180, -.0480), b(-.0270, -.0690), b(-.0290, -.1290), b(-.0306, -.2400), b(-.0290, -.3000), b(-.0270, -.3950), r=.005), K.hull((P1, .0186), (b(.0330, -.0330), .0190)), K.disc(P2, .0150)), .016)
 SS = K.band([b(.2010, -.0420), b(.1880, -.0720), b(.1630, -.1230), b(.1110, -.2345), b(.0580, -.3500), b(.0300, -.4080), b(.0150, -.4380)], [(0, .0190), (.12, .0190), (.3, .0192), (.5, .0212), (.72, .0190), (.88, .0176), (1, .0175)])
 STAY = K.soft(K.fill(K.join(SS, K.hull((P5, .0128), (P3, .0138)), K.hull((ax, .0190), (b(.0300, -.4080), .0165)), K.hull((ax, .0170), (P2 + [0, .0120, -.010], .0120))), .030), .003)
-PORT = h(.066, -.030, .0245); DIR = M.unit(np.array([.42, .10, .90]))
+PORT = h(.068, -.047, .0262); DIR = M.unit(np.array([.42, .10, .90]))
 
 
 def frame():
     """Ana kadro."""
     f = part('frame', 1.0); core = E.shell(BODY, W, TOP, UPST, [(P4, .0165, .0398), (P1, .0200, .0272)], (EAR, .0232), slot_up=.03)
     f.add(M.solid(core, .0016, half=True), 'paint')
-    # ince, iki geçişli dikiş: borular kafa ile sele borusuna burada kavuşur
-    dik(f, [(core, S.cyl(h(-.010), h(L + .010), HR0 + .0060, HR1 + .0060), {'lod': 1, 'minlen': .05}), (core, S.cyl(b(.2750, -.0250), TOP, .0232), {'lod': 1, 'keep': lambda c: c[1] > o.bb[1] + .285 and c[2] > np.interp(c[1] - o.bb[1], [.28, .42], [-.010, -.056]) + o.bb[2]})], r=.0017, pitch=.0024)
+    # ince dikiş: iki boru kafa borusuna burada kavuşur
+    dik(f, [(core, S.cyl(h(-.010), h(L + .010), HR0 + .0035, HR1 + .0035), {'lod': 1, 'minlen': .05})], r=.0017, pitch=.0024)
     E.armour(f, core, E.zone((-.05, -.020), (-.012, .010), (-.004, .050), (.020, .090), (.056, .124), (.112, .148), (.124, .262), (.02, .24), (-.07, .10)), [b(-.026, .010), b(-.010, .070), b(.036, .130), b(.118, .196)], pitch=9, thick=.0030)
     f.add(M.bolt(b(.0940, .1720, .0300), (1, 0, 0), .0042, h=.0022, kind='dome', seg=14), 'steel', 1); f.add(M.bolt(b(.0940, .1720, -.0300), (-1, 0, 0), .0042, h=.0022, kind='dome', seg=14), 'steel', 1)
     n = M.unit(np.array([0, -.86, .51])); E.bosses(f, BODY, [(b(.4340, .1980), n), (b(.4720, .2530), n)])
@@ -62,8 +62,8 @@ def arm():
 
 
 def stay():
-    """Üst maşa: ucunda alt alta iki mafsal; üsttekine amortisör çatalı, alttakine kısa kol bağlanır."""
-    s, body = E.stay(STAY); F.pivot_cap(s, P5, .0405, .0106, 'ano'); return s
+    """Üst maşa: ucunda alt alta iki mafsal; üsttekine amortisör çatalı, alttakine kısa kol bağlanır. Fren kulakları maşanın sırtından kalkar."""
+    s, body = E.stay(STAY, post=[b(.0380, -.3960, .0775), b(.0560, -.3480, .0770)]); F.pivot_cap(s, P5, .0405, .0106, 'ano'); return s
 
 
 def _plate(shape, x, t, bosses, name, scale, mat='paint', pockets=(), cuts=()):
@@ -88,7 +88,7 @@ def yoke():
 
 PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock, 'yoke': yoke}
 # ports: hortumların girdiği ağız ve dış yön; exit: arkada çıktığı kemik, ağız, yön; caliper: arka kaliperin açısı; shock: gövde önde (P6), hazne üstte, mil gözü çatalın ucunda
-META = {'ports': {'rear': [F.vec(PORT), F.vec(DIR)], 'gear': [F.vec(PORT * [-1, 1, 1]), F.vec(DIR * [-1, 1, 1])], 'drop': [F.vec(h(.082, -.030, -.0236)), F.vec(DIR * [-1, 1, 1])]}, 'exit': {k: ['arm', F.vec(OUT[k][0]), F.vec(OUT[k][1])] for k in ('rear', 'gear')},
+META = {'ports': {'rear': [F.vec(PORT), F.vec(DIR)], 'gear': [F.vec(PORT * [-1, 1, 1]), F.vec(DIR * [-1, 1, 1])], 'drop': [F.vec(h(.086, -.047, -.0262)), F.vec(DIR * [-1, 1, 1])]}, 'exit': {k: ['arm', F.vec(OUT[k][0]), F.vec(OUT[k][1])] for k in ('rear', 'gear')},
         'caliper': E.cal, 'caliperBone': 'stay', 'post': {'r': .0157, 'top': F.vec(TOP + UPST * .0012), 'dir': F.vec(UPST)}, 'shock': {'body': 'P6', 'pig': -1, 'yoke': YL}}
 LOOK = {'paint': ('#4a4d52', .40, 0, 1), 'paintB': ('#1a1b1e', .30, 0, 1), 'anoC': ('#1a1b1e', .32, .85, 0), 'rubber': ('#101113', .8, 0, 0), 'link': ('#2a2c30', .34, .75, 0)}
 OCCLUDERS = occluders
