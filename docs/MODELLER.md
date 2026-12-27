@@ -111,6 +111,7 @@ Oyuncunun "yüzler, beden yamuk yumuk" sözü üzerine yöntem değişti: **insa
 - **Kademe elle seçilir:** `Parca.kad[k] = (satırlar, sütunlar)`; ucuz kademe aynı halkalardan bütün halka çıkarır, aynı dokuyu okur, daralan halka `sisir` ile hacmini geri alır. Kişi dört kademe taşır, dördüncüyü `life-rig.js` kendi kümelemez.
 - **Yüz** `jf/yuzboya.py`: fotoğraf değil, yerine göre çizilen göz, kaş, dudak, sakal, çil, yaş çizgisi; iki yarı aynadır. Kumaş desenleri `jf/kumasboya.py`: kişinin yüz karosu kendinindir, öbür karolar ortaktır.
 - **Renk yuvaları:** 0 dokunun kendi rengi, 1 üst, 2 alt, 3 ek, 4 saç, 5 ten (kol, bacak, el).
+- **El:** boş el açıktır (`insanyap.py` `ACIK`), eşya tutan el kapanır; hangi elin tuttuğunu `halk_kadro.py` `TUTULAN` söyler, yeni el eşyası oraya da yazılır.
 - **Tuzaklar:** ışın göz yuvasının ve kol ağzının boşluğundan geçer; etek ucu kalçaya bağlıdır (`kalcaya`), yoksa oturunca diş diş olur; koltuk altının halkaları göğüsle kol arasında sırayla bölünür (`_kolla`), yoksa kol kalkınca kumaş içeri kıvrılır; sarım yönü `kur` içinde kendiliğinden düzelir, ters kalan parçaya `ters` ver.
 - Bakış: `halk_sayfa.py yuz|beden|kad çıktı.jpg [--isin]` (birkaç saniye, tarayıcısız).
 - İskelet kişide 13, kedide 15, güvercinde 7 kemiktir ve `src/world/life-people.js` / `life-animals.js` ile aynı sırada olmalıdır. Canlıların bastığı zemin `src/world/life.js` `createFloor`'dur: yol kaplaması ve basamağın kendisi.
