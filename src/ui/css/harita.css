@@ -82,7 +82,7 @@
 .sgovde { grid-area: 1 / 1; display: grid; grid-template-columns: calc(min(74vh, 38vw) + var(--sl)) minmax(0, 1fr); gap: 1.5rem; min-height: 0; }
 .sduraklar { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); grid-auto-rows: minmax(max(48px, 3rem), 3.5rem); align-content: center; align-content: safe center; gap: 2px; min-height: 0; padding: var(--st) 0 var(--sb); scrollbar-width: none; } /* on beş durak: satırlar önce incelir, yetmezse liste kayar */
 .durak { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .1rem 1rem 0; background: var(--hucre); }
-.durak b { font: 700 var(--d2)/.9 var(--iri); text-align: left; }
+.durak b { font: 700 var(--d2)/.9 var(--iri); text-align: left; min-width: 0; overflow-wrap: anywhere; }
 .durak span { font-weight: 700; white-space: nowrap; }
 
 /* Harita: pafta bütün ekran; seçilenin koyu kartı sağ alt köşeye bitişik, resmi kendi boyunda, sarı düğmesi başparmağın yerinde */
