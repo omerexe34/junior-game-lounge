@@ -107,25 +107,29 @@ def kayis(p, f, yol, uc, hw, kat, seri=((1, 27, 5), (7, 15, 3), (5, 9, 2)), pay=
 # ---------------------------------------------------------------- çene kayışının dokuması, toka
 class Dokuma:
     """Başa gergin oturan dokuma kayış. yol: iki ucu sabit nokta sırası; arası yüzeyin üstünde en kısa yola çekilir."""
-    def __init__(s, Kf): from jf import cloth as C; s.S = C.Surface(*Kf.ten)
+    def __init__(s, Kf, W=None): from jf import cloth as C; s.S = C.Surface(*Kf.ten); s.W = W
+    def deri(s, P, n=1):
+        """Noktaların altındaki derinin kemik ağırlığı (her biri n kez): çene yukarı kalkınca kayış boğazın derisiyle gider, içinde kaybolmaz."""
+        _, t, b, _ = s.S.near(np.atleast_2d(P)); w = s.S.carry(s.W, t, b); return np.repeat(w / w.sum(1, keepdims=True), n, 0)
     def yol(s, P, n=33, pay=.0022, tur=90):
         P = np.array(P, float); Q = fine(P, .001); t = np.linspace(0, len(Q) - 1, n); Q = np.stack([np.interp(t, np.arange(len(Q)), Q[:, i]) for i in range(3)], 1); a, b = Q[0].copy(), Q[-1].copy()
         for _ in range(tur): Q[1:-1] = Q[1:-1] * .3 + (Q[:-2] + Q[2:]) * .35; Q = s.S.push(Q, pay); Q[0], Q[-1] = a, b
         return Q
-    def serit(s, p, Q, en, n, keep, mat='velcro', kal=.0016, pay=.0020, orta=False):
-        """orta: son nokta x = 0'dadır, öteki yarıyla birleşir."""
+    def serit(s, p, Q, en, n, keep, mat='velcro', kal=.0016, pay=.0020, orta=False, deri=False):
+        """orta: son nokta x = 0'dadır, öteki yarıyla birleşir. deri: kayış başa değil altındaki deriye bağlıdır."""
         t = np.linspace(0, len(Q) - 1, n); Q = np.stack([np.interp(t, np.arange(len(Q)), Q[:, i]) for i in range(3)], 1); q, tr, b, _ = s.S.near(Q); N = birim(s.S.carry(s.S.N, tr, b)); T = birim(np.gradient(Q, axis=0)); N = birim(N - (N * T).sum(1)[:, None] * T); W = birim(np.cross(T, N)); 
         if orta: W[-1, 0] = N[-1, 0] = 0; W, N = birim(W), birim(N)
         A, B_ = (s.S.push(Q + W * k * en / 2, pay) for k in (-1, 1)); C = s.S.push(Q, pay) + N * .0004
         if orta: A[-1, 0] = B_[-1, 0] = C[-1, 0] = 0
-        p.both(strip([A + N * kal, C + N * kal, B_ + N * kal], [N - W * .25, N, N + W * .25]), mat, keep, w='head')
-        if keep == 1: [p.both(strip([e + N * kal, e - N * .0006], [W * k, W * k]), mat, keep, w='head') for e, k in ((A, -1), (B_, 1))]
+        a = s.deri(Q) if deri else None; w = lambda k: 'head' if a is None else np.tile(a, (k, 1))
+        p.both(strip([A + N * kal, C + N * kal, B_ + N * kal], [N - W * .25, N, N + W * .25]), mat, keep, w=w(3))
+        if keep == 1: [p.both(strip([e + N * kal, e - N * .0006], [W * k, W * k]), mat, keep, w=w(2)) for e, k in ((A, -1), (B_, 1))]
         return Q, N, W, T
-def kutu(p, c, ex, ez, ol, mat, keep, pah=.0012, yan=True):
-    """Pahlı kutu: ex boyuna, ez dışa bakan yön; ol: (boy, en, yükseklik)."""
+def kutu(p, c, ex, ez, ol, mat, keep, pah=.0012, yan=True, w='head'):
+    """Pahlı kutu: ex boyuna, ez dışa bakan yön; ol: (boy, en, yükseklik). w: kemik ya da bütün kutunun tek ağırlık satırı."""
     ez = birim(np.array(ez, float)); ex = birim(np.array(ex, float) - ez * (np.array(ex, float) @ ez)); ey = np.cross(ez, ex); a, b, h = ol[0] / 2, ol[1] / 2, ol[2]; f = lambda i, j, k, z: c + ex * i * (a - k) + ey * j * (b - k) + ez * z; ust = [f(i, j, pah, h) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; orta = [f(i, j, 0, h - pah) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; alt = [f(i, j, 0, 0) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; V, T = [], []
     for q in [ust] + [[orta[i], orta[(i + 1) % 4], ust[(i + 1) % 4], ust[i]] for i in range(4)] + [[alt[i], alt[(i + 1) % 4], orta[(i + 1) % 4], orta[i]] for i in range(4)]: k = len(V); V += q; T += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
-    V, T = np.array(V), np.array(T); g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); o = V[T].mean(1) - (c + ez * h * .3); T = np.where(((g * o).sum(1) < 0)[:, None], T[:, ::-1], T); g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N = np.zeros_like(V); [np.add.at(N, T[:, i], g) for i in range(3)]; (p.both if yan else p.add)((V, birim(N), T), mat, keep, w='head')
+    V, T = np.array(V), np.array(T); g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); o = V[T].mean(1) - (c + ez * h * .3); T = np.where(((g * o).sum(1) < 0)[:, None], T[:, ::-1], T); g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N = np.zeros_like(V); [np.add.at(N, T[:, i], g) for i in range(3)]; (p.both if yan else p.add)((V, birim(N), T), mat, keep, w=w if isinstance(w, str) else np.tile(w, (len(V), 1)))
 
 
 # ---------------------------------------------------------------- yontulan kask (jf/heykel.py)
@@ -138,11 +142,11 @@ def yazi_uv(d, v, sag): a, b = _yazi(d, v); x, y, w, h = d['kare']; a = np.where
 def yazi_icinde(d, p): a, b = _yazi(d, p); s = {'yan': 1, 'arka': p[:, 2] < 0, 'on': p[:, 2] > .05}[d.get('yon', 'yan')]; return np.where(s, np.maximum((np.abs(a) - .5) * d['en'], (np.abs(b) - .5) * d['boy']), 1)
 def ustten_uv(kare, v, su, sz): x, y, w, h = kare; return np.stack([x + w * np.clip(.5 + v[:, 0] / su / 2, 0, 1), y + h * np.clip((v[:, 2] - sz[0]) / (sz[1] - sz[0]), 0, 1)], 1)
 def kur(p, tarif, bas=None, keep=SEVIYE):
-    """tarif(lv) -> [dict(f, kutu, h, hedef, renk, kes, etiket: {ad: (malzeme, uv(v, sag) ya da None)}, aci, dar)]. Her katı kendi üçgen payıyla yontulur ve parçaya eklenir. bas: (köşe, üçgen); orta ve uzak düzeyde başın arkasında kalan iç yüz atılır."""
+    """tarif(lv) -> [dict(f, kutu, h, hedef, renk, kes, etiket: {ad: (malzeme, uv(v, sag) ya da None)}, aci, dar, ozel, oy)]. Her katı kendi üçgen payıyla yontulur ve parçaya eklenir. bas: (köşe, üçgen); orta ve uzak düzeyde başın arkasında kalan iç yüz atılır."""
     from jf import heykel as Y
     for k, lv in keep:
         for s in tarif(lv):
-            ad = list(s['etiket']); v, n, t, m = Y.yont(s['f'], *s['kutu'], s['h'], s['hedef'], s.get('renk', ()), s.get('kes', ()), ad, aci=s.get('aci', 32), dar=s.get('dar', 0.), ozel=s.get("ozel"), engel=(bas,) if bas is not None and lv > 1 else ()); u = np.zeros((len(v), 2)); sag = np.zeros(len(v), bool); sag[t.ravel()] = np.repeat(v[t][:, :, 0].mean(1) < 0, 3); mat = np.array([SPart_MID[s['etiket'][a][0]] for a in ad], np.uint8)[m]
+            ad = list(s['etiket']); v, n, t, m = Y.yont(s['f'], *s['kutu'], s['h'], s['hedef'], s.get('renk', ()), s.get('kes', ()), ad, aci=s.get('aci', 32), dar=s.get('dar', 0.), ozel=s.get("ozel"), oy=s.get("oy", ()), engel=(bas,) if bas is not None and lv > 1 else ()); u = np.zeros((len(v), 2)); sag = np.zeros(len(v), bool); sag[t.ravel()] = np.repeat(v[t][:, :, 0].mean(1) < 0, 3); mat = np.array([SPart_MID[s['etiket'][a][0]] for a in ad], np.uint8)[m]
             for i, a in enumerate(ad):
                 g = s['etiket'][a][1]; q = m == i
                 if g is not None and q.any(): u[q] = g(v[q], sag[q])

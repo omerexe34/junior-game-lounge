@@ -115,6 +115,13 @@ export function createShots(M, bus, state) {
       let t = 0.16; for (let i = 0; i < 5; i++) { H(i % 2 ? 'clang' : 'bump', (0.34 - i * 0.05) * k * rr(0.7, 1), rr(0.8, 1.35), t, rr(-0.4, 0.4), 0.25); if (i < 3) H('body', (0.42 - i * 0.11) * k, rr(1, 1.2), t + rr(0.03, 0.09), 0, 0.12); t += rr(0.11, 0.24) * (1 + i * 0.2); }
       if (state.helmet) { H('helmet', 0.42 * k, rr(0.92, 1.08), rr(0.12, 0.2), 0.1, 0.1); if (impact > 7) H('helmet', 0.24 * k, rr(1, 1.2), rr(0.5, 0.65), -0.1, 0.1); }
     },
+    /** Bisiklet kırıldı. 1: kadroda tok bir çatırtı, jantın çınlaması, sönen lastik; 2: kopuşun şaklaması, dağılan parçalar. */
+    kirik: (grade = 1, part = 0) => {
+      H('tahta', 0.5, 0.62, 0, 0, 0.12); H('clang', 0.26, 1.75, 0.012, 0.15, 0.4); H('clack', 0.34, 0.72, 0.03); if (grade < 2) { H('psss', 0.3, rr(0.58, 0.68), 0.12, 0.1, 0.1); H('chain', 0.3, 0.8, 0.09); return; }
+      H('tahta', 0.7, 0.4, 0.01, 0, 0.3); H('bottom', 0.55, 1.5, 0, 0, 0.2); H('clang', 0.4, 0.62, 0.02, -0.2, 0.45); H('clang', 0.2, 2.3, 0.05, 0.3, 0.5); H('chain', 0.45, 0.75, 0.08, -0.2); H('psss', 0.36, rr(0.5, 0.6), 0.16, part === 1 ? -0.2 : 0.2, 0.15); if (rr(0, 1) < 0.5) H('zil', 0.05, 0.7, 0.1, 0.2, 0.5);
+    },
+    /** Yuvarlanan, seken parçalar: teker her vuruşta lastiğiyle zıplar, jantı çınlar; ötekiler taşta tıngırdar. */
+    parca: (name, g = 0.5, pan = 0) => { if (name === 'wheel') { H('gum', 0.42 * g, rr(0.86, 0.98), 0, pan, 0.1); H('bump', 0.3 * g, rr(1.2, 1.4), 0, pan, 0.1); H('clang', 0.15 * g, rr(1.55, 1.85), 0.006, pan, 0.45); } else if (name === 'soft') H('body', 0.2 * g, 1.7, 0, pan, 0.1); else { H('clang', 0.24 * g, rr(1.1, 1.7), 0, pan, 0.3); H('clack', 0.2 * g, rr(0.8, 1.2), 0.01, pan, 0.1); } },
     splash: () => { H('splash', 0.5, 1, 0, 0, 0.1); H('body', 0.3, 0.8); H('land', 0.3, 0.75); },
     mount: () => { H('clack', 0.3, rr(0.95, 1.05)); H('chain', 0.14, 1.1, 0.05); },
     dismount: () => { H('clack', 0.3, 0.85, 0.08); H('stepHard', 0.2); },
@@ -149,6 +156,6 @@ export function createShots(M, bus, state) {
   bus.on('bell', () => S.bell()); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
   bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat, !!e.seat, !!(e.seat || state.player?.onStairs)); const link = M.ctx.currentTime === last.link; if (e.seat) S.seat(sat((e.impact - 1) / 6), link ? 0 : e.chain); else if (e.quality === 'perfect' && !link) S.perfect(); });
   bus.on('stairs', e => { if (e.phase === 'in') e.air || S.dropIn(e.v); else if (e.phase === 'floor') S.floor(e.v); else if (e.phase === 'tens') S.tens(e.n / 10); });
-  bus.on('crash', e => S.crash(e.impact)); bus.on('splash', () => S.splash()); bus.on('respawn', e => once('respawn', 0.3) && !e?.travel && S.respawn()); bus.on('mount', e => (e.on ? S.mount() : S.dismount())); bus.on('step', e => e.hard && S.stepHard(state.player?.mat));
+  bus.on('crash', e => S.crash(e.impact)); bus.on('kirik', e => S.kirik(e.grade, e.part)); bus.on('parca', e => once('parca' + e.name, 0.05) && S.parca(e.name, e.g, e.pan)); bus.on('splash', () => S.splash()); bus.on('respawn', e => once('respawn', 0.3) && !e?.travel && S.respawn()); bus.on('mount', e => (e.on ? S.mount() : S.dismount())); bus.on('step', e => e.hard && S.stepHard(state.player?.mat));
   return S;
 }

@@ -90,7 +90,7 @@ test('her sele tam sıkışmada arka lastiğe, her pedal yere ve kadroya değmez
 });
 
 test('parça listesi: her bisiklette her yuvada seçenek, olmayan parça takılmaz, fabrikanınki yerine geçer', () => {
-  for (const bike of bikes) for (const slot in FACTORY) { const l = choices(bike, slot); assert.equal(l[0].id, FACTORY[slot]); if (slot !== 'shock' || bike.geo.shock) assert.ok(l.length > (slot === 'shock' && partClass(bike) === 'dirt' ? 1 : 3), `${bike.id} ${slot} ${l.length}`); else assert.equal(l.length, 1, bike.id + ' arkası serttir'); for (const i of l) assert.equal(worn({ bike: bike.id, [slot]: i.id }, slot).id === i.id || i.id === FACTORY[slot], true); }
+  for (const bike of bikes) for (const slot in FACTORY) { const l = choices(bike, slot); assert.equal(l[0].id, FACTORY[slot]); if (slot === 'mech' && bike.id === 'sis') assert.equal(l.length, 1, 'vitesi göbekteki kutuda'); else if (slot !== 'shock' || bike.geo.shock) assert.ok(l.length > (slot === 'shock' && partClass(bike) === 'dirt' ? 1 : 3), `${bike.id} ${slot} ${l.length}`); else assert.equal(l.length, 1, bike.id + ' arkası serttir'); for (const i of l) assert.equal(worn({ bike: bike.id, [slot]: i.id }, slot).id === i.id || i.id === FACTORY[slot], true); }
   for (const bike of bikes) for (const i of PARTS) if (!fits(i, bike)) assert.equal(worn({ bike: bike.id, [i.slot]: i.id }, i.slot), worn({ bike: bike.id }, i.slot), `${bike.id} ${i.id}`);
   assert.equal(partClass(byId.firtina), 'dh'); assert.equal(partClass(byId.marti), 'trail'); assert.ok(!fits(byId.ma_rox40, byId.poyraz) && !fits(byId.am_rox_yay, byId.yoruk) && fits(byId.ma_rox40, byId.ida));
 });

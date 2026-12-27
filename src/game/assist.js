@@ -24,7 +24,7 @@ import { t } from '../i18n/index.js';
 // turn: tam kırılan çubuğun dönüş hızı oranı, late: dönüşü geç bırakana tanınan sürenin başı ve sonu (sn; magnet() içindeki meant),
 // give: hattın çekimi çubuk bu paydan sonra gevşer, sonunda tümden bırakır: kararlı kıran parmak hep kazanır; lip: transferin dudağına giderken aynısı
 const LEVELS = {
-  kolay: { turn: 1, late: [0.3, 0.6], give: [0.3, 0.7], lip: [0.6, 0.95], magnet: 0.88, avoid: 1, hop: 0.78, fly: 1, lift: 0.7, ease: 1, push: true, up: 0.9, tap: 0.25 },
+  kolay: { turn: 1, late: [0.3, 0.6], give: [0.3, 0.7], lip: [0.6, 0.95], magnet: 0.88, avoid: 1, hop: 0.78, fly: 1, lift: 0.7, ease: 1, push: true, up: 0.9, tap: 0.25, show: 1.9 },
   normal: { turn: 1, late: null, give: null, lip: null, magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.3, ease: 0.6, push: false, up: 2, tap: 0.4 },
   pro: { turn: 1, late: null, give: null, lip: null, magnet: 0, avoid: 0, hop: 0, fly: 0, lift: 0, ease: 0, push: false, up: 3, tap: 0.45 },
 };
@@ -320,10 +320,10 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       if (P.stoppie?.on) { out.steer = clamp(input.steer, -1, 1); out.pivot = 0; } if (out.nose && missions?.pace && missions.pace(P) < 0.1) out.nose = 0; // ön tekerin üstünde yön oyuncunundur; kapıda kalkılmaz
       return out;
     },
-    /** Kazada: yeni bir dokunuş hemen, yoksa süre dolunca (kolayda 0,9 sn) true döner. settled: kaza bebeğinin durduğu süre, risen: ne kadar doğrulduğu (0..1): kendiliğinden dönüş ayağa kalkmasını bekler, dokunan beklemez. */
-    recover(input, settled, risen = 1) {
+    /** Kazada: yeni bir dokunuş hemen, yoksa süre dolunca (kolayda 0,9 sn) true döner. settled: kaza bebeğinin durduğu süre, risen: ne kadar doğrulduğu (0..1): kendiliğinden dönüş ayağa kalkmasını bekler, dokunan beklemez. seen: dağılan bisikletin görülen süresi (sn; ağırlaşan zaman sayılmaz): kolayda kendiliğinden dönüş gösterinin yarısında kesmez. */
+    recover(input, settled, risen = 1, seen = 9) {
       const k = bits(input), t = P.crashT; if (k & ~keys) tapped = true; keys = k; if (tapped && t > L.tap) return true;
-      const up = risen >= 1; if (level !== 'pro') return t > L.up && (up || t > L.up + (risen > 0 ? 1.1 : 0.6));
+      if (seen < (L.show || 0)) return false; const up = risen >= 1; if (level !== 'pro') return t > L.up && (up || t > L.up + (risen > 0 ? 1.1 : 0.6));
       const key = input.jump || input.pedal; if (!key) held = false;
       return (key && !held && t > 0.45) || (key && t > 1) || (settled > 0.3 && up && t > 1.2) || t > (up ? 3 : 3.6);
     },

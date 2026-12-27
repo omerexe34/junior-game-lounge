@@ -36,7 +36,7 @@ export function filming(P, f, still, rate) {
   P.mix('np', lerp(0.42, 0.1 - s * 0.5, up), Math.max(dig, up)); P.mix('ny', lerp(-0.3, 0, up), Math.max(dig, up)); P.mix('cy', -0.14 * f.self, up); P.mix('cp', 0.06 + 0.1 * dig - 0.1 * s, Math.max(dig, up) * (1 - low));
   if (dig > 0.001) { P.hand(1, 0.05, -0.47, 0.06, dig); P.back(1, 1, 0.1, 0.1, dig); P.elbow(1, 0.5, 0, -1, dig); P.mix('cu1', 0.75, dig); }
   if (up > 0.001) { // sağ el: camın sağ ucu; öz çekimde kol uzanır
-    P.hand(1, lerp(-0.085, 0.05 + 0.22 * f.in, f.self), lerp(-0.09 + 0.16 * s, 0.16 + 0.3 * s - 0.34 * f.in, f.self), lerp(0.36, 0.5 - 0.14 * f.in, f.self), up); P.back(1, lerp(1, 0.55, f.self), lerp(-0.15, -0.35, f.self), lerp(0.45, 0.9, f.self), up); P.elbow(1, 0.75, -1, -0.15, up); P.mix('cu1', 0.5, up); P.mix('sp1', 0.25, up);
+    P.hand(1, lerp(-0.085, 0.05 + 0.28 * f.in, f.self), lerp(-0.09 + 0.16 * s, 0.16 + 0.3 * s - 0.30 * f.in, f.self), lerp(0.36, 0.5, f.self), up); P.back(1, lerp(1, 0.55, f.self), lerp(-0.15, -0.35, f.self), lerp(0.45, 0.9, f.self), up); P.elbow(1, 0.75, -1, -0.15, up); P.mix('cu1', 0.5, up); P.mix('sp1', 0.25, up);
   }
   if (both > 0.001) { P.hand(0, -0.085, -0.09 + 0.16 * s, 0.36, both); P.back(0, 1, -0.15, 0.45, both); P.elbow(0, 0.75, -1, -0.15, both); P.mix('cu0', 0.5, both); P.mix('sp0', 0.25, both); }
   const wave = f.self * up; if (wave > 0.001) { P.hand(0, 0.2, 0.02, 0.2, wave); P.back(0, 0.25, 0.1, -1, wave); P.elbow(0, 0.9, -0.9, -0.3, wave); P.mix('cu0', 0.02, wave); P.mix('sp0', 0.9, wave); } // boştaki el selam verir
