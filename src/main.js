@@ -4,7 +4,7 @@ import { Ground } from './core/ground.js';
 import { createBus } from './core/events.js';
 import { createInput } from './core/input.js';
 import { sat } from './core/math.js';
-import { createNative } from './core/native.js';
+import { aac, createNative } from './core/native.js';
 import { stocked } from './core/crate.js';
 import { drain, keepPrograms, prewarm } from './core/prewarm.js';
 import { createFlow, tellFlow } from './core/flow.js';
@@ -52,6 +52,10 @@ import { createGoz, gozOf } from './game/aksiyon-goz.js';
 import { createKaskKayit } from './game/kask-kayit.js';
 import { createTelefon } from './game/telefon.js';
 import { createAlbum } from './game/telefon-album.js';
+import { createStudio } from './game/film-cizim.js';
+import { createFinisher } from './game/film-hazir.js';
+import { createTrack } from './game/film-iz.js';
+import { frameOf } from './game/telefon-kayit.js';
 import { createRoom } from './ui/room.js';
 import { lampOn, lampOff } from './models/lamp-light.js';
 import { createAudio } from './audio/audio.js';
@@ -109,11 +113,12 @@ async function boot() {
   function dress() { const l = wear(); undressed = false; fitting = null; stats = deriveStats(l); avatar.dress(l); pacer.excuse(0.6); }
   /** Hız ve denge hemen değişir; görünüş ise oyuncu dururken ya da bir ekran açıkken karelere yayılarak. Sürerken gelen hediye kareyi düşürmesin. */
   function dressSoon() { stats = deriveStats(wear()); undressed = true; fitting = null; }
+  /** Film çekilirken üstündeki değişmez (iz tek donanımla çizilir): giysi film bitince giyilir. */ const filmed = () => !tel?.rec.on && (!kask || kask.yield());
   let undressed = false, fitting = null, fromRoom = false, tidy = false; const calm = () => ui.screen || P.mode === 'walk' || (P.mode === 'ride' && Math.abs(P.speed) < 0.5);
   /** Bekleyen giysi değişimi: dükkândayken vitrinden artan zamanda, dışarıda sakin anlarda adım adım. Bitmeden dükkândan çıkılırsa kalanı perde arkasında. */
   function redress(room) {
     if (undressed && !veiled) {
-      if (manualStep) { if (!room && calm()) dress(); } else if (fromRoom && !room) { undressed = false; cut(dress, 120); } else if (room ? shopRoom.ready && !shopRoom.show.busy : calm()) { fitting ||= avatar.dressing(wear()); if (advance(fitting, 4)) { fitting = null; undressed = false; } }
+      if (manualStep) { if (!room && calm() && filmed()) dress(); } else if (fromRoom && !room) { undressed = false; cut(dress, 120); } else if ((room ? shopRoom.ready && !shopRoom.show.busy : calm()) && filmed()) { fitting ||= avatar.dressing(wear()); if (advance(fitting, 4)) { fitting = null; undressed = false; } }
     }
     if (fromRoom && !room) tidy = true; if (tidy && !undressed && !room && !veiled) { tidy = false; tidyUp(); } // bakılan bütün malların çözülmüş verisi bellekte kalmasın
     fromRoom = room;
@@ -140,7 +145,7 @@ async function boot() {
   const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#14202b;opacity:0;pointer-events:none;transition:opacity .22s;z-index:5'; document.body.append(veil); let veiled = false;
   /** Perdeyi k saydamlığına ms sürede getirir (0: hemen). */
   const curtain = (k, ms) => { veil.style.transition = ms ? `opacity ${ms}ms` : 'none'; veil.style.opacity = k; void veil.offsetWidth; };
-  const cut = (fn, ms = 240) => { if (veiled) return false; veiled = true; curtain(1, ms * 0.9); setTimeout(() => { fn(); if (undressed) dress(); cam.snap(P); setTimeout(() => { curtain(0, ms * 0.9); veiled = false; }, 60); }, ms); return true; };
+  const cut = (fn, ms = 240) => { if (veiled) return false; veiled = true; curtain(1, ms * 0.9); setTimeout(() => { fn(); if (undressed && filmed()) dress(); cam.snap(P); setTimeout(() => { curtain(0, ms * 0.9); veiled = false; }, 60); }, ms); return true; };
   /** Başlıktan sürüşe: kısa bir perdeyle hattın başına. Dükkândan yeni giysiyle gelindiyse giydirme de o perdenin arkasında yapılır. */
   let warned = store.persistent; // tarayıcının deposu kapalıysa (gizli sekme, engellenmiş çerez) oyuncu bilsin
   function begin() {
@@ -157,8 +162,13 @@ async function boot() {
   function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; dressSoon(); if (!silent) bus.emit('toast', { text: t('Test ride over'), sub: t('The {bike} is back in the shop', { bike: t(b.name) }), kind: 'info' }); }
   let portraits = null; const portrait = async wear => { portraits ||= import('./game/portre.js').then(m => m.createPortraits({ stage, renderer, quality, calm: () => !!ui.screen })); return (await portraits)(wear); }; // oda sayfasındaki sürücü resimleri
   const arrows = scene.getObjectByName('yol-oklari') || {}; // yoldaki yön okları çekime girmez
-  const tel = createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album: createAlbum(), sound: () => audio.tap(), draw: () => drawWorld(), grain: mp => pacer.grain(mp), others: load => (load ? drawOthers() : others), friends: () => net?.riders, moveTo: (q, then) => teleport(q.x, q.y, q.z, q.yaw, () => { ph.dismount(); P.pos.set(q.x, q.y, q.z); then(); }), place: () => zone });
-  const kask = createKaskKayit({ store, bus, album: tel.album, player: P, tel, sound: () => audio.tap(), place: () => zone, level: quality.level }), goz = createGoz(renderer, quality.level); // kasktaki kamera ve onun gözü
+  const album = createAlbum(), iz = createTrack({ scene, renderer, world, self: [avatar.bike.group, avatar.rider.group], look: () => avatar.dressed }), lensAt = {}; let filming = false, eye = null; // filmin izi: kaydederken en iyi kalitede yeniden çizilsin diye (game/film-iz.js, game/film-cizim.js)
+  const track = { start: () => iz.start(), shot(t) { const g = cam.film && !tel.up && !shots.busy ? gozOf(kask.camera) : null, oran = innerWidth / innerHeight; if (g && (eye?.goz !== g || eye.oran !== oran)) eye = { ...g, goz: g, oran }; /* düşük ayarda ekranda mercek geçişi yoktur ama film onunla çizilir: açı da onunki olur */ const k = g && !goz.on ? 1 + g.fici / 2 : 1; iz.frame(t, camera, 2 * Math.atan(Math.tan(camera.fov / 114.592) * k * frameOf(innerWidth, innerHeight, lensAt).h / innerHeight) * 57.2958, view.zoom || 1, P, view.time, world.env, g && eye); }, stop(ms) { const q = iz.stop(); if (q) q.ms = ms; return q; } };
+  /** Film çizilirken oyunun döngüsü durur, ekranda duran resim yerinde kalır. */ async function hold(on) { if (on) stage.sharpen(camera, drawWorld); filming = on; native.awake(on); }
+  /** Film çekildiği donanımla çizilsin. Dönen işlev şimdikini geri giydirir. */ function wearFilm(look) { const was = avatar.dressed; if (!look || JSON.stringify(look) === JSON.stringify(was)) return null; fitting = null; avatar.dress(look); return () => { avatar.dress(was); tidy = true; pacer.excuse(0.6); }; }
+  const studio = createStudio({ renderer, stage, scene, camera, world, view, player: P, draw: () => drawWorld(), hold, wear: wearFilm }), finish = createFinisher({ album, studio, aac, stamp: (...a) => kask.stamp(...a) });
+  const tel = createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, track, finish, sound: () => audio.tap(), draw: () => drawWorld(), grain: mp => pacer.grain(mp), others: load => (load ? drawOthers() : others), friends: () => net?.riders, moveTo: (q, then) => teleport(q.x, q.y, q.z, q.yaw, () => { ph.dismount(); P.pos.set(q.x, q.y, q.z); then(); }), place: () => zone });
+  const kask = createKaskKayit({ store, bus, album, track, finish, player: P, tel, sound: () => audio.tap(), place: () => zone, level: quality.level }), goz = createGoz(renderer, quality.level); // kasktaki kamera ve onun gözü
   /** "Aksiyon" görünümü takılı kamerasız kalmaz: kayıt açılınca, kamera ya da tam kask çıkınca takip kamerasına döner ve öyle saklanır. */
   const unmount = () => { if ((store.data.settings.cam || 0) === ACTION && !kask.camera) { cam.mode = 0; store.setting('cam', 0); } }; unmount(); for (const e of ['equip', 'gift', 'reset', 'load']) bus.on(e, unmount);
   const actions = {
@@ -227,7 +237,8 @@ async function boot() {
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
   let till = null; const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => { hush(); till?.resume(); }, onSound: () => hush(), onLink: () => arrive(), onHush: () => { tel.stop(); kask.stop(); } }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
   /** Android geri tuşu: açık ekranı kapatır, oyundaysa molaya alır; başlıkta false döner (kabuk uygulamayı küçültür). */
-  function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) return false; if (ui.screen) ui.back ? ui.back() : ui.close(); else if (tel.up) tel.close(); else ui.open('pause'); return true; }
+  let leaving = false; // tam kalitesi alınmamış film varken oyundan çıkaran ilk geri tuşu o filmi açar
+  function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) { if (!finish.waiting || leaving) return false; leaving = true; ui.open('galeri', { id: finish.next }); ui.tell({ text: t('Your film is not saved in full quality yet'), sub: t('Save it before you close the game') }); return true; } if (ui.screen) ui.back ? ui.back() : ui.close(); else if (tel.up) tel.close(); else ui.open('pause'); return true; }
   const pauseNow = () => { tel.stop(); kask.stop(); if (playing && !ui.screen) ui.open('pause'); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseNow(); learn(); store.save(); } }); addEventListener('gamepaddisconnected', pauseNow);
   // Sayfa yenilenirse dönülecek yer (ui/donus.js). Havadaysa kalkışına, düştüyse yardımın seçtiği yere, denizdeyse rıhtıma dönülür
@@ -294,7 +305,7 @@ async function boot() {
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); view.near = others?.list; audio.update(real, { player: P, view, paused, title: demo, lesson: demo ? null : lessons.now }); kutu.lap(6);
     if (asleep) { rest = true; return; } paint = drawWorld;
   }
-  const lens = () => (goz.on && cam.film && !tel.up && !shots.busy ? gozOf(kask.camera) : null); // aksiyon kamerasından bakılıyor
+  const lens = () => (goz.on && !filming && cam.film && !tel.up && !shots.busy ? gozOf(kask.camera) : null); // aksiyon kamerasından bakılıyor. Film çizilirken mercek bütün kareye sonra uygulanır (film-cizim.js)
   const drawWorld = () => { lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff(); const g = lens(), z = g && stage.size; if (g) goz.draw(g, z.width, z.height, z.full, world.env.nightFactor || 0); };
   const drawRoom = () => { shopRoom.show?.render(); keepPrograms(renderer); }; // parça değişince atılan gölgelendirici yeniden derlenmesin
   /** İlerletilmiş kareyi çizer; çizilecek bir şey yoksa false. */
@@ -303,7 +314,7 @@ async function boot() {
   const frame = real => { update(real); draw(); stage.show(); };
   /** Dükkânın odası yalnız dükkân ya da garaj açıkken kurulur; o sırada dünyanın son karesi ekranda durur, menü çalışır. */
   function shopWork(ms) { if (!shopRoom.ready && shopRoom.work(shown, ms)) ui.showroomReady(); }
-  let manualStep = false; const still = () => manualStep || lost || document.hidden;
+  let manualStep = false; const still = () => manualStep || lost || document.hidden || filming;
   // Kare ne zaman ilerletilir, ne zaman çizilir, ne zaman gösterilir: tempo.js. Aradaki görevde durum değişmiş olabilir (araç devraldı, bağlam koptu), ikisi de ayrıca bakar
   const posts = [], line = new MessageChannel(); line.port1.onmessage = () => posts.shift()(); const post = f => { posts.push(f); line.port2.postMessage(0); };
   const turn = createLoop({ pacer, stage, post, update(dt) { if (still()) return; kutu.begin(); update(dt); }, draw() { if (still()) return false; kutu.mark(); const drawn = draw(); kutu.lap(7); kutu.end(pacer.raw * 1000); return drawn; } });
@@ -328,6 +339,6 @@ async function boot() {
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
   requestAnimationFrame(loop); kutu.open(); if (missions.seasoned) drawOthers();
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
-  window.__game = { tel, kask, weather, MUD, rain, get net() { return net; }, get others() { return others; }, get together() { return together; }, drawOthers, lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, stage, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
+  window.__game = { tel, kask, iz, studio, weather, MUD, rain, get net() { return net; }, get others() { return others; }, get together() { return together; }, drawOthers, lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, stage, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
 }
 boot().catch(e => { console.error(e); const l = $('#load-text') || document.body; l.textContent = /webgl/i.test(e.message) ? t('This browser cannot draw the game. Try another one.') : t('The game could not start: {why}', { why: e.message }); });

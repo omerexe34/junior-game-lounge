@@ -82,13 +82,15 @@ test('göz bisikletle birlikte gider: kare hızı düşünce ya da düzensizleş
 });
 
 const TAM = { helmet: 'he_dh' };
+/** Kameranın çizdiği nokta (project) fıçıdan sonra ekranın neresindedir (dikey -1..1)? */
+function bent(q, goz, oran) { const x = q.x * oran, y = q.y, rs = Math.hypot(x, y), R2 = oran * oran + 1, k = goz.fici / R2, s = 1 / (1 + k * R2); let r = rs; for (let i = 0; i < 40; i++) r = rs / ((1 + k * r * r) * s); return y / rs * r; }
 test('aksiyon kameraları: ufuk her cihazda görüntüdedir, hiçbir parça yakın düzlemde kesilmez; 360 sürücüyü bütün gösterir, duvara girmez', () => {
-  for (const c of ITEMS.filter(i => i.slot === 'camera' && i.price && i.id !== 'ca_hero12')) for (const [name, trick] of [['düz'], ['merdiven'], ['uçuş', 'tabletop']]) {
-    let n = 0, sky = 0, near = 9; play(name, { cihaz: c.id, trick, lo: { ...TAM, camera: c.id }, mode: () => 4 }, ({ A, P, cam, camera, t, i }) => {
+  for (const c of ITEMS.filter(i => i.slot === 'camera' && i.price && i.id !== 'ca_hero12')) for (const [name, trick] of [['düz'], ['merdiven'], ['tekteker'], ['uçuş', 'tabletop']]) {
+    let n = 0, sky = 0, near = 9, top = -9, head = 9, foot = 9; play(name, { cihaz: c.id, trick, lo: { ...TAM, camera: c.id }, mode: () => 4 }, ({ A, P, cam, camera, t, i }) => {
       if (t < 0.3) return; assert.ok(cam.film, c.id); assert.equal(cam.inside, c.id !== 'ca_x5'); n++; camera.getWorldDirection(p).setY(0).setLength(300).add(camera.position).project(camera); if (p.y < 0.95) sky++;
-      if (cam.stick) { assert.ok(!W.ground.inside(camera.position.x, camera.position.y, camera.position.z), 'duvarın içinde'); const h = A.headWorld(), b = p.copy(h).setY(h.y + 0.15).project(camera).y, a = p.copy(P.pos).project(camera).y; assert.ok(b < 0.3 && b > -0.6 && a > -1.02 && a < b, `sürücü karede değil: baş ${b.toFixed(2)} teker ${a.toFixed(2)}`); return; }
+      if (cam.stick) { assert.ok(!W.ground.inside(camera.position.x, camera.position.y, camera.position.z), 'duvarın içinde'); const h = A.headWorld(), g = gozOf(byId[c.id]), b = bent(p.copy(h).setY(h.y + 0.15).project(camera), g, camera.aspect), a = bent(p.copy(P.pos).project(camera), g, camera.aspect); top = Math.max(top, b); head = Math.min(head, b); foot = Math.min(foot, a); if (!process.env.OLC) assert.ok(b < 0.3 && b > -0.5 && a > -1 && a < b, `${name}: sürücü karede değil: baş ${b.toFixed(2)} teker ${a.toFixed(2)}`); return; }
       if (i % 20) return; const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect; eachVertex(A, camera, (x, y, z) => { if (z > 0.02 && Math.abs(x / z / tx) < 1 && Math.abs(y / z / ty) < 1) near = Math.min(near, z); }); assert.ok(near > camera.near, `${c.id} ${name}: ${near.toFixed(3)} m`);
-    }); assert.ok(n > 20 && sky > n * 0.9, `${c.id} ${name}: ufuk karelerin ${Math.round(sky / n * 100)}% kadarında`);
+    }); if (process.env.OLC && foot < 9) console.log(name, 'baş', head.toFixed(2), top.toFixed(2), 'teker', foot.toFixed(2), 'ufuk', sky / n); assert.ok(n > 20 && sky > n * 0.9, `${c.id} ${name}: ufuk karelerin ${Math.round(sky / n * 100)}% kadarında`);
   }
 });
 test('360: tepedeki cihaz kendi görüntüsünde çizilmez, dışarıdan bakınca çizilir; çubuk duvarda kısalır', () => {

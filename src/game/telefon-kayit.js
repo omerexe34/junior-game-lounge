@@ -2,9 +2,9 @@
  * Telefonun video kaydı. Oyun her resmi çizdiğinde (stage.tap) çerçevenin içi küçük bir tuvale kopyalanır; tarayıcının kendi kaydedicisi onu oyunun sesiyle dosyaya yazar.
  * Mikrofon ve gerçek kamera kullanılmaz: resim oyunun tuvali, ses oyunun kendi karıştırıcısıdır. Dosya telefonda kalır.
  */
-export const LONGEST = 30; // sn
-const G = globalThis, FPS = 30, SIZES = [[1920, 1080, 11e6], [1280, 720, 6e6], [960, 540, 3.6e6]], SLOW = 22, SMALL = 'jf-kayit-kucuk', FULL = 1080, TALL = 860, QUICK = 19; // FULL: 1080p; çizilen resim en az TALL piksel boyundaysa ve oyun karelerini QUICK ms'de yetiştiriyorsa (yoksa büyütülmüş bulanık resim olurdu).
-// SLOW: saniyede bundan az kare yazılan ya da oyunu yüzde 15'ten çok yavaşlatan kayıttan sonra küçük boya geçilir, telefon bunu unutmaz
+export const LONGEST = 30, VOICE = 256e3; // sn; sesin bit/sn'si
+const G = globalThis, FPS = 30, SIZES = [[1920, 1080, 16e6], [1280, 720, 10e6]], SLOW = 22, SMALL = 'jf-kayit-kucuk', FULL = 1080, TALL = 860, QUICK = 19; // FULL: 1080p; çizilen resim en az TALL piksel boyundaysa ve oyun karelerini QUICK ms'de yetiştiriyorsa (yoksa büyütülmüş bulanık resim olurdu).
+// SLOW: saniyede bundan az kare yazılan ya da oyunu yüzde 15'ten çok yavaşlatan kayıttan sonra 720p'ye geçilir, telefon bunu unutmaz. Daha küçüğü yoktur: filmin boyu oyunun görüntü ayarına bağlı değildir
 /** H.264 + AAC, sonra H.264'ün taşındığı başka kaplar, sonra WebM: WhatsApp ve galeriler ilkini her yerde açar. */
 const TYPES = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus', 'video/webm;codecs=h264,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 /** Aynı kaplar 1080p için: H.264'ün düzeyi (4.0) boyla birlikte artar. */
@@ -24,10 +24,10 @@ export async function withDuration(blob, ms) {
   return new Blob([b.subarray(0, at), add, b.subarray(body), blob.slice(n)], { type: blob.type });
 }
 
-/** sizes: [en, boy, bit/sn] büyükten küçüğe; 1080p yalnız yeri ve gücü olan telefonda seçilir, yetişemezse bir daha denenmez. stamp(g, w, h, an): resmin üstüne yazılan (kask kamerasının hız satırı). level: 'low' küçük boyla başlar. sound(): { stream, close } ya da null. done(kayıt | null): { blob, poster (tuval), ms, w, h, type }. */
-export function createRecorder({ level, sound, done, now = () => performance.now(), doc = G.document, sizes = SIZES, stamp = null }) {
-  const type = videoType(), box = {}; const memo = f => { try { return f(G.localStorage); } catch { return null; /* depo kapalı */ } }; const last = sizes.length - 1, hd = Math.max(0, sizes.findIndex(s => s[1] < FULL)); let size = level === 'low' || memo(d => d.getItem(SMALL)) === '1' ? last : hd, big = hd > 0 && size === hd && memo(d => d.getItem(SMALL)) !== '0' && G.MediaRecorder?.isTypeSupported?.(full(type)) !== false, seenH = 0, cur = size, beat = 16, seen = 0, cv = null, g = null, poster = null, best = 0, rec = null, track = null, mic = null, parts = [], got = 0, room = 1 / 0, t0 = 0, due = 0, count = 0, ending = false, top = LONGEST, calm = 16;
-  function free() { for (const q of rec?.stream.getTracks() || []) q.stop(); mic?.close(); rec = track = mic = null; parts = []; ending = false; }
+/** sizes: [en, boy, bit/sn] büyükten küçüğe; 1080p yalnız yeri ve gücü olan telefonda seçilir, yetişemezse bir daha denenmez. stamp(g, w, h, an): resmin üstüne yazılan (kask kamerasının hız satırı). sound(): { stream, close } ya da null. track: { start, shot(ms), stop(ms) } filmin izi (film-iz.js), çizilen HER resimde yazılır. done(kayıt | null): { blob, poster (tuval), ms, w, h, type, tape }. */
+export function createRecorder({ sound, done, now = () => performance.now(), doc = G.document, sizes = SIZES, stamp = null, track = null }) {
+  const type = videoType(), box = {}; const memo = f => { try { return f(G.localStorage); } catch { return null; /* depo kapalı */ } }; const last = sizes.length - 1, hd = Math.max(0, sizes.findIndex(s => s[1] < FULL)); let size = memo(d => d.getItem(SMALL)) === '1' ? last : hd, big = hd > 0 && !memo(d => d.getItem(SMALL)) && G.MediaRecorder?.isTypeSupported?.(full(type)) !== false, seenH = 0, cur = size, beat = 16, seen = 0, cv = null, g = null, poster = null, best = 0, rec = null, pic = null, mic = null, tape = null, parts = [], got = 0, room = 1 / 0, t0 = 0, due = 0, count = 0, ending = false, top = LONGEST, calm = 16;
+  function free() { for (const q of rec?.stream.getTracks() || []) q.stop(); mic?.close(); rec = pic = mic = null; parts = []; ending = false; }
   const R = {
     type, get on() { return !!rec && !ending; }, get time() { return rec ? Math.min(top, (now() - t0) / 1000) : 0; }, get frames() { return count; }, /** Süren ya da son filmin boyu. */ get size() { return sizes[cur]; }, /** Bu süre (sn) ve albümde bu kadar yer (bayt) için hangi boyla çekilir: [en, boy, bit/sn]. 1080p yerin yarısından çoğunu almaz. */ fit(longest = LONGEST, space = 1 / 0) { return sizes[size === hd && big && seenH >= TALL && beat < QUICK && sizes[0][2] / 8 * longest < space / 2 ? 0 : size]; }, /** Oyunun son resimlerinin aralığı (ms). */ get beat() { return beat; },
     /** Çizilen her resimde: oyun kayıttan önce de zor yetişiyorsa ilk video küçük boyla çekilir. h: resmin boyu (piksel). */
@@ -36,19 +36,19 @@ export function createRecorder({ level, sound, done, now = () => performance.now
     start({ longest = LONGEST, space = 1 / 0, left = space, light = false } = {}) {
       if (!type || rec) return false; if (beat > 27) size = last; top = longest; const now1 = cur = light ? size : sizes.indexOf(R.fit(longest, left)), mime = sizes[now1][1] >= FULL ? full(type) : type; calm = beat; got = 0; room = space; const [w, h, bits] = sizes[now1]; if (!cv || cv.width !== w) { cv = doc.createElement('canvas'); cv.width = w; cv.height = h; g = cv.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'low'; }
       try {
-        const stream = cv.captureStream(0); track = stream.getVideoTracks()[0]; mic = sound?.() || null; for (const q of mic?.stream.getAudioTracks() || []) stream.addTrack(q);
-        rec = new G.MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bits, audioBitsPerSecond: 128000 }); const mine = rec, bag = parts = []; mine.ondataavailable = e => { if (!e.data.size) return; bag.push(e.data); got += e.data.size; if (mine === rec && got + 2 * e.data.size > room) R.stop(); };
+        const stream = cv.captureStream(0); pic = stream.getVideoTracks()[0]; mic = sound?.() || null; for (const q of mic?.stream.getAudioTracks() || []) stream.addTrack(q);
+        rec = new G.MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bits, audioBitsPerSecond: VOICE }); const mine = rec, bag = parts = []; mine.ondataavailable = e => { if (!e.data.size) return; bag.push(e.data); got += e.data.size; if (mine === rec && got + 2 * e.data.size > room) R.stop(); };
         mine.onerror = e => { console.warn('[kayıt]', e.error?.message); R.stop(); };
-        mine.onstop = async () => { const ms = R.ms || (now() - t0), n = count, shot = poster; free(); const raw = bag.length ? new Blob(bag, { type: type.split(';')[0] }) : null; if ((n / ms * 1000 < SLOW || beat > Math.max(18, calm * 1.15)) && ms > 2500) { if (now1 < hd) big = false; else size = last; memo(d => d.setItem(SMALL, now1 < hd ? '0' : '1')); } done(raw && n > 3 ? { blob: await withDuration(raw, ms), poster: shot, ms, w, h, type: raw.type } : null); };
-        mine.start(top > 60 ? 5000 : room < 1 / 0 ? 1000 : undefined); /* uzun film parça parça alınır: tarayıcı bellekte biriktirmez, yeri de böyle sayılır */ t0 = now(); due = count = 0; R.ms = 0; poster = null; best = 0; return true;
+        mine.onstop = async () => { const ms = R.ms || (now() - t0), n = count, shot = poster, film = tape || track?.stop(ms) || null; tape = null; free(); const raw = bag.length ? new Blob(bag, { type: type.split(';')[0] }) : null; if ((n / ms * 1000 < SLOW || beat > Math.max(18, calm * 1.15)) && ms > 2500) { if (now1 < hd) big = false; else { size = last; big = false; } memo(d => d.setItem(SMALL, now1 < hd ? '0' : '1')); } if (!raw || n <= 3) film?.drop(); done(raw && n > 3 ? { blob: await withDuration(raw, ms), poster: shot, ms, w, h, type: raw.type, tape: film } : null); };
+        mine.start(top > 60 ? 5000 : room < 1 / 0 ? 1000 : undefined); /* uzun film parça parça alınır: tarayıcı bellekte biriktirmez, yeri de böyle sayılır */ t0 = now(); track?.start(); tape = null; due = count = 0; R.ms = 0; poster = null; best = 0; return true;
       } catch (e) { console.warn('[kayıt] açılamadı', e.message); free(); return false; }
     },
     /** Oyunun az önce çizdiği resim: src tuvalinin (x, y, w, h) dikdörtgeni. Kendi hızı 30 kareyi geçerse aradakiler atlanır. score: izlenen çerçevede ne kadar büyük; albümdeki küçük resim onun en iyi göründüğü andır. */
     frame(src, x, y, w, h, score = 0) {
-      if (!R.on) return; const t = now() - t0; if (t >= top * 1000) return R.stop(); if (t < due - 5) return; due = Math.max(due + 1000 / FPS, t); frameOf(w, h, box); g.drawImage(src, x + box.x, y + box.y, box.w, box.h, 0, 0, cv.width, cv.height); stamp?.(g, cv.width, cv.height, t); track.requestFrame?.(); count++;
+      if (!R.on) return; const t = now() - t0; if (t >= top * 1000) return R.stop(); track?.shot(t); if (t < due - 5) return; due = Math.max(due + 1000 / FPS, t); frameOf(w, h, box); g.drawImage(src, x + box.x, y + box.y, box.w, box.h, 0, 0, cv.width, cv.height); stamp?.(g, cv.width, cv.height, t); pic.requestFrame?.(); count++;
       if (!poster || score > best * 1.12) { best = score; if (!poster) { poster = doc.createElement('canvas'); poster.width = 640; poster.height = 360; } poster.getContext('2d').drawImage(cv, 0, 0, 640, 360); }
     },
-    stop() { if (!rec || ending) return; ending = true; R.ms = now() - t0; if (rec.state === 'inactive') return; /* kaydedici hatayla durdu: elindekini verip onstop'u kendisi çağırır */ try { rec.stop(); } catch { free(); done(null); } },
+    stop() { if (!rec || ending) return; ending = true; R.ms = now() - t0; tape = track?.stop(R.ms) || null; if (rec.state === 'inactive') return; /* kaydedici hatayla durdu: elindekini verip onstop'u kendisi çağırır */ try { rec.stop(); } catch { free(); done(null); } },
   };
   return R;
 }

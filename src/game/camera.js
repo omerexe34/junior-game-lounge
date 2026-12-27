@@ -45,7 +45,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
   const oyS = [0, 0], opS = [0, 0];
   let stair = 0, joltA = 0.0001, joltV = 0.0001, tiltA = 0.0001, tiltV = 0.0001, slams = -1, due = 0, pull = 0, speedWas = 0, high = 9; const was = new Quaternion(), aim = new Quaternion(), shown = new Quaternion(); // merdiven: varlık, vuruşun sallaması (eğim ve yatış, yaylı); görülen son çarpış; hızlanınca geride kalma payı; son karenin yüksekliği ve yönü
   let peek = 0, peekN = 0, want = 0; const lip = { ok: false, t: 9, d: 0, y: 0, x: 0, h: 0, z: 0, far: 1 }; // peek: dudağın ötesine bakmak için yükselme payı; lip: önündeki dudak (d uzaklık, y kot) ve oradan uçanın ineceği yer (x, h, z; far dudağa uzaklığı)
-  let chin = false, ck = 0, goz = CENE, pole = 0, poleY = 0; // çenedeki kamera; ck: göz ile çene arasındaki geçiş; pole, poleY: 360 kamerasının çubuğunun o anki boyu ve dibinin yüksekliği
+  let chin = false, ck = 0, goz = CENE, pole = 0, poleY = 0, poleB = 0; // çenedeki kamera; ck: göz ile çene arasındaki geçiş; pole, poleY: 360 kamerasının çubuğunun o anki boyu ve dibinin yüksekliği
   let slope = 0, drop = 0, vy = 0, nod = 0, roll = 0, shake = 0, wave = 0, fov = 60, dist = 4.5, wide = 0; const tilt = [0, 0], look = [0, 0], widen = [0, 0]; // kadraj
   const gap = [5, 0], flankS = [0, 0], liftS = [0, 0], swingS = [0, 0]; let side = 0, sideDir = 0, sideTo = 0, berthT = 0, bias = 0, open = 1, asideT = 0, lift = 0, rise = 0, swing = 0, wantL = 0, wantS = 0, dodgeT = 0, near = false, hold = 5, holdT = 0; // engeller
 
@@ -184,9 +184,10 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     eyeP.set(s * 0.008, Sy + up * REAR[0], Sz - up * REAR[1]).applyQuaternion(eyeQ).add(tgt.set(head.x - Math.sin(ahead0) * back, eyeY, head.z - Math.cos(ahead0) * back)); const w = (lerp(LENS[0], goz.aci, ck) + (reduced ? 0 : smooth(5, 15, hs) * LENS[1] * (1 - ck))) * 0.00873; eyeF[0] = snap ? w : damp(eyeF[0], w, 4, dt);
   }
 
-  /** 360 kamerasının görünmez çubuğu: sürücüyü arkadan ve yukarıdan görür, ufku düz tutar, taklada dönmez. Parmak çevresinde dolaştırır. Duvar ve tente çubuğu kısaltır, sonra yavaşça uzar. */
-  function stick(dt, P, snap) {
-    ck = 1; ahead0 = P.yaw; const [len, el, dip] = goz.cubuk, a = yaw + oy, up = clamp(el + op, -0.15, 1.4), y = P.pos.y + 1.45; if (snap) poleY = y; else poleY = clamp(damp(poleY + P.vel.y * dt, y, 10, dt), y - 0.12, y + 0.12); tgt.set(P.pos.x, poleY, P.pos.z);
+  /** 360 kamerasının görünmez çubuğu, sürücünün başının ardında (tek tekerde geriye yaslanan sürücü karenin altından çıkmaz): sürücüyü arkadan ve yukarıdan görür, ufku düz tutar, taklada dönmez. Parmak çevresinde dolaştırır. Duvar ve tente çubuğu kısaltır, sonra yavaşça uzar. */
+  function stick(dt, P, head, snap) {
+    ck = 1; ahead0 = P.yaw; const [len, el, dip] = goz.cubuk, a = yaw + oy, up = clamp(el + op, -0.15, 1.4), y = P.pos.y + 1.45; if (snap) poleY = y; else poleY = clamp(damp(poleY + P.vel.y * dt, y, 10, dt), y - 0.12, y + 0.12);
+    const lie = P.grounded ? clamp((P.pos.x - head.x) * Math.sin(P.yaw) + (P.pos.z - head.z) * Math.cos(P.yaw) - 0.15, 0, 1) : 0; poleB = snap ? lie : damp(poleB, lie, 6, dt); tgt.set(P.pos.x - Math.sin(P.yaw) * poleB, poleY, P.pos.z - Math.cos(P.yaw) * poleB);
     const free = clamp(room(tgt.x, tgt.y, tgt.z, back(a, up, dir), len, true, KISA), KISA, len); pole = snap ? free : free < pole ? Math.max(free, damp(pole, free, 22, dt)) : damp(pole, free, 2.2, dt); eyeP.copy(tgt).addScaledVector(dir, pole);
     roll = snap ? 0 : damp(roll, -P.lean * goz.ufuk * Math.min(bob, 1.3), 6, dt); eyeQ.setFromEuler(ang.set(-dip - (up - el) * 0.92, a + Math.PI, roll, 'YXZ')); nod = -dip; eyeF[0] = goz.aci * 0.00873;
   }
@@ -263,7 +264,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
       live = (mode === HELMET || chin) && P.mode === 'ride' && !!head; const now = snap || cut; cut = snap && !live; if (now) seat = live ? 1 : 0; else seat = clamp(seat + (live ? dt : -dt) / SIT, 0, 1);
       if (seat < 1) { chase(dt, P, hs, walk, snap || fresh); fresh = false; } else { fresh = true; near = false; } let f = fov;
       if (seat > 0) { // geçiş kesilmeden: iki kameranın arasından; gözden çıkılırken son bakış durur, sürücü önden uzaklaşır
-        if (live) { if (chin && goz.cubuk) stick(dt, P, now || seat <= dt / SIT); else helmet(dt, P, head, hs, now || seat <= dt / SIT); } const k = seat * seat * (3 - 2 * seat); f = lerp(fov, clamp(2 * Math.atan(Math.tan(eyeF[0]) / camera.aspect) / 0.0174533, 50, lerp(78, ACIK, ck)), k); if (live && k > 0.5) near = false;
+        if (live) { if (chin && goz.cubuk) stick(dt, P, head, now || seat <= dt / SIT); else helmet(dt, P, head, hs, now || seat <= dt / SIT); } const k = seat * seat * (3 - 2 * seat); f = lerp(fov, clamp(2 * Math.atan(Math.tan(eyeF[0]) / camera.aspect) / 0.0174533, 50, lerp(78, ACIK, ck)), k); if (live && k > 0.5) near = false;
         if (seat < 1) { camera.position.lerp(eyeP, k); camera.quaternion.slerp(eyeQ, k); near ||= !live && !(chin && goz.cubuk) && camera.position.distanceTo(eyeP) < CLEAR; } else { camera.position.copy(eyeP); camera.quaternion.copy(eyeQ); quake(dt, P, bob * HEAD * lerp(1, goz.sars, ck)); }
       }
       const n = live && chin && seat > 0.5 ? YAKIN : NEAR; if (Math.abs(camera.fov - f) > 0.02 || camera.near !== n) { camera.fov = f; camera.near = n; camera.updateProjectionMatrix(); }
