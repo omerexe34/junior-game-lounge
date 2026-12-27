@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix4, Vector3 } from 'three';
-import { ITEMS } from '../src/data/catalog.js';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
+import { Matrix4, Scene, Vector3 } from 'three';
+import { createBus } from '../src/core/events.js';
+import { Ground } from '../src/core/ground.js';
+import { ITEMS, PRO_LOADOUT, byId, deriveStats } from '../src/data/catalog.js';
+import { createAvatar } from '../src/game/avatar.js';
 import { createBreakage } from '../src/game/kirik.js';
 import { APART, HARD, PART, createHurt } from '../src/game/kirik-derece.js';
 import { BONE } from '../src/models/bike-spec.js';
+import { RULES, createPhysics } from '../src/game/physics.js';
 import { createBike } from '../src/models/bike.js';
 import { SIZE, readState, writeState } from '../src/net/codec.js';
 import { blankPose, poseOf } from '../src/net/pose.js';
@@ -43,9 +49,23 @@ test('her bisiklet her yanından kırılır, parçalar yere iner, kalkınca büt
   }
 });
 
-test('kırılma karede bellek istemez, sahneye bir şey eklemez', () => {
+test('144 Hz ekranda ve ağırlaşan zamanda teker her karede yürür', () => {
+  const bike = createBike({ bike: bikes[0].id }, { quality: { level: 'low' }, game: true }), vf = new Matrix4().setPosition(0, Y, -9), was = new Vector3(); bike.update(POSE); const K = createBreakage({ bike, ground });
+  for (const dt of [1 / 144, 0.32 / 144, 1 / 60, 1 / 30]) { K.start(vf, new Vector3(0, -2, 7), hurt(2, 0, 3)); K.update(dt, vf); let a = 0; for (let i = 0; i < 40; i++) { was.copy(K.star); K.update(dt, vf); const v = K.star.distanceTo(was) / dt; assert.ok(v > 2, `${dt} ${i} takıldı`); if (i) assert.ok(Math.abs(v - a) < 6, `${dt} ${i} ${v} ${a}`); a = v; } K.end(); }
+});
+
+test('kırılma kalkışı ne geciktirir ne yerini değiştirir', () => {
+  const G = new Ground(), M = 41, IN = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false }; G.setHeightmap({ x0: -80, z0: -80, cell: 4, nx: M, nz: M, data: new Float32Array(M * M).fill(4) }, () => 'stone'); G.addStairs({ x: 0, z: 8, w: 8, d: 12, y0: 3, yLow: 4, yHigh: 9, steps: 30, yaw: Math.PI });
+  const lo = { ...PRO_LOADOUT }, run = fragile => {
+    const bus = createBus(), ph = createPhysics({ ground: G, bus, stats: () => deriveStats(lo), geo: () => byId[lo.bike].geo }), P = ph.player, A = createAvatar({ scene: new Scene(), ground: G, quality: { level: 'low' }, player: P, loadout: lo, cam: { yaw: 0 }, fx: { scrape() {}, sparks() {}, shards() {} }, isDemo: () => false }); let grade = -1; Object.assign(P.rules, RULES.normal);
+    bus.on('crash', () => { A.fragile = fragile; A.startCrash(ph.matrix); grade = A.broken.grade; }); ph.place(0, 4, -10, 0, 8); ph.step(DT, IN); A.pose(DT); ph.crash('Landed too hard', 25, 0, 'land', PART.front, 0); for (let i = 0; i < 150; i++) { ph.step(DT, IN); A.pose(DT); } const at = [...P.pos.toArray(), P.yaw, P.crashT]; ph.respawn(1); A.pose(DT); assert.equal(P.mode, 'ride'); assert.equal(A.broken.grade, 0); assert.ok(!A.broken.pieces.some(p => p.on)); return { grade, at };
+  };
+  const a = run(true), b = run(false); assert.equal(a.grade, 2); assert.equal(b.grade, 0); assert.deepEqual(a.at, b.at);
+});
+
+test('kırılma karede bir kilobayttan çok istemez (sayı kutuları; nesne yok), sahneye bir şey eklemez', () => {
   const bike = createBike({ bike: bikes[0].id }, { quality: { level: 'low' }, game: true }); bike.update(POSE); const K = createBreakage({ bike, ground }), vf = new Matrix4().setPosition(0, Y, -2), v = new Vector3(0, -4, 7), n = bike.group.children.length, run = k => { for (let i = 0; i < k; i++) { if (i % 600 === 0) K.start(vf, v, hurt(2, 0, i / 600 & 15)); K.update(DT, vf); } };
-  run(6000); if (!globalThis.gc) return assert.equal(bike.group.children.length, n); globalThis.gc(); const a = process.memoryUsage().heapUsed; run(6000); assert.ok(process.memoryUsage().heapUsed - a < 400000); assert.equal(bike.group.children.length, n);
+  run(6000); setFlagsFromString('--expose-gc'); runInNewContext('gc')(); const a = process.memoryUsage().heapUsed; run(6000); assert.ok(process.memoryUsage().heapUsed - a < 6000 * 1024); assert.equal(bike.group.children.length, n);
 });
 
 test('arkadaşa giden durum kırılmayı taşır, ileti boyu değişmez', () => {

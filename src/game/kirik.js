@@ -8,7 +8,7 @@ import { clamp, sat, smooth } from '../core/math.js';
 import { BONE } from '../models/bike-spec.js';
 import { PART } from './kirik-derece.js';
 
-const G = 12, STEP = 1 / 120, MU = 0.7, SIDES = [1, -1], RUBBER = 0.028, RING = [0, 0.42, -0.42, 0.9, -0.9, 2.1, -2.1], POINTS = 8; // RING: tekerin yere bakan noktasından açılar (rad)
+const G = 12, STEP = 1 / 120 /* en uzun adım; kare bölünür, artan süre beklemez: 144 Hz'de ve ağırlaşan zamanda teker takılmadan yuvarlanır */, MU = 0.7, SIDES = [1, -1], RUBBER = 0.028, RING = [0, 0.42, -0.42, 0.9, -0.9, 2.1, -2.1], POINTS = 8; // RING: tekerin yere bakan noktasından açılar (rad)
 const ONE = new Vector3(1, 1, 1), _m = new Matrix4(), _i = new Matrix4(), _q = new Quaternion(), _v = new Vector3(), _a = new Vector3(), _b = new Vector3(), _n = new Vector3(), hit = {}, col = {};
 /** Tohumdan -1..1 arası sabit sayı: aynı kaza her telefonda aynı kırılır. */
 const dice = (seed, k) => { const s = Math.sin(seed * 12.9898 + k * 78.233 + 1.7) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
@@ -32,7 +32,7 @@ const r3 = new Vector3(), vp = new Vector3(), tan = new Vector3(), imp = new Vec
  */
 export function createBreakage({ bike: first = null, ground, fx = null, sound = null, few = false }) {
   const front = new Piece('front', [BONE.steer, BONE.leverL, BONE.leverR, BONE.lowers], 4.2), fork = new Piece('fork', [BONE.lowers], 1.7), wheelF = new Piece('wheelF', [BONE.wheelF], 2.1, true), wheelR = new Piece('wheelR', [BONE.wheelR], 2.7, true), seat = new Piece('seat', [BONE.seat], 0.5), pedalL = new Piece('pedalL', [BONE.pedalL], 0.4), pedalR = new Piece('pedalR', [BONE.pedalR], 0.4);
-  const all = [wheelF, front, fork, wheelR, seat, pedalL, pedalR], star = new Vector3(), was = new Matrix4(), inv = new Matrix4(), anchor = new Vector3(), vel = new Vector3(), fwd = new Vector3(), left = new Vector3(); let bike = first, t = 0.001, acc = 0.001, grade = 0, tie = null, bend = 0.001, lead = null;
+  const all = [wheelF, front, fork, wheelR, seat, pedalL, pedalR], star = new Vector3(), was = new Matrix4(), inv = new Matrix4(), anchor = new Vector3(), vel = new Vector3(), fwd = new Vector3(), left = new Vector3(); let bike = first, t = 0.001, grade = 0, tie = null, lead = null;
 
   const at = (P, x, y, z) => { P.pts[P.n++].set(x, y, z).sub(P.com); };
   /** Parçaların ölçüsü bisikletinkidir: donanım değişince de tutsun diye kazada okunur. */
@@ -90,7 +90,7 @@ export function createBreakage({ bike: first = null, ground, fx = null, sound = 
     front: false, rear: false, head: false, star, pieces: all, get grade() { return grade; }, get t() { return t; }, get lead() { return lead; },
     use(b) { if (b === bike) return; A.end(); bike = b; },
     start(vf, v, H) {
-      A.end(); if (!bike?.spec || !H.grade) return; grade = H.grade; t = acc = 0; const o = bike.spec, s = H.seed, W = bike.hurt, e = dice(s, 1) > 0 ? 1 : -1; bend = 0;
+      A.end(); if (!bike?.spec || !H.grade) return; grade = H.grade; t = 0; const o = bike.spec, s = H.seed, W = bike.hurt, e = dice(s, 1) > 0 ? 1 : -1;
       if (grade === 1) { // bir büyük, çoğunlukla bir de küçük hasar; darbe nereden geldiyse o yanda
         const k = (s * 7 + H.part * 3) % 4, big = 0.8 + 0.4 * Math.abs(dice(s, 2)); if (H.part === PART.tail) { if (k < 2) W.wheelR = 0.052 * e * big; else W.tyreR = 0.05 * e; bike.chainOff(1); }
         else if (H.part === PART.front) { if (k < 2) W.wheelF = 0.062 * e * big; else if (k === 2) W.tyreF = 0.055 * e; else { W.wheelF = 0.034 * e; W.bar = 1.25 * e * big; } }
@@ -112,9 +112,9 @@ export function createBreakage({ bike: first = null, ground, fx = null, sound = 
     /** vf: bisikletin bu karedeki yeri (yere oturmuş). */
     update(dt, vf) {
       if (!grade) return; t += dt; const W = bike.hurt; if (W.slap || t < 0.7) W.slap = 0.35 * Math.sin(t * 34) * Math.exp(-t * 5) * (t < 0.7 ? 1 : 0); // zincir ve makara kolu çarpar
-      if (grade < 2) return; let n = 0; if (dt > 0) { acc = Math.min(acc + dt, 0.1); while (acc >= STEP) { acc -= STEP; n++; } } inv.copy(vf).invert();
+      if (grade < 2) return; const n = dt > 0 ? Math.ceil(Math.min(dt, 0.1) / STEP - 0.01) : 0, h = n ? Math.min(dt, 0.1) / n : 0; inv.copy(vf).invert();
       for (const P of all) {
-        if (!P.on) continue; if (!P.still && dt > 0) { for (let i = 0; i < n; i++) step(P, STEP); around(P, dt, vf); }
+        if (!P.on) continue; if (!P.still && dt > 0) { for (let i = 0; i < n; i++) step(P, h); around(P, dt, vf); }
         P.m.compose(P.pos, P.q, ONE); _i.multiplyMatrices(inv, P.m); for (let i = 0; i < P.bones.length; i++) if (!(P === front && P.bones[i] === BONE.lowers && fork.on)) bike.bones[P.bones[i]].multiplyMatrices(_i, P.rel[i]);
       }
       if (lead) star.copy(lead.pos); bike.flush();
