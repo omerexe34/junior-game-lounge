@@ -16,7 +16,7 @@ export function createOtherPose({ ground, deck }) {
   /** Tek teker giden arkadaşın altındaki yolun eğimi (ağdan gelmez): arka teker yere ona göre oturur. */
   const under = v => { const x = Math.sin(v.yaw) * 0.55, z = Math.cos(v.yaw) * 0.55, y = v.y + 0.45; return clamp(Math.atan2(ground.height(v.x + x, v.z + z, y) - ground.height(v.x - x, v.z - z, y), 1.1), -0.9, 0.9); };
   const Q = { pos: new Vector3(), vel: new Vector3(), yaw: 0.5, turn: 0, pitch: 0.5, speed: 0.5, lean: 0.5, grounded: true, airborne: false, mat: 'stone', stair: { on: false, k: 0.001 }, slam: { n: 0, v: 0.5, f: 0.5, air: true }, wheelie: { on: false, k: 0.001, slope: 0.001 }, stoppie: { k: 0.001, slope: 0.001 } }, wheels = createWheels({ ground, player: Q }), spin = new Vector3(), bikeAt = { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, on: false };
-  let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, by = { f: 0.001, r: 0.001, k: 0.001 }, turns = { f: 0.001, r: 0.001, k: 0.001 }, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
+  let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, coverT = 0.001, lid = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, by = { f: 0.001, r: 0.001, k: 0.001 }, turns = { f: 0.001, r: 0.001, k: 0.001 }, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
 
   function undoll() { if (doll) pair.rider.stopRagdoll(); doll = false; }
   const A = {
@@ -29,7 +29,7 @@ export function createOtherPose({ ground, deck }) {
     release() { undoll(); pair = null; },
     /** Yeri: her karede. near: teker basamağa kadar oturur. */
     place(v, dt, near, bike) {
-      const w = v.mode === 'walk', hs = Math.abs(v.speed), k = 1 - Math.exp(-dt * (8 + 4 * hs)), h = near ? ground.height(v.x, v.z, v.y + 0.4) : v.y, up = v.air ? 0 : ground.cover(v.x, v.z, h); rise = fresh ? up : rise + (up - rise) * k;
+      const w = v.mode === 'walk', hs = Math.abs(v.speed), k = 1 - Math.exp(-dt * (8 + 4 * hs)), h = near ? ground.height(v.x, v.z, v.y + 0.4) : v.y, up = v.air ? 0 : near || fresh || (coverT -= dt) < 0 ? (coverT = 0.06, lid = ground.cover(v.x, v.z, h)) : lid; /* yolun örtüsü: uzaktakinde saniyede on altı kez sorulur, yay zaten yumuşatır */ rise = fresh ? up : rise + (up - rise) * k;
       if (w) { body.compose(_v.set(v.x, v.y + rise, v.z), o3.quaternion.setFromEuler(_e.set(0, v.yaw, 0)), ONE); if (bikeAt.on) { o3.position.set(bikeAt.x, bikeAt.y, bikeAt.z); o3.quaternion.setFromEuler(_e.set(0, bikeAt.yaw, 0.13)); o3.updateMatrix(); } return; }
       bikeAt.on = true; bikeAt.x = v.x + Math.cos(v.yaw) * 0.5; bikeAt.z = v.z - Math.sin(v.yaw) * 0.5; bikeAt.y = v.y + rise - SAG; bikeAt.yaw = v.yaw; o3.position.set(v.x, v.y + rise - SAG, v.z); o3.quaternion.setFromEuler(_e.set(-v.pitch, v.yaw, -v.lean));
       if (v.manual > 0.02) Q.wheelie.slope = under(v);

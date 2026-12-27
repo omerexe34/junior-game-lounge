@@ -101,9 +101,9 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
     if (ride || own <= 0) { if (!ride) discs.drop(me + 2); if (!ride || real) discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 1, girth(P.bikeYaw), 0.17, 1, own); else stain(me + 2, bike, P.yaw, 0.5, 0.7, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
   }
   /** Birlikte sürenlerin gölgesi (game/others.js view.others): bisikletin altında tek leke, gölge haritası yoksa güneşin tersine uzanır. */
-  function mates(list) {
-    if (!list && !mated) return; mated = list ? list.length : 0; for (let i = 0; i < OTHERS; i++) {
-      const q = list?.[i], j = me - OTHERS + i; if (!q || q.k <= 0.05) { discs.drop(j); continue; } foot.x = q.x; foot.z = q.z; foot.y = ground.lay(q.x, q.z, q.y + 0.4); foot.yaw = q.yaw; const up = Math.max(0, q.y - foot.y), far = Math.hypot(q.x - eye.x, q.z - eye.z);
+  let tour = 0; function mates(list) {
+    if (!list && !mated) return; mated = list ? list.length : 0; tour++; for (let i = 0; i < OTHERS; i++) {
+      const q = list?.[i], j = me - OTHERS + i; if (!q || q.k <= 0.05) { discs.drop(j); continue; } const far = Math.hypot(q.x - eye.x, q.z - eye.z); foot.x = q.x; foot.z = q.z; if (far < 9 || (tour + i) % 4 === 0 || !(Math.abs(q.gap) < 9)) q.gap = q.y - ground.lay(q.x, q.z, q.y + 0.4); /* yerden yüksekliği: uzaktakinde dört karede bir ölçülür */ foot.y = q.y - q.gap; foot.yaw = q.yaw; const up = Math.max(0, q.gap);
       if (quality.shadows) discs.put(j, foot, 0.46, q.ride ? 1.05 : 0.5, q.k * (1 - up / 4), far, 0.85); else discs.cast(j, foot, 1.7, girth(q.yaw), q.k * Math.max(0.35, 1 - up * 0.12), far, up);
     }
   }
