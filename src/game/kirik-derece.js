@@ -11,12 +11,12 @@ const OVER = 1.35, SURE = 16, BENT = 12, REST = 4, AGAIN = 1.3; // sınırın ka
 export const force = (impact, hs, how) => (how === 'side' ? Math.hypot(impact, hs * 0.55) : how === 'over' ? impact * 0.95 : how === 'trick' ? Math.hypot(impact, hs * 0.4) : impact);
 
 export function createHurt() {
-  let calm = 0; const H = { grade: 0, part: 0, seed: 0, force: 0.5 };
+  let calm = 0; const H = { grade: 0, part: 0, seed: 0, force: 0.5, limit: 0.5 };
   return {
     now: H, clear() { H.grade = 0; },
     /** how: 'wall' | 'land' | 'side' | 'over' | 'trick'. limit: bu düzeyde kaza yaptıran en küçük darbe (0: yok). */
     judge(impact, hs, how, part, limit, x, z) {
-      const f = H.force = force(impact, hs, how), top = Math.max(APART, Math.min(OVER * limit, SURE)) * (calm > 0 ? AGAIN : 1); calm--; H.part = part; H.seed = Math.abs(Math.round(x * 31 + z * 17 + impact * 7)) & 15;
+      const f = H.force = force(impact, hs, how), top = Math.max(APART, Math.min(OVER * limit, SURE)) * (calm > 0 ? AGAIN : 1); calm--; H.part = part; H.limit = limit; H.seed = Math.abs(Math.round(x * 31 + z * 17 + impact * 7)) & 15;
       H.grade = f >= top ? 2 : f >= Math.max(HARD, Math.min(limit * 1.04, BENT)) ? 1 : 0; if (H.grade === 2) calm = REST; return H;
     },
   };

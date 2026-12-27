@@ -13,6 +13,8 @@ import { APART, HARD, PART, createHurt } from '../src/game/kirik-derece.js';
 import { BONE } from '../src/models/bike-spec.js';
 import { RULES, createPhysics } from '../src/game/physics.js';
 import { createBike } from '../src/models/bike.js';
+import { createRider } from '../src/models/rider.js';
+import { createOtherPose } from '../src/game/other-pose.js';
 import { SIZE, readState, writeState } from '../src/net/codec.js';
 import { blankPose, poseOf } from '../src/net/pose.js';
 
@@ -77,6 +79,20 @@ test('havada burnunun üstüne dönen bisiklet basamağın içine girmez: ne sa�
       if (!A.broken.head) for (const c of [q.gripL, q.gripR]) { p.copy(c).applyMatrix4(W); see(); } p.copy(q.seat).applyMatrix4(W); see();
     }
     assert.ok(tip < -0.9, 'sınama burnunun üstüne düşürmüyor'); assert.ok(low > -0.2, `derece ${grade} hız ${v}: ${low.toFixed(2)} m gömüldü`);
+  }
+});
+
+test('odadaki arkadaşın devrilen bisikleti de basamağa gömülmez (ağdan gelen durumla)', () => {
+  const G = new Ground(), M = 41, IN = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false }, p = new Vector3(), m = new Matrix4(), hit = {}; G.setHeightmap({ x0: -80, z0: -80, cell: 4, nx: M, nz: M, data: new Float32Array(M * M).fill(4) }, () => 'stone'); G.addStairs({ x: 0, z: 10, w: 12, d: 20, y0: 3, yLow: 4, yHigh: 14, steps: 60, yaw: Math.PI });
+  const step = (x, z, y) => { const h = G.height(x, z, y, hit), q = hit.solid; return q?.kind === 2 ? q.yLow + (Math.min(q.steps - 1, Math.max(0, Math.floor(((x - q.x) * q.s + (z - q.z) * q.c + q.hd) / q.run))) + 1) * q.rise : h; }, lo = { ...PRO_LOADOUT }, o = { quality: { level: 'low' }, game: true }, pair = { bike: createBike(lo, o), rider: createRider(lo, o) }, geo = pair.bike.group.children[0].geometry, pos = geo.attributes.position, mix = geo.attributes.aMix;
+  for (const grade of [0, 2]) for (const v of [6, 9]) for (const lean of [-0.2, 0.2]) {
+    const ph = createPhysics({ ground: G, bus: createBus(), stats: () => deriveStats(lo), geo: () => byId[lo.bike].geo }), P = ph.player, w = createBreakage({ ground: G, few: true }), A = createOtherPose({ ground: G, deck: G, wrecks: { on: true, list: [w] } }), V = blankPose(), see = () => { poseOf(P, V); V.speed = P.speed; V.x = P.pos.x; V.y = P.pos.y; V.z = P.pos.z; A.place(V, DT, true, lo.bike); A.pose(V, DT, true, true); }; Object.assign(P.rules, RULES.normal); A.use(pair);
+    ph.place(0, 14, 1, 0, v); for (let i = 0; i < 10; i++) { ph.step(DT, IN); see(); } P.pos.y += 0.8; P.lean = lean; ph.crash('x', 9, 0, 'land', PART.front, 0); Object.assign(P.hurt, { grade, part: 0, seed: 3 }); let low = 9;
+    for (let i = 0; i < 100 && P.mode === 'crash'; i++) {
+      ph.step(DT, IN); see(); if (i % 4) continue; const off = new Set(w.pieces.filter(q => q.on).flatMap(q => q.bones)), B = pair.bike.bones.map(b => new Matrix4().multiplyMatrices(A.vf, b));
+      for (let k = 0; k < pos.count; k += 5) { const b = mix.getZ(k); if (off.has(b) || !B[b]) continue; p.set(pos.getX(k) * 1.5, pos.getY(k) * 1.5, pos.getZ(k) * 1.5).applyMatrix4(B[b]); low = Math.min(low, p.y - step(p.x, p.z, P.pos.y + 1.2)); }
+    }
+    assert.equal(w.grade, grade); assert.ok(low > -0.2 && low < 0.1, `derece ${grade} hız ${v}: ${low.toFixed(2)} m gömüldü`); A.release();
   }
 });
 

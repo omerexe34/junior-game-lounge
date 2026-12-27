@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, sat, smooth, wrap } from '../core/math.js';
 import { byId } from '../data/catalog.js';
 import { createBike } from '../models/bike.js';
-import { BONE } from '../models/bike-spec.js';
 import { createHeadlamp } from '../models/headlamp.js';
 import { MUD } from '../models/mud-map.js';
 import { hold } from '../models/phone.js';
@@ -13,9 +12,10 @@ import { swingBar, swingCrank } from '../models/whip-shape.js';
 import { accent } from './stair-beat.js';
 import { createBreakage, glance } from './kirik.js';
 import { createWheels } from './wheels.js';
+import { createLying } from './yatis.js';
 
 /** Yük altındaki lastiğin yere yayılan payı (m). */
-const SAG = 0.006, BASE = 0.58, TIRE = 0.028, HANDS = [B.hand, B.hand + SIDE_N];
+const SAG = 0.006, BASE = 0.58, HANDS = [B.hand, B.hand + SIDE_N];
 const LAG = 1 / 60; // sn: göz başın hızla bu kadar gerisindedir. Kare süresinden bağımsızdır: eskiden bir önceki karenin yeriydi, 20 karede bacakların içine giriyor, düzensiz karede ileri geri oynuyordu
 
 /**
@@ -28,7 +28,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), grip = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3(), was = new THREE.Vector3();
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
-  const wheels = createWheels({ ground, player: P }), broken = createBreakage({ bike, ground, fx, few: quality.level === 'low', sound: (...a) => A.clatter?.(...a) });
+  const wheels = createWheels({ ground, player: P }), lying = createLying(ground), broken = createBreakage({ bike, ground, fx, few: quality.level === 'low', sound: (...a) => A.clatter?.(...a) });
   let crank = 0, crankP = 0, coast = 0, pitchP = 0, landT = 0, toLand = 9, touchT = 0, edge = 9, lipT = 0.01; // görünen krank, fiziğinki, kaç sn'dir çevrilmiyor; taklanın hızı için önceki yunuslama; inişe ve kenara kalan süre
   let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0, gaze = -0.12, gazeT = 0, gazeTo = -0.12, sway = 0; // gaze: sürücünün baktığı yerin eğimi (rad); sway: pedala asılırken bisikletin sağa sola yatması
   /** Ragdoll'un zemini: kaplamanın üstü. */
@@ -50,39 +50,12 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   /** Zıplayıştan önceki çöküş (0..1): basıldığı an başlar, tekerler kalkarken biter. Fizik 0,045 sn'de kalkmaya başlar; gövde bir an daha çöker, sonra ayaklarını iterek uzanır. Girdi beklemez. */
   let dipT = 9.5; const dip = dt => { if (P.squat > 0 && dipT > 0.2) dipT = 0; else if (dipT < 9) dipT += dt; return P.mode === 'ride' ? smooth(-0.012, 0.055, dipT) * smooth(0.128, 0.05, dipT) : 0; };
 
-  const n = new THREE.Vector3(), ax = new THREE.Vector3(), pt = new THREE.Vector3(), tilt = new THREE.Quaternion(); let propF = 0, propR = 0, propY = 0;
-  /** Bisiklet uzayındaki noktanın yerden yüksekliği (m4: araç çerçevesi). */
-  const over = (x, y, z) => { pt.set(x, y, z).applyMatrix4(m4); return clear(); };
-  /** pt'nin altındaki yüzeye göre yüksekliği. Yüzey bisikletin durduğu yerin eğiminden aranır: burnu basamağın yarım metre altında kalan da üstündeki basamağı bulsun. */
-  const clear = () => pt.y - deck.height(pt.x, pt.z, Math.max(pt.y, P.pos.y + clamp(-(n.x * (pt.x - P.pos.x) + n.z * (pt.z - P.pos.z)) / n.y, -0.8, 0.8)) + 0.5);
-  /** Tekerin yere en yakın noktasının yüksekliği. c: dingil, M: tekeri taşıyan kemik, r: yarıçap. */
-  function rim(c, M, r, bulge = 0) { // bulge: cips gibi yamulan jantın yana taşması, yarısı toprağa girmesin
-    ax.setFromMatrixColumn(M, 0).transformDirection(m4); pt.copy(c).applyMatrix4(m4); const k = n.dot(ax), l = (r - TIRE) / Math.sqrt(Math.max(1e-6, 1 - k * k)); // jantın en alt noktası, sonra lastiğin yuvarlağı
-    pt.addScaledVector(n, -l - TIRE).addScaledVector(ax, l * k); return clear() - Math.abs(bulge * k) * 0.8;
-  }
-  /** Yere değebilen uçların en alçağı. front: teker, gidon uçları; rear: teker, pedallar, sele. Kopan parça bisikleti yerden kaldırmaz. */
-  function front() {
-    const o = bike.spec, q = bike.points, w = q.barDir, e = 0.07, g = 0.017; if (broken.head) return over(q.head.x, q.head.y - 0.06, q.head.z);
-    return Math.min(broken.front ? over(q.axleF.x, q.axleF.y, q.axleF.z) : rim(q.axleF, bike.bones[BONE.steer], o.R, bike.hurt.wheelF), over(q.gripL.x - w.x * e, q.gripL.y - w.y * e, q.gripL.z - w.z * e) - g, over(q.gripR.x + w.x * e, q.gripR.y + w.y * e, q.gripR.z + w.z * e) - g);
-  }
-  function rear() {
-    const o = bike.spec, q = bike.points; return Math.min(broken.rear ? over(q.axleR.x, q.axleR.y - 0.03, q.axleR.z) : rim(q.axleR, bike.bones[BONE.frame], o.Rr, bike.hurt.wheelR), over(q.pedalL.x + 0.05, q.pedalL.y - 0.02, q.pedalL.z), over(q.pedalR.x - 0.05, q.pedalR.y - 0.02, q.pedalR.z), over(q.seat.x + 0.07, q.seat.y, q.seat.z), over(q.seat.x - 0.07, q.seat.y, q.seat.z));
-  }
-  /** Devrilen bisiklet yere değen parçalarıyla durur: önü ve arkası ayrı ayrı yerin üstüne kalkar. Havada burnunun üstüne dönen önce burnunun ucuna basar, sonra yatar (propY): basamağın içine girmez. */
-  function settle(dt) {
-    const q = bike.points; if (!bike.spec || Math.abs(P.lean) < 0.3) return void (propF = propR = propY = 0); if (P.crashT < 0.05) propY = 0; m4.compose(vf.position, vf.quaternion, one); ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.5, n);
-    const sink = -0.45 * sat(1 - (P.pos.y - deck.height(P.pos.x, P.pos.z, P.pos.y + 0.5)) / 0.3); // tekeri giden uç yere kadar iner, havada asılı kalmaz
-    propF = damp(propF, clamp(-front(), broken.front || broken.head ? sink : 0, 0.4), 25, dt); propR = damp(propR, clamp(-rear(), broken.rear ? sink : 0, 0.4), 25, dt); // basamak kenarına gelince birden zıplamaz
-    const k = (propF - propR) / (q.axleF.z - q.axleR.z); vf.position.y += propR - k * q.axleR.z; vf.quaternion.premultiply(tilt.setFromAxisAngle(ax.set(-Math.cos(P.yaw), 0, Math.sin(P.yaw)), Math.atan(k)));
-    m4.compose(vf.position, vf.quaternion, one); const low = Math.max(0, -Math.min(front(), rear()) - 0.05); propY = damp(propY, low, low > propY ? 60 : 14, dt); vf.position.y += propY;
-  }
-
   function home() { vf.add(rider.group); rider.group.position.set(0, 0, 0); rider.group.rotation.set(0, 0, 0); }
   function endCrash() { doll = false; broken.end(); if (rider.group.parent !== vf) { rider.stopRagdoll?.(); home(); } A.settled = A.risen = 0; }
   /** Sürücü bisikletten ayrılır: hızla (P.fling) gidonun üstünden öne takla atar, yattığı yana hafifçe döner. Sert inişte (heavy) takla atmaz: olduğu yere çöker, öne kapaklanıp kayar. */
   function startCrash(matrix) {
     vf.updateMatrixWorld(true); rider.group.removeFromParent(); rider.group.position.set(0, 0, 0); rider.group.quaternion.identity(); scene.add(rider.group);
-    doll = true; propF = propR = 0; matrix(m4).elements[13] += rise - SAG; const v = P.fling.clone(), heavy = P.crashSpin.heavy || 0; v.y *= 1 - 0.6 * heavy; rider.startRagdoll({ matrix: m4, vel: v, heavy, spin: low.set((2.6 + 3.6 * smooth(1.5, 5, Math.hypot(v.x, v.z))) * (1 - 0.5 * heavy), 0, P.lean >= 0 ? -1.1 : 1.1).applyQuaternion(vf.quaternion), vault: P.crashSpin.over ? 0.3 : 0, bike });
+    doll = true; lying.reset(); matrix(m4).elements[13] += rise - SAG; const v = P.fling.clone(), heavy = P.crashSpin.heavy || 0; v.y *= 1 - 0.6 * heavy; rider.startRagdoll({ matrix: m4, vel: v, heavy, spin: low.set((2.6 + 3.6 * smooth(1.5, 5, Math.hypot(v.x, v.z))) * (1 - 0.5 * heavy), 0, P.lean >= 0 ? -1.1 : 1.1).applyQuaternion(vf.quaternion), vault: P.crashSpin.over ? 0.3 : 0, bike });
     if (A.fragile) broken.start(vf.matrixWorld, P.vel, P.hurt);
   }
   function ragdoll(dt) {
@@ -164,7 +137,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); if (riding) soften(dt); } vf.position.y += rise - SAG;
       bp.dt = dt; bp.steer = steerVis - (riding ? P.slip * 0.9 - P.stoppie.bar : 0) + (T?.id === 'xup' ? T.k * 2.5 : 0) + layBar(P.table) + swingBar(P.swing || 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; bp.swing = P.swing || 0; bp.flat = P.flat; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = swingCrank(crank, bp.swing);
       bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; if (riding) ride(dt, bp, hs, pedaling); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
-      if (P.mode === 'crash') { settle(dt); if (broken.grade) broken.update(dt, m4.compose(vf.position, vf.quaternion, one)); return ragdoll(dt); }
+      if (P.mode === 'crash') { lying.rest(dt, vf, bike, broken, P.pos.x, P.pos.y, P.pos.z, P.yaw, P.lean); if (broken.grade) broken.update(dt, m4.compose(vf.position, vf.quaternion, one)); return ragdoll(dt); }
       if (doll) { endCrash(); if (riding) wheels.reset(); }
       if (walk) { if (rider.group.parent !== scene) scene.add(rider.group); rider.group.position.copy(P.pos); rider.group.position.y += step; rider.group.rotation.set(0, P.yaw, 0); } else if (rider.group.parent !== vf) home();
       rp.dt = dt; rp.mode = P.mode; rp.vel = P.vel; rp.yaw = P.yaw + (P.turn || 0); rp.pitch = riding ? wheels.out.pitch + knock : P.pitch; rp.lean = P.lean; rp.steer = steerVis; rp.speed = hs; rp.grounded = P.grounded; rp.airTime = P.airTime; rp.toLand = countdown(dt); rp.lip = edge;
