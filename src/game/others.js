@@ -104,7 +104,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** Tam model giydirilir, sonra dokuları her karede biri ekran kartına gider. */
   function* fit(s, l) { s.ready = false; s.look = ''; yield* s.bike.dressing(l); yield; yield* s.rider.dressing(l); yield; for (const g of [s.bike.group, s.rider.group]) for (const m of g.children) { m.castShadow = desk; for (const u of Object.values(m.material.uniforms || m.material.uniforms2 || {})) if (u.value?.isTexture && u.value.image) { renderer.initTexture(u.value); yield WAIT_GPU; } } }
   /** Paketlerin uzak düzeyi önceden açılır: sürerken odaya giren, hiç görülmemiş bir bisikletle de gelse kare düşmez. */
-  function* warm() { for (const n of packNames) { const p = pack(n); yield; p.channels(p.lv.length - 1); yield; } }
+  function* warm() { for (const n of packNames) { const p = pack(n); yield; yield* p.warm(p.lv.length - 1); yield; } }
   const heat = warm(); let warmed = false; const stop = o => { o.it.return(); return null; }, stocked = () => born >= Math.min(seats, from.solo ? from.riders.size : from.room?.city ? most + 1 : from.riders.size + 3);
   let mold = null; function build(ms, calm) {
     const end = performance.now() + ms; if (job && (job.o.q !== job.q || job.q.look !== job.look)) job = stop(job); if (suit && suit.s.who !== suit.q) suit = stop(suit);
