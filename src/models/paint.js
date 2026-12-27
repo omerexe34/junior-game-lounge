@@ -32,7 +32,7 @@ export const STYLE = {
   boran: { finish: 'ipek', tube: 'siyah', lowers: '#0e0f10', lacquer: { rough: 0.35, metal: 0.05, coat: 0.4 }, ink: '#85888b', ink2: '#3a3c3f', trim: '#c4142c', pop: '#1b1c1f', link: '#17181a', cassette: '#3b3d41', chain: '#6d7074', spoke: '#54575b', sok: { dialB: '#1d1e21', printO: '#6f7377' } },
   kackar: { tube: 'altin', lowers: '#131416', ink: '#8d9094', pop: '#1b1c1f', link: '#17181a' },
   devran: { finish: 'candy', tube: 'altin', lowers: '#131417', lacquer: { rough: 0.15, metal: 0.9, coat: 0.25 }, spoke: '#54575b', chain: '#bdb3a3', ink: '#2f3236', trim: '#c08a3c', pop: '#1b1c1f', crank: '#66717d', ring: '#626d79', cassette: '#dcd6c8' },
-  taklaci: { tube: 'siyah', lowers: '#17181b', ink: '#c9ccd0', pop: '#1b1c1f' },
+  taklaci: { tube: 'siyah', lowers: '#17181b', ink: '#c9ccd0', pop: '#1b1c1f', sok: { shaft: '#26282b' } },
   marti: { finish: 'satin', tubeOwn: 'siyah', lowers: '#141518', ink: '#8f959c', pop: '#26282c' },
   yoruk: { finish: 'ipek', tube: 'altin', lowers: '#ecdcb4', ink: '#0a5237', pop: '#1b1c1f' },
   keci: { finish: 'krom', tube: 'siyah', lowers: '#f2560a', ink: '#121214', pop: '#f2560a', grip: '#f2560a' },

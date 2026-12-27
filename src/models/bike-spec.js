@@ -18,8 +18,8 @@ const STRETCH = [0.14, 0.26]; // bacağın uzayıp kısaldığı düz bölüm: k
 /** Amortisörler: tür, yay var mı. */
 const S = {
   // Eklemler orta göbeğe (BB) göre [y, z]; P2d arka dingile göredir. up: vitrinde sele borusunun açık durduğu fazlalık (inişte sele aşağıdadır); iç borusu siyahtır. jock: makaraların dingile göre yeri (aktarıcısı farklı bisiklette). loop: ön fren hortumu öne açılan uzun bir kavisle iner (sayıysa o kadar daha öne). ring1: sol iç borunun tacın dibindeki kırmızı halkası (hava yanı). fend: ön çamurluğun dingil çevresindeki açıları. tall: çatalın taçla dingil arasında fazladan boyu. seat: inişte kalçaya yer açan alçak sele, borunun kadroya girdiği yere dek iner.
-  firtina: { cs: 0.445, bb: 0.349, head: 0.110, fork: 'dh40', shock: 'dhz2', carbon: true, st: [[0.05, -0.003], [0.277, 0.010], [0.392, -0.010]], seat: [0.565, -0.12], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
-    P1: [0.0447, 0.0161], P2d: [-0.0066, 0.0802], P3: [0.1495, 0.0581], P4: [0.1510, 0.1766], P5: [0.0780, 0.0616], P6: [0.2851, 0.2023] },
+  firtina: { cs: 0.445, bb: 0.349, head: 0.110, fork: 'dh40', shock: 'dhz2', carbon: true, st: [[0.05, -0.010], [0.19, 0.003], [0.30, 0.008], [0.381, -0.018]], seat: [0.557, -0.112], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+    P1: [0.0447, 0.0161], P2d: [-0.0150, 0.0900], P3: [0.1512, 0.0600], P4: [0.1510, 0.1766], P5: [0.0780, 0.0616], P6: [0.2851, 0.2023] },
   // Ölçüler yandan çekilmiş fotoğraftan (iki dingile oturtuldu, 2 mm içinde): dört mafsallı, amortisör dimdik. Zincir göbeğin arkasındaki küçük makaranın üstünden geçer.
   ida: { cs: 0.438, bb: 0.350, head: 0.115, tall: 0.018, fork: 'dh40', shock: 'hx2', idler: [10, 0.0930, -0.0460], st: [[0.080, 0.010], [0.200, 0.034], [0.300, 0.0076], [0.377, -0.0155]], seat: [0.552, -0.0800], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.0900, -0.0040], P2: [-0.0180, -0.3750], P3: [0.2830, -0.0320], P4: [0.2480, 0.0520], P5: [0.2940, 0.1280], P6: [0.0660, 0.0520] },
@@ -43,7 +43,7 @@ const S = {
   yaman: { cs: 0.4605, bb: 0.3697, head: 0.130, fend: [97, 157], fork: 'dh40', shock: 'hx2', axleOn: 'arm', st: [[0.200, -0.0050], [0.300, 0.0040], [0.4445, -0.0565]], seat: [0.598, -0.122], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.0826, -0.0135], P2d: [0.0432, 0.0195], P3: [0.1636, -0.0040], P4: [0.1650, 0.1460], P5: [0.1960, 0.0360], P6: [0.3190, 0.2548] },
   // Salıncağı yoktur: amortisörü arka kolun kemeri iter (P2-P4 yalnız çizimi olmayan koşut bir çubuktur).
-  taklaci: { cs: 0.395, bb: 0.326, head: 0.112, tall: 0.019, fork: 'dj34', shock: 'hsl', axleOn: 'arm', shockOn: 'arm', st: [[0, 0.012], [0.085, 0.0175], [0.168, 0.004], [0.245, -0.021], [0.3521, -0.0570]], seat: [0.430, -0.088], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
+  taklaci: { cs: 0.395, bb: 0.326, head: 0.112, tall: 0.019, fork: 'dj34', shock: 'hsl', axleOn: 'arm', shockOn: 'arm', st: [[0, 0.012], [0.085, 0.0175], [0.168, 0.004], [0.245, -0.021], [0.3521, -0.0570]], seat: [0.465, -0.101], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
     P1: [0.0480, -0.0120], P2d: [0, 0], P3: [0.1100, -0.3949], P4: [0.1480, -0.0120], P5: [0.2150, -0.0880], P6: [0.2940, 0.1030] },
   // gap: 29'luk çatal 26'lık tekerin üstünde durur, köprüyle lastiğin arası açıktır (oyuncunun fotoğrafı). Tek dişli, zinciri kısa bir aktarıcı gerer.
   kaya: { bare: true, cs: 0.431, bb: 0.333, head: 0.116, gap: 0.079, fork: 'tr36', st: [[0, 0.004], [0.362, -0.1425]], seat: [0.441, -0.176], hub: 0.074, chainX: 0.052, crank: 0.17, ring: 32, cogs: [25, 22, 19, 17, 14, 13, 11], gear: 4 },
