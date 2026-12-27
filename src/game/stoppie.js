@@ -17,7 +17,7 @@ export const LEVELS = {
   pro: { zone: 0.12, top: 0.34, fall: 1.5, back: 0.4, wob: 0.8, save: false },
 };
 /** Öğrenilmiş stoppie (data/skills.js, 0..5): bölge genişler, yalpa azalır, dibine çekilen çubuk sınırın gerisinde kalır (top), ağırlığını önde tutan bedenin freni daha az yer (bite): yol uzar. 0 düzeyin kendisidir. */
-const learn = (L, k) => ({ ...L, zone: L.zone * (1 + 0.08 * k), top: L.top < 0.1 ? L.top : L.top * (1 - 0.1 * k), back: L.back * (1 + 0.05 * k), fall: L.fall * (1 - 0.1 * k), wob: L.wob * (1 - 0.12 * k), bite: 1 - 0.07 * k });
+const learn = (L, k) => ({ ...L, zone: L.zone * (1 + 0.1 * k), top: L.top < 0.1 ? L.top : L.top * (1 - 0.02 * k), back: L.back * (1 + 0.01 * k), fall: L.fall * (1 - 0.03 * k), wob: L.wob * (1 - 0.12 * k), bite: 1 - 0.07 * k });
 const LEARNT = Object.fromEntries(Object.entries(LEVELS).map(([id, L]) => [id, [0, 1, 2, 3, 4, 5].map(k => learn(L, k))]));
 /** Düzeyin ve becerinin sayıları. */
 export const levelAt = (level, skill) => (LEARNT[level] || LEARNT.pro)[skill | 0] || LEARNT[level][0];

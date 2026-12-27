@@ -5,7 +5,7 @@ import { repairSave } from './store.js';
  * yarış hayaletleri girmez; ayarlar da girmez, çünkü onlar aygıta özeldir. Hediyenin günü ve satın alma fişleri (market) girer: kod geri yüklenince aynı hediye ya da paket ikinci kez verilmez.
  * JF1, 1 Coin'in 1 dolar olmasından önceki koddur; okunur ama yazılmaz: eski oyun JF2'yi tanımaz, yoksa yeni parayı eski sanır, güncellenince bir kez daha yüze bölerdi.
  */
-const FIELDS = ['v', 'money', 'xp', 'owned', 'loadout', 'builds', 'done', 'best', 'found', 'stats', 'market'], ODD = /[^\x00-\x7f]/g;
+const FIELDS = ['v', 'money', 'xp', 'owned', 'loadout', 'builds', 'done', 'best', 'found', 'stats', 'market', 'skills', 'practice'], ODD = /[^\x00-\x7f]/g;
 const sum = s => { let k = 2166136261; for (let i = 0; i < s.length; i++) k = Math.imul(k ^ s.charCodeAt(i), 16777619); return (k >>> 0).toString(36); };
 
 export function packSave(data) {

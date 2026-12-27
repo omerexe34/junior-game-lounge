@@ -37,6 +37,7 @@ import { openNet } from './net/index.js';
 import { wearOf } from './net/wear.js';
 import { createTogether } from './game/birlikte.js';
 import { createAssist } from './game/assist.js';
+import { createBeceri } from './game/beceri.js';
 import { createAvatar } from './game/avatar.js';
 import { createGuide } from './game/guide.js';
 import { createMissions } from './game/missions.js';
@@ -99,7 +100,7 @@ async function boot() {
   for (const k of ['sound', 'music', 'hub', 'friend']) audio.setVolume?.(k, store.data.settings[k]); audio.dost(store.data.settings.dost, store.data.settings.dostdil);
   const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0; cam.zoom = S.uzak; cam.onZoom = z => store.setting('uzak', +z.toFixed(2)); cam.head = S.bas ?? 50;
   const avatar = createAvatar({ scene, ground, quality, player: P, loadout: wear(), cam, fx, isDemo: () => demo }), { vf, bike, rider, pose, endCrash, crashView } = avatar;
-  const guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality }), assist = createAssist({ player: P, ground, world, missions, store, bus, guide });
+  const guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality }), assist = createAssist({ player: P, ground, world, missions, store, bus, guide }); createBeceri({ store, bus, player: P });
   const sp = world.spawn; ph.place(sp.x, sp.y, sp.z, sp.yaw); cam.snap(P);
   const cinema = createCinema({ camera, ground, world, ph, reduced: REDUCED }), shots = createShots({ camera }); let resumeAt = null;
   const finale = createFinale({ player: P, bus, missions, store }), lessons = createLessons({ player: P, ground, store, bus });

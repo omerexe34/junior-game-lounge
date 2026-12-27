@@ -1,5 +1,6 @@
 import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { GIFTS, PACKS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
+import { TOP, priceAt, skillById, skillsOf } from '../data/skills.js';
 import { SESLI } from '../audio/dost.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
 
@@ -34,7 +35,7 @@ const CHOICES = { dost: ['acik', 'ders', 'kapali'], dostdil: ['', ...SESLI], kay
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const nums = o => { const r = {}; if (isObj(o)) for (const k of Object.keys(o)) if (Number.isFinite(o[k])) r[k] = o[k]; return r; };
-const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, builds: {}, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS }, market: marketOf() });
+const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, builds: {}, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS }, market: marketOf(), ...skillsOf() });
 /** Coin dükkânının oyuncudaki hâli. step: alınacak hediyenin sırası, got: hediyenin en son alındığı gün, day: görevlerin günü, base: o günün başındaki sayılar, paid: alınan görevler, bought: satın alma sayısı, starter: başlangıç paketi alındı, seen: işlenmiş satın alma fişleri. */
 function marketOf(m) { const o = isObj(m) ? m : {}, L = (a, f) => (Array.isArray(a) ? a.filter(f) : []); return { step: num(o.step) % GIFTS.length | 0, got: num(o.got), day: num(o.day), base: nums(o.base), paid: L(o.paid, i => i === 0 || i === 1 || i === 2), bought: num(o.bought), starter: o.starter === true, seen: L(o.seen, s => typeof s === 'string').slice(-1000) }; }
 
@@ -93,7 +94,7 @@ export function repairSave(raw) {
     if (!['string', 'number', 'boolean'].includes(typeof v) || (typeof v === 'number' && !Number.isFinite(v)) || (CHOICES[k] && !CHOICES[k].includes(v))) continue;
     d.settings[k] = LIMITS[k] ? num(v, d.settings[k], ...LIMITS[k]) : v;
   }
-  d.settings.cam = Math.round(d.settings.cam); d.market = marketOf(raw.market); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
+  d.settings.cam = Math.round(d.settings.cam); d.market = marketOf(raw.market); Object.assign(d, skillsOf(raw)); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
   return d;
 }
 
@@ -148,6 +149,20 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
     if (FACTORY[slot]) { const b = data.builds[bike.id] = { ...data.builds[bike.id], [slot]: id }; if (id === FACTORY[slot]) delete b[slot]; if (!Object.keys(b).length) delete data.builds[bike.id]; }
     touch(); bus.emit('equip', { id, slot }); return true;
   }
+  /* Beceriler (data/skills.js) */
+  /** Sıradaki basamak: { level: şimdiki, top, need, at: o yolda yapılan, done: 0..1, cost, ok: parası yetiyor }. */
+  function lesson(id) {
+    const level = data.skills[id], top = level >= TOP; if (top) return { level, top, need: 0, at: 0, done: 1, cost: 0, ok: false };
+    const need = skillById[id].need[level], at = data.practice[id], cost = priceAt(level, at / need); return { level, top, need, at, done: at / need, cost, ok: rich() || cost <= data.money };
+  }
+  const rise = id => { data.skills[id]++; data.practice[id] = 0; touch(); bus.emit('skill', { id, level: data.skills[id] }); };
+  /** Sıradaki basamağı satın alır; olduysa true. Üstünde çalışılmış pay fiyattan düşmüştür. */
+  function learn(id) { const q = lesson(id); if (q.top || !q.ok) return false; const price = rich() ? 0 : q.cost; data.stats.spent += price; money(-price, 'skill'); rise(id); return true; }
+  /** Sürerken yapılan n birim. Çubuk dolduysa basamak bedava gelir ve true döner; artan sonrakine geçer. */
+  function practise(id, n) {
+    const q = lesson(id); if (q.top || !(n > 0)) return false; const at = q.at + n; if (at < q.need) { data.practice[id] = at; touch(); return false; }
+    rise(id); if (data.skills[id] < TOP) data.practice[id] = Math.min(at - q.need, skillById[id].need[data.skills[id]] * 0.5); return true;
+  }
   /* Coin dükkânı (data/market.js) */
   const M = () => data.market;
   /** Bugünün hediyesi: { step, money, ready }. Kaçırılan gün sırayı bozmaz; saati geri alınmış telefonda yeniden verilmez. */
@@ -191,7 +206,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, magaza, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
+  return { data, magaza, lesson, learn, practise, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
 }
 
 /** Duraklatma/garaj ekranı için hazır istatistik satırları: [{label, value}] */

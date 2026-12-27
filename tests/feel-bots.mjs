@@ -6,6 +6,7 @@ import { createBus } from '../src/core/events.js';
 import { clamp, rng, wrap } from '../src/core/math.js';
 import { byId, deriveStats, DEFAULT_LOADOUT, PRO_LOADOUT } from '../src/data/catalog.js';
 import { createAssist } from '../src/game/assist.js';
+import { createBeceri } from '../src/game/beceri.js';
 import { createFinale } from '../src/game/finale.js';
 import { createGuide } from '../src/game/guide.js';
 import { createLessons } from '../src/game/lessons.js';
@@ -36,7 +37,7 @@ export function createGame({ ground, world }, { level = 'kolay', auto: self, lo 
   const missions = createMissions({ world, ground, store, bus }), tricks = createTricks({ bus, player: P }), finale = createFinale({ player: P, bus, missions, store }), lessons = createLessons({ player: P, ground, store, bus });
   if (!teach) for (const id of ['pedal', 'steer', 'hop', 'trick', 'teker', 'stoppie']) store.data.done['ders:' + id] = 1;
   const way = guide ? createGuide({ scene: null, player: P, ground, world, missions, store, bus, quality: { level: 'mid' } }) : null;
-  const assist = createAssist({ player: P, ground, world, missions, store, bus, guide: way });
+  const assist = createAssist({ player: P, ground, world, missions, store, bus, guide: way });  createBeceri({ store, bus, player: P, now: () => G.t });
   bus.on('goto', d => { const q = d.stop ? world.shuttleStops.find(s => s.id === d.stop) : d; missions.active && missions.abort(); ph.clearSafe?.(); ph.place(q.x, q.y, q.z, q.yaw || 0); bus.emit('respawn', { travel: true }); });
   const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }; let wake = 0;
   const G = {
