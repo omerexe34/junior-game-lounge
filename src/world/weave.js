@@ -15,7 +15,7 @@ const RULE = { // px: bundan ince görünen parça çizilmez (radyan). near, far
 };
 /** Yapıların uzak hâline geçtiği uzaklık (m). */
 export const bandOf = low => RULE[low ? 'low' : 'mid'].far[0];
-export const PATCH = 27; const LIMIT = 65535; // karo boyu (m); 16 bitlik dizinin sınırı
+export const PATCH = 27; const LIMIT = 4e6, SPAN = 2048, SHORT = 65535; // karo boyu (m); bir ağın en çok köşesi ve boyu (m): bütün kasaba tek ağ olur, her ağ ayrı bir çizimdir; dizin 16 bite sığmaz; 16 bitlik dizinin sınırı
 /**
  * Uzaklık bandı olan yüzlerin genişlik yerine taşıdığı imler (batch.band): NEARBY uzak hâle dek, FARAWAY ondan sonra çizilir. CLOSE yalnız yakındaki karolarda görünür (ötesini sürüdeki eşi çizer), gölgesi yine düşer.
  * FULL ile MIDDLE yakın hâlin iki yarısıdır (merdiven): FULL near[3]'e dek, MIDDLE oradan uzak hâle dek. Gölgeyi her uzaklıkta FARAWAY atar.
@@ -86,12 +86,12 @@ function stripNode(bins, layers, wrap, R, range) {
 export const weaveBuffers = r => r.flatMap(m => [m.position, m.normal, m.uv, m.color, m.index]).map(a => a.buffer);
 
 /**
- * bins: paketlenmiş Batch kutuları (lite-batch.js packed; strip olanlar ızgara şerit), layers: malzeme → katman, wrap: üç yönden kaplanan malzemeler. Komşu hücreler, 16 bitlik dizine sığdıkça
+ * bins: paketlenmiş Batch kutuları (lite-batch.js packed; strip olanlar ızgara şerit), layers: malzeme → katman, wrap: üç yönden kaplanan malzemeler. Bütün hücreler
  * tek ağda toplanır. Dönen: [{ position, normal, uv, color, index, nodes: karo ağacı (lod-tiles.js), shade: gölge parçaları }].
  */
 export function weave({ bins, layers, wrap, level, range, cell }) {
   const R = RULE[level] || RULE.mid, cells = new Map(), out = []; for (const b of bins) { let c = cells.get(b.cell); if (!c) cells.set(b.cell, c = []); c.push(b); }
-  const span = Math.max(1, Math.round(256 / cell)), groups = new Map(); for (const [key, list] of cells) { const [x, z] = key.split('|').map(Number), g = Math.floor(x / span) + '|' + Math.floor(z / span); let L = groups.get(g); if (!L) groups.set(g, L = []); L.push({ list, x, z }); }
+  const span = Math.max(1, Math.round(SPAN / cell)), groups = new Map(); for (const [key, list] of cells) { const [x, z] = key.split('|').map(Number), g = Math.round(x / span) + '|' + Math.round(z / span); let L = groups.get(g); if (!L) groups.set(g, L = []); L.push({ list, x, z }); }
   for (const L of groups.values()) {
     let pack = [], nv = 0; const close = () => { if (pack.length) out.push(join(pack)); pack = []; nv = 0; };
     for (const c of L.sort((a, b) => a.z - b.z || a.x - b.x)) { const q = (c.list[0].strip ? stripNode : solidNode)(c.list, layers, wrap, R, range); if (nv && nv + q.G.nv > LIMIT) close(); pack.push(q); nv += q.G.nv; } close();
@@ -102,7 +102,7 @@ export function weave({ bins, layers, wrap, level, range, cell }) {
 /** Düğümleri tek ağda birleştirir. Köşeler yakın dizindeki ilk kullanım sırasına girer: karo çizilirken bellekte yan yana dururlar. */
 function join(pack) {
   let nv = 0, ni = 0; for (const q of pack) { nv += q.G.nv; for (const p of q.parts) ni += p.length; }
-  const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Float32Array(nv * 2), C = new Uint8Array(nv * 4), I = new (nv > LIMIT ? Uint32Array : Uint16Array)(ni), shade = { near: [], far: [] }; let ov = 0, first = 0;
+  const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Float32Array(nv * 2), C = new Uint8Array(nv * 4), I = new (nv > SHORT ? Uint32Array : Uint16Array)(ni), shade = { near: [], far: [] }; let ov = 0, first = 0;
   for (const q of pack) {
     const G = q.G, map = new Int32Array(G.nv).fill(-1); q.map = map;
     for (const v of q.parts[0]) if (map[v] < 0) { const o = map[v] = ov++; for (let k = 0; k < 3; k++) P[o * 3 + k] = G.p[v * 3 + k]; for (let k = 0; k < 4; k++) { N[o * 4 + k] = G.n[v * 4 + k]; C[o * 4 + k] = G.c[v * 4 + k]; } U[o * 2] = G.u[v * 2]; U[o * 2 + 1] = G.u[v * 2 + 1]; }

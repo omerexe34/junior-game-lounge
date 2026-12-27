@@ -217,7 +217,7 @@ Telefon kademelerinde (low, mid) kasaba ve dağ her açılışta yeniden hesapla
 - **Yayımlamak:** iki dosya sayfayla aynı klasörde, `www/` içinde durur; APK, AAB ve Gradle bu klasörü olduğu gibi alır (`docs/ANDROID.md`). iOS kabuğu da aynı klasörü paketler: dosyalar kendi adresinden (`WKURLSchemeHandler`) ve doğru türle (`text/html`, `text/javascript`, `image/webp`, kalanı `application/octet-stream`) verilmelidir; `file://` olmaz, orada sayfa komşu dosya okuyamaz.
 
 ## Canlılar ve taşıtlar (`world/life*.js`)
-- `life-rig.js`: bütün canlılar TEK `SkinnedMesh`, bütün araç ve tekneler ikincisidir. Kemik matrisleri doğrudan dokuya yazılır. `Rig.ready(kök, kademeler, tint)` hazır modeli üç kademesiyle ekler; dizin tamponu yalnız görünenlerden yeniden dizilir.
+- `life-rig.js`: bütün canlılar TEK `SkinnedMesh`, bütün araç ve tekneler ikincisidir. Kemik matrisleri doğrudan dokuya yazılır. `Rig.ready(kök, kademeler, tint)` hazır modeli üç kademesiyle ekler, dördüncüsü (70 m'den sonra 100-150 üçgen) üçüncünün köşeleri kümelenerek kendiliğinden çıkar; dizin tamponu yalnız görünenlerden yeniden dizilir.
 - `life-pack.js` kasabalı, kedi ve martı paketini (`assets/halk.bin` + `halk.webp`) açar; `life.ready` dokusu çözülünce biter, yükleme bunu bekler. `life-people.js` yürüyüş ve jestler, `life-animals.js` kedi ve martı, `life-walkers.js` davranış, `life-talk.js` söz balonları. Yürüyen kişinin tabanı yere bağlıdır (`crowd-pose.js` `plant`): evre `stride(D, P)` ile ilerler, ikisi birlikte değişir, yoksa ayak kayar.
 - **Yarış seyircisi:** `town-race.js` öbek öbek yerleştirir (ikizler uzak düşer, yaslananlar şeridin dibinde), donmuş hâli kitin sürüsündedir (`park-people.js`, `kit.fan`). Yaklaşınca yerini `life-fans.js`'teki canlısı alır: aynı pozda belirir, başıyla sürücüyü izler, numarada coşar, kazada irkilir. Her görünümden (LOOKS) tek canlı vardır, çizimi kasabalılarınkiyle birdir.
 - Kasaba sürüşe karşılık verir; hepsi eldeki iki çizimin içindedir. `life-walkers.js` `gaze` (uçan bisiklete dönüp kollarını kaldırır), `applaud` (iyi iniş, numara, uzun merdiven), hızla geçenin ardından bakış; `life-animals.js` kedinin yana sıçrayışı. `life-flock.js` tek güvercin sürüsü: hızla gelen bisikletin önünde havalanır, başka meydana konar; gözden ırakken oyuncunun gideceği yere taşınır.
@@ -403,6 +403,8 @@ Orta telefon 60, zayıf telefon 30 kare. Kare başına çöp üretme yok (Vector
 Derlenmiş oyunu başsız tarayıcıda sınayan araçlar (`node tools/play.mjs <betik> --size 844x390 --touch --q mid [--url dosya.html]`):
 | betik | ne ölçer |
 |---|---|
+| `dev/liman-ucgen.mjs` | tarayıcısız, 20 saniyede: bir bakışta hangi ağ, hangi eşya, hangi uzaklık bandı kaç üçgen; kademe ayarlarken bununla dene |
+| `dev/kare-profil.mjs` | karenin işlemci zamanı hangi işlevde (küçültülmemiş derleme ister) |
 | `tools/perf.mjs` | sabit bakışlarda çizim ve üçgen, sürüşte JS süresi ve çöp |
 | `tools/hitch.mjs --part dongu\|kasaba\|dag\|ekran` | takılan her kare ve nedeni |
 | `tools/cekim.mjs` | oyunun bütün resimlerini yeniden çeker |
