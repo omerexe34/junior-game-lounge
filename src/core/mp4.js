@@ -78,6 +78,17 @@ export function readSps(sps) {
   ue(); const poc = ue(); if (poc === 0) ue(); else if (poc === 1) { bit(); se(); se(); for (let i = ue(); i > 0; i--) se(); } ue(); bit(); const mw = ue() + 1, mh = ue() + 1, frame = bit(); if (!frame) bit(); bit(); let l = 0, rr = 0, t = 0, b = 0; if (bit()) { l = ue(); rr = ue(); t = ue(); b = ue(); }
   const cx = chroma === 0 || chroma === 3 ? 1 : 2, cy = (chroma === 1 ? 2 : 1) * (2 - frame); return { profile, level, chroma, depth, w: mw * 16 - (l + rr) * cx, h: (2 - frame) * mh * 16 - (t + b) * cy };
 }
+/**
+ * H.264 başlığının (avcC) söylediği renkler: [renk uzayı, eğri, matris, tam aralık mı]; söylemiyorsa null. Kutudaki renk (colr) buna uymalıdır: telefonun kaydedicisi tam aralık yazıp kutuya hiçbir şey koymayabilir,
+ * iki yer farklı söylerse galerilerin kimi filmi soluk, kimi koyu gösterir.
+ */
+export function avcColor(avcC) {
+  const n = avcC[6] << 8 | avcC[7], b = []; for (let i = 8, z = 0; i < 8 + n && i < avcC.length; i++) { if (z >= 2 && avcC[i] === 3) { z = 0; continue; } z = avcC[i] ? 0 : z + 1; b.push(avcC[i]); }
+  let p = 8; const bit = () => (p >= b.length * 8 ? NaN : b[p >> 3] >> (7 - (p++ & 7)) & 1), u = k => { let v = 0; while (k--) v = v * 2 + bit(); return v; }, ue = () => { let k = 0; while (bit() === 0 && k < 32) k++; return 2 ** k - 1 + u(k); }, se = () => { const v = ue(); return v & 1 ? (v + 1) / 2 : -v / 2; };
+  const profile = u(8); u(16); ue(); if ([100, 110, 122, 244, 44, 83, 86, 118, 128].includes(profile)) { const c = ue(); if (c === 3) u(1); ue(); ue(); u(1); if (u(1)) for (let i = 0; i < (c === 3 ? 12 : 8); i++) if (u(1)) { let last = 8, next = 8; for (let k = 0; k < (i < 6 ? 16 : 64); k++) { if (next) next = (last + se() + 256) % 256; last = next || last; } } }
+  ue(); const order = ue(); if (order === 0) ue(); else if (order === 1) { u(1); se(); se(); for (let i = ue(); i > 0; i--) se(); } ue(); u(1); ue(); ue(); if (!u(1)) u(1); u(1); if (u(1)) { ue(); ue(); ue(); ue(); } if (!u(1)) return null;
+  if (u(1) && u(8) === 255) u(32); if (u(1)) u(1); if (!u(1)) return null; u(3); const full = u(1), said = u(1), c = said ? [u(8), u(8), u(8)] : [2, 2, 2]; return Number.isNaN(full) || c.some(Number.isNaN) ? null : [...c, full];
+}
 /** SPS ve PPS'ten mp4 başlığı. */
 export function avcConfig(sps, pps) { const s = readSps(sps), high = [100, 110, 122, 144].includes(s.profile); return cat([u8(1, sps[1], sps[2], sps[3], 0xff, 0xe1), u16(sps.length), sps, u8(1), u16(pps.length), pps, ...(high ? [u8(0xfc | s.chroma, 0xf8 | s.depth, 0xf8, 0)] : [])]); }
 

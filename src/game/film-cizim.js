@@ -6,8 +6,9 @@ import { HEAD as H, createReel } from './film-iz.js';
  * Filmi izinden (film-iz.js) yeniden çizer: telefon düşük ayarda oynasa da kaydedilen film 1440p, saniyede tam 60 kare, uzak ayrıntısı açık ve kenarları yumuşaktır. Oyun o sırada durur (albüm açıktır), sürerken hiçbir şey yavaşlamaz.
  * Kare: sahne izden kurulur → dünya o ana güncellenir → karolar hâlinde 2B tuvale çizilir (stage.into) → BT.709 YUV'ye ekran kartında çevrilir → telefonun H.264 çipine gider → core/mp4.js. Ses çekilen filmin kendi sesidir.
  */
-export const FPS = 60, SIZES = [[2560, 1440, 40e6], [1920, 1080, 25e6]];
-const FINE = 0.45, WARM = 26, MIN_SEC = 90, TIMES = 3; // FINE: ayrıntı kademelerinin uzaklık çarpanı (küçük: uzaktaki de ayrıntılı); WARM: gölge haritaları yerine otursun diye çizilmeyen adım; en çok filmin TIMES katı (en az MIN_SEC sn) sürer
+export const FPS = 60, SIZES = [[2560, 1440, 40e6, 22e6], [1920, 1080, 25e6, 11e6]]; // en, boy, bit/sn, en az bit/sn (altında o boy istenmez: game/film-hazir.js)
+const FINE = 0.45, WARM = 26, MEMO = 'jf-film-ms', PX = 2560 * 1440; // FINE: ayrıntı kademelerinin uzaklık çarpanı (küçük: uzaktaki de ayrıntılı); WARM: gölge haritaları yerine otursun diye çizilmeyen adım
+const AIM = [25, 1.4], FAR = [60, 2]; // bekleme (sn, filmin katı): güzelleştiren örnekler AIM'e sığdığı kadar; 60 kare FAR'ı aşacaksa film 30 karedir
 const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 
 const VERT = `#version 300 es
@@ -47,35 +48,42 @@ async function createWriter({ w, h, bits, fps, sound, at, doc, eye }) {
   };
 }
 
-/** Bir karenin süresinden (ms) boy ve örnek: [boy sırası, örnek]. cost(boy, örnek) → ms. */
-export function pickGrade(sec, frames, cost) { const lim = Math.max(MIN_SEC, sec * TIMES) * 1000; for (const [s, n] of [[0, 4], [0, 3], [0, 2], [0, 1], [1, 2]]) if (frames * cost(s, n) <= lim) return [s, n]; return [1, 1]; }
+/** Bir karenin tahmini süresi (ms). one: 1440p, tek örnek. */
+export const costOf = (one, [w, h], n) => 6 + one * n * (0.2 + 0.8 * w * h / PX);
+/** Filmin boyu, örneği ve hızı telefonun hızına göre seçilir: { i (sizes sırası), n, fps, sec (tahmini bekleme) }. Önce büyük boy; bekleme filmden çok uzun sürmesin diye önce örnek, sonra boy, en son kare hızı düşer. */
+export function pickGrade(sec, sizes, one) {
+  const lim = ([a, b]) => Math.max(a, sec * b), out = (i, n, fps = FPS) => ({ i, n, fps, sec: Math.max(1, Math.round(sec * fps)) * costOf(one, sizes[i], n) / 1000 }), last = sizes.length - 1;
+  for (let i = 0; i <= last; i++) for (let n = sizes[i][1] > 1080 ? 4 : 3; n; n--) { const g = out(i, n); if (g.sec <= lim(AIM)) return g; } const g = out(last, 1); return g.sec <= lim(FAR) ? g : out(last, 1, FPS / 2);
+}
 
 /**
- * G: { renderer, stage, scene, camera, world, view, player, draw, hold(açık mı) }. hold: oyunun döngüsü durur, ekrandaki resim yerinde kalır.
- * make(iz, o) → Blob. o: { film: çekilen dosya (sesi için), at, stamp(g, en, boy, ms), progress(0..1), signal, sizes }. Atar: AbortError, NoAac, NoH264 ya da kodlayıcının hatası: o zaman çekilen film verilir.
+ * G: { renderer, stage, scene, camera, world, view, player, draw, hold(açık mı), wear(donanım) }. hold: oyunun döngüsü durur, ekrandaki resim yerinde kalır. wear: oyuncuya filmdeki donanımı giydirir, geri giydiren işlevi döndürür (üstündeki aynıysa null).
+ * make(iz, o) → Blob + { w, h, ms, fps }. o: { film: çekilen dosya (sesi için), at, stamp(g, en, boy, ms), progress(0..1, kalan sn), signal, sizes }. Atar: AbortError, NoAac, NoH264 ya da kodlayıcının hatası: o zaman çekilen film verilir.
  */
 export function createStudio(G, { doc = globalThis.document, Enc = globalThis.VideoEncoder } = {}) {
-  let busy = false, able = null;
+  let busy = false, able = null, speed = 0; try { speed = +localStorage.getItem(MEMO) || 0; } catch { /* depo kapalı */ }
   return {
-    get busy() { return busy; }, /** Bu telefon filmi yeniden çizip kodlayabilir mi? */ ready: () => (able ||= (async () => { if (!Enc) return false; for (const [w, h, bits] of SIZES) if (await pickH264({ w, h, fps: FPS, bits, Enc })) return true; return false; })()),
+    get busy() { return busy; }, /** Bu film ne olur, ne kadar sürer: { h, fps, sec }; sec bu telefonda hiç film hazırlanmadıysa 0. */ plan(ms, sizes = SIZES) { const g = pickGrade(ms / 1000, sizes, speed || 12); return { h: sizes[g.i][1], fps: g.fps, sec: speed ? g.sec + 4 : 0 }; }, /** Bu telefon filmi yeniden çizip kodlayabilir mi? */ ready: () => (able ||= (async () => { if (!Enc) return false; for (const [w, h, bits] of SIZES) if (await pickH264({ w, h, fps: FPS, bits, Enc })) return true; return false; })()),
     async make(tape, { film, at = Date.now(), stamp = null, native, progress = () => {}, signal = null, sizes = SIZES, grade = null } = {}) {
-      if (busy) throw new Error('sürüyor'); if (tape.dead) throw new Error(tape.dead); busy = true; const { stage, camera, world, view, player: P, renderer } = G, env = world.env, was = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, aspect: camera.aspect, pos: P.pos.clone(), vel: P.vel.clone(), yaw: P.yaw, time: view.time, zoom: view.zoom, hour: env.hour, flow: env.flowing, air: new Float32Array(10) }; env.air?.(was.air, 0); let reel = null, W = null, cv = null;
+      if (busy) throw new Error('sürüyor'); if (tape.dead) throw new Error(tape.dead); busy = true; const { stage, camera, world, view, player: P, renderer } = G, env = world.env, was = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, aspect: camera.aspect, pos: P.pos.clone(), vel: P.vel.clone(), yaw: P.yaw, time: view.time, zoom: view.zoom, hour: env.hour, flow: env.flowing, air: new Float32Array(10) }; env.air?.(was.air, 0); let reel = null, W = null, cv = null, undress = null;
       const check = async () => { if (signal?.aborted) throw stopped(); if (tape.dead) throw new Error(tape.dead); if (renderer.getContext().isContextLost()) throw new Error('bağlam koptu'); while (doc.hidden && !signal?.aborted) await new Promise(r => setTimeout(r, 300)); };
       try {
-        const sound = film ? await soundOf(film.blob, film.info ||= await readFilm(film.blob), { t0: film.info.video?.samples[0]?.t || 0, native, signal }) : null; await G.hold(true); reel = createReel(tape, { scene: G.scene, roots: world.roots }); reel.open(); camera.aspect = 16 / 9; camera.matrixWorldAutoUpdate = true;
+        const sound = film ? await soundOf(film.blob, film.info ||= await readFilm(film.blob), { t0: film.info.video?.samples[0]?.t || 0, native, signal }) : null; await G.hold(true); undress = G.wear?.(tape.look) || null; if (undress) G.draw(); /* yeni malzemeler derlensin: iz onlara bağlanır */ reel = createReel(tape, { scene: G.scene, roots: world.roots, uniforms: m => renderer.properties.get(m).uniforms }); reel.open(); camera.aspect = 16 / 9; camera.matrixWorldAutoUpdate = true;
         const set = async (t, dt) => {
           const h = await reel.at(t); camera.position.set(h[1], h[2], h[3]); camera.quaternion.set(h[4], h[5], h[6], h[7]); camera.fov = h[H.fov]; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); P.pos.set(h[H.px], h[H.py], h[H.pz]); P.vel.set(h[H.vx], h[H.vy], h[H.vz]); P.yaw = h[H.yaw]; view.time = h[H.time]; view.zoom = h[H.zoom]; world.setZoom?.(Math.max(1, view.zoom) / FINE); env.air?.(h, H.air, true); reel.apply(); step(dt);
         }, step = dt => { world.update(dt, view); for (const r of world.roots) r.updateMatrixWorld(); };
         const head = await reel.at(0), t0 = head[H.t]; env.setHour(head[H.hour], !was.flow); await set(t0, 0); const plate = i => { const [w, h] = sizes[i]; cv ||= doc.createElement('canvas'); cv.width = w; cv.height = h; return cv.getContext('2d', { alpha: false }); };
         for (let i = 0; i < WARM; i++) { step(0); if (i % 8 === 7) { G.draw(); await breath(); } } await check();
-        // Önce ölçülür: bir kare en büyük boyda, tek örnekle ne kadar sürüyor? 1080p en az yarısıdır
+        // Önce ölçülür: bir kare en büyük boyda, tek örnekle ne kadar sürüyor?
         let g = plate(0), one = 0; { const y = createYuv(cv.width, cv.height, doc); for (let i = 0; i < 4; i++) { const a = performance.now(); stage.into(g, cv.width, cv.height, G.draw, camera, 1); if (y) y.take(cv); else renderer.getContext().finish(); if (i) one += (performance.now() - a) / 3; await breath(); } y?.close(); }
-        const sec = Math.max(0.1, tape.ms / 1000), N = Math.max(1, Math.round(sec * FPS)); let [s, n] = grade || pickGrade(sec, N, (i, k) => 6 + one * k * (i ? 0.62 : 1)); s = Math.min(s, sizes.length - 1); console.log(`[film] kare ${one.toFixed(1)} ms, ${sizes[s][1]}p, ${n} örnek, ${N} kare`);
-        for (; s < sizes.length; s++) { W = await createWriter({ w: sizes[s][0], h: sizes[s][1], bits: sizes[s][2], fps: FPS, sound, at, doc, eye: tape.lens }); if (W) break; } if (!W) throw Object.assign(new Error('H.264 kodlayıcısı yok'), { name: 'NoH264' }); if (cv.width !== sizes[s][0]) g = plate(s); g = cv.getContext('2d', { alpha: false });
-        for (let i = 0; i < N; i++) { await check(); const t = t0 + i * 1000 / FPS; await set(t, i ? 1 / FPS : 0); if (reel.head[H.cut]) for (let k = 0; k < WARM; k++) step(0); stage.into(g, cv.width, cv.height, G.draw, camera, n); stamp?.(g, cv.width, cv.height, i * 1000 / FPS); await W.frame(cv, i, reel.head[H.lens] > 0.5); progress((i + 1) / N); }
-        return Object.assign(await W.end(N), { w: cv.width, h: cv.height, ms: N / FPS * 1000 });
+        speed = one / (0.2 + 0.8 * sizes[0][0] * sizes[0][1] / PX); try { localStorage.setItem(MEMO, speed.toFixed(1)); } catch { /* depo kapalı */ }
+        const sec = Math.max(0.1, tape.ms / 1000), g0 = grade ? { i: grade[0], n: grade[1], fps: grade[2] || FPS } : pickGrade(sec, sizes, speed), { n, fps } = g0, N = Math.max(1, Math.round(sec * fps)); let s = Math.min(g0.i, sizes.length - 1), spent = 0; console.log(`[film] kare ${one.toFixed(1)} ms, ${sizes[s][1]}p, ${n} örnek, ${N} kare, saniyede ${fps}`);
+        /** Kalan süre (sn): önce tahmin, kareler çıktıkça ölçülen. */ const left = i => { const m = costOf(speed, sizes[s], n), k = Math.min(1, i / 40); return (N - i) * (m * (1 - k) + (i ? spent / i : m) * k) / 1000; }; progress(0, left(0));
+        for (; s < sizes.length; s++) { W = await createWriter({ w: sizes[s][0], h: sizes[s][1], bits: sizes[s][2], fps, sound, at, doc, eye: tape.lens }); if (W) break; } if (!W) throw Object.assign(new Error('H.264 kodlayıcısı yok'), { name: 'NoH264' }); if (cv.width !== sizes[s][0]) g = plate(s); g = cv.getContext('2d', { alpha: false });
+        for (let i = 0; i < N; i++) { await check(); const a = performance.now(), t = t0 + i * 1000 / fps; await set(t, i ? 1 / fps : 0); if (reel.head[H.cut]) for (let k = 0; k < WARM; k++) step(0); stage.into(g, cv.width, cv.height, G.draw, camera, n); stamp?.(g, cv.width, cv.height, i * 1000 / fps); await W.frame(cv, i, reel.head[H.lens] > 0.5); spent += performance.now() - a; progress((i + 1) / N, left(i + 1)); }
+        return Object.assign(await W.end(N), { w: cv.width, h: cv.height, ms: N / fps * 1000, fps });
       } finally {
-        W?.close(); reel?.close(); if (cv) cv.width = cv.height = 0; camera.position.copy(was.p); camera.quaternion.copy(was.q); camera.fov = was.fov; camera.aspect = was.aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); P.pos.copy(was.pos); P.vel.copy(was.vel); P.yaw = was.yaw; view.time = was.time; view.zoom = was.zoom; world.setZoom?.(was.zoom || 1); env.setHour(was.hour, !was.flow); env.air?.(was.air, 0, true); busy = false; await G.hold(false);
+        W?.close(); reel?.close(); undress?.(); if (cv) cv.width = cv.height = 0; camera.position.copy(was.p); camera.quaternion.copy(was.q); camera.fov = was.fov; camera.aspect = was.aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); P.pos.copy(was.pos); P.vel.copy(was.vel); P.yaw = was.yaw; view.time = was.time; view.zoom = was.zoom; world.setZoom?.(was.zoom || 1); env.setHour(was.hour, !was.flow); env.air?.(was.air, 0, true); busy = false; await G.hold(false);
       }
     },
   };

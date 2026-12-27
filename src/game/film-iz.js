@@ -1,10 +1,11 @@
-import { ShaderLib } from 'three';
+import { Object3D, ShaderLib } from 'three';
 
 /**
  * Filmin izi: çekilirken ekranın resmi değil, sahnenin DURUMU saklanır (kamera, bütün hareketlilerin matrisleri, kemikleri, tamponları, malzeme sayıları). Kaydederken aynı sahne bu izden kare kare,
  * telefonun ayarından bağımsız boyda ve netlikte yeniden çizilir (film-cizim.js). Sürerken bedeli karede bir küçük karşılaştırmadır: yalnız DEĞİŞEN sayılar yazılır, bellek dolunca diske iner (Blob).
  * Neyin nasıl modellendiğini bilmez, sahneyi gezer: yeni bir model, canlı ya da efekt ek iş istemez. Çizimden hemen önce hesaplanan (onBeforeRender) sayılar yazılmaz, onlar yeniden çizerken yine hesaplanır.
  * Dünya (roots) yazılmaz: durağandır, izin saatiyle ve kamerasıyla yeniden güncellenir. İz yalnız bu oturumda, bu sahneyle oynar.
+ * Oyuncunun donanımı sonradan değişebilir: iz neyle çekildiğini bilir (tape.look), çizen önce onu giydirir (film-cizim.js), kanallar yeni ağa adından bağlanır (open).
  */
 export const HEAD = { t: 0, x: 1, y: 2, z: 3, q: 4, fov: 8, zoom: 9, px: 10, py: 11, pz: 12, vx: 13, vy: 14, vz: 15, yaw: 16, time: 17, hour: 18, cut: 19, air: 20, lens: 30 }, HEADS = 31; // air: hava ve far, 10 sayı (world/environment.js air); lens: o karede aksiyon kamerasının merceğinden bakılıyor
 const PART = 1 << 19, BLOCK = 16, FAR = 2.6, MAX = 420e6; // PART: kelime (2 MB); BLOCK: bir matris; FAR: m, bir karede bundan çok yer değiştiren ışınlanmıştır; MAX: bayt, iz bundan büyürse bırakılır
@@ -20,8 +21,8 @@ function flat(v, f) {
 function unflat(u, f, n) { const v = u.value; if (typeof v === 'number') u.value = f[0]; else if (typeof v === 'boolean') u.value = !!f[0]; else if (v?.fromArray) v.fromArray(f, 0); else if (Array.isArray(v)) { let i = 0; v.forEach((q, k) => { if (typeof q === 'number') v[k] = f[i++]; else { q.fromArray(f, i); i += q.elements ? q.elements.length : q.isColor || q.isVector3 ? 3 : q.isVector2 ? 2 : 4; } }); } }
 
 /** world: { roots } yazılmayacak kökler (Set). */
-/** self: oyuncunun kendi grupları (bisiklet, sürücü): giysisi değişirse iz geçersizdir, film başka kılıkla çizilmez. Ötekilerin modeli değişirse şimdiki hâliyle oynar. */
-export function createTrack({ scene, renderer, world, self = [], max = MAX, now = () => performance.now() }) {
+/** self: oyuncunun kendi grupları (bisiklet, sürücü): çekim SÜRERKEN giysisi değişirse iz geçersizdir (main.js bunu film bitene dek bekletir). look(): üstündeki donanım, izin başında bir kez sorulur. Ötekilerin modeli değişirse şimdiki hâliyle oynar. */
+export function createTrack({ scene, renderer, world, self = [], look = () => null, max = MAX, now = () => performance.now() }) {
   let chans = [], tops = [], map = new Map(), stamp = 0, on = false, key = false, W = null, F = null, p = 0, begin = 0, parts = [], bytes = 0, frames = 0, dead = '', skip = null, known = 0, glass = null, cost = 0, lx = 0, ly = 0, lz = 0, tag = 0; const small = new Float32Array(4096), smallW = new Uint32Array(small.buffer), six = new Float32Array(6), geos = new Set();
   function room(n) { if (p + n <= W.length) return; const w = new Uint32Array(Math.max(PART, (p - begin + n) * 2)); w.set(W.subarray(begin, p)); if (begin) { parts.push(new Blob([W.subarray(0, begin)])); bytes += begin * 4; } p -= begin; begin = 0; W = w; F = new Float32Array(w.buffer); }
   const op = (id, off, src, from, n) => { room(n + 3); W[p] = id; W[p + 1] = off; W[p + 2] = n; W.set(src.subarray(from, from + n), p + 3); p += n + 3; };
@@ -30,11 +31,11 @@ export function createTrack({ scene, renderer, world, self = [], max = MAX, now 
     let L = c.last; if (!L || L.length < n) { L = c.last = new Uint32Array(Math.max(n, c.cap || 0)); c.tag = 0; } if (c.tag !== tag) { c.tag = tag; if (n) op(c.id, 0, src, 0, n); L.set(src.subarray(0, n)); return; }
     let from = -1; for (let b = 0; b < n; b += BLOCK) { const e = Math.min(n, b + BLOCK); let same = true; for (let i = b; i < e; i++) if (L[i] !== src[i]) { same = false; break; } if (!same) { if (from < 0) from = b; for (let i = b; i < e; i++) L[i] = src[i]; } else if (from >= 0) { op(c.id, from, src, from, b - from); from = -1; } } if (from >= 0) op(c.id, from, src, from, n - from);
   }
-  const chan = (kind, ref, more) => { const c = { id: chans.length, kind, ref, last: null, tag: 0, ...more }; chans.push(c); return c; }, lost = () => { dead ||= 'model changed'; };
+  const chan = (kind, ref, more) => { const c = { id: chans.length, kind, ref, last: null, tag: 0, ...more }; chans.push(c); return c; }, lost = () => { dead ||= 'model changed'; }; let worn = null;
   function uniforms(m) { return renderer.properties.get(m).uniforms || (m.isShaderMaterial ? m.uniforms : null); }
   function material(m, o) {
     let M = map.get(m); if (!M) map.set(m, M = { stamp: 0, list: null }); if (M.stamp === stamp) return; M.stamp = stamp;
-    if (!M.list) { const U = uniforms(m); if (!U) return; M.list = []; for (const k in U) { const u = U[k], v = u?.value; if (!u || skip.has(u) || (typeof v === 'object' && v && skip.has(v)) || DERIVED.has(k) || (m.isMeshStandardMaterial || !m.isShaderMaterial) && BUILT.has(k) || k === 'uBone' && OWN.test(o.name)) continue; let c = map.get(u); if (!c) { if (ArrayBuffer.isView(v)) c = chan('arr', u, { row: /bone|root/i.test(k) && v.length % 12 === 0 ? 12 : 0 }); else if (v?.isDataTexture && ArrayBuffer.isView(v.image?.data) && v.image.data.byteLength <= 262144) c = chan('tex', v, { version: -1 }); else if (flat(v, small) > 0) c = chan('uni', u); else continue; map.set(u, c); } M.list.push(c); } }
+    if (!M.list) { const U = uniforms(m); if (!U) return; M.list = []; for (const k in U) { const u = U[k], v = u?.value; if (!u || skip.has(u) || (typeof v === 'object' && v && skip.has(v)) || DERIVED.has(k) || (m.isMeshStandardMaterial || !m.isShaderMaterial) && BUILT.has(k) || k === 'uBone' && OWN.test(o.name)) continue; let c = map.get(u); if (!c) { const n0 = chans.length; if (ArrayBuffer.isView(v)) c = chan('arr', u, { row: /bone|root/i.test(k) && v.length % 12 === 0 ? 12 : 0 }); else if (v?.isDataTexture && ArrayBuffer.isView(v.image?.data) && v.image.data.byteLength <= 262144) c = chan('tex', v, { version: -1 }); else if (flat(v, small) > 0) c = chan('uni', u); else continue; map.set(u, c); if (chans.length > n0 && OWN.test(o.name) && o.parent) { c.at = o.parent; c.name = o.name; c.key = k; } } M.list.push(c); } }
     for (const c of M.list) { if (c.stamp === stamp) continue; c.stamp = stamp; if (c.kind === 'uni') { const n = flat(c.ref.value, small); if (n > 0) diff(c, smallW, n); } else if (c.kind === 'arr') { const w = words(c.ref.value); if (w) diff(c, w, w.length); } else if (c.version !== c.ref.version || c.tag !== tag) { c.version = c.ref.version; const w = words(c.ref.image.data); if (w) diff(c, w, w.length); } }
   }
   function buffer(a) { // köşe ya da örnek tamponu: yalnız sürümü değişince bakılır
@@ -59,7 +60,7 @@ export function createTrack({ scene, renderer, world, self = [], max = MAX, now 
   const free = () => { for (const g of geos) g.removeEventListener('dispose', lost); geos.clear(); };
   const T = {
     get on() { return on; }, get frames() { return frames; }, get bytes() { return bytes + p * 4; }, get cost() { return cost; }, get dead() { return dead; }, get channels() { return chans.length; },
-    start() { free(); chans = []; tops = []; map = new Map(); skip = null; owned(); W = new Uint32Array(PART); F = new Float32Array(W.buffer); p = begin = bytes = frames = 0; parts = []; dead = ''; glass = null; tag++; on = true; cost = 0; },
+    start() { free(); chans = []; tops = []; map = new Map(); skip = null; owned(); W = new Uint32Array(PART); F = new Float32Array(W.buffer); p = begin = bytes = frames = 0; parts = []; dead = ''; glass = null; tag++; on = true; cost = 0; worn = look(); },
     /** Çizilen her kareden hemen sonra. eye: { fici, ton, oran (ekranın eni/boyu) } ya da null: resmi büken mercek; yeniden çizerken bütün kareye uygulanır (film-cizim.js createYuv). t: filmin başından beri (ms). fov: 16:9 çerçevenin dikey açısı (derece). */
     frame(t, camera, fov, zoom, P, time, env, eye = null) {
       if (!on || dead) return; const t0 = now(); stamp++; begin = p; room(HEADS + 1); p++; const c = camera.position, q = camera.quaternion, h = p, cut = frames && Math.hypot(c.x - lx, c.y - ly, c.z - lz) > FAR ? 1 : 0; lx = c.x; ly = c.y; lz = c.z;
@@ -68,8 +69,8 @@ export function createTrack({ scene, renderer, world, self = [], max = MAX, now 
     },
     /** Biten iz; tek kareyse ya da sahne değiştiyse null. */
     stop() {
-      if (!on) return null; on = false; if (p) { parts.push(new Blob([W.subarray(0, p)])); bytes += p * 4; } W = F = null; p = 0; for (const c of chans) c.last = c.pad = null; const tape = { parts, chans, frames, bytes, lens: glass, get dead() { return dead2(); }, drop() { parts.length = chans.length = 0; off(); } }; const G = [...geos]; let bad = dead; const gone = () => { bad ||= 'model changed'; }, off = () => { for (const g of G) g.removeEventListener('dispose', gone); }, dead2 = () => bad; for (const g of G) g.addEventListener('dispose', gone);
-      free(); map = new Map(); chans = []; tops = []; parts = []; return frames > 3 && !bad ? tape : (off(), null);
+      if (!on) return null; on = false; if (p) { parts.push(new Blob([W.subarray(0, p)])); bytes += p * 4; } W = F = null; p = 0; for (const c of chans) c.last = c.pad = null; const tape = { parts, chans, frames, bytes, lens: glass, look: worn, dead: '', drop() { this.dead = 'dropped'; parts.length = chans.length = 0; } }, bad = dead;
+      free(); map = new Map(); chans = []; tops = []; parts = []; return frames > 3 && !bad ? tape : null;
     },
   };
   return T;
@@ -95,8 +96,15 @@ export function between(A, B, k, o, row) {
 }
 
 /** İzi sahneye uygular. at(t) t anını (ms, artan sırayla) hazırlar ve başlığını döndürür; apply() sahneye yazar; close() sahneyi olduğu gibi geri koyar. */
-export function createReel(tape, { scene, roots } = {}) {
-  const hidden = [], live = tape.chans.map(c => null), head = new Float32Array(HEADS), none = () => {}; let A = new Float32Array(HEADS), B = new Float32Array(HEADS), part = 0, W = null, F = null, p = 0, n = 0, k = 0, started = false; const held = [];
+export function createReel(tape, { scene, roots, uniforms = null } = {}) {
+  const hidden = [], live = tape.chans.map(c => null), head = new Float32Array(HEADS), none = () => {}; let A = new Float32Array(HEADS), B = new Float32Array(HEADS), part = 0, W = null, F = null, p = 0, n = 0, k = 0, started = false; const held = [], lost = [], shy = [];
+  /** Gölge geçişi ağın çizilen aralığını değiştirir, sonra modelin O ANKİ hâline göre geri koyar (rider.js: kask kamerasında mı?). Film çizilirken geçerli olan izdeki aralıktır: geçişten önce ne varsa sonra da o kalır. */
+  function shade(o) {
+    const before = o.onBeforeShadow, after = o.onAfterShadow, g = o.geometry; if (!g?.drawRange || !before || before === Object3D.prototype.onBeforeShadow && after === Object3D.prototype.onAfterShadow) return; const own = ['onBeforeShadow', 'onAfterShadow'].map(q => Object.hasOwn(o, q)); let a = 0, b = 0, c = 0;
+    o.onBeforeShadow = function (...q) { a = g.drawRange.start; b = g.drawRange.count; c = g.instanceCount; before.apply(this, q); }; o.onAfterShadow = function (...q) { after.apply(this, q); g.drawRange.start = a; g.drawRange.count = b; if (c !== undefined) g.instanceCount = c; }; shy.push(() => { if (own[0]) o.onBeforeShadow = before; else delete o.onBeforeShadow; if (own[1]) o.onAfterShadow = after; else delete o.onAfterShadow; });
+  }
+  /** Yeniden giydirilen modelin malzemesi de yeni olabilir (masaüstünde bisiklet): sayının yeni yeri. */
+  function fresh(c) { const m = [].concat(c.at.children.find(q => q.name === c.name)?.material || [])[0], u = m && ((uniforms?.(m) || {})[c.key] || m.uniforms?.[c.key] || m.uniforms2?.[c.key]); if (!u) return; if (c.kind !== 'tex') c.ref = u; else if (u.value?.isDataTexture) c.ref = u.value; }
   const state = c => (live[c.id] ||= { c, a: null, b: null, o: null, dirty: false, cap: 0 });
   /** Kanalın bugünkü değeri (kelimeler). */
   function read(c) { const r = c.ref; switch (c.kind) { case 'obj': { const d = r.geometry?.drawRange; return new Float32Array([+r.visible, r.count ?? -1, d ? d.start : 0, d && d.count !== Infinity ? d.count : -1, r.geometry?.instanceCount !== undefined && r.geometry.instanceCount !== Infinity ? r.geometry.instanceCount : -1, r.renderOrder]); } case 'mw': return new Float32Array(r.elements); case 'skin': return r.boneMatrices.slice(); case 'mats': { const f = new Float32Array(r.length * 16); r.forEach((m, i) => f.set(m.elements, i * 16)); return f; } case 'uni': { const f = new Float32Array(4096), q = flat(r.value, f); return f.slice(0, Math.max(0, q)); } case 'arr': return r.value.slice(); case 'tex': return r.image.data.slice(); default: return r.array?.slice() || null; } }
@@ -115,11 +123,11 @@ export function createReel(tape, { scene, roots } = {}) {
   return {
     get frame() { return n; }, head,
     /** Filmin ilk karesinden önce: şimdiki sahne saklanır, matrisleri kimse ezmesin diye kilitlenir. */
-    open() { if (started) return; started = true; for (const c of tape.chans) { const o = c.home?.children.find(q => q.name === c.name); if (o) c.ref = c.kind === 'mw' ? o.matrixWorld : o; } const known = new Set(); for (const c of tape.chans) { held.push([c, read(c)]); if (c.kind === 'obj') { known.add(c.ref); c.ref.updateMatrixWorld = c.ref.updateWorldMatrix = none; } } for (const c of tape.chans) if (c.kind === 'obj') c.ref.visible = false; /* filmde sonradan gelen, gelene dek görünmez */
+    open() { if (started) return; started = true; for (const c of tape.chans) { const o = c.home?.children.find(q => q.name === c.name); if (o) c.ref = c.kind === 'mw' ? o.matrixWorld : o; if (c.at) fresh(c); } const known = new Set(); for (const c of tape.chans) { held.push([c, read(c)]); if (c.kind === 'obj') { known.add(c.ref); c.ref.updateMatrixWorld = c.ref.updateWorldMatrix = none; } } for (const c of tape.chans) if (c.kind === 'obj') { c.ref.visible = false; /* filmde sonradan gelen, gelene dek görünmez */ shade(c.ref); let q = c.ref; while (q.parent) q = q.parent; if (q !== scene && known.has(q)) { scene.add(q); lost.push(q); } } // filmden sonra sahneden çıkan geri konur
       for (const o of scene?.children || []) if (!roots.has(o) && !known.has(o) && o.visible) { o.visible = false; hidden.push(o); } }, // filmden sonra sahneye giren filme girmez
     async at(t) { while (n < 2 || t > B[0]) if (!await next()) break; const a = A[0], b = B[0]; k = n < 2 || b <= a || B[HEAD.cut] ? (t >= b ? 1 : 0) : Math.max(0, Math.min(1, (t - a) / (b - a))); for (let i = 0; i < HEADS; i++) head[i] = A[i] + (B[i] - A[i]) * k; const q = HEAD.q; let d = 0; for (let i = 0; i < 4; i++) d += A[q + i] * B[q + i]; if (d < 0) for (let i = 0; i < 4; i++) head[q + i] = A[q + i] * (1 - k) - B[q + i] * k; const l = Math.hypot(head[q], head[q + 1], head[q + 2], head[q + 3]) || 1; for (let i = 0; i < 4; i++) head[q + i] /= l; const y = B[HEAD.yaw] - A[HEAD.yaw]; head[HEAD.yaw] = A[HEAD.yaw] + Math.atan2(Math.sin(y), Math.cos(y)) * k; return head; },
     apply() { for (const s of live) { if (!s?.b || !s.dirty && !s.c.row) continue; if (s.c.row) { if (!s.dirty) continue; const a = new Float32Array(s.a.buffer), b = new Float32Array(s.b.buffer); s.o ||= new Float32Array(s.b.length); between(a, b, k, s.o, s.c.row); write(s.c, s.o); if (!s.moved && k >= 0) s.dirty = false; } else { write(s.c, k >= 1 || n < 2 ? s.b : s.a); if (!s.moved) s.dirty = false; } } },
     /** t'den sonra kare var mı? */ get done() { return part >= tape.parts.length && W && p >= W.length; }, get end() { return B[0]; },
-    close() { if (!started) return; started = false; for (const [c, v] of held) { if (c.kind === 'obj') { delete c.ref.updateMatrixWorld; delete c.ref.updateWorldMatrix; } write(c, v); } for (const o of hidden) o.visible = true; hidden.length = held.length = live.length = 0; },
+    close() { if (!started) return; started = false; for (const [c, v] of held) { if (c.kind === 'obj') { delete c.ref.updateMatrixWorld; delete c.ref.updateWorldMatrix; } write(c, v); } for (const o of hidden) o.visible = true; for (const o of lost) o.removeFromParent(); for (const f of shy) f(); shy.length = lost.length = hidden.length = held.length = live.length = 0; },
   };
 }

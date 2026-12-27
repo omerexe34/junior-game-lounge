@@ -33,7 +33,7 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
 
   async function keep(shot, blob, poster, tape) {
     const thumb = await new Promise(ok => poster.toBlob(ok, 'image/jpeg', 0.8)), s = await album.add({ ...shot, thumb, place: place(), who: following ? who() : '' }, blob); if (s) { last = s; shots++; finish?.keep(s.id, tape); } else tape?.drop();
-    bus.emit('phone', { what: s ? 'kept' : 'full', kind: shot.kind });
+    bus.emit('phone', { what: s ? 'kept' : 'full', kind: shot.kind, id: s?.id, best: !!s && !!finish?.can(s.id) });
   }
 
   /* ---- İzlenenler ---- */

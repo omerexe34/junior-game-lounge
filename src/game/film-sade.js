@@ -1,4 +1,4 @@
-import { annexB, avcConfig, createMp4, lengthed, readFilm, reader, units } from '../core/mp4.js';
+import { annexB, avcColor, avcConfig, createMp4, lengthed, readFilm, reader, units } from '../core/mp4.js';
 
 /**
  * Filmi her telefonun açtığı sıradan mp4'e çevirir: H.264, AAC, tek başlık, tam süreler (core/mp4.js). Albümde duran eski filmler (parçalı mp4, webm) de paylaşılırken ve kaydedilirken buradan geçer.
@@ -78,7 +78,7 @@ export async function plainFilm(blob, { at = Date.now(), native = G.JFNative, pr
   const t0 = order[0], sound = await soundOf(blob, film, { t0, native, signal }), read = reader(blob, 1 << 22), total = L.length; let W = null, done = 0;
   const open = (w, h, avcC, color) => { W = weave(createMp4({ w, h, scale: SCALE, avcC, color, at, audio: sound }), sound); };
   if (V.codec === 'avc') {
-    let config = V.config; for (const s of L) { check(signal); const p = avcPiece(await read(s.o, s.n), null, config); config = p.config; if (!config) throw Object.assign(new Error('H.264 başlığı yok'), { name: 'BadFilm' }); if (!W) open(V.w, V.h, config, V.color || [1, 1, 6, 0]); const f = frameAt.get(s.t); W.video(p.b.slice(), s.key, f, fps, spanOf(f)); if (++done % 60 === 0) { progress(done / total); await breath(); } }
+    let config = V.config; for (const s of L) { check(signal); const p = avcPiece(await read(s.o, s.n), null, config); config = p.config; if (!config) throw Object.assign(new Error('H.264 başlığı yok'), { name: 'BadFilm' }); if (!W) { const c = avcColor(config); open(V.w, V.h, config, c && (c[2] !== 2 || c[3]) ? (c[2] === 2 ? [1, 1, 6, 1] : c) : V.color || [1, 1, 6, 0]); } const f = frameAt.get(s.t); W.video(p.b.slice(), s.key, f, fps, spanOf(f)); if (++done % 60 === 0) { progress(done / total); await breath(); } }
   } else {
     const w = V.w & ~1, h = V.h & ~1, cfg = await pickH264({ w, h, fps, bits: Math.max(8e6, Math.round(w * h * fps * 0.2)) }), Dec = G.VideoDecoder, dc = { codec: { vp8: 'vp8', vp9: 'vp09.00.51.08', av1: 'av01.0.12M.08' }[V.codec] || V.codec, codedWidth: V.w, codedHeight: V.h }; if (!cfg || !Dec || !(await Dec.isConfigSupported(dc).catch(() => null))?.supported) throw Object.assign(new Error('H.264 kodlayıcısı yok'), { name: 'NoH264' });
     let bad = null, config = null, n = 0; const e = new G.VideoEncoder({ output(c, m) { const p = avcPiece(bytesOf(c), m, config); config = p.config; if (!W) open(w, h, config, colorOf(m?.decoderConfig?.colorSpace) || [1, 1, 6, 0]); const f = Math.round(c.timestamp * fps / 1e6); W.video(p.b, c.type === 'key', f, fps, spanOf(f)); done++; }, error(x) { bad ||= x; } }); e.configure(cfg);

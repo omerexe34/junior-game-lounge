@@ -21,7 +21,7 @@ export function createKaskKayit({ store, bus, album, player: P, tel, sound, plac
   const good = () => { if (kind === 'an' && !hit && rec.time > MIN - TAIL) hit = TAIL; }; bus.on('transfer', good); bus.on('crash', good); bus.on('land', e => { if (e.tricks?.length || e.airTime > 1.1) good(); });
 
   async function keep(clip) {
-    const thumb = await new Promise(ok => clip.poster.toBlob(ok, 'image/jpeg', 0.8)), s = await album.add({ kind: 'video', from: 'kask', type: clip.type, w: clip.w, h: clip.h, ms: clip.ms, thumb, place: place(), who: '' }, clip.blob); if (s) { saved++; tel?.sync(); if (clip.tape) clip.tape.stamp = clip.stamp; finish?.keep(s.id, clip.tape); } else clip.tape?.drop(); bus.emit('film', { what: s ? 'kept' : 'full' });
+    const thumb = await new Promise(ok => clip.poster.toBlob(ok, 'image/jpeg', 0.8)), s = await album.add({ kind: 'video', from: 'kask', type: clip.type, w: clip.w, h: clip.h, ms: clip.ms, thumb, place: place(), who: '' }, clip.blob); if (s) { saved++; tel?.sync(); if (clip.tape) clip.tape.stamp = clip.stamp; finish?.keep(s.id, clip.tape); } else clip.tape?.drop(); bus.emit('film', { what: s ? 'kept' : 'full', id: s?.id, best: !!s && !!finish?.can(s.id) });
   }
   /** Filmin altındaki ince satır: hız ve yükseklik. Yazı saniyede dört kez değişir. */
   function sayi(g, w, h, now, again = false) {
@@ -45,6 +45,7 @@ export function createKaskKayit({ store, bus, album, player: P, tel, sound, plac
     rec, /** Aynı satır, film yeniden çizilirken (film-cizim.js). */ stamp: (g, w, h, now) => sayi(g, w, h, now, true), /** Takılı kamera (katalog kaydı) ya da null. */ get camera() { return cam; }, /** Kayıt düğmesi görünür: kamera takılı, telefon kaydedebiliyor, elinde oyun telefonu yok. */ get ready() { return !!cam && !!rec.type && !tel?.up; },
     get on() { return kind === 'film' && rec.on; }, get time() { return kind === 'film' ? rec.time : 0; }, get longest() { return top; }, get saved() { return saved; }, /** Bu telefonda dönen film önerilir mi (düşük ayarda hiç)? */ get moments() { return !!rec.type && level !== 'low'; }, /** Saklanabilecek bir an var. */ get offer() { return !!offer; },
     /** Ekran çekim boyunca çenedeki kameraya geçsin mi? */ get chin() { return K.on && S().kayit === 'kask'; },
+    /** Giysi değişecek: arkada dönen kısa film bırakılır. Oyuncunun kendi filmi sürüyorsa false: giysi film bitince değişir. */ yield() { if (!rec.on) return true; if (kind === 'film' || want || hit < 0) return false; hit = 0; rec.stop(); return true; },
     toggle() { if (!K.on) return start(); if (rec.time > THUMB) stop(); return true; }, stop,
     /** Önerilen anı albüme koyar. */ take() { if (!offer) return; const c = offer; offer = null; keep(c); },
     /** Her karede. busy: bir ekran açık ya da başlık filmi oynuyor. */

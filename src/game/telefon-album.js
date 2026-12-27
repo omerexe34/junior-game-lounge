@@ -1,5 +1,5 @@
 /**
- * Çekimlerin albümü: fotoğraf ve videolar yalnız bu telefonda, sayfanın kendi deposunda (IndexedDB) durur. Kayıt: { id, kind: 'photo'|'video', type, w, h, ms, at, place, who, from ('kask': kask kamerası), size, thumb (küçük resim), kept (telefonun galerisine kondu mu) }.
+ * Çekimlerin albümü: fotoğraf ve videolar yalnız bu telefonda, sayfanın kendi deposunda (IndexedDB) durur. Kayıt: { id, kind: 'photo'|'video', type, w, h, ms, at, place, who, from ('kask': kask kamerası), size, thumb (küçük resim), kept (telefonun galerisine kondu mu), best ve fps (tam kalitede yeniden çizildi), out: { h, fps } tam kalitesi albüme sığmadı, yalnız telefonun galerisinde }.
  * Yer sınırlıdır: dolunca en eski KOPYALANMIŞ çekim (paylaşılmış ya da galeriye konmuş) kendiliğinden silinir; öylesi kalmadıysa yenisi alınmaz, oyuncuya söylenir. Kimsenin çekimi habersiz silinmez.
  */
 export const LIMIT = 600e6, COUNT = 80;
@@ -31,6 +31,8 @@ export function createAlbum({ disk = openDisk, limit = LIMIT, count = COUNT, est
       for (let i = list.length - 1; i >= 0 && (used > cap || n > count); i--) if (list[i].kept) { old.push(list[i]); used -= list[i].size; n--; } if (used > cap || n > count) return null;
       try { for (const q of old) await A.remove(q.id); await D.add(s, blob); } catch (e) { console.warn('[albüm] yazılamadı', e?.message); return null; } list = [s, ...list]; return s;
     },
+    /** Bu çekimin dosyası en çok ne kadar büyüyebilir (bayt)? */ space(id) { const s = list.find(q => q.id === id); return Math.max(0, cap - bytes() + (s?.size || 0)); },
+    /** Çekimin kaydına bilgi ekler. */ async note(id, more) { const s = list.find(q => q.id === id); if (s) { Object.assign(s, more); await D.put(s); } },
     /** Dosyanın yerine aynı çekimin iyisi geçer (game/film-hazir.js). Yer yetmezse false, eskisi durur. */
     async swap(id, blob, more) { await ready; const s = list.find(q => q.id === id); if (!s || bytes() - s.size + blob.size > cap) return false; const n = { ...s, ...more, size: blob.size }; try { await D.add(n, blob); } catch (e) { console.warn('[albüm] yer değişmedi', e?.message); return false; } list = list.map(q => (q === s ? n : q)); return true; },
     async remove(id) { await ready; list = list.filter(s => s.id !== id); await D.drop(id); },
