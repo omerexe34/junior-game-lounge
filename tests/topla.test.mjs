@@ -98,6 +98,17 @@ test('fabrika aktarıcısı da gider: kablosuz takım yokuşu kolaylaştırır, 
 
 test('frensiz bmx (çatalı kadrosuyla gelir): kadroda yalnız teker eksiktir, freni ve çatalı sorulmaz', () => { const b = { geo: { brakeless: true, shock: false } }; assert.deepEqual(needOf(b), ['rims']); assert.deepEqual(needOf(byId.kartal), NEED); assert.deepEqual(needOf(byId.keci), ['fork', 'rims', 'brakes']); });
 
+test('rasgele oyuncu: ne sırayla alırsa alsın para doğmaz, komplesinden çok ödemez, binilen bisiklet hiç eksik kalmaz, kayıt kendine eşittir', () => {
+  let seed = 7; const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n, pick = a => a[rnd(a.length)], shop = ITEMS.filter(i => i.slot in FACTORY && i.price), days = [1e12, ...Array.from({ length: 60 }, (_, i) => SALES_FROM + i * 864e5)];
+  for (let run = 0; run < 60; run++) {
+    let now = 1e12; const { s, d } = mk({ now: () => now }), spent = {}; s.money(12000); for (let i = 0; i < 70; i++) {
+      const b = pick(bikes), was = d.money, what = rnd(9); if (what < 2) { const id = rnd(2) ? b.id : frameOf(b.id); if (byId[id] && s.buy(id).ok) spent[b.id] = (spent[b.id] || 0) + was - d.money; } else if (what === 2) s.buy(pick(shop).id); else if (what === 3) s.equip(pick([...poolOf(d.owned)]), s.mine(b.id) ? b.id : undefined); else if (what === 4) s.fitBest(s.mine(b.id) ? b.id : undefined); else if (what === 5) s.equip(b.id); else if (what === 6) now = pick(days); else if (what === 7) { if (!rnd(6)) s.gift(b.id); } else s.adopt(readSave(packSave(d)));
+      assert.ok(d.money <= was && d.money >= 0, 'para arttı ya da eksiye indi'); assert.deepEqual(missing(d.loadout), []); assert.ok(s.mine(d.loadout.bike)); assert.equal(!!d.loadout.frame, s.frame(d.loadout.bike)); assert.ok(Object.values(deriveStats(d.loadout)).every(v => Number.isFinite(v) && v >= 0));
+    }
+    for (const id in spent) assert.ok(spent[id] <= byId[id].price, `${id} ${spent[id]}`); assert.deepEqual(copy(repairSave(copy(d))), copy(d));
+  }
+});
+
 /** Ağın çizilen köşelerinin bağlı olduğu kemikler ve esneyen kablolar. */
 const bonesOf = b => { const g = b.group.children[0].geometry, m = g.attributes.aMix.array, s = new Set(); for (let i = 0; i < g.userData.main; i++) s.add(m[g.index.array[i] * 4 + 2]); return s; };
 test('tezgâh: çıplak kadroda takılmayan hiçbir şey çizilmez, her adımda yalnız takılan gelir; tamamlanan bisiklet eksiksizdir', () => {

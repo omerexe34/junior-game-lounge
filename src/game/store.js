@@ -167,7 +167,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
    * Eksik kadroya binilmez. Tezgâhtaki kadroya takılan parça yalnız onun kurulumuna yazılır, 'fit' olayını yayar.
    */
   function equip(id, on) {
-    const it = known(id); if (!it || (it.slot === 'bike' ? !mine(id) || needs(id).length : !has(id) && id !== FACTORY[it.slot])) return false; const { slot } = it, l = data.loadout, bid = on || l.bike, bike = byId[bid], bare = frame(bid);
+    const it = known(id); if (!it || it.slot === 'frame' || (it.slot === 'bike' ? !mine(id) || needs(id).length : !has(id) && id !== FACTORY[it.slot])) return false; const { slot } = it, l = data.loadout, bid = on || l.bike, bike = byId[bid], bare = frame(bid);
     if (FACTORY[slot]) { if (!mine(bid) || !fits(it, bike) && !(it.lend && !bare) || bare && id === FACTORY[slot] && NEED.includes(slot)) return false; if (bare && !it.price && id !== FACTORY[slot] && id !== plainOf(slot, bike) && !hand().lent.has(id)) return false; if (id === FACTORY[slot] ? bare : bare ? id === plainOf(slot, bike) : it === stock(bike, slot) || it.from === bid || FREE.includes(id) && !hand().lent.has(id)) id = bare ? plainOf(slot, bike) : FACTORY[slot]; }
     const now = FACTORY[slot] ? dress(bid) : l; if (now[slot] === id) return true;
     if (slot === 'bike') { delete l.frame; Object.assign(l, dressed(id)); } else if (bid === l.bike) l[slot] = id;
