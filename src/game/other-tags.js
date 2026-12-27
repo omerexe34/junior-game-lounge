@@ -4,11 +4,11 @@ import { drawCall } from '../ui/calls-art.js';
 
 /**
  * Öteki sürücülerin adları, uzaktakilerin işaretleri ve hazır sözlerin çizimleri: tek ağ, tek doku, tek çizim. Hep en üstte çizilir: köşeyi dönen arkadaş gözden yitmez.
- * Yer ekranda hesaplanır: levhalar birbirinin üstüne binmez, öndeki yerinde kalır, arkadaki yukarı çıkar. Levha kasabanın emaye tabelalarındandır; rengi yerin (seat) rengidir, haritalarda da odur.
+ * Yer ekranda hesaplanır: levhalar birbirinin üstüne binmez, öndeki yerinde kalır, arkadaki yukarı çıkar. Rengi yerin (seat) rengidir, haritalarda da odur.
  */
 export const SEAT_COLOR = ['#1747a6', '#c22a2a', '#1f7d45', '#d96a0b', '#7440a8', '#0c8288', '#cc3f86', '#7b4b26', '#2f86cc', '#8d7a08', '#94243f', '#4b7a1c', '#3c4a5c', '#b0527a', '#5a55c9', '#a5512b'];
 const W = 1024, H = 384, CW = 340, CH = 52, ICON = 84, PIN = 48, ROW1 = 5 * CH, TALK = 6 * ICON + 8 * PIN + 8, MAX = 40, CELLS = 15, SLOW = 0.4, NAMED = 60, CROWD = 8, THRONG = 5; // hücreler (px): adlar 3 x 5, sözler, işaretler. NAMED: adın okunduğu en uzak yer (m); CROWD: aynı anda ekranda duran ad, ötesi iğne kalır (on beş ad yolu kapatır); on beşten çok kişi varken THRONG. CELLS: yazılı duran ad; kalabalıkta en uzun süredir görünmeyenin hücresi yenisine geçer, SLOW sn'de bir hepsi birden (her yazış dokuyu yeniden yollar), o ana dek iğnesi durur
-const FONT = "700 34px 'Asap Condensed','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif";
+const FONT = "700 34px 'Sofia','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif";
 const cell = i => [i % 3 * CW, Math.floor(i / 3) * CH];
 
 const byDist = (a, b) => a.d - b.d;
@@ -24,13 +24,13 @@ export function createTags(scene, seats) {
   const cells = Array.from({ length: CELLS }, () => ({ key: '', at: -1 })), who = Array.from({ length: seats }, () => ({ key: '', s: 0, text: '', want: false })), wide = new Float32Array(CELLS), lift = new Float32Array(seats), pop = new Float32Array(seats), v = new THREE.Vector3(), put = [], list = Array.from({ length: seats }, () => ({ x: 0.5, w: 0.5, lo: 0.5, hi: 0.5 })); let n = 0, m = 0, frame = 0, wrote = SLOW, wants = 0;
   const cellOf = key => { for (let i = 0; i < CELLS; i++) if (cells[i].key === key) return i; return -1; };
 
-  // Değişmeyenler: sözlerin levhaları (kâğıt, mürekkep), renkli işaretler
-  for (let k = 0; k < 6; k++) { const x = k * ICON, y = ROW1; g.beginPath(); g.moveTo(x + 8, y + 4); g.lineTo(x + ICON - 8, y + 4); g.lineTo(x + ICON - 8, y + ICON - 18); g.lineTo(x + ICON / 2 + 9, y + ICON - 18); g.lineTo(x + ICON / 2, y + ICON - 5); g.lineTo(x + ICON / 2 - 9, y + ICON - 18); g.lineTo(x + 8, y + ICON - 18); g.closePath(); g.fillStyle = '#fbf7ee'; g.fill(); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#14202b'; g.stroke(); drawCall(g, k, x + ICON / 2, y + (ICON - 14) / 2, 58); }
+  // Değişmeyenler: sözlerin levhaları (beyaz, köşeli), renkli işaretler
+  for (let k = 0; k < 6; k++) { const x = k * ICON, y = ROW1; g.beginPath(); g.moveTo(x + 8, y + 4); g.lineTo(x + ICON - 8, y + 4); g.lineTo(x + ICON - 8, y + ICON - 18); g.lineTo(x + ICON / 2 + 9, y + ICON - 18); g.lineTo(x + ICON / 2, y + ICON - 5); g.lineTo(x + ICON / 2 - 9, y + ICON - 18); g.lineTo(x + 8, y + ICON - 18); g.closePath(); g.fillStyle = '#fff'; g.fill(); drawCall(g, k, x + ICON / 2, y + (ICON - 14) / 2, 58); }
   for (let s = 0; s < 16; s++) { const x = 6 * ICON + (s % 8) * PIN + PIN / 2, y = ROW1 + Math.floor(s / 8) * PIN + PIN / 2; g.beginPath(); g.arc(x, y - 4, 14, 0.75, Math.PI - 0.75, true); g.lineTo(x, y + 20); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = SEAT_COLOR[s]; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y - 4, 5, 0, 7); g.fill(); }
-  { const x = TALK, y = ROW1; g.fillStyle = '#ffc21a'; g.strokeStyle = '#14202b'; g.lineWidth = 6; g.beginPath(); g.roundRect(x + 4, y + 4, ICON - 8, ICON - 8, 9); g.fill(); g.stroke(); g.fillStyle = '#14202b'; g.beginPath(); g.moveTo(x + 15, y + 33); g.lineTo(x + 27, y + 33); g.lineTo(x + 42, y + 19); g.lineTo(x + 42, y + 65); g.lineTo(x + 27, y + 51); g.lineTo(x + 15, y + 51); g.fill(); for (const q of [13, 24]) { g.beginPath(); g.arc(x + 42, y + 42, q, -0.85, 0.85); g.stroke(); } } // konuşanın işareti
-  /** Adın levhası: emaye zemin, içeride ince beyaz çerçeve. i: hücre, s: yer (renk). */
+  { const x = TALK, y = ROW1; g.fillStyle = '#fff'; g.strokeStyle = '#14202b'; g.lineWidth = 6; g.fillRect(x + 4, y + 4, ICON - 8, ICON - 8); g.fillStyle = '#14202b'; g.beginPath(); g.moveTo(x + 15, y + 33); g.lineTo(x + 27, y + 33); g.lineTo(x + 42, y + 19); g.lineTo(x + 42, y + 65); g.lineTo(x + 27, y + 51); g.lineTo(x + 15, y + 51); g.fill(); for (const q of [13, 24]) { g.beginPath(); g.arc(x + 42, y + 42, q, -0.85, 0.85); g.stroke(); } } // konuşanın işareti
+  /** Adın levhası: sürücünün renginde, yatık kesilmiş düz levha. i: hücre, s: yer (renk). */
   function plate(i, s, name) {
-    const [x, y] = cell(i); g.clearRect(x, y, CW, CH); g.font = FONT; const w = wide[i] = Math.min(CW - 4, Math.ceil(g.measureText(name).width) + 34); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x + 2, y + 2, w - 2, CH - 4, 7); g.fill(); g.fillStyle = SEAT_COLOR[s % 16]; g.beginPath(); g.roundRect(x + 5, y + 5, w - 8, CH - 10, 5); g.fill();
+    const [x, y] = cell(i); g.clearRect(x, y, CW, CH); g.font = FONT; const w = wide[i] = Math.min(CW - 4, Math.ceil(g.measureText(name).width) + 34); g.fillStyle = SEAT_COLOR[s % 16]; g.beginPath(); g.moveTo(x + 12, y + 2); g.lineTo(x + w, y + 2); g.lineTo(x + w - 10, y + CH - 2); g.lineTo(x + 2, y + CH - 2); g.closePath(); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, x + w / 2 + 1, y + CH / 2 + 2, CW - 26); tex.needsUpdate = true;
   }
   const quad = (x, y, w, h, u, t, uw, th, a) => { if (n >= MAX) return; const i = n * 4; box.array[i] = x; box.array[i + 1] = y; box.array[i + 2] = w; box.array[i + 3] = h; uv.array[i] = u / W; uv.array[i + 1] = 1 - (t + th) / H; uv.array[i + 2] = uw / W; uv.array[i + 3] = th / H; ink.array[n++] = a; };

@@ -1,12 +1,11 @@
 import { t, tn } from '../i18n/index.js';
-import { SEAT_COLOR } from '../game/other-tags.js';
 import { SEATS } from '../net/codec.js';
 import { sentence } from '../net/words.js';
 import { h, text } from './dom.js';
 import { photo, setPhoto } from './foto.js';
 
 /**
- * Yarış sorusu: biri yarış önerince herkesin ekranına, nerede olursa olsun (sürerken de menüde de) üstten asılan levha. Bir dokunuşla katılınır; katılan ve öneren, kimlerin geldiğini görür.
+ * Yarış sorusu: biri yarış önerince herkesin ekranına, nerede olursa olsun (sürerken de menüde de) üstten inen levha. Bir dokunuşla katılınır; katılan ve öneren, kimlerin geldiğini görür.
  * Arkadaş odasında soru yoktur: sayım sürerken altta kimin başlattığı ve vazgeçme düğmesi durur, ışıklar üstte kalır.
  * Soru üst ortada durur: iki başparmağın yeri boş kalır. Süresi sunucunundur, alttaki çubuk onu gösterir.
  */
@@ -17,7 +16,7 @@ export function createRaceSign(ctx) {
     const r = ctx.net?.race, T = ctx.together, me = T?.mine(), mine = !!r && r.by === ctx.net.room?.seat; asked = r?.phase === 'open' || r?.phase === 'count' && asked;
     const count = r?.phase === 'count' && !asked && !mine && !!me && !me.out, open = !!T?.item && (count || r?.phase === 'open' && r.until !== passed && !ctx.net.riders.get(r.by)?.hidden); /* gizlenen sürücü soru da soramaz */ el.hidden = !open; el.classList.toggle('alt', count); if (!open) { key = ''; return; }
     const by = r.riders.find(q => q.s === r.by)?.name || ''; setPhoto(pic, r.id); text(name, t(T.item.name)); text(who, count ? t('{name} started a race', { name: by }) : mine ? t('Waiting for the others') : me ? t('You are in. {name} starts the race.', { name: by }) : t('{name} wants to race', { name: by }));
-    seats.replaceChildren(...r.riders.map(q => h('b', { style: `background:${SEAT_COLOR[q.s % 16]}` }, q.name)));
+    seats.replaceChildren(...r.riders.map(q => h('b', null, q.name)));
     const now = count ? 'count' : mine ? (r.riders.length > 1 ? 'start' : 'wait') : me ? 'in' : 'ask'; name.hidden = now !== 'ask' && now !== 'count'; seats.hidden = !name.hidden; if (now !== key) { key = now; acts.replaceChildren(...{ count: [out], ask: [yes, no], in: [quit], wait: [quit], start: [start, quit] }[now]); if (now === 'ask') { ctx.sfx('open'); ctx.buzz(30); } }
     const left = Math.max(0, (count ? r.at : r.until) - ctx.net.clock.now()); bar.getAnimations?.().forEach(a => a.cancel()); bar.animate?.([{ transform: `scaleX(${left / 30e3})` }, { transform: 'scaleX(0)' }], { duration: left, fill: 'forwards' });
   }
