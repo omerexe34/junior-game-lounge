@@ -23,9 +23,9 @@ export const READ = {
 /** Hızını söylemeyenin hızı yerinden çıkarılır. */
 function move(o, x, y, z, dt) { if (dt > 0) { const k = 1 - Math.exp(-8 * dt); o.vx += (clamp((x - o.x) / dt, -9, 9) - o.vx) * k; o.vy += (clamp((y - o.y) / dt, -9, 9) - o.vy) * k; o.vz += (clamp((z - o.z) / dt, -9, 9) - o.vz) * k; } else o.vx = o.vy = o.vz = 0; o.x = x; o.y = y; o.z = z; }
 
-export function createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, sound, draw, grain = () => 1, others, friends, moveTo, place }) {
+export function createTelefon({ scene, camera, ground, world, sight, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, sound, draw, grain = () => 1, others, friends, moveTo, place }) {
   const eye = createEye(), look = createLook(), f = { k: 0.001, low: 0.001, self: 0.001, pitch: 0.001, in: 0 }, mesh = createPhone(avatar.bike.lite); avatar.rider.group.add(mesh); avatar.tel = { f, mesh };
-  const stunt = createStunt({ ground, world }), target = thing(), near = thing(), probe = thing(), at = new THREE.Vector3(), was = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), rect = {}, col = {};
+  const stunt = createStunt({ ground, world, sight }), target = thing(), near = thing(), probe = thing(), at = new THREE.Vector3(), was = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), rect = {}, col = {};
   let phase = 'off', t = 0, following = false, seen = false, near0 = false, scan = 0, high = HIGH, reach = REACH, kind = 'photo', rode = false, wanted = false, fov0 = 60, shots = 0, busy = false, held = false, waiting = false, waited = 0, last = null;
   const rec = createRecorder({ level: quality.level, sound, done: clip => { busy = false; if (clip) keep({ kind: 'video', type: clip.type, w: clip.w, h: clip.h, ms: clip.ms }, clip.blob, clip.poster); } });
   const at0 = (o, k, ref) => { o.kind = k; o.ref = ref; return READ[k](0, o); }, who = () => (target.kind === 'rider' ? target.name : '');
@@ -69,8 +69,14 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
     };
     if (q.move) moveTo(q.move, go); else go();
   }
-  /** Banktan izlenen gösteri (game/oturma.js): dublör, oturanın gözünün önündeki atlayışı yapar; kimse yerinden oynamaz. Dönen söz: izlenecek sürücü ya da null. */
-  async function show(e, still) { if (asked || stunt.on) return stunt.on ? stunt.rider : null; const j = stunt.seen(e); if (!j) return null; asked = true; const crew = await others(true).catch(() => null); asked = false; if (!crew || !still()) return null; crowd = null; stunt.start(j); waiting = true; waited = 0; bus.emit('net', { what: 'dublor' }); return stunt.rider; }
+  /**
+   * Banktan izlenen gösteri (game/oturma.js): dublör, oturanın en iyi gördüğü atlayışı yapar; kimse yerinden oynamaz. e: göz; memo { perches, list, view }: aranan yer oturakta saklanır.
+   * Dönen söz: { ref: izlenecek sürücü, perch, post } ya da null.
+   */
+  async function show(e, still, memo) {
+    if (asked || stunt.on) return stunt.on ? { ref: stunt.rider, perch: null, post: null } : null; asked = true; if (memo.view === undefined) { const W = stunt.views({ x: e.x, y: e.y, z: e.z }, memo.perches, memo.list); for (;;) { const r = W.next(); if (r.done) { memo.view = r.value; break; } if (!still()) { asked = false; return null; } await new Promise(f => setTimeout(f)); } }
+    const V = memo.view, crew = V && await others(true).catch(() => null); asked = false; if (!crew || !still()) return null; crowd = null; stunt.start(V.jump, true); waiting = true; waited = 0; bus.emit('net', { what: 'dublor' }); return { ref: stunt.rider, perch: V.perch, post: V.post || null };
+  }
   function endStunt() { stunt.stop(); view.hurry = waiting = false; if (target.ref === stunt.rider) following = false; bus.emit('net', { what: 'dublor' }); }
 
   /* ---- Çekim ---- */
