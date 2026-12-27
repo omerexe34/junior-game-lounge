@@ -1,3 +1,4 @@
+import { worn } from '../data/catalog.js';
 import { wrap } from '../core/math.js';
 import { coins, dist, mark, num, t, time as clock, tn } from '../i18n/index.js';
 import { h, icon, quickTap, reduced, replay, writer, toggler, shower, styler } from './dom.js';
@@ -47,6 +48,8 @@ export function createHud(ctx) {
   const phone = tap('short.cep', [icon('telefon'), h('b', null, t('Phone'))], () => ctx.tel?.open(), t('Take out your phone')), showPhone = shower(phone);
   // Kaskın kamerası (game/kask-kayit.js): düğme yalnız kamera takılıyken durur, çekerken lamba yanar ve süre yazar
   const kask = ctx.kask, filmT = h('b'), setFilmT = writer(filmT, s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`), showFilmT = shower(filmT), film = tap('mini-btn.cek', [h('i'), filmT], () => kask.toggle(), t('Film the ride'), 'none'), showFilm = shower(film), setFilming = toggler(film, 'cekiyor'), moment = tap('short.an', h('b', null, t('Keep this moment')), () => kask.take(), t('Keep this moment')), showMoment = shower(moment);
+  // Zil: yalnız gidonda zil takılıyken durur; çalınca öndekiler kenara çekilir (world/life-walkers.js bell)
+  const ring = tap('mini-btn', icon('zil'), () => { press('bell'); ctx.buzz(12); }, t('Bell'), 'none'), showRing = shower(ring); ring.hidden = true;
   // Yeni film bir süre düğmesiyle durur: tam kalite yalnız oyun açıkken çizilebilir (game/film-hazir.js). Telefonla çekileninki telefon cebe girince görünür
   const crisp = tap('short.tam', h('b', null, t('Save in full quality')), () => { const id = crispId; crispT = 0; showCrisp(false); ctx.open('galeri', { id, keep: true }); }, t('Save in full quality')), showCrisp = shower(crisp); let crispId = 0, crispT = 0, crispTold = false;
   const fine = e => { if (e.what === 'rec') crispT = 0; if (e.what !== 'kept' || !e.best) return; crispId = e.id; crispT = CRISP; if (!crispTold) { crispTold = true; ctx.toast({ text: t('Save your film before you close the game'), sub: t('Full quality can only be made while the game stays open.') }); } }; bus.on('film', fine); bus.on('phone', fine);
@@ -56,7 +59,7 @@ export function createHud(ctx) {
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
   const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);
   const calls = createCalls(ctx), keys = h('div.tus', { hidden: true }); let keysFor = null;
-  const denge = createBalance(ctx), el = h('div.hud', null, denge.el, h('div.cluster', null, chip, track.el, gapBox, place, h('div.kose1.sees', null, miniBtn, lineBox)), h('div.soz', null, h('div.sozust', null, word, combo), halka), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, film, calls.btn, pause, calls.row), count, keys,
+  const denge = createBalance(ctx), el = h('div.hud', null, denge.el, h('div.cluster', null, chip, track.el, gapBox, place, h('div.kose1.sees', null, miniBtn, lineBox)), h('div.soz', null, h('div.sozust', null, word, combo), halka), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, ring, film, calls.btn, pause, calls.row), count, keys,
     h('div.botmid', null, kmh, moment, crisp, prompt, h('div.kestirme.sees', null, lift, garage, phone))), setStill = toggler(el, 'still');
 
   // --- Olaylar ---
@@ -131,7 +134,7 @@ export function createHud(ctx) {
       if (wordTo && now > wordTo) { wordTo = 0; showWord(false); } if (wake && mode === 'crash' && (crashT += dt) > 1) { say(wake, 1, 4000); wake = ''; } else if (mode !== 'crash') { if (wordTo > now + LINK) wordTo = now; wake = ''; }
       if (slow || still) { paintChip(s); track.update(s); } if (still) mini.draw(s, now); if (!slow && now - slowT < SLOW) return; slowT = now;
       paintPrompt(s, crawl && !counting); if (still) { paintPlate(s); paintLine(s, now); showLift(ride && (!!s.lift || !ctx.has('lift'))); setLiftTo(t(s.lift?.name || '')); showGarage(ride && !s.objective?.place); /* yarışta saat durmaz: çizgide duraksayana garaj önerilmez */ showPhone(!!ctx.tel?.can() && s.objective?.time == null); } paintPlace(s); paintKeys(s);
-      const on = !!kask?.on; showFilm(on || !!kask?.ready && ride); setFilming(on); showFilmT(on); if (on) setFilmT(Math.floor(kask.time)); showMoment(!!kask?.offer); if (crispT > 0) crispT -= SLOW / 1000; showCrisp(crispT > 0 && !kask?.offer && !on); const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
+      showRing(ride && !!worn(ctx.store.data.loadout, 'bell').model); const on = !!kask?.on; showFilm(on || !!kask?.ready && ride); setFilming(on); showFilmT(on); if (on) setFilmT(Math.floor(kask.time)); showMoment(!!kask?.offer); if (crispT > 0) crispT -= SLOW / 1000; showCrisp(crispT > 0 && !kask?.offer && !on); const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
     },
   };
 }

@@ -96,14 +96,14 @@ function hug(o, F) {
   const r = best && { ...best, gap: 0.018 + slip }; HUG.set(key, r); return r;
 }
 /** Arka çamurluğun en kalın yeriyle lastiğe uzaklığı: sele çantası bunun üstünde durur. */
-const HUG_A = [-0.32, 1.06], hugTop = h => h.gap + 0.012;
+const HUG_A = [-0.20, 1.10], hugTop = h => h.gap + 0.012;
 function hugger(b, x, lv, L) {
-  const { o, hug: H } = x, s = new Ink(), [a0, a1] = HUG_A, R = o.Rr + H.gap, nu = L(10, 7, 4, 3), nv = L(22, 14, 8, 6), print = uvIn(EK_BOX.print), hw = 0.043;
+  const { o, hug: H } = x, s = new Ink(), [a0, a1] = HUG_A, R = o.Rr + H.gap, nu = L(10, 7, 3, 3), nv = L(22, 14, 5, 5), print = uvIn(EK_BOX.print), hw = 0.043;
   const W = v => hw * (1 - (1 - Math.min(1, v / 0.22)) ** 2 * 0.42) * (1 - (1 - Math.min(1, (1 - v) / 0.10)) ** 2.2 * 0.5), P = (u, v, side) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, r = R - 0.014 * Math.abs(q) ** 2.6 + 0.020 * v ** 3 + 0.0032 * Math.exp(-((q / 0.16) ** 2)) + (side > 0 ? 0.0018 : 0); return [q * W(v), Math.cos(a) * r, -Math.sin(a) * r]; };
   const N = (u, v) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, t = 0.014 * 2.6 * Math.abs(q) ** 1.6 * Math.sign(q) / W(v), l = Math.hypot(1, t); return [t / l, Math.cos(a) / l, -Math.sin(a) / l]; };
   const vs = 0.56, nb = Math.round(nv * vs), cut = (v0, v1, uv, n) => sheet(s, nu, n, (u, v, side) => P(1 - u, v0 + (v1 - v0) * v, side), (u, v) => N(1 - u, v0 + (v1 - v0) * v), ink(b, 'camurluk'), b.id.plastic, uv);
   cut(0, vs, (u, v) => print(1 - 0.40 * (1 - v), u), nb); cut(vs, 1, name(print, 2 * hw, (a1 - a0) * (1 - vs) * R, 0.45), nv - nb); // ad arkadan bakınca düz okunur
-  s.mat = b.id.dark; for (const [e, f] of [[1, H.feet[0]], [-1, H.feet[1]]]) { const q = [f.p[0] + e * 0.002, f.p[1], f.p[2]]; for (const v of lv < 3 ? [0.10, 0.50] : [0.30]) { const p = P(0.5 + e * 0.47, v, -1); s.rod(q, p, 0.0030, 0.0030, L(7, 6, 4, 3)); } if (lv < 2) s.rod([q[0] - e * 0.012, q[1] - 0.004, q[2] - 0.004], [q[0] + e * 0.004, q[1] + 0.001, q[2] + 0.001], 0.0085, 0.0085, L(12, 8, 5, 4), { caps: true }); }
+  s.mat = b.id.dark; for (const [e, f] of [[1, H.feet[0]], [-1, H.feet[1]]]) { const q = [f.p[0] + e * 0.002, f.p[1], f.p[2]]; for (const v of lv < 2 ? [0.10, 0.50] : [0.30]) { const p = P(0.5 + e * 0.47, v, -1); s.rod(q, p, 0.0030, 0.0030, L(7, 6, 3, 3)); } if (lv < 2) s.rod([q[0] - e * 0.012, q[1] - 0.004, q[2] - 0.004], [q[0] + e * 0.004, q[1] + 0.001, q[2] + 0.001], 0.0085, 0.0085, L(12, 8, 5, 4), { caps: true }); }
   b.soup(s, { m: at(0, o.axleR[0], o.axleR[1]), bone: H.bone });
 }
 
@@ -172,8 +172,8 @@ function carry(b, x, lv, L) {
   const top = ridge(F, o), z0 = o.bb[1] + 0.02, z1 = o.head1[1] - 0.10, z = z0 + (z1 - z0) * 0.72, [ya, wa] = top(z - 0.05), [yb, wb] = top(z + 0.05), a = Math.atan2(yb - ya, 0.10), w = Math.max(wa, wb), y = (ya + yb) / 2, big = kind === 'tup', r = big ? [0.036, 0.027, 0.080] : [0.030, 0.023, 0.068], m = basis(V(1, 0, 0), V(0, Math.cos(a), -Math.sin(a)), V(0, Math.sin(a), Math.cos(a)), V(0, y + r[1] * 0.92, z));
   s.mat = A; pad(s, [0, 0, 0], r, nu, nv, 0.62, 0.40, fold, (X, Y, Z, n) => (Math.abs(n) > 0.5 ? lab(Math.max(0.01, Math.min(0.99, 0.5 - 0.94 * (Z + 0.02) * Math.sign(X))), 0.5 + 0.46 * Y) : lab(0.01, 0.01))); // yazı iki kayışın arasındadır
   if (big && lv < 3) { // pompa ile lastik levyesi, kayışların altında
-    s.mat = b.id.alloy; s.rod([0.012, r[1] + 0.004, -0.052], [0.012, r[1] + 0.004, 0.030], 0.0078, 0.0078, L(12, 9, 6, 4), { caps: true }); s.mat = b.id.steel; s.rod([-0.012, r[1] + 0.002, -0.040], [-0.012, r[1] + 0.002, 0.052], 0.0052, 0.0052, L(8, 6, 5, 4), { caps: true }); }
-  s.mat = B2; const N = L(24, 18, 10, 8), up = r[1] + (big ? 0.0125 : 0.0014), dn = -r[1] * 0.92 - 0.036, hx = Math.max(r[0], w) + 0.0014; for (const e of [-0.52, 0.48]) belt(s, Array.from({ length: N }, (_, i) => { const t = i / N * TAU, c = Math.cos(t), q = Math.sin(t); return q >= 0 ? [hx * pw(c, 0.62), up * pw(q, 0.62)] : [(w + 0.003 + (hx - w - 0.003) * Math.max(0, 1 + q * 1.6)) * pw(c, 0.5), -dn * pw(q, 0.6)]; }), e * r[2], 0.0085); if (lv < 2) { s.mat = b.id.ano; for (const e of [-0.52, 0.48]) pad(s, [0, up + 0.0008, e * r[2]], [0.010, 0.0030, 0.0110], 10, 6, 0.3); } b.soup(s, { m, bone: BONE.frame });
+    s.mat = b.id.alloy; s.rod([0.012, r[1] + 0.004, -0.052], [0.012, r[1] + 0.004, 0.030], 0.0078, 0.0078, L(12, 9, 4, 3), { caps: true }); if (lv < 2) { s.mat = b.id.steel; s.rod([-0.012, r[1] + 0.002, -0.040], [-0.012, r[1] + 0.002, 0.052], 0.0052, 0.0052, L(8, 6, 3, 3), { caps: true }); } }
+  s.mat = B2; const N = L(24, 18, 8, 8), up = r[1] + (big ? 0.0125 : 0.0014), dn = -r[1] * 0.92 - 0.036, hx = Math.max(r[0], w) + 0.0014; for (const e of [-0.52, 0.48]) belt(s, Array.from({ length: N }, (_, i) => { const t = i / N * TAU, c = Math.cos(t), q = Math.sin(t); return q >= 0 ? [hx * pw(c, 0.62), up * pw(q, 0.62)] : [(w + 0.003 + (hx - w - 0.003) * Math.max(0, 1 + q * 1.6)) * pw(c, 0.5), -dn * pw(q, 0.6)]; }), e * r[2], 0.0085); if (lv < 2) { s.mat = b.id.ano; for (const e of [-0.52, 0.48]) pad(s, [0, up + 0.0008, e * r[2]], [0.010, 0.0030, 0.0110], 10, 6, 0.3); } b.soup(s, { m, bone: BONE.frame });
 }
 
 /** Ekleri ağa koyar. x: { o, F, BC, FM, seatM, stemY, set }. */

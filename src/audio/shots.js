@@ -80,7 +80,7 @@ export function createShots(M, bus, state) {
     milestone: () => { [12, 19, 24, 31].forEach((n, i) => saz(n, 0.18, i * 0.09, 0.4)); U('zil', 0.16, 1.5, 0.3, 0.3); U('tek', 0.15); },
     zone: () => { saz(7, 0.1, 0, 0.5); saz(12, 0.11, 0.16, 0.5); },
     // ---- sürüş
-    bell: () => H('bell', 0.4, 1, 0, 0, 0.25),
+    bell: kind => (kind === 'ordek' ? H('vak', 0.5, 1, 0, 0, 0.2) : H('bell', 0.4, kind === 'halka' ? 1.26 : 1, 0, 0, 0.25)), // kind: zilin biçimi (data/ek.js)
     /** Kalkış: lastiklerin yerden kopuşu, ardından açılan rüzgâr. */
     jump: (k = 1) => { H('hop', 0.36 + 0.34 * k, rr(0.96, 1.06), 0, 0, 0.06); H('chain', 0.1 * k * hard(), 1.1, 0.03); H('bez', 0.05 + 0.08 * k, rr(1.1, 1.25), 0.02); },
     takeoff: (v = 8) => { const k = sat((v - 4) / 12); H('devir', 0.04 + 0.26 * k * k, rr(1.1, 1.25), 0.02, 0, 0.12); H('hop', 0.1 + 0.18 * k, rr(0.8, 0.88)); H('chain', 0.04 + 0.05 * k, rr(1, 1.2), 0.05); },
@@ -146,7 +146,7 @@ export function createShots(M, bus, state) {
   bus.on('leap', () => S.alkis(0.9)); bus.on('dive', () => S.splash()); bus.on('plume', () => H('splash', 0.34, 0.7, 0, 0, 0.15));
   bus.on('chain', e => { if (e.phase === 'link') { last.link = M.ctx.currentTime; S.link(e.n); } else if (e.money) S.linkEnd(e.n); });
   bus.on('transfer', e => e.link || later('transfer', 0.85, () => S.transfer())); bus.on('simit', () => later('simit', 0.4, S.simit)); bus.on('milestone', () => later('milestone', 0.6, S.milestone)); bus.on('zone', () => once('zone', 12) && S.zone());
-  bus.on('bell', () => S.bell()); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
+  bus.on('bell', e => S.bell(e?.kind)); bus.on('bell-try', e => S.bell(e?.kind)); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
   bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat, !!e.seat, !!(e.seat || state.player?.onStairs)); const link = M.ctx.currentTime === last.link; if (e.seat) S.seat(sat((e.impact - 1) / 6), link ? 0 : e.chain); else if (e.quality === 'perfect' && !link) S.perfect(); });
   bus.on('stairs', e => { if (e.phase === 'in') e.air || S.dropIn(e.v); else if (e.phase === 'floor') S.floor(e.v); else if (e.phase === 'tens') S.tens(e.n / 10); });
   bus.on('crash', e => S.crash(e.impact)); bus.on('splash', () => S.splash()); bus.on('respawn', e => once('respawn', 0.3) && !e?.travel && S.respawn()); bus.on('mount', e => (e.on ? S.mount() : S.dismount())); bus.on('step', e => e.hard && S.stepHard(state.player?.mat));
