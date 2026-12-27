@@ -16,6 +16,7 @@ import { ITEMS, byId } from '../src/data/catalog.js';
 import { START_MONEY, createStore, levelForXp } from '../src/game/store.js';
 import * as W from '../src/game/teslim-yol.js';
 import * as E from '../src/game/missions-econ.js';
+import { SKILLS, PRICE, TOP } from '../src/data/skills.js';
 import { SHOPPING, milestones } from '../src/game/missions-data.js';
 
 // Dünyadaki transferlerin zorlukları, kolaydan zora. Dünyayla aynı olduğunu en alttaki test denetler.
@@ -26,14 +27,17 @@ const FIRST = bikes[0].id, FREERIDE = bikes.find(b => b.stats.susp >= 75).id, LA
 const PLAN = SHOPPING.map(q => q.id), REST = ITEMS.filter(i => i.price && !PLAN.includes(i.id)).sort((a, b) => a.price - b.price).map(i => i.id); // önce öğütlenen sıra, sonra dükkânda ne varsa ucuzdan pahalıya
 
 /** tempo: 1 sıradan oyuncu. at: alım dakikaları, lv: seviye dakikaları, src: kaynak kaynak gelir, sum: dakika dakika toplam gelir, all: her şeyin alındığı dakika. */
-function simulate(tempo = 1, hours = 700) {
+/** Sıradan oyuncunun saatte yaptığı iş (casual() botunun on dakikasından, insanın %60 temposuyla; tek teker ve stoppie varsayımdır: saatte bir iki dakika). */
+const WORK = { hop: 440, tricks: 330, landing: 270, transfer: 80, wheelie: 700, stoppie: 110 };
+/** skills: 'al' ilk bisikletten sonra parasının yettiği en ucuz basamağı alır, 'bekle' beceriye hiç para vermez; boşsa beceri hesaba girmez. learnt: basamakların tamamlandığı dakikalar. */
+function simulate(tempo = 1, hours = 700, skills = '') {
   const bus = createBus(), s = createStore(bus, { storage: null, now: () => 1797000000000 }), at = {}, lv = {}, src = {}, sum = [0]; let min = 0, got = 0, all = 0, jar = 0;
   const small = v => { jar += v; const n = Math.floor(jar + 1e-9); jar -= n; if (n) pay('sürüş', n); };
   const pay = (k, m, x = 0) => { assert.ok(Number.isInteger(m) && m >= 0, `${k} tam sayı değil: ${m}`); src[k] = (src[k] || 0) + m; got += m; s.money(m); if (x) s.xp(Math.round(x)); };
   bus.on('level', e => { lv[e.level] = min; pay('seviye', E.levelGift(e.level)); });
   const every = n => { const k = n / tempo; return Math.floor(min / k) > Math.floor((min - 1) / k); };
   const stones = milestones({ transfers: TR.length, races: GOLD.length, zones: NZ, simit: 40 }).map(m => m.money).sort((a, b) => a - b), best = (run, steps) => steps[Math.min(steps.length - 1, run)];
-  let tr = 0, line = 0, zone = 0, simit = 0, stone = 0; const plan = [...PLAN, ...REST];
+  let tr = 0, line = 0, zone = 0, simit = 0, stone = 0, paid = 0; const learnt = {}; bus.on('skill', e => { learnt[e.level] = SKILLS.every(k => s.data.skills[k.id] >= e.level) ? min : 0; }); const plan = [...PLAN, ...REST];
   for (min = 1; min <= hours * 60 && !all; min++) {
     if (every(2)) {
       const run = Math.floor(line / GOLD.length), m = [1, 1, 2, 2, 2, 3], p = E.linePay(best(run, m), run ? best(run - 1, m) : 0, run, GOLD[line++ % GOLD.length]), score = (8000 + 17000 * Math.min(1, min / 420)) * Math.min(1.3, tempo);
@@ -44,9 +48,11 @@ function simulate(tempo = 1, hours = 700) {
     if (every(15)) { const run = Math.floor(zone++ / NZ), m = [2, 2, 3], p = E.medalPay(E.ZONE_PAY, best(run, m), run ? best(run - 1, m) : 0, run); pay('bölge', p.money, p.xp); }
     if (every(20)) pay('teslimat', 4, 55); if (every(5) && simit < 40) pay('altın simit', E.simitPay(++simit, 40), E.SIMIT_PAY.xp);
     if (every(min < 60 ? 5 : 25) && stone < stones.length - 2) pay('kilometre taşı', stones[stone++], 60); small(0.07 * tempo); s.xp(Math.round(tempo));
+    if (skills) for (const k of SKILLS) s.practise(k.id, WORK[k.id] * tempo / 60);
+    if (skills === 'al' && at[FIRST]) for (;;) { const q = SKILLS.map(k => ({ id: k.id, ...s.lesson(k.id) })).filter(q => !q.top).sort((a, b) => a.cost - b.cost)[0]; if (!q || !q.ok) break; paid += q.cost; s.learn(q.id); } if (skills && learnt[TOP]) break;
     while (plan.length) { const id = plan[0]; if (!s.owned(id) && !s.buy(id).ok) break; plan.shift(); at[id] ??= min; } if (!plan.length) all = min; sum.push(got); // bisikletle gelen parça ayrıca alınmaz
   }
-  return { at, lv, src, sum, all, data: s.data };
+  return { at, lv, src, sum, all, learnt, paid, data: s.data };
 }
 
 test('sıradan oyuncu: ilk bisiklet, freeride bisikleti, en pahalısı ve dükkânın tamamı hedef aralığında', () => {
@@ -84,4 +90,12 @@ test('teslimat hep iniştir: tepedeki simitçiden aşağı, son kapı aşağı m
 test('denge hesabındaki transfer ve yarış listesi dünyayla aynı', async () => {
   const { buildHeadless } = await import('../dev/town-headless.mjs'), { createKit } = await import('../src/world/kit.js'), { makeWorld } = await import('./mountain-world.mjs'), a = buildHeadless(createKit).town, b = makeWorld().world, all = k => [...a[k], ...b[k]];
   assert.deepEqual(all('transfers').map(t => t.difficulty).sort(), TR); assert.deepEqual(all('races').map(r => r.times.gold).sort((x, y) => x - y), [...GOLD].sort((x, y) => x - y)); assert.equal(all('scoreZones').length, NZ);
+});
+test('beceriler: ilk basamakların altısı ilk gün alınır, hepsi iki iyi bisiklet eder, hiç para vermeyen de sonuna varır', () => {
+  const full = SKILLS.length * PRICE.reduce((a, b) => a + b), good = bikes.find(b => b.price >= 4500).price; assert.ok(full >= good * 1.8 && full <= good * 2.2, `${full} / ${good}`);
+  const row = r => `${JSON.stringify(Object.fromEntries(Object.entries(r.learnt).map(([k, v]) => [k, +(v / 60).toFixed(1)])))} sa, ödenen ${r.paid}`;
+  for (const tempo of [1, 0.6]) {
+    const a = simulate(tempo, 300, 'al'), b = simulate(tempo, 300, 'bekle'); console.log(`# beceri, tempo ${tempo}: alan ${row(a)}; hiç ödemeyen ${row(b)}`);
+    assert.ok(a.learnt[1] <= 60, `ilk basamaklar ${a.learnt[1]} dk`); assert.ok(b.paid === 0 && b.learnt[TOP] > 20 * 60 && b.learnt[TOP] < 90 * 60, `bedava yol ${b.learnt[TOP] / 60} sa`); assert.ok(a.learnt[TOP] < b.learnt[TOP] * 0.75, 'para yolu kısaltır'); assert.ok(a.paid < full && a.paid > full * 0.4, String(a.paid));
+  }
 });
