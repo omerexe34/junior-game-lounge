@@ -6,7 +6,7 @@ import { keep } from './pismis.js';
 import { arrow, bust, obelisk, openCase, statue, swing } from './kit-macka.js';
 import { OTURAK, PARK, POSES } from './crowd-looks.js';
 import { MACKA_TRANSFERS } from './macka-data.js';
-import { AXIS, CEP, FOOT_Z, GIRIS, KAPI, KENAR, MACKA_HOUSES, MACKA_ROADS, MACKA_STAIRS, PARTS, RAMPA, STREET, UST, edges, ic, mackaPlan, offRoad, part, surfY } from './macka-plan.js';
+import { AXIS, CEP, FOOT_Z, GIRIS, KAPI, KENAR, MACKA_HOUSES, MACKA_ROADS, MACKA_STAIRS, PARTS, RAMPA, STREET, UST, edges, ic, mackaPlan, meydan, offRoad, part, surfY } from './macka-plan.js';
 /**
  * Maçka parkı, yukarıdan aşağı tek eksen: apartmanlı sokak, kapı ve rampa, yuvarlak meydan, 3-2-3 kızıl tuğla merdiven, aralarında banklı teraslar, dipte ağaçlı gezinti yolu.
  * Mevsim sonbahar: altın sarısı seyrek ağaçlar, yerde yaprak, dipte koyu çit. Ölçüler macka-plan.js'ten gelir. Her parça hem çizilir (batch) hem çarpışır (ground).
@@ -75,7 +75,7 @@ export function build(ctx, hot = null) {
       if (I.length) { batch.surface(P, I, U, 'grass', '#fff', C); ground.addCover(P, I); } }
   }
   for (const p of PARTS) {
-    if (p.id === 'kapi') { gate(p); continue; } if (p.id === 'meydan') { plaza(p); continue; } const kol = /^m\d$/.test(p.id);
+    if (p.id === 'kapi') { gate(p); continue; } if (meydan(p)) { plaza(p); continue; } const kol = /^m\d$/.test(p.id);
     if (p.steps) flight({ ...p, x0: p.x - p.w / 2, x1: p.x + p.w / 2 }); else { slab(p.x - p.w / 2, p.x + p.w / 2, p.z0, p.z1, p.yTop, p.yBot); pave(z => ic(Math.min(Math.max(z, p.z0 + 0.01), p.z1 - 0.01)), p.z0, p.z1, p.yTop, p.yBot, { step: /son|teras/.test(p.id) ? 1.4 : 2 }); } kiyi(p.z0, p.z1, kol ? 1 : Math.ceil(p.len / 1.4));
     if (kol) { for (const x of [p.x - p.w / 2 - KENAR / 2, p.x + p.w / 2 + KENAR / 2]) cheek(x, p.z0, p.z1, p.yTop, p.yBot, p.yBot - 0.9); continue; }
     // Bordür tuğlanın kenarını izler; yan yolun ağzında kesilir. Merdivenin dibinde yerine duvarın dışa kıvrılan ucu durur (kuyruk)
@@ -96,9 +96,9 @@ export function build(ctx, hot = null) {
   }
   /** Yuvarlak meydan: çember kenar, enine gri sıra; taş 2 m'lik şeritlerle çarpışır, kenarda arazinin kendisi taşır. */
   function plaza(p) {
-    const E = z => ic(Math.min(z, p.z1 - 0.01)), D = z => { const [a, b] = edges(Math.min(z, p.z1 - 0.01)); return [a + 0.2, b - 0.2]; }, h = z => lerp(p.yTop, p.yBot, (z - p.z0) / p.len); pave(E, p.z0, p.z1, p.yTop, p.yBot, { step: 1.25, bant: [p.z0 + p.len * 0.62, p.z0 + p.len * 0.62 + 1.3] });
-    for (let z = p.z0; z < p.z1; z += 1) { const a = D(z), b = D(z + 1); slab(Math.max(a[0], b[0]), Math.min(a[1], b[1]), z, z + 1, h(z), h(z + 1)); } kiyi(p.z1 - 7, p.z1, 5);
-    for (let z = p.z0; z < p.z1; z += 1.25) { const q = Math.min(z + 1.25, p.z1), a = E(z), b = E(q); for (const s of [0, 1]) curb([a[s], z, h(z)], [b[s], q, h(q)]); } for (const [x, e] of [[KAPI[0], 0], [KAPI[1], 1]]) curb([x, p.z0, h(p.z0)], [E(p.z0)[e], p.z0 + 0.01, h(p.z0)]);
+    const E = z => ic(Math.min(z, p.z1 - 0.01)), D = z => { const [a, b] = edges(Math.min(z, p.z1 - 0.01)); return [a + 0.2, b - 0.2]; }, h = z => lerp(p.yTop, p.yBot, (z - p.z0) / p.len); pave(E, p.z0, p.z1, p.yTop, p.yBot, { step: 1.25, bant: p.id === 'meydan' ? [p.z0 + p.len * 0.62, p.z0 + p.len * 0.62 + 1.3] : null });
+    for (let z = p.z0; z < p.z1; z += 1) { const a = D(z), b = D(z + 1); slab(Math.max(a[0], b[0]), Math.min(a[1], b[1]), z, z + 1, h(z), h(z + 1)); } if (p.id === 'duz') kiyi(p.z0, p.z1, 5);
+    for (let z = p.z0; z < p.z1; z += 1.25) { const q = Math.min(z + 1.25, p.z1), a = E(z), b = E(q); for (const s of [0, 1]) curb([a[s], z, h(z)], [b[s], q, h(q)]); } if (p.id === 'meydan') for (const [x, e] of [[KAPI[0], 0], [KAPI[1], 1]]) curb([x, p.z0, h(p.z0)], [E(p.z0)[e], p.z0 + 0.01, h(p.z0)]);
   }
   // Dipte, çıkarken sağda bordür boyunca oluk: koyu, nemli, içinde yosun ve yaprak
   batch.band = HEP; for (let z = part('gezinti').z0; z < FOOT_Z - 1; z += 3) { const x = ic(z + 0.1)[1] - 0.66, y = q => surfY(q) + 0.009, e = Math.min(z + 3, FOOT_Z - 0.4), s = (a, b, c, d) => batch.quad([x + a, y(e), e], [x + b, y(e), e], [x + b, y(z), z], [x + a, y(z), z], 'concrete', '#fff', null, false, [...c, ...d, ...d, ...c]); s(0, 0.12, [0.45, 0.4, 0.33], [0.13, 0.11, 0.08]); s(0.12, 0.38, [0.13, 0.11, 0.08], [0.17, 0.15, 0.09]); s(0.38, 0.5, [0.17, 0.15, 0.09], [0.42, 0.42, 0.28]); } batch.band = null;
@@ -147,7 +147,7 @@ export function build(ctx, hot = null) {
     const M0 = part('meydan'), K0 = part('kapi'), G = part('gezinti'), acik = z => GIRIS.some(g => z > g[0] - 1.6 && z < g[1] + 1.2);
     // Budanmış çit: yolun hemen arkasında, bankların yanında onların arkasında, iki yanda; yan yolların ağzında yok
     for (const s of [0, 1]) for (let z = K0.z0 + 0.8; z < FOOT_Z - 1; z += 2.05) {
-      const p = PARTS.find(q => z < q.z1); if (!s && acik(z)) continue; if (p === M0 && z > M0.z0 + 4 && z < M0.z1 - 9) continue; // meydanın yanları açık çimendir
+      const p = PARTS.find(q => z < q.z1); if (!s && acik(z)) continue; if (meydan(p) && z > M0.z0 + 4 && z < part('m1').z0 - 9) continue; // meydanın yanları açık çimendir
       const off = p === K0 ? 0.7 : p.id === 'm3' || p.id === 'm3son' ? 3.6 : p.id === 'm1' && !s ? 2.8 : 1.15, q = dis(z)[s], n = dis(z + 1)[s]; tree('cit', q + (s ? off : -off), z, 1.2, { yaw: PI / 2 + Math.atan2(q - n, 1) + R.range(-0.05, 0.05) });
     }
     for (let x = 131; x < STREET.x1 - 1; x += 1.8) if (x < KAPI[0] - 1.4 || x > KAPI[1] + 1.4) kit.tree({ kind: 'cit', x, y: STREET.y - 0.45, z: STREET.z1 + 1, s: 1.05, yaw: R.range(-0.05, 0.05), seed: x | 0 });

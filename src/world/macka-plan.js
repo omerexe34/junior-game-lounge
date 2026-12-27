@@ -18,7 +18,7 @@ const EN = { m1: [3, 3], m2: [3, 4], m3: [3, 3] }, GIR = 5.5, CIK = 2.4;
  * AYAR: atlayışların bütün ölçüleri buradadır; fizik değişince yalnız bu satırlar oynar, sonra dev/harita/macka.mjs insan.
  * m1, m2, m3: kollardaki basamak sayıları, ara: üçlülerin, ara2: ikilinin sahanlığı, ötekiler de öyle: [boy, iniş] (m), son: her topluluğun dibindeki iniş yokuşu, duz: üçlülerin dudağından önceki düzlük (sürücü yokuş aşağı değil düz çıkar, yoksa hiçbir zıplayış üç kola yetmez).
  */
-export const AYAR = { m1: [7, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.5, 0.04], ara2: [2, 0.05], kapi: [24, 5.5], meydan: [32, 5], duz: [6, 0.1], son: [7, 1.4], son2: [7, 1.4], teras1: [29, 1.3], teras2: [29, 4.9], yol: 35 };
+export const AYAR = { m1: [7, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.5, 0.04], ara2: [2, 0.05], kapi: [24, 5.5], meydan: [32, 5], duz: [6, 0.1], son: [7, 1.4], son2: [7, 1.4], teras1: [29, 1.3], teras2: [29, 5.15], yol: 35 };
 const STREET_Y = 38, YOL_Y = 4.2;
 /** Kapının önünden geçen sokak, şehrin bulvarının taş ocağına giden ucudur (layout.js GATES.parkRoad). */
 export const STREET = { x0: 119, x1: 149, z0: -51, z1: -40, y: STREET_Y, axis: -45 };
@@ -26,14 +26,14 @@ let z = STREET.z1, y = STREET_Y; const parts = [];
 /** Aşağı doğru dizilen parçalar. n basamak: kol; yoksa len metrede drop kadar inen tuğla zemin. e: [batı, doğu] araziden ayrılan şerit, w ve x: merdivende basamakların, ötekilerde şeridin eni ve ortası. */
 const put = (id, e, n, len = n * M_RUN, drop = n * M_RISE) => { const [l, r] = EN[id] || [AXIS - e[0] - KENAR, e[1] - AXIS - KENAR]; parts.push({ id, kind: n ? 'flight' : 'land', x: AXIS + (r - l) / 2, z: z + len / 2, z0: z, z1: z + len, yaw: 0, w: l + r, len, y, yTop: y, yBot: y - drop, steps: n, rise: M_RISE, run: M_RUN, e }); z += len; y -= drop; };
 const kollar = (id, ara) => AYAR[id].forEach((n, i) => { if (i) put(id, UST, 0, ...ara); put(id, UST, n); });
-put('kapi', KAPI, 0, ...AYAR.kapi); put('meydan', [AXIS - 14, AXIS + 14], 0, ...AYAR.meydan); put('duz', UST, 0, ...AYAR.duz);
+put('kapi', KAPI, 0, ...AYAR.kapi); put('meydan', [AXIS - 14, AXIS + 14], 0, ...AYAR.meydan); put('duz', [AXIS - 14, AXIS + 14], 0, ...AYAR.duz);
 kollar('m1', AYAR.ara); put('m1son', UST, 0, ...AYAR.son); put('teras', UST, 0, ...AYAR.teras1);
 kollar('m2', AYAR.ara2); put('m2son', UST, 0, ...AYAR.son2); put('teras', UST, 0, ...AYAR.teras2); put('duz', UST, 0, ...AYAR.duz);
 kollar('m3', AYAR.ara); put('m3son', UST, 0, ...AYAR.son); put('gezinti', UST, 0, AYAR.yol, y - YOL_Y);
 export const PARTS = parts, FOOT_Z = z;
 /** Adıyla parça; n: aynı adlıların kaçıncısı. */
 export const part = (id, n = 0) => parts.filter(p => p.id === id).at(n);
-export const MEYDAN = { z: (part('meydan').z0 + part('meydan').z1) / 2 - 1, r: 14.2, l: AYAR.meydan[0] / 2 + 2.5 };
+export const MEYDAN = { z: (part('meydan').z0 + part('duz').z1) / 2 - 1, r: 14.2, l: (AYAR.meydan[0] + AYAR.duz[0]) / 2 + 2.5 }; // ilk dudağın düzlüğü meydanın ucudur
 /** town-plan.js STAIRS ile aynı biçim: yardım, zincir ve harita bunları kasabanın merdivenleri gibi okur. */
 export const MACKA_STAIRS = ['m1', 'm2', 'm3'].map(id => { const p = parts.filter(q => q.id === id), a = p[0], b = p.at(-1), w = Math.min(...p.map(q => q.w)); return { id, name: 'Maçka', kol: AYAR[id].length, x: a.x, z: a.z0, w, y: a.yTop, yb: b.yBot, yaw: 0, run: M_RUN, go: p.map(q => q.steps || { land: q.len }), _parts: p, bottom: { x: a.x, z: b.z1, y: b.yBot, yaw: 0 } }; });
 /** Topluluğun dibindeki iniş yokuşu da o merdivenden sayılır (game/zincir.js): üçünü birden aşan, basamağa değmeden de merdivene inmiştir. */
@@ -54,16 +54,18 @@ const LINE = [[STREET.z0, STREET_Y], ...parts.map(p => [p.z0, p.yTop]), [z, y]];
 export function surfY(q) { if (q <= LINE[0][0]) return LINE[0][1]; for (let i = 1; i < LINE.length; i++) if (q <= LINE[i][0]) { const [a, b] = LINE[i - 1], [c, d] = LINE[i]; return lerp(b, d, (q - a) / (c - a)); } return LINE.at(-1)[1]; }
 /** Bankların yeri [yan, z]: 0 batı, 1 doğu. Fotoğraflardaki gibi tuğlanın üstünde, bordürün dibinde durur; aradaki 7 m, merdivenin bütün eni boştur. */
 export const CEP = []; { const bank = (p, s, ...u) => { for (const k of u) CEP.push([s, p.z0 + k * p.len]); }, T = parts.filter(p => p.id === 'teras'), G = part('gezinti'); bank(T[0], 1, 0.14, 0.34, 0.76); bank(T[0], 0, 0.2, 0.42); bank(T[1], 1, 0.12, 0.3, 0.7); bank(T[1], 0, 0.2, 0.4, 0.78); bank(G, 1, 0.12, 0.24, 0.78); bank(G, 0, 0.1, 0.22, 0.84); bank(T[0], 1, 0.22, 0.68); bank(T[0], 0, 0.28); bank(T[1], 1, 0.2, 0.78); bank(T[1], 0, 0.28, 0.7); }
+/** Yuvarlak meydanın parçası mı: meydanın kendisi ve ilk dudağa bitişik düzlük. */
+export const meydan = p => p.id === 'meydan' || p === part('duz');
 /** O z'de araziden ayrılan şeridin kenarları. Meydan yuvarlaktır: kapıya ve ilk basamağa doğru daralır. */
-export function edges(q) { const p = parts.find(p => q < p.z1) || parts.at(-1); if (p.id !== 'meydan') return p.e; const h = Math.max(5, MEYDAN.r * Math.sqrt(Math.max(0, 1 - ((q - MEYDAN.z) / MEYDAN.l) ** 2))); return [AXIS - h, AXIS + h]; }
+export function edges(q) { const p = parts.find(p => q < p.z1) || parts.at(-1); if (!meydan(p)) return p.e; const h = Math.max(5, MEYDAN.r * Math.sqrt(Math.max(0, 1 - ((q - MEYDAN.z) / MEYDAN.l) ** 2))); return [AXIS - h, AXIS + h]; }
 /** O z'de sürülen tuğlanın kenarları (duvarın ve bordürün iç yüzü). Kenar ile şeridin arası çimendir. */
 export function ic(q) {
   const p = parts.find(p => q < p.z1) || parts.at(-1); if (p.id === 'kapi') return [KAPI[0] + KENAR, KAPI[1] - KENAR]; if (EN[p.id]) return [AXIS - EN[p.id][0], AXIS + EN[p.id][1]];
-  const [a, b] = edges(q), h = [AXIS - a - (p.id === 'meydan' ? 0.3 : KENAR), b - AXIS - (p.id === 'meydan' ? 0.3 : KENAR)]; let up = null, down = null; for (const s of MACKA_STAIRS) { if (s.z >= q) { down ||= s; } else up = s; }
+  const [a, b] = edges(q), h = [AXIS - a - (meydan(p) ? 0.3 : KENAR), b - AXIS - (meydan(p) ? 0.3 : KENAR)]; let up = null, down = null; for (const s of MACKA_STAIRS) { if (s.z >= q) { down ||= s; } else up = s; }
   return [0, 1].map(k => { let v = h[k]; if (down) v = lerp(EN[down.id][k], v, smooth(0, GIR, down.z - q)); if (up) v = lerp(EN[up.id][k], v, smooth(0, CIK, q - up.bottom.z)); return AXIS + (k ? v : -v); });
 }
 /** Taşın araziye oturduğu yerler (meydan ile gezinti yolu): düğümler gömülmez, taşın birkaç santim altında durur. */
-const flush = q => (q > part('meydan').z0 + 1 && q < part('meydan').z1 - 1.5) || q > part('gezinti').z0;
+const flush = q => (q > part('meydan').z0 + 1 && q < part('duz').z1 - 1.5) || q > part('gezinti').z0;
 const bez = (a, b, c, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [0, 1].map(k => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * b[k] + t * t * c[k]); });
 /** Yol: eksen noktaları ve kotu, y0'dan y1'e eşit iner. */
 const way = (P, y0, y1) => { let l = 0; const at = P.map((p, i) => (l += i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0)); return P.map(([x, q], i) => ({ x, z: q, y: lerp(y0, y1, at[i] / l) })); };
