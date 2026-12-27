@@ -3,7 +3,7 @@
  * zincir yolunun uniformları üretilir. Böylece bütün bisiklet tek çizim çağrısıdır ve her karede tampon yüklenmez.
  */
 import { CatmullRomCurve3, Vector3 } from 'three';
-import { PITCH } from './bike-spec.js';
+import { PITCH, makeLinkState, solveLink } from './bike-spec.js';
 import { Soup } from './builder.js';
 import { tube } from './tubes.js';
 const TAU = Math.PI * 2;
@@ -26,6 +26,20 @@ export class ChainPath {
     for (let k = 0; k < CHAIN / 8; k++) { const A = c[Math.min(k, c.length - 1)], i = k * 8, on = k < c.length; d[i] = A.y; d[i + 1] = A.z; d[i + 2] = A.r; d[i + 3] = A.s; d[i + 4] = A.din; d[i + 5] = A.dout; d[i + 6] = on ? A.arc : 0; d[i + 7] = on ? A.line : 0; }
   }
 }
+
+/** Makaraların merkezleri: kafes a kadar döner (+: alt makara arkaya), sonra dingili taşıyan kemikle (kol ya da üst destek) gider. piv: kafesin mili; markasına göre üst makaradan ayrı durur. */
+export function jockeys(o, link, a, A, B) {
+  const p = o.pivot || o.jock0, c = Math.cos(a), n = Math.sin(a), arm = o.axleOn === 'arm', piv = arm ? o.P1 : o.P2, to = arm ? o.P1 : link?.P2, w = o.fs ? arm ? link.arm : link.stay : 0, C = Math.cos(w), N = Math.sin(w);
+  for (const [q, out] of [[o.jock0, A], [o.jock1, B]]) { const y = q[0] - p[0], z = q[1] - p[1]; let Y = p[0] + c * y - n * z, Z = p[1] + n * y + c * z; if (o.fs) { const u = Y - piv[0], v = Z - piv[1]; Y = to[0] + C * u - N * v; Z = to[1] + N * u + C * v; } out[0] = Y; out[1] = Z; }
+}
+const REST = 8, swings = new WeakMap();
+/** Kafesin salınımı: zincirin boyu değişmez, teker yukarı çıkarken uzayan yolu kafes öne dönerek verir. -> cR 0..1 için REST + 1 açı. Ölçü seti başına bir kez hesaplanır. */
+export function swingOf(o) {
+  let S = swings.get(o); if (S) return S; S = new Float64Array(REST + 1); swings.set(o, S); if (!o.fs || !o.jock0) return S; const C = new ChainPath(o), L0 = C.L, link = makeLinkState(), A = [0, 0], B = [0, 0];
+  for (let i = 1; i <= REST; i++) { solveLink(o, i / REST, link); let lo = -1.1, hi = 0.6; for (let k = 0; k < 16; k++) { const a = (lo + hi) / 2; jockeys(o, link, a, A, B); C.solve(link.axle, A, B); if (C.L > L0) hi = a; else lo = a; } S[i] = (lo + hi) / 2; }
+  return S;
+}
+export const swingAt = (S, c) => { const x = Math.max(0, Math.min(1, c)) * REST, i = Math.min(REST - 1, Math.floor(x)); return S[i] + (S[i + 1] - S[i]) * (x - i); };
 
 /** Baklalar: konum bakla yerelinde (z boyuna, −/+ yarım adım), bakla sırası uv.x'te. level: 0-1 ayrı levhalar, 2 sade kutu, 3 iki baklaya bir kutu (uzaktan boğumlar seçilmez, zincirin köşesi ise en pahalısıdır). */
 export function chainSoup(N, level, ids) {

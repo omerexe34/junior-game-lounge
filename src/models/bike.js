@@ -10,7 +10,7 @@ import { BONE, makeSpec, makeLinkState, solveLink } from './bike-spec.js';
 import { assembleSteps, ownParts } from './bike-build.js';
 import { kitOf, stockName } from './bike-kit.js';
 import { shockInk } from './shock-kit.js';
-import { CHAIN } from './flex.js';
+import { CHAIN, jockeys, swingAt, swingOf } from './flex.js';
 import { driveKey } from './drive-kit.js';
 import { discPart, discSize } from './disc-kit.js';
 import { forkPrint } from './fork-kit.js';
@@ -106,8 +106,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     for (const e of SIDES) { jA[0] = bb[0]; jA[1] = bb[1] + e * cl; jB[0] = bb[0] - Math.sin(crank) * cl * e; jB[1] = bb[1] + Math.cos(crank) * cl * e; const M = B[e > 0 ? BONE.pedalL : BONE.pedalR].multiplyMatrices(frame, planar(_m, tilt, jA, jB)); points[e > 0 ? 'pedalL' : 'pedalR'].set(A.pedal.x * e, jA[0] + A.pedal.top, jA[1]).applyMatrix4(M); }
     const { lever } = A; B[BONE.leverL].multiplyMatrices(front, about(_m, lever.pL, lever.aL, lever.pull * sat(last.brakeF || 0))); B[BONE.leverR].multiplyMatrices(front, about(_m, lever.pR, lever.aR, lever.pull * sat(last.brakeR || 0)));
     if (o.jock0) {
-      const a = cR * 0.42, ca = Math.cos(a), sa = Math.sin(a), ky = o.jock1[0] - o.jock0[0], kz = o.jock1[1] - o.jock0[1]; B[BONE.cage].multiplyMatrices(carrier, planar(_m, a, o.jock0, o.jock0)); jA[0] = o.jock0[0]; jA[1] = o.jock0[1]; jB[0] = jA[0] + ca * ky - sa * kz; jB[1] = jA[1] + sa * ky + ca * kz;
-      if (o.fs) for (const p of [jA, jB]) { const arm = o.axleOn === 'arm', piv = arm ? o.P1 : o.P2, to = arm ? o.P1 : link.P2, w = arm ? link.arm : link.stay, c = Math.cos(w), n = Math.sin(w), y = p[0] - piv[0], z = p[1] - piv[1]; p[0] = to[0] + c * y - n * z; p[1] = to[1] + n * y + c * z; }
+      const a = swingAt(swingOf(o), cR), p = o.pivot || o.jock0; B[BONE.cage].multiplyMatrices(carrier, planar(_m, a, p, p)); jockeys(o, link, a, jA, jB);
     } else B[BONE.cage].copy(frame);
     if (flex) { const C = A.chain; C.update(crank, rear, jA, jB); flex.uChainI.value.set(C.info[0], C.info[1], C.info[2], -o.chainX); flex.uAxisD.value.w = steer - whip; }
     if (!own) { const U = mesh.material.userData.bone; for (let i = 0; i < BONES; i++) putBone(U, i, B[i]); }

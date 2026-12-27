@@ -69,7 +69,7 @@ export const BONE = { frame: 0, steer: 1, lowers: 2, wheelF: 3, wheelR: 4, arm: 
  * dingil, dirsek ofseti farkı kadar ileri geri kayar, taç ile teker arasındaki boy ona göre bulunur. Yol hep bisikletindir.
  */
 export function makeSpec(item, { fork, shock, bar, mech, show = false } = {}) {
-  const g = item.geo, s0 = S[item.id] || S[g.shock ? 'kartal' : 'marti'], drive = DRIVES[mech?.model], s = drive ? { ...s0, ...drive, bare: !!drive.bare, tense: null } : { teeth: DRIVES[STOCK_DRIVE[item.id]]?.teeth, ...s0 }, // drive: dükkândan takılan aktarıcı kendi rublesi ve makaralarıyla gelir
+  const g = item.geo, s0 = S[item.id] || S[g.shock ? 'kartal' : 'marti'], drive = DRIVES[mech?.model], own = DRIVES[STOCK_DRIVE[item.id]], s = drive ? { ...s0, pivot: null, ...drive, bare: !!drive.bare, tense: null } : own ? { ...s0, jock: own.jock, teeth: own.teeth, pivot: own.pivot } : s0, // drive: dükkândan takılan aktarıcı kendi rublesi ve makaralarıyla gelir
     [rake0, gapF] = MOUNT[s.fork], gap0 = s.gap ?? gapF, forkId = forkBody(item.id, s.fork, fork), F = FORKS[forkId], R = g.wheelR, Rr = g.wheelRr || R, a = g.hta * D2R;
   const bb = [s.bb, -g.wheelbase / 2 + Math.sqrt(s.cs ** 2 - (Rr - s.bb) ** 2)], axleR = [Rr, -g.wheelbase / 2];
   const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], more = F.rake - rake0, grow = more * fwd[0] / up[0], a2c = R + g.travelF + gap0 + grow + (s.tall || 0), axleF = [R, g.wheelbase / 2 + more * fwd[1] - grow * up[1]], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake]; // S0: direksiyon ekseninin dingil hizası
@@ -85,7 +85,7 @@ export function makeSpec(item, { fork, shock, bar, mech, show = false } = {}) {
   if (s.idler) { const [t, y, z] = [s.idler].flat(); o.idler = { p: z === undefined ? o.P1 : add(bb, [y, z]), r: toothR(t) }; }
   if (s.tense) o.tense = { p: add(bb, s.tense), r: s.tense[2] }; // zincirin boş kolunu yukarı kaldıran kılavuz makara: [y, z, r], zincir üstünden geçer
   // Arka aktarıcı makaraları (arka dingile göre)
-  if (!o.single) { const big = toothR(s.cogs[0]), long = s.cogs.length > 9; o.jockR = toothR(s.teeth?.[0] || (long ? 13 : 12)); o.jockR1 = toothR(s.teeth?.[1] || (long ? 13 : 12)); o.jock0 = [axleR[0] - Math.max(big * 0.72, o.cogR) - 0.034, axleR[1] + 0.014]; o.jock1 = [o.jock0[0] - (long ? 0.09 : 0.062), o.jock0[1] + 0.028]; if (s.jock) { o.jock0 = add(axleR, s.jock[0]); o.jock1 = add(axleR, s.jock[1]); } }
+  if (!o.single) { const big = toothR(s.cogs[0]), long = s.cogs.length > 9; o.jockR = toothR(s.teeth?.[0] || (long ? 13 : 12)); o.jockR1 = toothR(s.teeth?.[1] || (long ? 13 : 12)); o.jock0 = [axleR[0] - Math.max(big * 0.72, o.cogR) - 0.034, axleR[1] + 0.014]; o.jock1 = [o.jock0[0] - (long ? 0.09 : 0.062), o.jock0[1] + 0.028]; if (s.jock) { o.jock0 = add(axleR, s.jock[0]); o.jock1 = add(axleR, s.jock[1]); } if (s.pivot) o.pivot = add(axleR, s.pivot); }
   return o;
 }
 

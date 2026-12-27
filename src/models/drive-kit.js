@@ -1,13 +1,13 @@
 /**
  * Aktarıcı takımları: dükkândaki aktarıcı (data/parts.js `mech`) rublesi, kumandası ve makaralarıyla birlikte gelir. Ağları assets/models/aktarici.bin'dedir (tools/models/parts/aktarici.py); eskileri drive ve telsiz paketlerinde.
- *   mech: aktarıcının paketteki adı (yoksa aktarıcısızdır), cass: ruble, cogs: diş sayıları (büyükten küçüğe), gear: zincirin durduğu dişli, jock: makaraların arka dingile göre [y, z] yeri, teeth: üst ve alt makaranın dişi,
+ *   mech: aktarıcının paketteki adı (yoksa aktarıcısızdır), cass: ruble, cogs: diş sayıları (büyükten küçüğe), gear: zincirin durduğu dişli, jock: makaraların arka dingile göre [y, z] yeri, teeth: üst ve alt makaranın dişi, pivot: kafesin döndüğü kavrama mili (yoksa üst makaranın mili),
  *   bare: vites kumandası da kablosu da yoktur, pod: telsiz kumanda (kablosuz). Ölçüler paketin META'sıyla aynıdır (tests/aktarici.test.mjs).
  */
-const KISA = [[-0.07258, 0.014], [-0.13458, 0.042]], UZUN = [[-0.10972, 0.014], [-0.19972, 0.042]], TELSIZ = [[-0.117, 0.044], [-0.212, 0.003]], ORTA = [[-0.08355, 0.014], [-0.14555, 0.042]];
+const KISA = [[-0.07258, 0.014], [-0.13458, 0.042]], UZUN = [[-0.10972, 0.014], [-0.19972, 0.042]], ORTA = [[-0.08355, 0.014], [-0.14555, 0.042]];
 const DH7 = { cass: 'cass_dh7', cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2, jock: KISA }, ON2 = { cass: 'cass_12', cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6, jock: UZUN }, tek = t => ({ cass: 'cog_' + t, cogs: [t], gear: 0, bare: true });
 export const DRIVES = {
-  saynt: { ...DH7, mech: 'saynt', teeth: [13, 13] }, gxdh: { ...DH7, mech: 'gxdh', teeth: [12, 12] },
-  deora: { ...ON2, mech: 'deora', teeth: [13, 13] }, eagle: { ...ON2, mech: 'eagle', teeth: [12, 14] }, telsiz: { ...ON2, mech: 'mech_tel', jock: TELSIZ, teeth: [13, 13], pod: true },
+  saynt: { ...DH7, mech: 'saynt', teeth: [13, 13] }, gxdh: { ...DH7, mech: 'gxdh', jock: [[-0.10438, 0.02006], [-0.1839, 0.04465]], pivot: [-0.11414, 0.06694], teeth: [12, 12] },
+  deora: { ...ON2, mech: 'deora', teeth: [13, 13] }, eagle: { ...ON2, mech: 'eagle', jock: [[-0.12581, -0.00022], [-0.22255, 0.02315]], pivot: [-0.11676, 0.06233], teeth: [12, 14] }, telsiz: { ...ON2, mech: 'trans', jock: [[-0.11376, 0.01475], [-0.20677, 0.03622]], pivot: [-0.11134, 0.07196], teeth: [12, 16], pod: true },
   boks: { ...ON2, mech: 'boks', cass: 'cass_9g', cogs: [50, 42, 36, 30, 26, 22, 18, 14, 11], gear: 5, teeth: [12, 12] },
   sade9: { mech: 'mech_basic', cass: 'cass_9', cogs: [34, 30, 26, 23, 20, 17, 15, 13, 11], gear: 5, jock: ORTA, teeth: [12, 12] },
   gergi: { mech: 'gergi', cass: 'cog_14', cogs: [14], gear: 0, jock: KISA, teeth: [12, 12], bare: true },
