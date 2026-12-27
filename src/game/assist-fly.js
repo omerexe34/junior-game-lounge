@@ -9,7 +9,7 @@ import { TUTUS } from '../world/macka-plan.js';
  * Yardım tamken zıplayan suya ve duvara uçmaz: önünde yol bitiyorsa oradan önce inip durabileceği hıza havada düşer.
  */
 export const SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2; const G = 12;
-const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1, STRAIGHT = 0.026, EDGY = [1.1, 0.45]; // STRAIGHT: üçlüye en çok bu kadar çapraz (sinüs) kalkılır; EDGY: kolayda ikilinin ve üçlünün dudağında zıplamanın bırakılabileceği yer, kenarın iki yanında (m); SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
+const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1, STRAIGHT = 0.02, EDGY = [1.1, 0.45]; // STRAIGHT: üçlüye en çok bu kadar çapraz (sinüs) kalkılır; EDGY: kolayda ikilinin ve üçlünün dudağında zıplamanın bırakılabileceği yer, kenarın iki yanında (m); SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
 // Denenecek düzeltmeler, küçükten büyüğe: [ileri, yana] (-1..1)
 const TRY = []; for (const a of [0, -0.5, 0.5, -1, 1]) for (const b of [0, -0.5, 0.5, -1, 1]) TRY.push([a, b]);
 TRY.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]));
