@@ -1214,7 +1214,7 @@ export default {
   // Maçka
   'Maçka': 'Maçka',
   'Maçka Triple': 'Maçka Üçlüsü',
-  'Three flights, full speed, hold the jump': 'Üç kol, tam hız, zıplayı basılı tut',
+  'Three flights, full speed, long hold': 'Üç kol, tam hız, zıplayı basılı tut',
   'Hold jump longer for the triple': 'Üçlü için zıplayı daha uzun tut',
   'Maçka Double': 'Maçka İkilisi',
   'Two flights, land on the third': 'İki kolu aş, üçüncüye in',
