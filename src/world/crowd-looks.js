@@ -45,7 +45,7 @@ export const PARK = Object.fromEntries(POSES.flatMap(([l, a], i) => (l >= YARIST
 /** Elindeki eşya kitte ayrı parçadır (kit-people.js). */
 const ELDE = { oku: 'kitap', trompet: 'trompet', saks: 'saksofon', gitar: 'gitar', puset: 'puset' };
 /** Eşyayı tutanların ölçüsü (crowd-pose.js figure: omuz ortası y ve z, el erimi, boy oranı). Beden değişince tests/kisiler.test.mjs söyler. */
-export const OLCU = { amca: [1.357, 0.014, 0.946, 1.002], gencK: [1.314, 0.021, 0.931, 0.974], delikanli: [1.439, 0.020, 1.012, 1.056], bey: [1.373, 0.013, 0.951, 1.007] };
+export const OLCU = { amca: [1.379, 0.017, 0.962, 0.999], gencK: [1.292, 0.021, 0.918, 0.955], delikanli: [1.438, 0.021, 1.010, 1.046], bey: [1.388, 0.013, 0.963, 1.005] };
 /** Kişinin elindeki: { ad, x, y, z, yaw, s } ya da null. o: kit.fan'ın yeri. */
 export function held({ x, y, z, yaw = 0, s = 1, tip }) {
   const [l, a] = POSES[tip], ad = ELDE[a], m = ad && OLCU[LOOKS[l].body]; if (!m) return null; const [my, mz, r, k] = m, S = new Float64Array(38); ACTS[a](S, 0, 0); const c = Math.cos(yaw), n = Math.sin(yaw), e = yaw + S[3], zc = Math.cos(e) * mz, zs = Math.sin(e) * mz;
