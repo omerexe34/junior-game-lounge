@@ -50,7 +50,7 @@ export default async function (h) {
 
   // --- Havada hareket ---
   await lift(); await run(260); await down(2, ...J); await run(200); t = await T(); ok(t.trick === 'oto' && t.real && t.real !== 'oto', 'havada basınca hareket', `${t.trick} -> ${t.real}`); ok(await seen('.ways.on'), 'parmağın çevresinde dört yön'); await up(2);
-  for (const [dx, dy, id] of [[0, -40, 'superman'], [-40, 0, 'tailwhip'], [40, 0, 'barspin'], [0, 40, 'tabletop']]) {
+  for (const [dx, dy, id] of [[0, -40, 'superman'], [-40, 0, 'tailwhip'], [40, 0, 'barspin'], [0, 40, 'tabletop'], [-32, 32, 'whip:l'], [32, 32, 'whip:r']]) {
     await lift(); await run(230); await down(2, ...J); await move(2, J[0] + dx / 2, J[1] + dy / 2); await move(2, J[0] + dx, J[1] + dy); await run(140); t = await T(); ok(t.trick === id && t.real === id, 'kaydırma ' + id, `${t.trick} / fizikte ${t.real}`); await up(2); await run(60);
   }
   await lift(); await run(230); await down(2, ...J); await up(2); await run(60); t = await T(); ok(t.trick === 'oto', 'kısa dokunuş da hareket başlatır'); await run(300); ok(!(await T()).trick, 'kısa dokunuş kendiliğinden biter');

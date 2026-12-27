@@ -249,7 +249,7 @@ kbd {
 .on > .face { transform: scale(.94); }
 .face > u { position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: #ff8a1f; transform: scaleY(0); transform-origin: 50% 100%; }
 .pad.full::before { border-color: var(--gunes); opacity: 1; }
-/* Havada basılı parmağın çevresindeki dört yön (--w uzaklık) */
+/* Havada basılı parmağın çevresindeki yönler (--w uzaklık) */
 .ways { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .1s; will-change: transform, opacity; }
 .ways.on { opacity: 1; }
 .ways em { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 40px; height: 40px; margin: -20px; color: #fff; background: #14202bb0; border-radius: 50%; transform: var(--at); transition: transform .1s; }
@@ -258,6 +258,8 @@ kbd {
 .ways .down { --at: translate(0, var(--w)); }
 .ways .left { --at: translate(calc(var(--w) * -1), 0); }
 .ways .right { --at: translate(var(--w), 0); }
+.ways .downleft { --at: translate(calc(var(--w) * -.74), calc(var(--w) * .74)); }
+.ways .downright { --at: translate(calc(var(--w) * .74), calc(var(--w) * .74)); }
 
 /* Yazısız ders: köşeden uzanan başparmak yapılacak şeyi yapar */
 .ghost { position: absolute; width: 0; height: 0; pointer-events: none; }

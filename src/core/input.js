@@ -3,14 +3,14 @@ import { createDouble } from './double.js';
 import { createLook } from './look.js';
 
 const TRICK_KEYS = Object.entries({ KeyJ: 'tailwhip', KeyK: 'barspin', KeyL: 'superman', KeyU: 'nohander', KeyI: 'cancan', KeyO: 'tabletop', KeyP: 'xup',
-  KeyN: 'nofoot' });
+  KeyN: 'nofoot', KeyV: 'whip' }); // V: whip, yanı A ve D söyler
 const ACTIONS = { KeyE: 'interact', KeyF: 'dismount', KeyR: 'respawn', KeyT: 'marker', KeyG: 'goto', KeyC: 'camera', KeyM: 'map', Tab: 'missions',
   Escape: 'pause', KeyB: 'bell', KeyP: 'phone', KeyH: 'film' }; // P havada x-up, dururken telefon
 const IN_MENU = new Set(['pause', 'map', 'missions']); // ekran açıkken de geçerli eylemler
 const PAD = { 1: 'dismount', 3: 'interact', 8: 'map', 9: 'pause', 10: 'camera', 11: 'phone', 12: 'marker', 13: 'goto', 14: 'respawn', 15: 'missions' };
 // Menüde oyun kolu: yön tuşları ve çubuk ok tuşu, A seç, B geri. Arayüzün klavye düzeni aynen kullanılır.
 const MENU = { 1: 'Escape', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
-const IDLE = { steer: 0, pitch: 0, back: 0, pedal: false, brake: false, jump: false, press: false, manual: false, trick: null, undo: false };
+const IDLE = { steer: 0, pitch: 0, back: 0, pedal: false, brake: false, jump: false, press: false, manual: false, trick: null, ready: null, undo: false };
 const dead = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
 
 /**
@@ -21,7 +21,7 @@ const dead = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
  */
 export function createInput(canvas, onAction) {
   const keys = new Set();
-  const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, hold: false, press: false, manual: false, trick: null, run: false, auto: false, nose: 0, undo: false }; // undo: zıplatan parmak bakışa döndü, zıplama geri alınır; nose: çifte çekiş tutuluyor, çubuk ne kadar geride (0..1; 0: yok)
+  const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, hold: false, press: false, manual: false, trick: null, ready: null, run: false, auto: false, nose: 0, undo: false }; // undo: zıplatan parmak bakışa döndü, zıplama geri alınır; nose: çifte çekiş tutuluyor, çubuk ne kadar geride (0..1; 0: yok)
   const twice = createDouble(); let deep = 0; // deep: tuşun yumuşatılmış derinliği
   const input = { state: S, enabled: true, touch: { ...IDLE, auto: false }, lookX: 0, lookY: 0, zoom: 1, looking: false, lookBack: false, sens: 1, invert: false, lastDevice: 'key' };
   input.press = a => onAction(a);
@@ -111,16 +111,17 @@ export function createInput(canvas, onAction) {
         if (down(2)) trick = alt ? 'nohander' : 'tailwhip';
         if (down(1)) trick = alt ? 'cancan' : 'barspin';
         if (down(3)) trick = alt ? 'tabletop' : 'superman';
+        if (alt && down(0)) trick = 'whip'; // RB + A, yanı sol çubuk
       }
       const lx = stick(gp, 2), ly = stick(gp, 3); if (lx || ly) input.addLook(lx * (0.35 + 0.65 * Math.abs(lx)) * dt * 560, ly * (0.35 + 0.65 * Math.abs(ly)) * dt * 380); // az itilen çubuk ince döner
       padEdges(gp, airborne); if (!on && !input.trying) menuStick(ax, ay, dt);
     }
     see(dt, on);
     if (!on) {
-      S.steer = S.pitch = S.moveY = S.brake = 0; S.pedal = S.jump = S.hold = S.press = S.manual = S.run = S.auto = false; S.trick = null; S.nose = 0; S.undo = false; twice.clear(); return S;
+      S.steer = S.pitch = S.moveY = S.brake = 0; S.pedal = S.jump = S.hold = S.press = S.manual = S.run = S.auto = false; S.trick = S.ready = null; S.nose = 0; S.undo = false; twice.clear(); return S;
     }
     S.steer = clamp(steer, -1, 1); S.pitch = clamp(pitch, -1, 1); S.moveY = clamp(moveY, -1, 1);
-    S.pedal = !!pedal; S.brake = clamp(brake, 0, 1); S.jump = !!jump; S.hold = !!(jump || T.hold); S.press = !!press; S.manual = !!manual; S.trick = trick; S.undo = !!T.undo;
+    S.pedal = !!pedal; S.brake = clamp(brake, 0, 1); S.jump = !!jump; S.hold = !!(jump || T.hold); S.press = !!press; S.manual = !!manual; S.trick = trick; S.ready = T.ready || null; S.undo = !!T.undo;
     // Tuş ya basılıdır ya değil: derinliği basış süresi verir, dokunuşlarla ayarlanır
     if (pedal) twice.clear(); const held = twice.step(dt, pulled, !airborne); deep = y < 0 && pulled === 1 ? Math.min(1, Math.max(deep, 0.3) + dt * 2.2) : Math.max(0, deep - dt * 3.5); S.nose = !held ? 0 : Math.max(0.001, y || deep > 0.01 && !T.back ? deep : pulled);
     S.run = !!(press || T.pedal); S.auto = !!T.auto && input.lastDevice !== 'pad'; // oyun kolunun kendi pedalı var

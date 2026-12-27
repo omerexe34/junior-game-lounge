@@ -1,3 +1,4 @@
+import { TURN, swingBar, swingCrank } from '../src/models/whip-shape.js';
 import { layBar } from '../src/models/trick-shape.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -60,9 +61,9 @@ test('sürüşte eller tutamaçta, ayaklar pedalda, kemikler sağlam', () => {
 });
 test('hareketler ve geçişler süreklidir', () => {
   const r = createRider(PRO_LOADOUT, { lod: 1 }), b = createBike(PRO_LOADOUT, { lod: 1 }), prev = r.rig.pos.map(p => p.clone()); b.update({ dt: 0 }); for (let i = 0; i < 30; i++) r.update(ride(b));
-  for (const id of ['barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand']) for (let i = 0; i < 80; i++) {
+  for (const id of ['barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand', 'whip']) for (let i = 0; i < 80; i++) {
     const k = i < 40 ? Math.min(1, i / 11) : Math.max(0, 1 - (i - 40) / 11), spin = Math.min(1, i / 40) * Math.PI * 2; r.rig.pos.forEach((p, j) => prev[j].copy(p));
-    b.update({ dt: 1 / 60, barspin: id === 'barspin' ? spin % (Math.PI * 2) : id === 'xup' ? k * 2 : 0, whip: id === 'tailwhip' ? spin % (Math.PI * 2) : 0, table: id === 'tabletop' ? k * 1.25 : 0, steer: id === 'tabletop' ? layBar(k * 1.25) : 0 }); r.update(ride(b, { grounded: false, airTime: 0.5, trick: k > 0 ? { id, k } : null }));
+    b.update({ dt: 1 / 60, barspin: id === 'barspin' ? spin % (Math.PI * 2) : id === 'xup' ? k * 2 : 0, whip: id === 'tailwhip' ? spin % (Math.PI * 2) : 0, table: id === 'tabletop' ? k * 1.25 : 0, swing: id === 'whip' ? k * TURN : 0, steer: id === 'tabletop' ? layBar(k * 1.25) : id === 'whip' ? swingBar(k * TURN) : 0, crank: id === 'whip' ? swingCrank(0, k * TURN) : 0 }); r.update(ride(b, { grounded: false, airTime: 0.5, trick: k > 0 ? { id, k, swing: k * TURN } : null }));
     assert.ok(finite(r)); knees(r); if (id !== 'barspin' && id !== 'tailwhip') r.rig.pos.forEach((p, j) => assert.ok(p.distanceTo(prev[j]) < 0.26, `${id} kare ${i} kemik ${j} ${p.distanceTo(prev[j]).toFixed(2)}`));
   }
 });
