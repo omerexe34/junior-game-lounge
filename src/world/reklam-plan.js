@@ -43,9 +43,9 @@ const KAY = []; for (let a = -4; a <= 4; a += 0.5) for (let b = -4; b <= 4; b +=
 /** Yürüyenlerin yolu (town-walks.js) buradan geçiyor mu. */
 const yaya = (x, z, r) => WALK_POINTS.some(w => { for (let i = 2; i < w.length; i += 2) { const a = w[i - 2], b = w[i - 1], dx = w[i] - a, dz = w[i + 1] - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - a - dx * t, z - b - dz * t) < r) return true; } return false; });
 
-/** Yarışın kendi yapılarındaki bezler (town-race.js): başlangıçtaki üç bariyerin boyunca tek uzun bez, bitiş takının altında dar kuşak. m: üst kenarın ortası, yaw: ön yüzün baktığı yön. */
+/** Yarışın kendi yapılarındaki bezler (town-race.js): başlangıç takının başlığı altında ve bitiş takının altında dar kuşak. m: üst kenarın ortası, yaw: ön yüzün baktığı yön. */
 const yarista = (ad, h, [x, y, z], yaw, o) => { const L = en(ad, h) / 2, c = Math.cos(yaw) * L, s = Math.sin(yaw) * L; return { c: bez(ad), a: [x - c, y, z + s], b: [x + c, y, z - s], h, ...o }; };
-export const baslangicBezi = (m, yaw) => yarista('uzun2', 0.86, m, yaw, { wind: 0.02, ns: 6, nt: 1, far: 150 });
+export const baslangicKusagi = m => yarista('serit2', 0.5, m, PI, { wind: 0.02, ns: 4, nt: 1, far: 150 });
 export const bitisKusagi = m => yarista('serit1', 0.44, m, PI, { wind: 0.02, ns: 4, nt: 1, far: 150 });
 
 /** Taşıyıcının yerdeki eni (m). */

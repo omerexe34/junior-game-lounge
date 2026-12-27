@@ -26,7 +26,7 @@ test('hiçbiri koridora, yola, hatta ya da Maçka\'nın tuğlasına girmez', () 
 });
 test('hiçbiri katı cismin içinde değil, seyircinin ve öteki bezlerin üstüne gelmez; yürüyenin yolunu kesmez', () => {
   const hit = {}, oteki = world.bezler.filter(b => !list.includes(b) && b.t !== 'direk' && b.c !== 'white' && b.t !== 'kurdele'); for (const b of yerde) for (const [x, z] of iz(b)) {
-    const y = ground.height(x, z, orta(b)[1]), ad = `${b.c} ${x.toFixed(1)},${z.toFixed(1)}`; if (b.c !== bez('uzun2') || Math.abs(x + 5.7) > 0.2) { ground.collide(x, z, 0.12, y + 0.35, y + 1, hit); assert.ok(!hit.hit, ad); } // başlangıçtaki bez çelik bariyerlerin yüzündedir
+    const y = ground.height(x, z, orta(b)[1]), ad = `${b.c} ${x.toFixed(1)},${z.toFixed(1)}`; ground.collide(x, z, 0.12, y + 0.35, y + 1, hit); assert.ok(!hit.hit, ad);
     for (const p of world.seyirci) assert.ok(Math.abs(p.y - y) > 2 || Math.hypot(p.x - x, p.z - z) > 0.4, ad + ' seyirci');
     for (const o of oteki) { const q = orta(o); assert.ok(Math.abs(q[1] - y) > 3.5 || iz(o).every(([a, c]) => Math.hypot(a - x, c - z) > 0.4), `${ad} ${o.c}`); }
     for (const p of world.walkPaths) for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], dx = c.x - a.x, dz = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))); assert.ok(Math.abs(a.y - y) > 2 || Math.hypot(x - a.x - dx * t, z - a.z - dz * t) > 0.3, ad + ' yaya yolu'); }
