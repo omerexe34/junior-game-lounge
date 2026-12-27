@@ -70,13 +70,41 @@ function fender(b, x, lv, L) {
   const { o, FM, set } = x, K = FENDER[set.fender.model.split('+')[0]], s = new Ink(), R = o.R + Math.max(0.0125, (o.gap || 0) * 0.55), hw = Math.min(K.w, o.legX - 0.026), nu = L(10, 7, 4, 4), nv = L(26, 15, 9, 7), [a0, a1] = K.a, zc = o.rake, print = uvIn(EK_BOX.print);
   const W = v => { const q = Math.min(1, v / 0.16), e = Math.min(1, (1 - v) / 0.12), k = 1 - (1 - q) ** 2.2 * 0.62, t = 1 - (1 - e) ** 2.2 * 0.55; return hw * k * t * (v < 0.42 ? 1 + (K.flare ? 0.34 : 0.10) * Math.sin(Math.PI * Math.min(1, v / 0.42)) : 1); }; // bacakların arkasında genişler
   const P = (u, v, side) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, X = q * W(v), r = R - 0.022 * Math.abs(q) ** 2.6 + 0.0035 * Math.exp(-((q / 0.16) ** 2)) - (side < 0 ? 0.0018 : 0); return [X, Math.cos(a) * r, zc + Math.sin(a) * r]; }, N = (u, v) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, t = 0.022 * 2.6 * Math.abs(q) ** 1.6 * Math.sign(q) / W(v), l = Math.hypot(1, t); return [t / l, Math.cos(a) / l, Math.sin(a) / l]; };
-  sheet(s, nu, nv, P, N, ink(b, 'camurluk'), b.id.plastic, (u, v) => print(1 - v, 1 - u)); // yazı soldan bakınca düz okunur
+  // Çatalın kemeri tam üstünden geçer (a = 0): arkasına çizgiler, önüne enine yazılmış ad düşer; ad bölünmez, karşıdan bakınca düz okunur
+  const vs = -a0 / (a1 - a0), nb = Math.round(nv * vs), cut = (v0, v1, uv, n) => sheet(s, nu, n, (u, v, side) => P(u, v0 + (v1 - v0) * v, side), (u, v) => N(u, v0 + (v1 - v0) * v), ink(b, 'camurluk'), b.id.plastic, uv);
+  cut(0, vs, (u, v) => print(1 - 0.40 * v, 1 - u), nb); cut(vs, 1, name(print, 2 * hw, (a1 - a0) * (1 - vs) * R, 0.56), Math.max(2, nv - nb));
   if (lv < 2) { s.mat = b.id.dark; for (const v of [0.50]) for (const e of [1, -1]) { const p = P(0.5 + e * 0.46, v, 1), q = [e * (o.legX - 0.004), p[1] + 0.006, Math.min(Math.max(p[2], o.legZ - 0.022), o.legZ + 0.022)]; s.rod(p, q, 0.0022, 0.0022, L(6, 5, 4, 3)); } } // plastik bağlar kemere
   b.soup(s, { m: FM, bone: BONE.lowers });
-  if (set.fender.model.endsWith('+')) { // arkada selenin altından uzanan dil
-    const t = new Ink(), nu2 = L(8, 6, 3, 2), nv2 = L(12, 9, 5, 4), Q = (u, v, side) => { const q = u * 2 - 1, w = 0.020 + 0.024 * Math.min(1, v * 2.2) - 0.020 * Math.max(0, (v - 0.86) / 0.14) ** 2; return [q * w, -0.034 + 0.046 * v * v + 0.020 * v - 0.012 * q * q * Math.min(1, v * 2) - (side < 0 ? 0.0016 : 0), -0.050 - 0.265 * v]; };
-    sheet(t, nu2, nv2, Q, (u, v) => { const n = [(u * 2 - 1) * 0.5, 1, 0.24 + 0.3 * v], l = Math.hypot(...n); return n.map(q => q / l); }, ink(b, 'camurluk'), b.id.plastic, (u, v) => print(0.02 + 0.2 * v, 0.02)); if (lv < 2) { t.mat = b.id.dark; for (const z of [-0.062, -0.088]) t.rod([-0.024, -0.030, z], [0.024, -0.030, z], 0.0024, 0.0024, 5); } b.soup(t, { m: x.seatM, bone: BONE.frame });
-  }
+  if (x.hug) hugger(b, x, lv, L);
+}
+
+/** Çamurluğun adı parçanın enine yazılır: u enine, v yazının tepesinden dibine 0..1; w, h: parçanın eni ve boyu (m), mid: yazının ortası (v). */
+function name(print, w, h, mid) { const k = 0.46 / 0.82, y = w / (k * h) * (EK_BOX.print[3] / EK_BOX.print[2]); return (u, v) => print(Math.max(0.03, Math.min(0.60, 0.33 + (u - 0.5) * k)), Math.max(0.02, Math.min(0.98, 0.5 - (v - mid) / y))); }
+
+/**
+ * Arka çamurluk maşayla birlikte gezer: lastiğe değmez, sele çantasına yer bırakır. Tekerin çevresinde bir yaydır (açı: 0 yukarı, + arkaya), maşaya her yanda iki çubukla bağlıdır.
+ * -> { bone, gap, feet } ; gap: tepenin lastikten uzaklığı. Maşa dingilin çevresinde dönmeyen kadroda aradaki kayma paya eklenir. Kadro başına bir kez hesaplanır.
+ */
+const HUG = new Map();
+function hug(o, F) {
+  const key = o.id + o.Rr; if (HUG.has(key)) return HUG.get(key); let best = null;
+  for (const [name, bone] of o.fs ? [['stay', BONE.stay], ['arm', BONE.arm]] : [['frame', BONE.frame]]) { if (!F.has(name)) continue; const g = F.get(name, 3) || F.get(name, 2), I = g.idx, P = [], feet = [null, null]; for (let k = 0; k < g.nv; k++) { const h = k * 6; P.push([g.o[0] + g.u16[h] * g.s, g.o[1] + g.u16[h + 1] * g.s - o.axleR[0], g.o[2] + g.u16[h + 2] * g.s - o.axleR[1]]); }
+    // üst maşanın 20-24 cm dışarıdaki en üst noktası, her yanda bir tane
+    for (let k = 0; k < I.length; k += 3) for (let c = 0; c < 3; c++) { const p = P[I[k + c]], q = P[I[k + (c + 1) % 3]]; for (let i = 0; i <= 12; i++) { const t = i / 12, X = p[0] + (q[0] - p[0]) * t, Y = p[1] + (q[1] - p[1]) * t, Z = p[2] + (q[2] - p[2]) * t, r = Math.hypot(Y, Z), a = Math.atan2(-Z, Y), e = X > 0 ? 0 : 1; if (Math.abs(X) < 0.030 || r < 0.20 || r > 0.24 || a > 1.4) continue; if (!feet[e] || a > feet[e].a) feet[e] = { a, p: [X, Y, Z] }; } }
+    if (feet[0] && feet[1] && (!best || feet[0].a > best.feet[0].a + 0.1)) best = { bone, feet }; }
+  let slip = 0; if (best && o.fs) { const l = makeLinkState(), [piv, base] = best.bone === BONE.arm ? ['P1', 'arm'] : ['P2', 'stay']; for (let i = 1; i <= 8; i++) { solveLink(o, i / 8, l); const now = piv === 'P1' ? o.P1 : l.P2, a = l[base], c = Math.cos(a), n = Math.sin(a), y = l.axle[0] - now[0], z = l.axle[1] - now[1]; slip = Math.max(slip, Math.hypot(o[piv][0] + y * c + z * n - o.axleR[0], o[piv][1] - y * n + z * c - o.axleR[1])); } }
+  const r = best && { ...best, gap: 0.018 + slip }; HUG.set(key, r); return r;
+}
+/** Arka çamurluğun en kalın yeriyle lastiğe uzaklığı: sele çantası bunun üstünde durur. */
+const HUG_A = [-0.32, 1.06], hugTop = h => h.gap + 0.012;
+function hugger(b, x, lv, L) {
+  const { o, hug: H } = x, s = new Ink(), [a0, a1] = HUG_A, R = o.Rr + H.gap, nu = L(10, 7, 4, 3), nv = L(22, 14, 8, 6), print = uvIn(EK_BOX.print), hw = 0.043;
+  const W = v => hw * (1 - (1 - Math.min(1, v / 0.22)) ** 2 * 0.42) * (1 - (1 - Math.min(1, (1 - v) / 0.10)) ** 2.2 * 0.5), P = (u, v, side) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, r = R - 0.014 * Math.abs(q) ** 2.6 + 0.020 * v ** 3 + 0.0032 * Math.exp(-((q / 0.16) ** 2)) + (side > 0 ? 0.0018 : 0); return [q * W(v), Math.cos(a) * r, -Math.sin(a) * r]; };
+  const N = (u, v) => { const a = a0 + (a1 - a0) * v, q = u * 2 - 1, t = 0.014 * 2.6 * Math.abs(q) ** 1.6 * Math.sign(q) / W(v), l = Math.hypot(1, t); return [t / l, Math.cos(a) / l, -Math.sin(a) / l]; };
+  const vs = 0.56, nb = Math.round(nv * vs), cut = (v0, v1, uv, n) => sheet(s, nu, n, (u, v, side) => P(1 - u, v0 + (v1 - v0) * v, side), (u, v) => N(1 - u, v0 + (v1 - v0) * v), ink(b, 'camurluk'), b.id.plastic, uv);
+  cut(0, vs, (u, v) => print(1 - 0.40 * (1 - v), u), nb); cut(vs, 1, name(print, 2 * hw, (a1 - a0) * (1 - vs) * R, 0.45), nv - nb); // ad arkadan bakınca düz okunur
+  s.mat = b.id.dark; for (const [e, f] of [[1, H.feet[0]], [-1, H.feet[1]]]) { const q = [f.p[0] + e * 0.002, f.p[1], f.p[2]]; for (const v of lv < 3 ? [0.10, 0.50] : [0.30]) { const p = P(0.5 + e * 0.47, v, -1); s.rod(q, p, 0.0030, 0.0030, L(7, 6, 4, 3)); } if (lv < 2) s.rod([q[0] - e * 0.012, q[1] - 0.004, q[2] - 0.004], [q[0] + e * 0.004, q[1] + 0.001, q[2] + 0.001], 0.0085, 0.0085, L(12, 8, 5, 4), { caps: true }); }
+  b.soup(s, { m: at(0, o.axleR[0], o.axleR[1]), bone: H.bone });
 }
 
 /** Zil: fırçalı pirinç çan, gidonu saran halka ya da lastik ördek. Fren kolunun ve gece lambasının arasında, solda. */
@@ -137,18 +165,20 @@ function carry(b, x, lv, L) {
     const h = 0.118, r = 0.041, p = V(-0.070, BC.y - 0.088, BC.z - 0.062), n = L(24, 15, 7, 7), m = FM.clone().multiply(at(p.x, p.y, p.z)); s.mat = ink(b, 'yuk', 2); s.lathe([[0, 0, -1, 0, 0.7], [0, r * 0.82, -1, 0.2, 0.7], [0.008, r * 0.97, -0.2, 1, 0.8], [h * 0.5, r * 1.02, 0, 1], [h, r, 0, 1], null, [h, r, 1, 0], [h, r - 0.004, 1, 0], null, [h, r - 0.004, 0, -1, 0.7], [h * 0.7, r - 0.005, 0, -1, 0.3]], n); s.mat = B2; s.lathe([[h - 0.012, r + 0.0010, 0, 1], [h - 0.002, r + 0.0010, 0, 1]], n); s.lathe([[h * 0.30, r * 1.012 + 0.0012, 0, 1], [h * 0.30 + 0.014, r * 1.018 + 0.0012, 0, 1]], n); b.soup(s, { m: m.clone().multiply(STAND), bone: BONE.steer });
     const t = new Ink(); bottle(b, t, 0.0335, 0.182, L, false); b.soup(t, { m: m.clone().multiply(at(0, 0.006, 0)).multiply(STAND), bone: BONE.steer }); const q = new Ink(); q.mat = b.id.dark; q.rod([-0.012, h - 0.016, r - 0.002], [-0.012, 0.088, 0.062], 0.006, 0.006, 5); q.rod([0.030, h * 0.55, r * 0.62], [0.056, 0.074, 0.052], 0.006, 0.006, 5); b.soup(q, { m, bone: BONE.steer }); return; }
   if (kind === 'sele') { // sele raylarına asılı, arkaya doğru incelen çanta; tam sıkışmada teker değmesin diye gerekirse küçülür
-    let k = 1; { const y = o.fs ? solveLink(o, 1, makeLinkState()).axle : [o.axleR[0] + 0.03, o.axleR[1]], q = V(0, 0, 0); for (; k > 0.5; k -= 0.05) { let lo = 9; for (const [Y, Z] of [[-0.082, -0.05], [-0.078, -0.11], [-0.040, -0.150]]) { q.set(0, -0.022 + (Y + 0.022) * k, -0.032 + (Z + 0.032) * k).applyMatrix4(seatM); lo = Math.min(lo, Math.hypot(q.y - y[0], q.z - y[1]) - o.Rr); } if (lo > 0.006) break; } }
+    let k = 1; { const y = o.fs ? solveLink(o, 1, makeLinkState()).axle : [o.axleR[0] + 0.03, o.axleR[1]], q = V(0, 0, 0); for (; k > 0.5; k -= 0.05) { let lo = 9; for (const [Y, Z] of [[-0.082, -0.05], [-0.078, -0.11], [-0.040, -0.150]]) { q.set(0, -0.022 + (Y + 0.022) * k, -0.032 + (Z + 0.032) * k).applyMatrix4(seatM); lo = Math.min(lo, Math.hypot(q.y - y[0], q.z - y[1]) - o.Rr); } if (lo > (x.hug ? hugTop(x.hug) + 0.004 : 0.006)) break; } }
     const m = seatM.clone().multiply(at(0, -0.022, -0.032)).multiply(M4().makeScale(Math.max(0.8, k), k, k)); s.mat = A; pad(s, [0, 0, 0], [0.034, 0.030, 0.058], nu, nv, 0.42, 0.42, fold, (X, Y, Z, n) => (Math.abs(n) > 0.6 ? lab(0.5 - 0.48 * Z * Math.sign(X), 0.5 + 0.48 * Y) : lab(0.01, 0.01))); { const p = s.p; for (let i = 0; i < s.nv; i++) { const z = p[i * 3 + 2], t = (0.058 - z) / 0.116; p[i * 3 + 1] = p[i * 3 + 1] * (1 - 0.36 * t) - 0.030 + 0.012 * t; p[i * 3] *= 1 - 0.28 * t; p[i * 3 + 2] = z - 0.060; } } b.soup(s, { m, bone: BONE.frame });
     const t = new Ink(); t.mat = b.id.dark; if (lv < 3) { for (const e of [1, -1]) { t.rod([e * 0.017, -0.006, -0.050], [e * 0.017, 0.010, -0.050], 0.0060, 0.0060, 5); t.rod([e * 0.0318, -0.0072, -0.012], [e * 0.0232, -0.0105, -0.106], 0.0020, 0.0020, 5); } } t.rod([0, -0.046, -0.006], [0, -0.046, 0.022], 0.010, 0.010, 6); b.soup(t, { m, bone: BONE.frame }); return; }
   // rulo: üst borunun üstünde, iki kayışla. Eğim ve boru yüksekliği kadronun kendisinden okunur
   const top = ridge(F, o), z0 = o.bb[1] + 0.02, z1 = o.head1[1] - 0.10, z = z0 + (z1 - z0) * 0.72, [ya, wa] = top(z - 0.05), [yb, wb] = top(z + 0.05), a = Math.atan2(yb - ya, 0.10), w = Math.max(wa, wb), y = (ya + yb) / 2, big = kind === 'tup', r = big ? [0.036, 0.027, 0.080] : [0.030, 0.023, 0.068], m = basis(V(1, 0, 0), V(0, Math.cos(a), -Math.sin(a)), V(0, Math.sin(a), Math.cos(a)), V(0, y + r[1] * 0.92, z));
-  s.mat = A; pad(s, [0, 0, 0], r, nu, nv, 0.62, 0.40, fold, (X, Y, Z, n) => (Math.abs(n) > 0.5 ? lab(Math.max(0.01, Math.min(0.99, 0.5 - 0.70 * Z * Math.sign(X))), 0.5 + 0.46 * Y) : lab(0.01, 0.01))); // yazı iki kayışın arasındadır if (big && lv < 3) { s.mat = b.id.alloy; s.rod([0.012, r[1] + 0.004, -0.052], [0.012, r[1] + 0.004, 0.030], 0.0078, 0.0078, L(12, 9, 6, 4), { caps: true }); s.mat = b.id.steel; s.rod([-0.012, r[1] + 0.002, -0.040], [-0.012, r[1] + 0.002, 0.052], 0.0052, 0.0052, L(8, 6, 5, 4), { caps: true }); }
+  s.mat = A; pad(s, [0, 0, 0], r, nu, nv, 0.62, 0.40, fold, (X, Y, Z, n) => (Math.abs(n) > 0.5 ? lab(Math.max(0.01, Math.min(0.99, 0.5 - 0.70 * Z * Math.sign(X))), 0.5 + 0.46 * Y) : lab(0.01, 0.01))); // yazı iki kayışın arasındadır
+  if (big && lv < 3) { // pompa ile lastik levyesi, kayışların altında
+    s.mat = b.id.alloy; s.rod([0.012, r[1] + 0.004, -0.052], [0.012, r[1] + 0.004, 0.030], 0.0078, 0.0078, L(12, 9, 6, 4), { caps: true }); s.mat = b.id.steel; s.rod([-0.012, r[1] + 0.002, -0.040], [-0.012, r[1] + 0.002, 0.052], 0.0052, 0.0052, L(8, 6, 5, 4), { caps: true }); }
   s.mat = B2; const N = L(24, 18, 10, 8), up = r[1] + (big ? 0.0125 : 0.0014), dn = -r[1] * 0.92 - 0.036, hx = Math.max(r[0], w) + 0.0014; for (const e of [-0.52, 0.48]) belt(s, Array.from({ length: N }, (_, i) => { const t = i / N * TAU, c = Math.cos(t), q = Math.sin(t); return q >= 0 ? [hx * pw(c, 0.62), up * pw(q, 0.62)] : [(w + 0.003 + (hx - w - 0.003) * Math.max(0, 1 + q * 1.6)) * pw(c, 0.5), -dn * pw(q, 0.6)]; }), e * r[2], 0.0085); if (lv < 2) { s.mat = b.id.ano; for (const e of [-0.52, 0.48]) pad(s, [0, up + 0.0008, e * r[2]], [0.010, 0.0030, 0.0110], 10, 6, 0.3); } b.soup(s, { m, bone: BONE.frame });
 }
 
 /** Ekleri ağa koyar. x: { o, F, BC, FM, seatM, stemY, set }. */
 export function extras(b, x, lv) {
-  const L = (...q) => q[lv], { set } = x, on = k => set[k]?.model && (b.of(k), true); if (on('plate')) plate(b, x, lv, L); if (on('fender')) fender(b, x, lv, L); if (on('bell')) bell(b, x, lv, L); if (on('light')) light(b, x, lv, L); if (on('carry')) carry(b, x, lv, L);
+  const L = (...q) => q[lv], { set } = x, on = k => set[k]?.model && (b.of(k), true); x.hug = set.fender?.model?.endsWith('+') ? hug(x.o, x.F) : null; if (on('plate')) plate(b, x, lv, L); if (on('fender')) fender(b, x, lv, L); if (on('bell')) bell(b, x, lv, L); if (on('light')) light(b, x, lv, L); if (on('carry')) carry(b, x, lv, L);
 }
 /** Ağın biçimini belirleyenler (renk değil). */
 export const extraShape = set => EK.filter(k => k !== 'sticker').map(k => set[k]?.model || '').join();
