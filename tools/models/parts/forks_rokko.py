@@ -375,7 +375,7 @@ def tac_rokko(d, R, base, top, e, oluk, halka_=0.0250):
     return p.done()
 
 
-def govde_rokko(d, prof, dip, br, cep, foot, hose, print_, kapak, seam=True, bevel=(1, 2, 3, 4), mount=SPLIT, axle=0.0790, x0=0.0556, **k):
+def govde_rokko(d, prof, dip, br, cep, foot, hose, print_, kapak, seam=-0.0010, bevel=(1, 2, 3, 4), mount=SPLIT, axle=0.0790, x0=0.0556, **k):
     """Ortak kuruluş: düz bacak, köprü, ayaklar, fren kulağı, dingil, altlar. cep: [(köşeler, derinlik)] omuz altındaki döküm cepleri."""
     p = Cast(d.id + '.lowers')
     S0, X, Z = d.S0, d.X, d.Z
@@ -387,7 +387,7 @@ def govde_rokko(d, prof, dip, br, cep, foot, hose, print_, kapak, seam=True, bev
         for q, z in cep:
             c = shapely.affinity.scale(F.soften(shapely.Polygon([(x, S0 + y) for x, y in q]), 0.0020), e, 1, origin=(0, 0))
             cut.append(prism(c, lambda x, y, z=z: Z + np.interp(y - S0, [-0.055, -0.033, -0.013, 0, 0.030], z), 0.09, 'z', 0.0010))
-    govde(p, d, prof, dip, [br], feet, [delik(d, 0.0076), *holes, *cut], print_=print_, seam=S0 + (seam if seam is not True else -0.0010), bevel=bevel, **{'root': 0.020, 'join': 0.0040, 'foot': 0.007, **k})
+    govde(p, d, prof, dip, [br], feet, [delik(d, 0.0076), *holes, *cut], print_=print_, seam=None if seam is None else S0 + seam, bevel=bevel, **{'root': 0.020, 'join': 0.0040, 'foot': 0.007, **k})
     wiper(p, d)
     axle_ends(p, d, x0 - 0.0096, axle + 0.0004, r=0.0075, ri=0.0050, flange=0.0104, xr=axle + 0.0016, mat='cap')
     taban(p, d, dip, 0.94)
@@ -473,7 +473,7 @@ def spike_lowers():
     d = SPI
     prof = [(0.0196, 0.0), (0.0197, 0.06), (0.0199, 0.14), (0.0201, 0.22), (0.0202, -0.0260), (0.0206, -0.0220), (0.0232, -0.0130), (0.0236, -0.0100), (0.0236, -0.0012)]
     cep = [([(0.0655, 0.0270), (0.0765, 0.0270), (0.0865, 0.0060), (0.0905, -0.0120), (0.0660, -0.0230)], [0.0190, 0.0212, 0.0236, 0.0262, 0.0400])]
-    p = govde_rokko(d, prof, (-0.0130, -0.0160), omuz(d, OMUZ_SPI, soft=0.0036), cep, 0.0150, HOSE_SPI, 0.0202, 0.0232, seam=0.0300, axle=0.0770)
+    p = govde_rokko(d, prof, (-0.0130, -0.0160), omuz(d, OMUZ_SPI, soft=0.0036), cep, 0.0150, HOSE_SPI, 0.0202, 0.0232, seam=0.0290, axle=0.0770, root=0.046)
     tutucu(p, d, 0.0720, 0.0170, 0.0400, 0.0070, 0.0066)
     return p.done()
 
@@ -506,7 +506,7 @@ def spikedj_lowers():
     d = SDJ
     prof = [(0.0202, 0.0), (0.0206, 0.05), (0.0208, 0.12), (0.0208, 0.20), (0.0210, -0.0500), (0.0218, -0.0360), (0.0238, -0.0160), (0.0242, -0.0100), (0.0242, -0.0012)]
     mount = dict(leg=(0.012, 0.002, 0.0095), up=(0.066, 0.004, 0.0108))
-    p = govde_rokko(d, prof, (-0.0120, -0.0140), omuz(d, OMUZ_SDJ, soft=0.0070, section=yay_kesit, smooth=YAY), [], 0.0158, HOSE_SDJ, 0.0207, 0.0238, bevel=0.0009, mount=mount, axle=0.0720, x0=0.0506, join=0.0060)
+    p = govde_rokko(d, prof, (-0.0120, -0.0140), omuz(d, OMUZ_SDJ, soft=0.0070, section=yay_kesit, smooth=YAY), [], 0.0158, HOSE_SDJ, 0.0207, 0.0238, seam=None, bevel=0.0009, mount=mount, axle=0.0720, x0=0.0506, join=0.0060)
     tutucu(p, d, 0.0620, 0.0230, 0.0470, 0.0076, 0.0056)
     return p.done()
 
