@@ -176,7 +176,7 @@ export const ITEMS = [
   { slot: 'pads', id: 'pa_yumusak', name: 'Vulpa Trail Sleeve', price: 650, desc: 'Soft foam, light', style: 'soft', guard: 6, colors: ['#23262b', '#4d535a'] },
   { slot: 'pads', id: 'pa_sert', name: 'Vulpa Long Guard Black', price: 1900, desc: 'Knee and shin plates', style: 'hard', guard: 12, colors: ['#1a1c1f', '#d9532c'] },
   { slot: 'pads', id: 'pa_beyaz', name: 'Vulpa Long Guard White', price: 2000, desc: 'Knee and shin plates', style: 'hard', guard: 12, colors: ['#efece3', '#1773b8'] },
-  // elbow: dirseklik de gelir (kısa kolluyla görünür)
+  // elbow: dirseklik de gelir, kolun üstüne takılır
   { slot: 'pads', id: 'pa_vk_siyah', name: 'Vulpa Enduro Set Black', price: 2500, desc: 'Knees, shins and elbows', style: 'hard', elbow: true, guard: 14, colors: ['#17181b', '#3a3e45'] },
   { slot: 'pads', id: 'pa_vk_gumus', name: 'Vulpa Enduro Set White Silver', price: 2500, desc: 'Knees, shins and elbows', style: 'hard', elbow: true, guard: 14, colors: ['#f1f1ee', '#aeb4ba'] },
   { slot: 'pads', id: 'pa_vk_kor', name: 'Vulpa Enduro Set Orange', price: 2500, desc: 'Knees, shins and elbows', style: 'hard', elbow: true, guard: 14, colors: ['#f2621a', '#17181b'] },

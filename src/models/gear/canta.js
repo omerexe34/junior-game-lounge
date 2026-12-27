@@ -4,6 +4,7 @@
  */
 import { pack } from '../packs.js';
 import { dark, inkOn, light, lum, mix, word } from './boya.js';
+import { cuff, elbows } from './diz.js';
 
 const ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, worn = i => !!i?.style && i.style !== 'none', plated = g => worn(g.armor);
 /** İki tepeli hörgüç ve altında ad. */
@@ -56,9 +57,9 @@ function cinch({ y: [y0, dy], c, r }) {
   };
 }
 let belt = null;
-/** Formanın çanta ve boyunluk altında bastırılması: { alt, dur: göğüslük altındaki biçimler, k(x, y, z): nerede ne kadar, pull(p): kemer }. Göğüslük zaten bastırıyorsa yalnız kemer. */
+/** Formanın çanta ve boyunluk altında bastırılması: { alt, dur: göğüslük altındaki biçimler, k(x, y, z): nerede ne kadar, pull(p): kemer }. Göğüslük zaten bastırıyorsa yalnız kemer. Dirseklik uzun kolu bastırır (diz.js cuff). */
 export function fit(g) {
-  const bag = g.bag?.style, neck = worn(g.neck), hard = plated(g), on = !hard && (bag === 'sirt' || neck), pull = bag === 'bel' ? (belt ||= cinch(pack('canta').meta.bel)) : null; if (!on && !pull) return null;
+  const bag = g.bag?.style, neck = worn(g.neck), hard = plated(g), on = !hard && (bag === 'sirt' || neck), waist = bag === 'bel' ? (belt ||= cinch(pack('canta').meta.bel)) : null, arm = g.jersey.sleeve === 'long' && elbows(g) ? cuff() : null, pull = waist && arm ? p => { waist(p); arm(p); } : waist || arm; if (!on && !pull) return null;
   const strap = (x, y, z) => 0.82 * (1 - ease(0.0, -0.05, z) * ease(1.405, 1.345, y)), ring = (x, y, z) => 0.70 * ease(0.125, 0.045, Math.abs(x)) * ease(1.26, 1.32, y);
   return { alt: on ? 'gogus' : null, dur: on ? 'durg' : null, k: bag === 'sirt' ? strap : ring, pull };
 }
