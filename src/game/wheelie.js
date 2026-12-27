@@ -15,7 +15,7 @@ export const BALANCE = 0.82, MIN_SPEED = 1.4, CRUISE = 7.4; // rad: denge noktas
 export const LEVELS = {
   kolay: { zone: 0.17, fall: 0.7, pull: 0.42, drop: 0.55, back: 0.36, calm: 4.5, rest: 2.4, wob: 0.35, grow: 0.3, nudge: 0.4, stay: 19, save: true },
   normal: { zone: 0.14, fall: 0.8, pull: 0.3, drop: 0.6, back: 0.48, calm: 0, rest: 0, train: 1.5, wob: 0.55, grow: 0.7, nudge: 0.3, stay: 17, save: false },
-  pro: { zone: 0.11, fall: 2.1, pull: 0.62, drop: 0.7, back: 0.4, calm: 0, rest: 0, train: 0.9, wob: 0.9, grow: 0.8, nudge: 0.1, stay: 15, save: false },
+  pro: { zone: 0.11, fall: 2.1, pull: 0.62, drop: 0.7, back: 0.4, calm: 0, rest: 0, train: 0.9, wob: 0.9, grow: 0.8, nudge: 0.1, stay: 16, save: false },
 };
 /**
  * Öğrenilmiş tek teker (data/skills.js, 0..5): düzeyin sayıları ustalıkla yumuşar, 0 düzeyin kendisidir. Asıl fark dayanmadır (stay): her basamak bir öncekinin dörtte birinden çok uzun; onu elden bağımsız herkes duyar. Bölge genişler, denge noktasından kaçış ve yalpa azalır, yorgunluk geç gelir, süren bırakış geç iner (tap).
