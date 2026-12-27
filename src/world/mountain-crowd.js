@@ -10,9 +10,11 @@ const SPOTS = {
   cam: [[130, 1, 2, ''], [426, -1, 2, 'f'], [645, 1, 2, ''], [962, 1, 3, 'f']],
   kucuk: [[62, -1, 3, 'f'], [136, -1, 4, 'g']],
 };
+/** Hatların bandı dışında boş yer mi (pankartlar da sorar). T: kenarına daha yakın durulabilecek kendi hattı. */
+export const hattaBos = (trails, ground, x, z, T = null, near = {}) => trails.every(t => { const q = t.index.nearest(x, z, near); return !q || near.d > t.half(near.s) + (isRoad(t) ? 1.6 : t === T ? 1.5 : 2.4); }) && ground.height(x, z, ground.terrainY(x, z) + 6) < ground.terrainY(x, z) + 0.5;
 export function buildCrowd({ kit, ground }, trails) {
   const R = rng(5150), o = {}, near = {}, seyirci = []; let k = 0;
-  const free = (T, x, z) => trails.every(t => { const q = t.index.nearest(x, z, near); return !q || near.d > t.half(near.s) + (isRoad(t) ? 1.6 : t === T ? 1.5 : 2.4); }) && ground.height(x, z, ground.terrainY(x, z) + 6) < ground.terrainY(x, z) + 0.5;
+  const free = (T, x, z) => hattaBos(trails, ground, x, z, T, near);
   for (const T of trails) for (const [s, sg, n, extra] of SPOTS[T.id] || []) {
     const eye = T.path.at(Math.max(0, s - 6)), ex = eye.x, ez = eye.z, put = (ds, out, fn) => { const q = s + ds; T.path.at(q, o); const u = sg * (T.half(q) + 1.65 + out), x = o.x + o.tz * u, z = o.z - o.tx * u; if (free(T, x, z)) fn(x, ground.height(x, z, ground.terrainY(x, z) + 1), z, Math.atan2(ex - x, ez - z) + R.range(-0.25, 0.25)); };
     const stand = color => (x, y, z, yaw) => { const h = R.range(0.94, 1.06), tip = AYAKTA[(k++ * 5 + 3) % AYAKTA.length]; seyirci.push({ x, y, z, yaw, c: color, s: h, tip, i: kit.fan({ x, y, z, yaw, s: h, tip, color }) }); };

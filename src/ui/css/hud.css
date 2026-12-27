@@ -96,6 +96,7 @@
 .prompt:not([hidden]) + .kestirme > :not(.cep), .prompt:not([hidden]) + .kestirme .cep b { display: none; } /* öneri varken telefon yalnız simgedir */
 .short, .prompt { display: flex; flex-direction: column; justify-content: center; min-width: 0; height: max(48px, 3rem); padding: .1rem 1rem 0; text-align: left; white-space: nowrap; pointer-events: auto; }
 .short { color: var(--ak); background: var(--ink); }
+.short.tam { flex: none; } /* tam kalite düğmesinin yazısı kesilmez, yanındakiler daralır */
 .short + .short { border-left: 1px solid #43525e; }
 .short.cep { flex: none; flex-direction: row; align-items: center; gap: .5rem; min-width: 48px; }
 .short b { overflow: hidden; font: 700 var(--d1)/1.05 var(--iri); text-overflow: ellipsis; }
@@ -198,7 +199,7 @@
 .ways .right { --yon: translate(var(--w), 0); }
 .ways .downleft { --yon: translate(calc(var(--w) * -.74), calc(var(--w) * .74)); }
 .ways .downright { --yon: translate(calc(var(--w) * .74), calc(var(--w) * .74)); }
-.to-up .up, .to-down .down, .to-left .left, .to-right .right { color: var(--ink); background: #fff; }
+.ways em.on { color: var(--ink); background: #fff; transform: var(--yon) scale(1.2); } /* seçilen yön yanar */
 
 /* Yazısız ders: köşeden uzanan başparmak yapılacak şeyi yapar */
 .ghost { position: absolute; width: 0; height: 0; pointer-events: none; }

@@ -4,7 +4,7 @@ import { hitPad } from './padlayout.js';
 /** Havada kaydırma yönü -> hareket. Dört ana yön, akılda kalacak dört hareket; aşağı çaprazlar arkayı o yana savurur (whip). */
 export const SWIPES = { up: 'superman', left: 'tailwhip', right: 'barspin', down: 'tabletop', downleft: 'whip:l', downright: 'whip:r' };
 /** Çaprazın dilimi: yataydan aşağı doğru açı (derece). HOLD: seçilmiş yön bu kadar taşınca değişir. Sınıra UNSURE'den yakın kaydırmada karar, yol SURE katına çıkana dek beklenir: aceleyle atılan başparmak yanlış harekete başlamasın. */
-const SLOPE = [27, 65], HOLD = 9, UNSURE = 7, SURE = 1.45;
+const SLOPE = [29, 66], HOLD = 9, UNSURE = 7, SURE = 1.45;
 /** Kaydırmanın yönü. was: şimdiki yön (yoksa null), d ve least: yolun boyu ve en azı. Karar için erkense was döner. */
 export function wayOf(dx, dy, was = null, d = 1, least = 0) {
   const a = Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI, side = dx > 0 ? 'right' : 'left'; if (a < -45) return 'up';
