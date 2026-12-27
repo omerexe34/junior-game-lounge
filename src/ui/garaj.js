@@ -80,7 +80,7 @@ export function createGarage(ctx) {
   /** Sekme, kanca ya da dokunulan parça: s bir yuva ya da duvar. */
   function go(s, id) {
     const wall = wallOf(s); if (wall !== 'paint') tried = {}; if (skills() && s !== 'beceri') shelf.leave(); slot = s; sel = WALLS[s] || skills() ? null : id || tried[s] || L()[s]; if (sel && /_yok$/.test(sel)) sel = range(s, bike())[0].id; text(sign, WALLS[s] || wall === s || wall === 'paint' ? place : nameOf(s)); ctx.act('focus', skills() ? 'surucu' : s); ctx.act('preview', preview()); render(); items.scrollTop = 0; chosen()?.scrollIntoView({ block: 'nearest' });
-    for (const b of tabs) b.setAttribute('aria-selected', b._s === wall);
+    for (const b of tabs) { b.setAttribute('aria-selected', b._s === wall); if (b._s === wall) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   }
   /** Yuvadan duvara döner; duvardaysa false. */
   function up() { const w = wallOf(slot); if (w === slot || !WALLS[w]) return false; const from = slot; go(w); if (!ctx.touch) [...items.children].find(c => c._id === from)?.focus(); return true; }
