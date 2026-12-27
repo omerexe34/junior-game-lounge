@@ -376,8 +376,8 @@ Her yarışta beş rakip (düşük ayarda üç) oyuncuyla iner: Juno, Dex, Moss,
 ## Bütçe
 | kademe | çizim | üçgen | gölge |
 |---|---|---|---|
-| low | ≤ 80 | ≤ 190 bin (2 GB telefon, `quality.lean`: ≤ 165 bin; limandan yukarı bakış aşar: 216 bin, ayrıntılı modelden önce 189) | dünya gölgesi tek doku okuması; sürücünün gölgesi güneşin tersine uzanan yumuşak bir leke, iki tekerin değdiği yerde koyu birer leke (`life.js`) |
-| mid | ≤ 120 | ≤ 300 bin (limandan yukarı bakışta 315) | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
+| low | ≤ 80 | ≤ 190 bin (2 GB telefon, `quality.lean`: ≤ 165 bin; limandan yukarı bakış 193 bin, çevrede 24 sürücüyle 225) | dünya gölgesi tek doku okuması; sürücünün gölgesi güneşin tersine uzanan yumuşak bir leke, iki tekerin değdiği yerde koyu birer leke (`life.js`) |
+| mid | ≤ 120 | ≤ 300 bin (limandan yukarı bakış 276, çevrede 24 sürücüyle 315) | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
 | high (`rich`) | ≤ 140 | ≤ 420 bin | mid'in aynısı, haritalar daha ince |
 
 **Telefonda modelin ayrıntısı nerede yitiyordu (ölçüldü, `play.mjs --size 914x411 --dpr 2.625`):** gölgelendirici yolu masaüstüyle yan yana ayırt edilmez; yiten şey piksel ve düzeydi. Bu yüzden:
