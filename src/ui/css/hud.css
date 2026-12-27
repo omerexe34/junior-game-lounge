@@ -194,7 +194,8 @@
 .stick.sec { box-shadow: 0 0 0 4px var(--sari); opacity: 1; }
 .on > .face { transform: scale(.94); }
 
-/* Havada basılı parmağın çevresindeki dört yön (--w uzaklık); seçilen ters döner */
+/* Havada basılı parmağın çevresindeki yönler (--w uzaklık); seçilen ters döner. O sırada öbür düğmeler geri çekilir: iki resim üst üste okunmaz */
+.secim .pad:not(.jump) { opacity: .2; }
 .ways { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .1s; will-change: transform, opacity; }
 .ways.on { opacity: 1; }
 .ways em { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 52px; height: 52px; margin: -26px; color: #fff; background: currentColor; clip-path: var(--levha); transform: var(--yon); }

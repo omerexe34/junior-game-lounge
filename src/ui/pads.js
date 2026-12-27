@@ -25,7 +25,7 @@ export function createPads() {
   }
   const fill = h('i'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(h('u', null, fill)); // u levhanın içidir, dolan kat ondan taşmaz
   el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz
-  const showStick = shower(stick), setAir = toggler(el, 'hava'), setPlain = toggler(el, 'sade'), setTilt = toggler(el, 'egik'), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setUp = toggler(el, 'kaldir'), setDown = toggler(el, 'indir'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map((d, i) => [d, toggler(ways.children[i], 'on')]);
+  const showStick = shower(stick), setAir = toggler(el, 'hava'), setPlain = toggler(el, 'sade'), setTilt = toggler(el, 'egik'), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setUp = toggler(el, 'kaldir'), setDown = toggler(el, 'indir'), setWays = toggler(ways, 'on'), setPick = toggler(el, 'secim'), dirs = Object.keys(SWIPES).map((d, i) => [d, toggler(ways.children[i], 'on')]);
   const ring = mover(stick), thumb = mover(knob), wheel = mover(ways); let L = null, mode = '', filled = 0;
 
   function put(id, p) {
@@ -46,7 +46,7 @@ export function createPads() {
     paint(F) {
       const v = F.view; setOn(v.stick); setSlow(v.slow); setGo(!!v.go); if (v.stick) { ring(v.bx, v.by); thumb(v.kx, v.ky); } else if (L) { ring(L.stick.x, L.stick.y); thumb(0, 0); } // parmak kalkınca halka yerine döner
       for (const p of F.set) pads[p.id].press(F.held(p.id)); if (F.arrows) for (const p of F.arrows) pads[p.id].press(F.held(p.id));
-      setWays(v.ways); if (v.ways) { const m = (WHEEL + 22) * L.k; wheel(Math.min(L.w - m, Math.max(m, v.wx)), Math.min(L.h - m, Math.max(m, v.wy))); for (const [d, set] of dirs) set(v.swipe === d); }
+      setWays(v.ways); setPick(v.ways); if (v.ways) { const m = (WHEEL + 27) * L.k; wheel(Math.min(L.w - m, Math.max(m, v.wx)), Math.min(L.h - m, Math.max(m, v.wy))); for (const [d, set] of dirs) set(v.swipe === d); }
     },
     poise(n) { setUp(n < 0); setDown(n > 0); },
     /** Düzenlemede seçili disk. */
