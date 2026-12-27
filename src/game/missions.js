@@ -16,7 +16,7 @@ import { wrap } from '../core/math.js';
 import { mark, t } from '../i18n/index.js';
 
 const RUNS = { race: raceRun, zone: zoneRun, delivery: deliveryRun, transfer: transferRun, mile: mileRun };
-const NOSE = 0.6; // m: merdiveni bütün aşan uçuşta ön teker en az son basamağın burnunda olmalı
+const NOSE = 0.8; // m: merdiveni bütün aşan uçuşta ön teker en az son basamağa basmalı
 const off = () => {};
 const GENTLE = 3; // ilk bu kadar inişte kapı kaçırmanın cezası da uyarısı da yok
 const AHEAD = { near: 40, far: 250, up: 1, turn: 1.2, low: 6, slow: 3 }; // öneri: uzaklık aralığı (m), en çok bu kadar yukarıda, bu açının (rad) dışındaki geride sayılır; low: bu kotun altında aşağısı kalmamıştır; slow: yukarı çıkma bundan yavaşken önerilir (m/s)

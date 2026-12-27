@@ -16,9 +16,9 @@ export const AXIS = 139, UST = [AXIS - 5, AXIS + 5], KAPI = [AXIS - 3, AXIS + 7]
 const EN = { m1: [3, 3], m2: [3, 4], m3: [3, 3] }, GIR = 5.5, CIK = 2.4;
 /**
  * AYAR: atlayışların bütün ölçüleri buradadır; fizik değişince yalnız bu satırlar oynar, sonra dev/harita/macka.mjs insan.
- * m1, m2, m3: kollardaki basamak sayıları, ara: üçlülerin, ara2: ikilinin sahanlığı, ötekiler de öyle: [boy, iniş] (m), son: her topluluğun dibindeki iniş yokuşu, duz: üçlülerin dudağından önceki düzlük (sürücü yokuş aşağı değil düz çıkar, yoksa hiçbir zıplayış üç kola yetmez).
+ * m1, m2, m3: kollardaki basamak sayıları, ara: üçlülerin, ara2: ikilinin sahanlığı, ötekiler de öyle: [boy, iniş] (m), son: her topluluğun dibindeki iniş yokuşu, duz: her dudağın önündeki düzlük (sürücü yokuş aşağı değil düz çıkar, yoksa hiçbir zıplayış üç kola yetmez).
  */
-export const AYAR = { m1: [7, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.5, 0.04], ara2: [2, 0.05], kapi: [24, 5.6], meydan: [32, 5], duz: [6, 0.1], son: [7, 1.4], son2: [7, 1.4], teras1: [29, 1.6], teras2: [29, 5.3], yol: 35 };
+export const AYAR = { m1: [7, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.5, 0.04], ara2: [2, 0.05], kapi: [24, 5.6], meydan: [32, 5], duz: [6, 0.1], son: [7, 1.4], son2: [7, 1.4], teras1: [23, 3.1], teras2: [29, 4.1], yol: 35 };
 const STREET_Y = 38, YOL_Y = 4.2;
 /** Kapının önünden geçen sokak, şehrin bulvarının taş ocağına giden ucudur (layout.js GATES.parkRoad). */
 export const STREET = { x0: 119, x1: 149, z0: -51, z1: -40, y: STREET_Y, axis: -45 };
@@ -27,7 +27,7 @@ let z = STREET.z1, y = STREET_Y; const parts = [];
 const put = (id, e, n, len = n * M_RUN, drop = n * M_RISE) => { const [l, r] = EN[id] || [AXIS - e[0] - KENAR, e[1] - AXIS - KENAR]; parts.push({ id, kind: n ? 'flight' : 'land', x: AXIS + (r - l) / 2, z: z + len / 2, z0: z, z1: z + len, yaw: 0, w: l + r, len, y, yTop: y, yBot: y - drop, steps: n, rise: M_RISE, run: M_RUN, e }); z += len; y -= drop; };
 const kollar = (id, ara) => AYAR[id].forEach((n, i) => { if (i) put(id, UST, 0, ...ara); put(id, UST, n); });
 put('kapi', KAPI, 0, ...AYAR.kapi); put('meydan', [AXIS - 14, AXIS + 14], 0, ...AYAR.meydan); put('duz', [AXIS - 14, AXIS + 14], 0, ...AYAR.duz);
-kollar('m1', AYAR.ara); put('m1son', UST, 0, ...AYAR.son); put('teras', UST, 0, ...AYAR.teras1);
+kollar('m1', AYAR.ara); put('m1son', UST, 0, ...AYAR.son); put('teras', UST, 0, ...AYAR.teras1); put('duz', UST, 0, ...AYAR.duz);
 kollar('m2', AYAR.ara2); put('m2son', UST, 0, ...AYAR.son2); put('teras', UST, 0, ...AYAR.teras2); put('duz', UST, 0, ...AYAR.duz);
 kollar('m3', AYAR.ara); put('m3son', UST, 0, ...AYAR.son); put('gezinti', UST, 0, AYAR.yol, y - YOL_Y);
 export const PARTS = parts, FOOT_Z = z;
