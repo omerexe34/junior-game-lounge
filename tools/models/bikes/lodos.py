@@ -4,6 +4,7 @@ yassı zincir kolu. Kenar çizgileri oyuncunun fotoğrafından çözüldü: kame
 Ana gövde yandan çizilir (orta göbeğe göre [y, z], metre), jf/kalip.py hidroform kalıba çevirir; kollar jf/kabartma.py ile levhadan frezelenir. Dingil üst maşadadır (P2 zincir kolunun ucu)."""
 import numpy as np
 import shapely
+import shapely.affinity
 from jf import bake, hidroform as K, kalip as Q, marka, mesh as M, frame as F, sdf as S
 from jf.frame import X
 from jf.kabartma import Relief as R
@@ -151,7 +152,15 @@ def rock():
 
 
 BAKE = {'scale': 1.1}
-PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}
+def kol():
+    """Sağ krank kolunun açık renk iri baskısı; kolun dış yüzünü (parts/drive.py crank_dolu xo) izler."""
+    p = M.Part('kol'); xo = lambda z: np.interp(z, [0, .04, .08, .12, .165], [.0800, .0807, .0826, .0850, .0873]); g = marka.mark('x2', .0200); x0, y0, x1, y1 = g.bounds
+    g = shapely.affinity.translate(shapely.affinity.scale(g, .058 / (x1 - x0), 1, origin=(0, 0)), .098 - (x0 + x1) / 2 * .058 / (x1 - x0), -(y0 + y1) / 2); g = g.intersection(shapely.box(.03, -.0125, .15, .0125)).buffer(0)
+    v, n, t = M.plate(g, .0, .0007, bevel=.0, R=np.array([[-1, 0, 0], [0, 0, -1], [0, -1, 0]], float), o=np.zeros(3)); v = v.copy(); v[:, 0] -= xo(-v[:, 2]); c = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    p.add((v + o.bb, n, t if (c * n[t[:, 0]]).sum() > 0 else t[:, ::-1]), 'alloy', 1); return p
+
+
+PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock, 'kol': kol}
 def _open(a): """Lastik ve koyu parçalar sarı yüzde leke bırakmasın diye gölgeye katılmaz."""; return (*a[:2], a[2][~np.isin(a[3][a[2][:, 0]], [M.MATS.index(q) for q in ('rubber', 'dark')])], *a[3:])
 OCCLUDERS = lambda P: dict.fromkeys(P, bake.Occluder([_open(p.arrays()) for p in P.values()]))
 def FAR(P): """Uzak düzey kendi ağından gölgelenir: kaba köşe yakın ağın içinde kalınca kapkara çıkıyordu."""; return dict.fromkeys(P, {L_: bake.Occluder([_open(bake.level(p, L_)) for p in P.values()]) for L_ in (2, 3)})
