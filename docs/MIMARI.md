@@ -111,7 +111,10 @@ Görüntü sürücünün gözündendir. Ayrı kol modeli yoktur: `createRider(�
 - Film geçici bir yüktür: `pacer.film(true)` iken (`core/tempo.js`) telefon için hız ve kalite öğrenilmez, bitince önceki kare hızına dönülür.
 - Ses `audio.tap()`'tır: arkadaşların sesi (`net/voice.js`) doğrudan hoparlöre gider, filme girmez. Mikrofon da girmez.
 - Ayarlar (Settings > Camera, `kayit` ayrıca garajda kameranın künyesinde): `kayit` ('gor' ekranda görünen, 'kask' çekim boyunca ekran çeneye geçer: `cam.chin`), `kayitsayi` (filmde hız ve yükseklik), `anlar` (arkada dönen film, iyi bir andan sonra dört saniye saklama düğmesi; olağanı kapalı, oyunu yavaşlatırsa kendini kapatır, düşük kalitede hiç yoktur).
-- Bakış: `CENE=1` ile `dev/kask-kamera.mjs`, garaj ve gerçek kayıt `dev/kask-kayit.mjs`.
+- Dosyalar: `gear/aksiyon-cihaz.js` cihazların milimetreleri (KALIP: gövde, mercek, ekran, ad), `gear/aksiyon-boya.js` yazı, ekran ve kaplama resmi, `gear/kur.js` küçük parçaların kurucusu. Yeni kamera: KALIP'a bir satır, `aksiyon-goz.js` GOZ'a bir satır, katalogda bir satır. 360 kamerası (`yer: 'tepe'`) kaskın tepesine oturur.
+- Gözü: `game/aksiyon-goz.js`. Kamera düğmesinin beşinci görünümü (`ACTION`) ve `kayit: 'kask'` çekimi bu gözdedir: cihaza göre geniş açı, kenarda fıçı, renk, keskinlik; bitmiş resmin bir kopyası ve bir tam ekran çizim. Düşük ayarda yalnız geniş açı kalır. Kopyanın dokusu tuval boyunda bir kez ayrılır. Mercek resmin bütününü büktüğü için bu görünümde duran resim karo karo netleştirilmez (`main.js` lens).
+- Kayıt lambası çekerken yanıp söner (`rider.filming`): sürüşte köşe boyası, masaüstünde palet satırı değişir.
+- Bakış: `CENE=1` (ya da kamera kimliği) ve `KAMERALAR=ca_hero13,ca_x5` ile `dev/kask-kamera.mjs`, garaj ve gerçek kayıt `dev/kask-kayit.mjs`.
 
 ## Oyuncu durumu (physics çıktısı, herkes okur, kimse yazmaz)
 `player = {mode:'ride'|'walk'|'crash', pos:Vector3, vel:Vector3, yaw, pitch, lean, speed, grounded, airTime, height, mat, onStairs, brake, pedaling, steer, crouch, charge, trick, spin, flip}`
