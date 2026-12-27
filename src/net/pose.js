@@ -2,7 +2,7 @@ import { clamp } from '../core/math.js';
 
 /** Oyuncunun yollanan durumu: codec.js writeState'in okuduğu alanlar. Açılar ekranda görünen bisikletin açılarıdır. */
 export const blankPose = () => ({ t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, lean: 0, steer: 0, crouch: 0, manual: 0, mode: 'ride', trick: null, k: 0, spin: 0, compF: 0, compR: 0, air: false, pedal: false, brake: false, stairs: false, skid: false, still: false });
-const SPIN = { barspin: 'barspin', tailwhip: 'whip', tabletop: 'table' };
+const SPIN = { barspin: 'barspin', tailwhip: 'whip', tabletop: 'table', whip: 'swing' };
 /** Gidonun görünen açısı: hızlandıkça az döner (game/avatar.js ile aynı). */
 const bars = P => P.steer * clamp(0.62 - Math.abs(P.speed) * 0.045, 0.1, 0.62) - P.slip * 0.9 + (P.stoppie?.bar || 0);
 

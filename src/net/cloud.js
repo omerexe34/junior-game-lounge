@@ -3,7 +3,7 @@ import { newCoins } from '../game/store.js';
 /**
  * Bulut kaydı: hesabı olan oyuncunun ilerlemesi hesabıyla gelir. Bir telefonda oynanıyorsa oradaki yenidir, sessizce yollanır; öbür telefonda ilerlenmişse o alınır;
  * ikisinde birden ilerlenmişse oyuncuya bir kez sorulur (bus 'net' { what: 'conflict', phone, cloud }: iki yanın parası ve sürüş süresi).
- * rev: sunucudaki kaydın en son görülen sürümü, mark: o sırada telefondakinin özeti, then: o andaki para, deneyim, eşya sayısı ve süre;
+ * rev: sunucudaki kaydın en son görülen sürümü, mark: o sırada telefondakinin özeti, then: o andaki para, deneyim, eşya ve beceri basamağı sayısı, süre;
  * sent: yollanıp yanıtı daha gelmemiş kaydın aynı üçü (oyun kapanırken yazılan kaydın yanıtı çoğu kez hiç gelmez, telefon kendi kaydını başkasınınki sanmasın). Ayarlar aygıta, kimlik kutusu telefona aittir: ikisi de gitmez.
  * Kaydın dördüncü sürümünde para birimi değişti (game/store.js MIGRATE). Sunucu parayı yollandığı gibi saklar, v kaydın sürümüdür: karşılaştırma ham sayıyla yapılır, oyuncuya gösterilen çevrilir.
  */
@@ -13,7 +13,7 @@ const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = M
 export function createCloud({ store, bus, account }) {
   const { data } = store, { api } = account; let unread = 0, busy = false, due = 3, first = true, asked = null, fetched = null, sure = false; // unread: açılamayan kaydın sürümü, boşuna yeniden indirilmez; asked: cevabı beklenen çakışma; fetched: alınmış, sakin bir an bekleyen kayıt; sure: oyuncu onu kendisi seçti
   const own = () => { const { settings, net, level, ...save } = data; return save; }, member = () => !!account.me.token && !account.me.guest, tell = more => bus.emit('net', { what: 'cloud', ...more });
-  const sum = () => [data.money, data.xp, data.owned.length, Math.round(data.stats.time)], fresh = () => !(data.stats.time > SMALL) && !Object.keys(data.done).length;
+  const learnt = () => Object.values(data.skills).reduce((a, b) => a + b, 0), sum = () => [data.money, data.xp, data.owned.length + learnt(), Math.round(data.stats.time)], fresh = () => !(data.stats.time > SMALL) && !Object.keys(data.done).length;
   /** then'den bu yana kaybolsa oyuncunun arayacağı bir şey oldu mu. */
   const grown = (then, now = sum()) => !Array.isArray(then) || then.some((v, i) => (i < 3 ? v !== now[i] : now[i] - v > SMALL));
   /** Sunucudaki kaydın parası eski birimle mi yazılmış. head: kaydın bilgisi ya da kendisi; sürümü söylenmemişse eskidir. */
@@ -34,7 +34,7 @@ export function createCloud({ store, bus, account }) {
   }
   function settle() {
     const r = fetched; fetched = null; if (!sure && !fresh() && grown(data.net.then)) return ask(r); // beklerken ilerledi
-    store.adopt(r.save); seal(r.rev, JSON.stringify(own()), sum()); store.save(); tell({ taken: true });
+    const { skills, practice } = data; store.adopt(r.save.skills || !data.net.rev ? r.save : { ...r.save, skills, practice }); /* öbür telefondaki oyun becerileri tanımayan sürümdeyse kayıttan düşürmüştür: bu telefondaki kalır */ seal(r.rev, JSON.stringify(own()), sum()); store.save(); tell({ taken: true });
   }
   function ask(head) { if (asked) return; asked = { rev: head.rev, money: old(head) ? newCoins(head.money) : head.money, time: head.time }; bus.emit('net', { what: 'conflict', phone: { money: data.money, time: Math.round(data.stats.time) }, cloud: asked }); }
   /** head: sunucudaki kaydın { rev, money, time, v } bilgisi ya da null. */

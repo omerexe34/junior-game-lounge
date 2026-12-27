@@ -7,21 +7,21 @@ const at = (a, r) => `${(OX + Math.cos(a) * r).toFixed(1)} ${(OY - Math.sin(a) *
 const TURN = Array.from({ length: 181 }, (_, i) => `rotate(${(-i / 2).toFixed(1)}deg)`);
 
 /**
- * Tek tekerin denge işareti: bisikletin yanında birkaç boya çentiği ve onların iç yanında gezen bir ok. Ok bisikletin açısıdır, sarı yay denge bölgesi, kiremit çentik arkaya düşüş. Yalnız ön teker havadayken görünür;
+ * Tek tekerin denge işareti: bisikletin yanında birkaç çentik ve onların iç yanında gezen bir ok. Sarı ok bisikletin açısıdır, kalın beyaz yay denge bölgesi, kırmızı çentik arkaya düşüş. Yalnız ön teker havadayken görünür;
  * üstünde gidilen yol yazar. s.wheelie: { W (game/wheelie.js; ön tekerin üstünde game/stoppie.js: ok o zaman arkanın kalkıklığıdır), x, y: bisikletin ekrandaki yeri (px), mile: tek teker yolunda yerdeki çizgilere göre metre, dışında null, won: orada geçilen madalya }.
  */
 const MEDAL = ['', mark('Bronze'), mark('Silver'), mark('Gold')];
 export function createBalance(ctx) {
-  const dial = h('div.dkadran', { 'aria-hidden': 'true' }), hand = h('i.dibre', { svg: `<svg viewBox="0 0 64 64"><path d="M${OX + R - 7} ${OY}l-15-7.5 3.4 7.5-3.4 7.5z" fill="#fff" stroke="#14202b" stroke-width="2.6" stroke-linejoin="round"/></svg>` });
+  const dial = h('div.dkadran', { 'aria-hidden': 'true' }), hand = h('i.dibre', { svg: `<svg viewBox="0 0 64 64"><path d="M${OX + R - 7} ${OY}l-15-7.5 3.4 7.5-3.4 7.5z" fill="#ffc629" stroke="#14202b" stroke-width="3"/></svg>` });
   const word = h('b'), setWord = writer(word), el = h('div.denge', { hidden: true }, h('div.dyer', null, dial, hand), word), show = shower(el), setIn = toggler(el, 'icinde'), setBack = toggler(el, 'arkada'), setSide = toggler(el, 'solda'), turn = styler(hand, 'transform', i => TURN[i]), setDone = toggler(el, 'bitti');
   const pop = k => { if (!reduced()) word.animate?.([{ transform: `scale(${k})` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); };
   let half = 0, end = 0, n = -1, best = 0, told = 0, won = 0, wonTo = 0, shown = -1, px = -1, py = -1, left = true, nose = false;
   const say = m => t(nose ? 'Stoppie {m} m' : 'Wheelie {m} m', { m: num(m) });
   /** Çentikler ve bölge yayı: yardım düzeyi değişince yeniden boyanır. */
   function paint(W) {
-    half = W.half; nose = !!W.mid; const mid = W.mid || BALANCE, a0 = mid - W.half, a1 = mid + W.half, back = mid + W.back, ink = (d, w, c) => `<path d="${d}" fill="none" stroke="#14202b" stroke-width="${w + 3.6}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-    let low = '', high = '', top = ''; for (let a = 0; a < back + 0.02; a += STEP) if (a < a0 - 0.05) low += line(a, R, R + 5); else if (a > a1 + 0.05) top += line(a, R, R + 6); // bölge yayının iki yanı seyrek çentik: önce beyaz, arkası kiremit
-    high = arc(a0, a1, R + 4); dial.innerHTML = `<svg viewBox="0 0 64 64">${ink(low, 2.8, '#fff')}${ink(top + line(back, R - 1, R + 9), 3.4, '#e0603a')}${ink(high, 7.5, '#ffc629')}</svg>`;
+    half = W.half; nose = !!W.mid; const mid = W.mid || BALANCE, a0 = mid - W.half, a1 = mid + W.half, back = mid + W.back, ink = (d, w, c) => `<path d="${d}" fill="none" stroke="#14202b" stroke-width="${w + 3.6}"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+    let low = '', high = '', top = ''; for (let a = 0; a < back + 0.02; a += STEP) if (a < a0 - 0.05) low += line(a, R, R + 5); else if (a > a1 + 0.05) top += line(a, R, R + 6); // bölge yayının iki yanı seyrek çentik: önce beyaz, arkası kırmızı
+    high = arc(a0, a1, R + 4); dial.innerHTML = `<svg viewBox="0 0 64 64">${ink(low, 2.8, '#fff')}${ink(top + line(back, R - 1, R + 9), 3.4, '#ff6a4d')}${ink(high, 7.5, '#fff')}</svg>`;
   }
   return {
     el,

@@ -20,7 +20,7 @@ Bütün özellikler kısıtlamasız açık. Giriş gerekmez, birlikte sürmek i�
 | Veriyi silme yolu var mı? | Evet. Adres: sunucunun adresi, sonuna `/delete`. Oyunda: Çevrimiçi > Hesap > Hesabı sil |
 | Reklam, izleme, analiz için kullanılıyor mu? | Hayır, hiçbiri |
 
-Toplanan türler. Hepsinde: **paylaşılmaz**, yalnız çevrimiçi sürenden ya da Coin alandan, yani **isteğe bağlı**.
+Toplanan türler. Hepsinde: **paylaşılmaz**, yalnız çevrimiçi sürenden ya da mağazadan bir şey alandan, yani **isteğe bağlı**.
 
 | Tür | Ne | Amaç | Saklanır mı |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Tür: **oyun**.
 | Kumar ya da kumar benzeri oyun | Hayır |
 | Oyuncular birbiriyle iletişim kurabiliyor mu? | **Evet.** Kodla girilen arkadaş odasında sesli konuşma. Herkese açık odada yalnız hazır sözler. Susturma, gizleme ve şikâyet var |
 | Konumu başka kullanıcılarla paylaşıyor mu? | Hayır |
-| Gerçek parayla dijital ürün satılıyor mu? | **Evet**, Coin |
+| Gerçek parayla dijital ürün satılıyor mu? | **Evet**, Coin ve 30 günlük oda geçişi (abonelik değil) |
 | Satın alınanlarda şans var mı (sandık, çekiliş)? | Hayır. Ne alındığı önceden bellidir |
 
 ## Hedef kitle
