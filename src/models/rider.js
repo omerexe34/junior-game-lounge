@@ -53,13 +53,15 @@ class Cloth {
     this.key = this.seen = ''; if (!hasDOM) return; const make = space => { const c = document.createElement('canvas'); c.width = size * 2; c.height = size; const t = new CanvasTexture(c); t.colorSpace = space; t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; return [c, t]; };
     this.size = size; [this.c, this.map] = make(SRGBColorSpace); [this.n, this.normal] = make(NoColorSpace);
   }
+  /** Karenin kenarı. Ekrandaki doku show()'a dek eski boyda kalır; boyu değişen doku ekran kartında baştan açılır. */
+  fit(size) { if (!this.c || size === this.size) return; this.size = size; this.key = ''; for (const c of [this.c, this.n]) { c.width = size * 2; c.height = size; } this.grown = true; }
   /** Tuvali boyar (üreteç); ekrandaki doku show() ile değişir. */
   *paint(g, names, metas) {
     const k = JSON.stringify([g.jersey.id, g.jersey.colors, g.pants.id, g.pants.colors, names, bare(g)]); if (k === this.key || !this.c) return; this.key = ''; const S = this.size, c = this.c.getContext('2d'), n = this.n.getContext('2d');
     c.save(); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (metas[0]) paintJersey(c, g.jersey, S, S, metas[0], !bare(g)); c.restore(); yield; c.save(); c.translate(S, 0); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (SLOTS.pantolon) SLOTS.pantolon.paint(c, g.pants, S, S, metas[1], g); else { c.fillStyle = g.pants.colors[0]; c.fillRect(0, 0, S, S); } c.restore(); yield; this.key = k; // yarıda bırakılırsa boş kalır: sonraki istek baştan boyar
     n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (!i && metas[0]) foldJersey(n, S, S, metas[0]); if (i && metas[1]) foldPants(n, S, S, metas[1], g.pants.style); if (S > 512) weave(n, i * S, S); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
   }
-  show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = this.normal.needsUpdate = true; } }
+  show() { if (this.seen !== this.key || this.grown) { if (this.grown) { this.map.dispose(); this.normal.dispose(); this.grown = false; } this.seen = this.key; this.map.needsUpdate = this.normal.needsUpdate = true; } }
   dispose() { this.map?.dispose(); this.normal?.dispose(); }
 }
 /** Takım atlası: her yuva kendi karesini boyar. */
@@ -81,9 +83,9 @@ const ITEM = { kask: 'helmet', kaskb: 'helmet', kaskc: 'helmet', gozluk: 'goggle
  * light: telefonda (low, mid) ışığın geldiği yer (lite-light.js): sokak ya da dükkân odası.
  */
 export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0, lazy = false, own = false, light = WORLD } = {}) {
-  const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.rich ? 'high' : ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#cc8f68', hair: '#2b1c13', eyes: '#5a3a20', ...look };
-  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, soil = { value: CLEAN }, lights = !lod && isLite(ql) ? new Lights(light, 1) : null, palette = lights ? null : new Palette(64), near = level < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : near || level < 3 ? 1024 : 512); // vitrin düşük ayarda da yakından bakar; telefonda sürüşte de kask yazısı bulanmasın
-  group.name = 'surucu'; if (lights && game && level > 2) shade = 0; // en zayıf telefonda oyuncunun gölge haritası yoktur (world/sun.js)
+  const ql = quality?.level ?? quality ?? 'high', play = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.rich ? 'high' : ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#cc8f68', hair: '#2b1c13', eyes: '#5a3a20', ...look };
+  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, soil = { value: CLEAN }, lights = !lod && isLite(ql) ? new Lights(light, 1) : null, palette = lights ? null : new Palette(64), near = play < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(play < 1 ? 2048 : near || play < 3 ? 1024 : 512); let level = play; // vitrin düşük ayarda da yakından bakar; telefonda sürüşte de kask yazısı bulanmasın
+  group.name = 'surucu'; if (lights && game && play > 2) shade = 0; // en zayıf telefonda oyuncunun gölge haritası yoktur (world/sun.js)
   const bone = lights && riderBones(), dark = lights && liteRiderDepth(bone, wind), depth = lights ? { takim: dark, kumas: dark } : { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) };
   const mats = lights ? { gear: liteGear(lights, { art: art.map, skin: skinTexture(), bone, wind }), cloth: liteCloth(lights, { map: cloth.map, normal: cloth.normal, bone, wind }) } : { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low', soil }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind, soil) }; const eyes = own && !lod ? new Own(rig, group) : null; let meshes = [], key = '', doll = null, tris = 0, full = false, info = null;
   /** Telefonda her çizimden hemen önce: kemikler dünyaya taşınır, ışık takımı dolar (iki ağ ortak kullanır, kare başına bir kez). */
@@ -91,14 +93,14 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
 
   /** Kuşanımı değiştirir. Üreteç (core/slice.js): yeni ağlar hazır olana dek eskileri yerinde durur, değişim tek adımda olur. */
   function* dressing(l) {
-    const g = resolve(l), k = JSON.stringify(g); if (k === key) return;
+    const g = resolve(l), k = level + JSON.stringify(g); if (k === key) return;
     const soft = new SoftBuilder(), hard = new SoftBuilder(), J = g.jersey.sleeve === 'long' ? 'uzun' : 'kisa', Pn = PANTS[g.pants.style] || 'jean', list = Object.keys(SLOTS).filter(s => s !== 'pantolon').map(slot => { const m = SLOTS[slot], item = slot === 'ten' ? look : g[ITEM[slot]], spec = m.mats(item, g); return { slot, m, item, g, spec, plain: new Set(Object.keys(spec).filter(n => spec[n].kind === 4 || spec[n].kind === 5)) }; });
-    const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '', flap: jerseyFlap(g) }); yield; } if (!only || only('pantolon', Pn)) { b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '', flap: pantsFlap(g), tuck: TUCK }); yield; } };
-    const kit = function* (lv, dark = false) { for (const { slot, m, item, plain } of list) for (const [name, alt, keep] of m.parts(item, g, dark)) if (!only || only(slot, name)) { const P = pack(m.pack); hard.part(P, name, Math.max(lv, P.meta.ilk || 0), { slot: slot + ':', alt, box: m.box, plain, keep }); yield; } };
+    const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { yield* pack('forma').warm(lv); b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '', flap: jerseyFlap(g) }); yield; } if (!only || only('pantolon', Pn)) { yield* pack('pantolon').warm(lv); b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '', flap: pantsFlap(g), tuck: TUCK }); yield; } };
+    const kit = function* (lv, dark = false) { for (const { slot, m, item, plain } of list) for (const [name, alt, keep] of m.parts(item, g, dark)) if (!only || only(slot, name)) { const P = pack(m.pack); yield* P.warm(Math.max(lv, P.meta.ilk || 0)); hard.part(P, name, Math.max(lv, P.meta.ilk || 0), { slot: slot + ':', alt, box: m.box, plain, keep }); yield; } };
     if (eyes) { for (const [e, name, o] of eyeParts(list)) hard.part(pack(e.m.pack), name, e.slot === 'gozluk' ? level : pack(e.m.pack).meta.ilk || 0, { slot: e.slot + ':', box: e.m.box, plain: e.plain, ...o }); hard.own(); yield; }
     if (lod) yield* wear(hard, 3, true); else yield* wear(soft, level); yield* kit(level); if (shade && !lod) { hard.shadow(); if (game) yield* wear(hard, shade, true); yield* kit(shade, true); }
     const G = yield* hard.pour(), C = lod ? null : yield* soft.pour(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, spec } of list) pal[slot] = () => spec; const memo = {};
-    if (!lod) { yield; yield* cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); yield* art.paint(list.filter(e => e.item)); }
+    if (!lod) { yield; cloth.fit(near || level < 2 ? 1024 : 512); yield* cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); yield* art.paint(list.filter(e => e.item)); }
     if (eyes) { sortOwn(G); sortOwn(C); yield; }
     // --- değişim: buradan sonrası tek adım
     key = k; full = g.helmet.style === 'full'; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0; cloth?.show(); art?.show();
@@ -124,6 +126,8 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
   return {
     group, headPos, rig, pose, /** Sade ağın (lod 1) neyden kurulduğu: uzaktaki sürücünün boyası (far-model.js). */ get info() { return info; }, get parts() { return meshes.map(m => m.name.slice(7) + ' ' + m.geometry.userData.main / 3).join(', '); }, get tris() { return tris; }, get drawCalls() { return meshes.length; }, get standing() { return wind.value.w; },
     /** Üstündeki çamur: MUD ya da CLEAN (mud-map.js). */ set soil(v) { soil.value = v; if (lights) lights.soil = v; },
+    /** Öz çekim: kamera bir kol boyu ötedeyken orta ayarda da sık örgülü ağ ve 1024'lük kumaş. Döndürdüğü: değişti mi (değiştiyse yeniden giydirilir). Düşük ayarda telefon zayıftır, değişmez. */
+    fine(on) { const l = on && game && play === 2 && ql !== 'low' ? 1 : play; if (l === level) return false; level = l; return true; },
     apply, dressing, update(p) { if (doll) return; pose.update(p); growRider(rig, full); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.5)) % 6283; w.y = 0.038 * Math.max(sat((v - 2) / 8), 0.6 * sat(((p.airTime || 0) - 0.15) * 3)); },
     /** Kask kamerasındayken her kare: camera verilirse yalnız kendi gördüğü yerleri (kollar, bacaklar, siperliğin ucu) çizilir, boşsa bütün beden. */
     see(camera, bare) { eyes?.see(camera, bare); },

@@ -103,3 +103,9 @@ test('kumaş hızla ve havada kabarır, dururken kıpırdamaz; plaka altında az
   r.update(ride(b, { speed: 0 })); assert.equal(W.y, 0); r.update(ride(b, { speed: 0, airTime: 0.6 })); assert.ok(W.y > 0.015); r.update(ride(b, { speed: 12 })); assert.ok(W.y > 0.03 && W.y < 0.05);
   const pay = q => { const { array: a, count: n } = kumas(q).geometry.attributes.aMix; let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, a[i * 4 + 2]); return m / 255; }; assert.ok(pay(r) > 0.9); assert.ok(pay(createRider({ ...DEFAULT_LOADOUT, armor: 'ar_gogus', pads: 'pa_sert' }, o)) < 0.25);
 });
+
+test('öz çekim: orta ayarda sürücü ayrıntılı giyinir, telefon inince eski ağına döner; düşük ayar değişmez', () => {
+  const r = createRider(DEFAULT_LOADOUT, { quality: { level: 'mid' }, game: true }), play = r.tris; assert.equal(r.fine(true), true); assert.equal(r.fine(true), false); r.apply(DEFAULT_LOADOUT); assert.ok(r.tris > play * 1.8, r.tris + ' / ' + play); assert.equal(r.drawCalls, 2);
+  assert.equal(r.fine(false), true); r.apply(DEFAULT_LOADOUT); assert.equal(r.tris, play); r.dispose();
+  const low = createRider(DEFAULT_LOADOUT, { quality: { level: 'low' }, game: true }); assert.equal(low.fine(true), false); low.dispose();
+});

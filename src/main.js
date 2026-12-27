@@ -109,9 +109,12 @@ async function boot() {
   function dressSoon() { stats = deriveStats(wear()); undressed = true; fitting = null; }
   let undressed = false, fitting = null, fromRoom = false, tidy = false; const calm = () => ui.screen || P.mode === 'walk' || (P.mode === 'ride' && Math.abs(P.speed) < 0.5);
   /** Bekleyen giysi değişimi: dükkândayken vitrinden artan zamanda, dışarıda sakin anlarda adım adım. Bitmeden dükkândan çıkılırsa kalanı perde arkasında. */
+  /** Öz çekimde kamera bir kol boyu ötededir: sürücü ayrıntılı giyinir, telefon inmeye başlayınca eskisine döner (dönüş sürerken de biter: ayrıntılı ağ yola çıkmasın). */
+  let near = false, back2 = false, up0 = 0; function closeUp() { const f = avatar.tel?.f; if (!f) return; const on = f.k >= up0 && (f.self > 0.02 || near && f.k > 0.01); up0 = f.k; if (on !== near && rider.fine(near = on)) { undressed = true; fitting = null; back2 = !on; } }
   function redress(room) {
+    closeUp();
     if (undressed && !veiled) {
-      if (manualStep) { if (!room && calm()) dress(); } else if (fromRoom && !room) { undressed = false; cut(dress, 120); } else if (room ? shopRoom.ready && !shopRoom.show.busy : calm()) { fitting ||= avatar.dressing(wear()); if (advance(fitting, 4)) { fitting = null; undressed = false; } }
+      if (manualStep) { if (!room && (back2 || calm())) { dress(); back2 = false; } } else if (fromRoom && !room) { undressed = false; cut(dress, 120); } else if (room ? shopRoom.ready && !shopRoom.show.busy : back2 || calm()) { fitting ||= avatar.dressing(wear()); if (advance(fitting, 4)) { fitting = null; tidy ||= back2; undressed = back2 = false; } }
     }
     if (fromRoom && !room) tidy = true; if (tidy && !undressed && !room && !veiled) { tidy = false; tidyUp(); } // bakılan bütün malların çözülmüş verisi bellekte kalmasın
     fromRoom = room;

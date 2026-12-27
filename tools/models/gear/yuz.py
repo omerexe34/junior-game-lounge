@@ -14,7 +14,7 @@ iki = lambda g, k, w: {f'{g}/l-{k}': w, f'{g}/r-{k}': w}
 BICIM = {'head/head-age-decr': .30, 'head/head-oval': .25, 'head/head-scale-vert-decr': .22, 'chin/chin-height-decr': .16, 'chin/chin-bones-incr': .30, 'chin/chin-width-decr': .30, 'chin/chin-prominent-incr': .10, 'chin/chin-cleft-incr': .10,
          **iki('cheek', 'cheek-bones-incr', .40), **iki('cheek', 'cheek-inner-decr', .10), **iki('cheek', 'cheek-volume-decr', .12), **iki('eyes', 'eye-scale-incr', .55), **iki('eyes', 'eye-height2-incr', .38), **iki('eyes', 'eye-height1-incr', .16), **iki('eyes', 'eye-height3-incr', .22), **iki('eyes', 'eye-bag-decr', .5), **iki('eyes', 'eye-corner2-up', .15),
          'nose/nose-scale-vert-decr': .26, 'nose/nose-point-up': .20, 'nose/nose-scale-horiz-decr': .34, 'nose/nose-hump-decr': .20, 'nose/nose-volume-decr': .22, 'nose/nose-greek-decr': .15,
-         'mouth/mouth-upperlip-height-decr': .12, 'mouth/mouth-lowerlip-height-decr': .06, 'mouth/mouth-upperlip-volume-decr': .15, 'mouth/mouth-angles-up': .30, 'mouth/mouth-scale-horiz-incr': .10, 'mouth/mouth-cupidsbow-incr': .3, 'expression/units/caucasian/mouth-corner-puller': .34, 'eyebrows/eyebrows-trans-down': .15, 'forehead/forehead-nubian-decr': .1}
+         'mouth/mouth-upperlip-height-decr': .12, 'mouth/mouth-lowerlip-height-decr': .06, 'mouth/mouth-upperlip-volume-decr': .15, 'mouth/mouth-angles-up': .20, 'mouth/mouth-scale-horiz-incr': .02, 'mouth/mouth-cupidsbow-incr': .3, 'expression/units/caucasian/mouth-corner-puller': .18, 'eyebrows/eyebrows-trans-down': .15, 'forehead/forehead-nubian-decr': .1}
 
 
 # ---------------------------------------------------------------- biçim

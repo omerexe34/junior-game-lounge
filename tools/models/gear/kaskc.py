@@ -327,11 +327,11 @@ class Mahalle(Acik):
             c = kok(G[i:i + 1], .0044, .0020)[0]; n = Y.birim(Y._egim(s.ust, c[None], 1e-3))[0]
             for i in (1, -1) if c[0] > .001 else (1,): [pul(p, c * [i, 1, 1], n * [i, 1, 1], .0036, k, m) for k, m in ((1, 12), (7, 6))]
 # ---------------------------------------------------------------- çene kayışı ve kadran
-def kayislar(p, Kf, on=(62, 1.6700), arka=(134, 1.6300), kulak=(77, 1.5790), en=.0135):
+def kayislar(p, Kf, W, on=(62, 1.6700), arka=(134, 1.6300), kulak=(77, 1.5790), en=.0135):
     """Önden ve arkadan inen iki kol kulağın altındaki sürgüde birleşir; tek kayış çenenin altından geçer, yassı mıknatıslı tokası solda."""
-    d = K.Dokuma(Kf); at = lambda q, o=.0024: Kf.P(np.radians(q[0]), q[1], o); sr = at(kulak, .0028); A, B_, C = d.yol([at(on), at((70, 1.6250)), sr]), d.yol([at(arka), at((110, 1.5980)), sr]), d.yol([sr, at((62, 1.5550)), np.array([.034, 1.5250, .088]), np.array([0, 1.5105, .0960])], 41)
-    for keep, n in ((1, (6, 6, 10)), (7, (4, 4, 6)), (5, (3, 3, 4))): [d.serit(p, q, en, k, keep, orta=o, kal=.0014) for q, k, o in zip((A, B_, C), n, (False, False, True))]
-    yer = lambda P: (lambda q: Y.birim(d.S.carry(d.S.N, q[1], q[2]))[0])(d.S.near(P[None])); [K.kutu(p, sr + yer(sr) * .0010, C[4] - A[-5], yer(sr), (.0100, .0175, .0034), 'buckle', k, .0010) for k in (1, 7)]; k = int(len(C) * .60); [K.kutu(p, C[k] + yer(C[k]) * .0010, C[k + 1] - C[k - 1], yer(C[k]), (.0270, .0170, .0052), 'buckle', j, .0022, False) for j in (1, 7)]
+    d = K.Dokuma(Kf, W); at = lambda q, o=.0024: Kf.P(np.radians(q[0]), q[1], o); sr = at(kulak, .0028); A, B_, C = d.yol([at(on), at((70, 1.6250)), sr]), d.yol([at(arka), at((110, 1.5980)), sr]), d.yol([sr, at((62, 1.5550)), np.array([.034, 1.5250, .088]), np.array([0, 1.5105, .0960])], 41)
+    for keep, n in ((1, (6, 6, 10)), (7, (4, 4, 6)), (5, (3, 3, 4))): [d.serit(p, q, en, k, keep, orta=o, kal=.0014, deri=o) for q, k, o in zip((A, B_, C), n, (False, False, True))]
+    yer = lambda P: (lambda q: Y.birim(d.S.carry(d.S.N, q[1], q[2]))[0])(d.S.near(P[None])); [K.kutu(p, sr + yer(sr) * .0010, C[4] - A[-5], yer(sr), (.0100, .0175, .0034), 'buckle', k, .0010) for k in (1, 7)]; k = int(len(C) * .60); [K.kutu(p, C[k] + yer(C[k]) * .0010, C[k + 1] - C[k - 1], yer(C[k]), (.0270, .0170, .0052), 'buckle', j, .0022, False, d.deri(C[k])) for j in (1, 7)]
 def pul(p, c, n, r, keep, m, mat='vida', kal=.0012):
     """Yüzeye gömülü yassı vida başı."""
     ex = Y.birim(np.cross(n, [0, 1., 0])); ey = np.cross(n, ex); a = np.linspace(0, 2 * np.pi, m + 1)[:-1]; o = ex * np.cos(a)[:, None] + ey * np.sin(a)[:, None]; T = np.array([(0, j, j + 1) for j in range(1, m - 1)]); U = c + n * kal + o * r * .84
@@ -350,13 +350,13 @@ MODEL = {'hiz': Hiz, 'onsoz': Onsoz, 'mahalle': Mahalle}
 #           düzey: keep, alan sadeliği, ızgara, kabuk üçgeni, siperlik ızgarası, üçgeni
 SERI = ((1, 0, .0016, 2640, .0013, 640), (7, 1, .0020, 940, .0016, 300), (5, 2, .0026, 290, .0018, 64))
 def kask(H, ad):
-    s = MODEL[ad](); p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': .02, 'floor': .06, 'floors': {**K.TABAN, 'shellE': .45, 'liner': .25, 'plastic': .3, 'dark': 0}, 'alone': True, 'own': True}; Kf = yuz.Kafa(yuz.biciml(H))
+    s = MODEL[ad](); p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': .02, 'floor': .06, 'floors': {**K.TABAN, 'shellE': .45, 'liner': .25, 'plastic': .3, 'dark': 0}, 'alone': True, 'own': True}; Bs = yuz.biciml(H); Kf = yuz.Kafa(Bs)
     for keep, kat, h, n, hs, ns in SERI:
         ada = (6e-6, 2e-5, 6e-5)[kat]; k = int(ns * s.PAY); is_ = s.kabuk(kat); is_ |= {'oyma': s.yariklar(p, keep, kat)} if hasattr(s, 'yariklar') else {}; dok(p, keep, is_, n + k - s.OYUK[kat], h, ada=ada, dikis=s.DIKIS[kat], agir=s.AGIR[kat])
         if hasattr(s, 'siperlik'): s.siperlik(p, keep, kat)
         elif hasattr(s, 'siper'): dok(p, keep, s.siper(kat), ns - k, hs, ada=ada, dikis=(3, 5, 20)[kat])
     s.ek(p)
-    kayislar(p, Kf); kadran(p, (0, 1.6060, -.0600), (0, -.12, -1)); return p
+    kayislar(p, Kf, Bs.W); kadran(p, (0, 1.6060, -.0600), (0, -.12, -1)); return p
 def kayis(H, ad): p = SPart(ad + '.kayis', H.rig); p.opt = {'ilk': 1, 'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}; s = MODEL[ad](); return K.kayis(p, lambda q: s.yuzey(q, 2) - s.SIRT * (1 - Y.yumrampa(np.abs(q[:, 0]), .020, .062)) * (q[:, 2] < 0), s.YOL, KULAK, KH, .0026)  # ensede kabarık sırtın üstünden gerilir
 PARTS = {k: (lambda H, k=k: kask(H, k)) for k in MODEL} | {k + '.kayis': (lambda H, k=k: kayis(H, k)) for k in MODEL} | BERE.PARTS
 KAYNAK = ('jf/heykel.py', 'gear/bere.py', 'gear/kabuk.py', 'gear/gozluk.py', 'gear/yuz.py', 'human/yuz.npz')
