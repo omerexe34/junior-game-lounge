@@ -21,6 +21,8 @@ import { liverySteps } from './livery.js';
 import { DESIGN } from './bike-art.js';
 import { STYLE, materials } from './paint.js';
 import { treadMap } from './wheel.js';
+import { lay } from './trick-shape.js';
+import { swing } from './whip-shape.js';
 
 export { PEDAL } from './bike-build.js';
 const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında pay kalır
@@ -89,7 +91,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     // planted: iki dingil de teker yarıçapı yüksekliğinde kalacak şekilde şasi çöker. Sert arkada fizik yine de HARDTAIL_SAG kadar esner: kadro ön dingil çevresinde kalkar
     if (!o.fs && sR && !planted) planar(chassis, Math.asin(sR * HARDTAIL_SAG / o.geo.wheelbase), axleF, axleF);
     else if (planted && (cF || cR)) { const h = o.Rr - o.R, w = Math.hypot(tmpA[0] - rear[0], tmpA[1] - rear[1]), a = Math.atan2(tmpA[0] - rear[0], tmpA[1] - rear[1]) + Math.asin(h / w); tmpB[0] = o.Rr; tmpB[1] = -w / 2; planar(chassis, a, rear, tmpB); } else chassis.identity();
-    if (table) chassis.multiply(about(_m, rest.bb, rest.Z, table));
+    if (table) chassis.multiply(lay(table)); if (last.swing) chassis.multiply(swing(last.swing, last.flat));
     const frame = B[BONE.frame].multiplyMatrices(chassis, about(_m, rest.H, rest.axis, whip)), front = B[BONE.steer].multiplyMatrices(chassis, about(_m, rest.H, rest.axis, steer));
     _m.makeTranslation(0, o.up[0] * slide, o.up[1] * slide); B[BONE.lowers].multiplyMatrices(front, _m); B[BONE.wheelF].multiplyMatrices(front, planar(_m, last.wheelF || 0, axleF, tmpA));
     const arm = B[BONE.arm];

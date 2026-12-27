@@ -30,7 +30,7 @@ export function createPlay({ accounts, rooms, max = 1500, day = null, flood: [fa
     const strike = () => { if (++strikes > 20) link.bye('bad'); };
     function hello(m) {
       if (m.v !== PROTOCOL) refuse('version', 400, { v: PROTOCOL }); const user = accounts.who(m.token) || refuse('auth'); if (typeof m.map !== 'string' || !/^[\w.-]{1,16}$/.test(m.map)) refuse('bad'); if (rooms.live() >= (day?.fresh(user) ? max * 0.6 : max) && !rooms.people.get(user.id)?.link) refuse('busy'); const full = day?.enter(user); if (full) refuse('day', 503, full);
-      rider = rooms.hello(user, { map: m.map, wear: readWear(m.wear), back: m.back === true, voice: m.voice === true, sky: m.sky === true, city: m.city === true, friends: m.friends, from }, link);
+      rider = rooms.hello(user, { map: m.map, wear: readWear(m.wear), back: m.back === true, voice: m.voice === true, sky: m.sky === true, city: m.city === true, rooms: m.rooms === true, friends: m.friends, from }, link);
     }
     function message(data) {
       if (!ws.open) return; heard = now(); if (++flood > most) return link.bye('flood'); if (data.length > LONG) return ws.close(1009, 'big');

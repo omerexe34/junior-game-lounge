@@ -67,8 +67,8 @@ export function createLab(W) {
    * Bir transfer denemesi: L m geriden, da kadar eğri, off kadar yana kaçık, v hızıyla. perfect: düzgün sürücü (hop: dudakta zıplar).
    * job: oyuncu bu transferi görev edinmiş. Yalnız ilk deneme sayılır. -> { ok, why, g }
    */
-  function attempt(t, level, { lo = DEFAULT_LOADOUT, L = 7, v = t.minSpeed, da = 0, off = 0, seed = 1, hop = false, perfect = false, tricks = true, jumps = true, job = false } = {}) {
-    const g = createGame(W, { level, lo }), P = g.P, s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), A = approach(t, L), as = Math.sin(A.yaw), ac = Math.cos(A.yaw), col = {}; let k = A.line?.side ? 0.5 : 1, x, y, z; // merdivenin başındaki kapı dar: oraya bakan oyuncu daha az kaçırır
+  function attempt(t, level, { lo = DEFAULT_LOADOUT, L = 7, v = t.minSpeed, da = 0, off = 0, seed = 1, hop = false, perfect = false, tricks = true, jumps = true, job = false, skill = null, late = null } = {}) {
+    const g = createGame(W, { level, lo, skill }), P = g.P, s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), A = approach(t, L), as = Math.sin(A.yaw), ac = Math.cos(A.yaw), col = {}; let k = A.line?.side ? 0.5 : 1, x, y, z; // merdivenin başındaki kapı dar: oraya bakan oyuncu daha az kaçırır
     for (;; k -= 0.2) { // yana kaçık başlangıç duvara denk geliyorsa kaçıklık azaltılır
       x = A.x + ac * off * k; z = A.z - as * off * k; y = ground.height(x, z, A.y + 0.5); ground.collide(x, z, 0.45, y + 0.35, y + 1.4, col);
       if (k <= 0 || !col.hit && Math.abs(y - A.y) < 0.6 && (A.line || rideable(x, y, z, t.from.x, t.from.z))) break;
@@ -80,9 +80,9 @@ export function createLab(W) {
       const e = d < -2.5 && A.line ? wrap(Math.atan2(near.x - P.pos.x, near.z - P.pos.z) - P.yaw) : wrap(t.from.yaw - line - P.yaw);
       return { pedal: d < 0.6 && (!v || P.speed < v), steer: P.airborne ? 0 : clamp(e * 4, -1, 1), jump: hop && tl < 0.4 && tl > 0.03 };
     }
-    let jumped = 0, end = 0, why = '';
+    let jumped = 0, end = 0, why = '', gone = false; // late: el dudaktan bu kadar sn önce zıplar (eksi: sonra); basınca zıplayan düzende basar, öbüründe bırakır
     for (let q = 0; q < 9; q += DT) {
-      const d = before(P.pos), i = perfect ? ideal(d) : drive(); if (!perfect && d > 1.5) i.jump = false; g.frame(i);
+      const d = before(P.pos), i = perfect ? ideal(d) : drive(); if (late !== null) { const tl = (-d - 0.6) / Math.max(2, P.speed) - late; i.jump = !gone && (P.rules.pop ? tl < 0 && tl > -0.15 : tl < 0.4 && tl > 0); if (tl < (P.rules.pop ? -0.15 : 0)) gone = true; } if (!perfect && d > 1.5) i.jump = false; g.frame(i);
       if (g.last('crash')) { why = g.last('crash').reason; break; } if (g.last('splash')) { why = 'deniz'; break; }
       if (g.log.some(e => e.k === 'transfer' && e.id === t.id)) { end += DT; if (end > 1.2) return { ok: true, g }; continue; }
       const l = g.last('land'); if (l && l.airTime > 0.3 && before(l.pos) > 1.6) { jumped += DT; if (jumped > 0.4) { why = 'kutu dışı'; break; } }
@@ -99,6 +99,14 @@ export function createLab(W) {
   function sloppy(t, level, n, { each, first = 0, ...opt } = {}) {
     const R = rng(99), why = {}; let ok = 0; for (let k = 0; k < first + n; k++) {
       const o = { da: R.range(-15, 15) * Math.PI / 180, off: R.range(-1.5, 1.5), v: t.minSpeed * R.range(0.7, 1.3), seed: 900 + k * 13, L: 7, ...opt }; if (k < first) continue;
+      const r = attempt(t, level, o); if (r.ok) ok++; else tally(why, r.why); each?.(r);
+    } return { ok, n, why };
+  }
+
+  /** Dudakta zıplamayı bilen ama eli şaşan sürücü: ±12° yön, 1,2 m yana, hızı en az hızın 0,75-1,3 katı. Kurmalı düzende Zıpla'yı 0,16 sn'ye dek erken ya da geç bırakır; basınca zıplayan düzende (kolay) heyecanla 0,6 sn'ye dek erken basar. -> { ok, n, why } */
+  function aimed(t, level, n, { each, first = 0, ...opt } = {}) {
+    const R = rng(41 + Math.round(Math.abs(t.from.x * 7 + t.from.z * 13))), why = {}; let ok = 0; for (let k = 0; k < first + n; k++) {
+      const o = { da: R.range(-12, 12) * Math.PI / 180, off: R.range(-1.2, 1.2), v: t.minSpeed * R.range(0.75, 1.3), late: level === 'kolay' ? R.range(-0.1, 0.6) : R.range(-0.16, 0.16), seed: 300 + k * 7, L: 7, jumps: false, tricks: false, ...opt }; if (k < first) continue;
       const r = attempt(t, level, o); if (r.ok) ok++; else tally(why, r.why); each?.(r);
     } return { ok, n, why };
   }
@@ -186,7 +194,7 @@ export function createLab(W) {
     }
     r.done = i; if (g.missions.chain) r.runs.push(g.missions.chain); return r;
   }
-  return { master, roam, descend, approach, attempt, can, sloppy, zone, race, errand, deliver, pick, session, rolling, finish, leave, trails };
+  return { master, roam, descend, approach, attempt, can, sloppy, aimed, zone, race, errand, deliver, pick, session, rolling, finish, leave, trails };
 }
 
 /** Oyuncunun 5-22 m önündeki, yolun en gerisindeki ok (yoksa -1). */

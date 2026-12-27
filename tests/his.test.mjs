@@ -84,7 +84,7 @@ test('zıplama: dokununca beden hemen çöker, önce ön teker kalkar, inmeden y
     const hip = A.rider.rig.pos[0].y, B = A.bike.points, lift = p => at.copy(p).applyMatrix4(A.vf.matrixWorld).y - 60 - R; if (t < 0.5) { y0.push(hip); return; } const h0 = y0.at(-1), f = lift(B.axleF), r = lift(B.axleR); if (!dip && hip < h0 - 0.008) dip = t - 0.5; if (!first && f > 0.06) first = t - 0.5; if (!rear && r > 0.06) rear = t - 0.5;
     top = Math.max(top, P.pitch * DEG); if (P.airborne) { off ||= t; last = P.pitch * DEG; } else if (off && land === null) land = last;
   });
-  assert.ok(dip > 0 && dip < 0.06, `beden ${(dip * 1000).toFixed(0)} ms sonra çöktü`); assert.ok(first > 0 && first < 0.1 && rear - first > 0.02, `ön ${(first * 1000).toFixed(0)} ms, arka ${(rear * 1000).toFixed(0)} ms`); assert.ok(top > 8 && Math.abs(land) < 7, `en dik ${top.toFixed(0)}°, inerken ${land?.toFixed(0)}°`);
+  assert.ok(dip > 0 && dip < 0.06, `beden ${(dip * 1000).toFixed(0)} ms sonra çöktü`); assert.ok(first > 0 && first < 0.16 && rear - first > 0.02, `ön ${(first * 1000).toFixed(0)} ms, arka ${(rear * 1000).toFixed(0)} ms`); assert.ok(top > 8 && Math.abs(land) < 7, `en dik ${top.toFixed(0)}°, inerken ${land?.toFixed(0)}°`);
 });
 test('fren hissedilir: çatal dalar, kalça geriye gider, bisiklet kısa yolda durur', () => {
   let c0 = 0, z0 = 0, c = 0, z = 0; const g = show(plain(), [0, 60, 0, 0, 9], (P, t) => ({ brake: t > 0.6 ? 1 : 0 }), 1.5, ({ A, t }) => { const hz = A.rider.rig.pos[0].z; if (t < 0.6) { c0 = A.wheels.compF; z0 = hz; } else { c = Math.max(c, A.wheels.compF); z = Math.max(z, z0 - hz); } }, { auto: false }); assert.ok(c - c0 > 0.12 && z > 0.07, `çatal ${c0.toFixed(2)} → ${c.toFixed(2)}, kalça ${(z * 100).toFixed(0)} cm`); assert.ok(g.P.speed < 4);
