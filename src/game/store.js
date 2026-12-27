@@ -1,4 +1,4 @@
-import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT, kamerali } from '../data/catalog.js';
 import { GIFTS, PACKS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
 import { SESLI } from '../audio/dost.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
@@ -93,7 +93,7 @@ export function repairSave(raw) {
     if (!['string', 'number', 'boolean'].includes(typeof v) || (typeof v === 'number' && !Number.isFinite(v)) || (CHOICES[k] && !CHOICES[k].includes(v))) continue;
     d.settings[k] = LIMITS[k] ? num(v, d.settings[k], ...LIMITS[k]) : v;
   }
-  d.settings.cam = Math.round(d.settings.cam); d.market = marketOf(raw.market); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
+  d.settings.cam = Math.round(d.settings.cam); if (d.settings.cam === 4 && !kamerali(d.loadout)) d.settings.cam = 0; /* Aksiyon görünümü takılı kamera ister (camera.js ACTION) */ d.market = marketOf(raw.market); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
   return d;
 }
 
