@@ -76,7 +76,7 @@ export function createTasks(ctx) {
       facts.replaceChildren(line(t(m.desc)), line(b != null ? t('Your best pay: {money}', { money: coins(b) }) : t('Ride fast for a tip'))); main.append(go(t('Go there'), () => start(m.id)));
       map = { box: [-115, -70, 80, 150], marks: [...doors.map(d => ({ x: d.x, z: d.z, kind: 'gecis' })), { x: m.x, z: m.z, kind: 'koli', on: true }] };
     }
-    one.classList.toggle('tek', !main.firstChild); one.classList.toggle('dizisiz', !strip.firstChild); if (map) piece.draw(map); strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    one.classList.toggle('tek', !main.firstChild); one.classList.toggle('dizisiz', !strip.firstChild); strip.classList.toggle('genis', !!strip.querySelector('.gbolge')); if (map) piece.draw(map); strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   /** Altı bölge: ad ve sayı. pick verilirse düğmedir. */
   function paintRegions(all, K, on, pick) {

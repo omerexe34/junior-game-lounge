@@ -19,7 +19,7 @@ export function createCoins(ctx) {
   }
   function draw() {
     const s = S(), g = s.daily(), sale = s.sale(); text(purse, s.rich ? '∞' + COIN : coins(s.purse));
-    days.replaceChildren(...GIFTS.map((m, i) => h('span' + (i === g.step ? '.simdi' : i < g.step ? '.var' : ''), { style: `--b:${i}` }, i === g.step ? h('b', null, num(m)) : null, h('small', null, String(i + 1)))));
+    days.replaceChildren(...GIFTS.map((m, i) => h('span' + (i === g.step ? '.simdi' : i < g.step ? '.var' : ''), { style: `--b:${i}` }, i === g.step ? h('b', null, coins(m)) : String(i + 1))));
     take.replaceChildren(g.ready ? ctx.btn('btn.yellow', t('Take {money}', { money: coins(g.money) }), () => got(s.takeDaily()), { 'data-focus': true }) : h('p.yarin', null, t('Next gift tomorrow: {money}', { money: coins(g.money) })));
     list.replaceChildren(...s.tasks().map((q, i) => h('div.is' + (q.paid ? '.var' : ''), null, h('b', null, t(q.name)), q.done && !q.paid ? ctx.btn('btn', t('Take {money}', { money: coins(q.money) }), () => got(s.takeTask(i))) : h('span', null, q.paid ? t('Done') : coins(q.money)), q.done ? null : ilerle(q.at / q.n).el)));
     const star = sale && byId[sale.star]; deal.replaceChildren(...(star ? [ctx.btn('firsat', [thumb(star.id), h('b', null, t(star.name)), h('small', null, sale.big ? t('Every bike is cheaper until Sunday night') : t('Until Sunday night')), h('span.oran', null, '-' + pct(sale.off(star.id))), h('strong', null, s.owned(star.id) ? t('Yours') : [h('s', null, num(star.price)), coins(s.cost(star.id))])], () => ctx.open('garage', star.id))] : []));

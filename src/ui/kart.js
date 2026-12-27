@@ -12,8 +12,8 @@ import { MEDAL_NAME, coin, wish } from './worldinfo.js';
  * Hiçbir şey beklenmez: GUARD'dan sonra düğmeler çalışır, sayım bitmeden çıkılabilir. Arkada dünya birkaç saniye daha yaşar (main.js).
  */
 const GUARD = 450, HIT = { gold: 0.94, silver: 0.42, bronze: 0.3 }, COUNT = [0.45, 1], ROWS = 4, SIDE = 0.27; // ms: sürerken ekrana basan parmak kartı kapatmasın; sn: madalyanın anı, sayımın en az ve en çok süresi; dökümdeki en çok satır; kameranın yana kayması (ekranın payı)
-/** Derecenin eki: İngilizcede 1st 2nd 3rd, öteki dillerde nokta. */
-const suffix = n => (lang() !== 'en' ? '.' : n > 3 && n < 21 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+/** Derecenin eki: İngilizcede 1st 2nd 3rd, öteki dillerde yalnız sayı: iri rakamın yanında tek nokta leke gibi durur. */
+const suffix = n => (lang() !== 'en' ? '' : n > 3 && n < 21 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
 export function createCard(ctx) {
   const rank = h('b'), nth = h('i'), place = h('div.kyer', null, rank, nth), name = h('h2'), value = h('b.kdeger'), aim = h('p'), note = h('p'), board = h('div.ksira.cizelge'), rows = h('div.kdokum'), next = h('p.kkumbara');
