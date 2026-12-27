@@ -25,7 +25,7 @@ export function createGallery(ctx) {
     const go = () => (v.paused ? v.play().catch(() => {}) : v.pause()); box.addEventListener('click', go); for (const e of ['play', 'pause']) v.addEventListener(e, () => box.classList.toggle('oynar', !v.paused)); v.addEventListener('timeupdate', () => { bar.style.transform = `scaleX(${Math.min(1, v.currentTime * 1000 / s.ms)})`; }); setTimeout(go); return box;
   }
   async function view(s) {
-    const b = await album().file(s.id); if (!b) return erase(s, true); open1 = s; free(); url = URL.createObjectURL(b); frame.replaceChildren(s.kind === 'video' ? player(url, s) : h('img', { src: url, alt: '', draggable: 'false' })); text(about, label(s)); told(s); sure = 0; text(drop, t('Delete')); drop.classList.remove('red'); keep.hidden = !ctx.files?.canKeep; share.hidden = !ctx.files?.canShare; paint();
+    const b = await album().file(s.id); if (!b) return erase(s, true); open1 = s; free(); url = URL.createObjectURL(b); frame.replaceChildren(s.kind === 'video' ? player(url, s) : h('img', { src: url, alt: '', draggable: 'false' })); text(about, label(s)); told(s); drop.hidden = about.hidden = false; sure = 0; text(drop, t('Delete')); drop.classList.remove('red'); keep.hidden = !ctx.files?.canKeep; share.hidden = !ctx.files?.canShare; paint();
   }
   const shut = () => { stop?.abort(); frame.replaceChildren(); open1 = null; paint(); };
   // --- Gönderme: film önce her telefonun açtığı en iyi hâline getirilir (game/film-hazir.js), sonra telefona geçer ---
@@ -41,7 +41,7 @@ export function createGallery(ctx) {
   const small = w => w.charAt(0).toLocaleLowerCase() + w.slice(1);
   /** Filmin gönderilecek hâli; oyuncu vazgeçtiyse null. */
   async function film(s, how) {
-    const F = ctx.tel.finish; hurry = false; for (;;) try { stop = new AbortController(); return await F.make(s, { quick: hurry, room: ctx.files.room(), signal: stop.signal, progress: bar, step: k => step(k === 'best' ? t('Making your film in full quality') : t('Getting your film ready'), k === 'best') }); } catch (e) { if (e.name === 'AbortError' && hurry && open1 === s) continue; if (e.name !== 'AbortError') say(t('This film is damaged')); return null; }
+    const F = ctx.tel.finish; hurry = false; for (;;) try { stop = new AbortController(); return await F.make(s, { quick: hurry, room: ctx.files.room(), signal: stop.signal, progress: bar, step: k => { const q = k === 'best' && F.state(s, ctx.files.room()); step(q ? t('Making your film in full quality') : t('Getting your film ready'), !!q); if (q?.sec) bar(0, q.sec); } }); } catch (e) { if (e.name === 'AbortError' && hurry && open1 === s) continue; if (e.name !== 'AbortError') say(t('This film is damaged')); return null; }
   }
   async function send(how) {
     if (busy || !open1) return; busy = true; const s = open1, video = s.kind === 'video', A = album(); if (video) { one.dataset.is = 'hazir'; work.hidden = false; for (const b of [share, keep, drop, full, about]) b.hidden = true; frame.querySelector('video')?.pause(); }
