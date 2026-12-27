@@ -9,7 +9,7 @@ import { clamp, smooth } from '../core/math.js';
 export const TURN = 1.5;
 /** Kumandanın istediği yan: + arka SOLA. Yansız istek ('whip': tuş, oyun kolu, Hareket düğmesi) yönü direksiyondan alır (game/physics.js). */
 export const SIDES = { 'whip:l': 1, 'whip:r': -1 };
-export const WHIP = { pitch: 0.4, roll: 0.56, y: 0.95, z: 0, up: 0.09, back: -0.02, counter: 0.5, tuck: -0.3, crank: 0.8, toe: 0.45 };
+export const WHIP = { pitch: 0.4, roll: 0.56, y: 0.95, z: 0, up: 0.09, back: -0.02, counter: 0.5, tuck: -0.3, crank: 0.95, toe: 0.45 };
 const q = new Quaternion(), r = new Quaternion(), v = new Vector3(), one = new Vector3(1, 1, 1), m = new Matrix4(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 /** Savruluşun payı 0..1 (işaretsiz). */
 export const swingK = s => clamp(Math.abs(s) / TURN, 0, 1.08);
@@ -27,6 +27,6 @@ export function swing(s, flat = 0) {
 
 /** Tam whip'te bedenin yeri (models/rider-pose.js): arka SOLA savrulurken yazılır, öbür yanda aynalanır. h: kalça göbeğin dinlenme yerinden, p/c/n: leğen, göğüs, baş açıları; e/k: dirsek ve diz yönleri (km: yarı yolda dıştaki diz üst borunun dışından dolaşır, kq payı), f: ayağın pedalda dönüşü (o: dıştaki, i: içteki yan). */
 export const WHIP_POSE = {
-  hx: 0.04, hy: 1.02, hz: -0.3, my: 0.88, ax: -0.02, ay: 0.12, az: -0.03, pp: 0.1, pr: 0.34, py: -0.3, cp: 0.12, cr: 0.14, cy: -0.3, np: 0.22, nr: 0, ny: 0,
-  eo: [0.5, -0.35, 0.8], ei: [0.9, 0.2, -0.6], ko: [-0.9, 0.35, 0.8], km: [1, 0, 0.5], kq: 0.7, ki: [1, 0, 0.2], fo: 1.1, fi: 0,
+  hx: 0.02, hy: 1.02, hz: -0.28, my: 0.86, ax: 0, ay: 0.05, az: -0.01, pp: 0.1, pr: 0.34, py: -0.3, cp: 0.12, cr: 0.14, cy: -0.3, np: 0.22, nr: 0, ny: 0,
+  eo: [0.5, -0.35, 0.8], ei: [0.9, 0.2, -0.6], ko: [-0.65, 0.57, 0.54], km: [0.75, 0.28, 1.4], kq: 0.42, ki: [1.4, -0.14, 0.64], fo: 1.1, fi: 0,
 };
