@@ -81,7 +81,7 @@ export function* buildSet(scene) {
   // mengene, yağdanlık, teneke, telsiz radyo
   add(box(0.14, 0.12, 0.2), 'paint', '#2f5f9c', [-1.35, 1.03, WALL + 0.6]); add(box(0.2, 0.08, 0.05), 'metal', '#8f959b', [-1.35, 1.12, WALL + 0.66]); add(box(0.2, 0.08, 0.05), 'metal', '#8f959b', [-1.35, 1.12, WALL + 0.74]); add(cyl(0.012, 0.012, 0.26), 'metal', steel, [-1.35, 1.02, WALL + 0.82], [0, 0, Math.PI / 2]);
   add(cyl(0.05, 0.06, 0.13), 'paint', '#d9a520', [-0.9, 1.03, WALL + 0.45]); add(cyl(0.004, 0.02, 0.17), 'metal', steel, [-0.87, 1.17, WALL + 0.45], [0, 0, -0.35]);
-  for (let i = 0; i < 4; i++) add(cyl(0.045, 0.045, 0.16), 'paint', ['#c72a78', '#12a0a8', '#f0ede4', '#1747a6'][i], [-0.66 + i * 0.12, 1.045, WALL + 0.3]);
+  for (let i = 0; i < 4; i++) add(cyl(0.045, 0.045, 0.16), 'paint', ['#e0622a', '#12a0a8', '#f0ede4', '#1747a6'][i], [-0.66 + i * 0.12, 1.045, WALL + 0.3]);
   add(box(0.34, 0.2, 0.12), 'paint', '#7a4b2c', [1.55, 1.065, WALL + 0.25]); add(cyl(0.065, 0.065, 0.02, 20), 'paint', '#e6dcc4', [1.47, 1.065, WALL + 0.312], [Math.PI / 2, 0, 0]); add(cyl(0.004, 0.004, 0.42, 6), 'metal', steel, [1.66, 1.36, WALL + 0.2], [0, 0, -0.3]);
   add(tor(0.09, 0.012, 6, 24), 'metal', '#8f959b', [0.55, 0.978, WALL + 0.42], [Math.PI / 2, 0, 0]); add(cyl(0.055, 0.045, 0.085, 18), 'paint', '#f4efe2', [0.25, 1.01, WALL + 0.5]);
   yield;
