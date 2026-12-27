@@ -29,7 +29,7 @@ BODY = K.fill(K.join(K.poly(*DIS, r=.004).difference(K.poly(*PENCERE, r=.0065)),
 
 # ---------------------------------------------------------------- arka üçgen
 REAR = K.fill(K.join(_P('-442,20 -430,35 -417,49 -403,57 -345,82 -299,97 -211,130 -134,155 -57,182 1,201 39,214 58,212 68,202 68,188 58,180 41,155 20,124 14,108 1,78 -7,51 -16,14 -26,-22 -40,-53 -57,-63 -76,-64 -172,-52 -276,-39 -357,-27 -418,-16 -440,-8 -455,4', .003).difference(_P('-413,16 -399,34 -365,47 -288,72 -211,99 -134,126 -76,145 -26,158 -14,155 -8,146 -22,101 -32,66 -45,32 -61,-2 -70,-10 -82,-14 -115,-14 -145,-9 -211,-3 -288,3 -365,7 -400,9', .004)), K.disc(P3, .0172), K.disc(P2, .0170), K.disc(ax, .0215)), .005)
-ROCK = K.hull((P4, .0140), (P3, .0185)); RWIN = [_P('29,263 47,269 65,221 42,216', .003)]; RPOC = [_P('24,287 37,291 40,276 27,271', .002)]
+ROCK = K.hull((P4, .0140), (P3, .0185)); _r = lambda k: P4 + (P3 - P4) * k; RWIN = [K.hull((_r(.37), .0058), (_r(.72), .0074))]; RPOC = [K.hull((_r(.235), .0032), (_r(.245), .0032))]
 
 def off(ps, ds):
     """Çizginin yukarı kaydırılmışı: noktalar ps, her birinde dik pay ds."""
@@ -188,7 +188,7 @@ def rock():
     """Üst kol: sele borusunun önünde dik duran siyah dövme çatal; ortası boydan pencereli, üstünde cep."""
     r = part('rock', 1.2); x = F.lerp_z([(P4[2] - .02, .0276), (P4[2] + .006, .0276), (P3[2] - .004, .0340), (P3[2] + .03, .0340)])
     side = S.union(slab(ROCK, -.0050, .0050, .0014), S.cyl(X(P3, -.0050), X(P3, .0054), .0140, round_=.0010), S.cyl(X(P4, -.0054), X(P4, .0058), .0138, round_=.0010), k=.0010); side = S.cut(side, *[slab(q, -.05, .05) for q in RWIN], *[slab(q, .0020, .05, .0004) for q in RPOC], k=.0012)
-    tie = slab(K.hull((_p('31,268')[0], .0050), (_p('44,272')[0], .0050)), -.028, .028, .0016); m = F.warp_x(side, lambda y, z: x(z), pad=.045).mirror(); r.add(M.solid(S.union(m, tie, k=.003), .0011, half=True), 'link'); F.pivot_cap(r, P4, .0332, .0118, 'ano'); washer(r, P3, .0386, .0408, .0112); return r
+    tie = slab(K.hull((_r(.305) - [0, 0, .003], .0042), (_r(.305) + [0, 0, .003], .0042)), -.028, .028, .0016); m = F.warp_x(side, lambda y, z: x(z), pad=.045).mirror(); r.add(M.solid(S.union(m, tie, k=.003), .0011, half=True), 'link'); F.pivot_cap(r, P4, .0332, .0118, 'ano'); washer(r, P3, .0386, .0408, .0112); return r
 
 
 PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}

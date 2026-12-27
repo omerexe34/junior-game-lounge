@@ -42,8 +42,9 @@ const S = {
     P1: [0.0470, 0.0260], P2: [0.0220, -0.0580], P3: [0.2100, 0.0450], P4: [0.3310, 0.0320], P5: [0.1290, -0.0300], P6: [0.2400, 0.1660] },
   yaman: { cs: 0.4605, bb: 0.3697, head: 0.130, fend: [97, 157], fork: 'dh40', shock: 'hx2', axleOn: 'arm', st: [[0.200, -0.0050], [0.300, 0.0040], [0.4445, -0.0565]], seat: [0.598, -0.122], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.0826, -0.0135], P2d: [0.0432, 0.0195], P3: [0.1636, -0.0040], P4: [0.1650, 0.1460], P5: [0.1960, 0.0360], P6: [0.3190, 0.2548] },
-  taklaci: { cs: 0.395, bb: 0.326, head: 0.112, fork: 'dj34', shock: 'hsl', axleOn: 'arm', st: [[0, 0.005], [0.316, -0.074]], seat: [0.425, -0.11], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
-    P1: [0.044, 0.032], P2d: [0.034, 0.030], P3: [0.228, -0.015], P4: [0.2808, -0.0206], P5: [0.228, -0.015], P6: [0.3094, 0.1534] },
+  // Salıncağı yoktur: amortisörü arka kolun kemeri iter (P2-P4 yalnız çizimi olmayan koşut bir çubuktur).
+  taklaci: { cs: 0.395, bb: 0.326, head: 0.112, tall: 0.019, fork: 'dj34', shock: 'hsl', axleOn: 'arm', shockOn: 'arm', st: [[0, 0.012], [0.085, 0.0175], [0.168, 0.004], [0.245, -0.021], [0.3521, -0.0570]], seat: [0.430, -0.088], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
+    P1: [0.0480, -0.0120], P2d: [0, 0], P3: [0.1100, -0.3949], P4: [0.1480, -0.0120], P5: [0.2150, -0.0880], P6: [0.2940, 0.1030] },
   // gap: 29'luk çatal 26'lık tekerin üstünde durur, köprüyle lastiğin arası açıktır (oyuncunun fotoğrafı). Tek dişli, zinciri kısa bir aktarıcı gerer.
   kaya: { bare: true, cs: 0.431, bb: 0.333, head: 0.116, gap: 0.079, fork: 'tr36', st: [[0, 0.004], [0.362, -0.1425]], seat: [0.441, -0.176], hub: 0.074, chainX: 0.052, crank: 0.17, ring: 32, cogs: [25, 22, 19, 17, 14, 13, 11], gear: 4 },
   // Kadrosu alçak, çatalı uzundur: 29'luk bacaklar 27.5'lik tekerin üstünde durur. Sele borusu göbeğin üstünde dik çıkıp geriye kırılır.
