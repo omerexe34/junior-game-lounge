@@ -24,7 +24,7 @@ def kisi(ad):
         if r['anahtar'] == k: return r
     from jf.insanyap import Insan
     from jf import donuk
-    t = time.time(); kim = KISILER[ad]; i = Insan(kim); r = dict(anahtar=k, ad=ad, boy=i.boy, renk=kim['renk'], piv=i.O.piv, yuz=i.yuzkaro(YUZ, YUZ), kad=[i.kademe(q) for q in range(4)], donuk=donuk.kademeler(i)); os.makedirs(PARCA, exist_ok=True); pickle.dump(r, open(yol + '.yeni', 'wb')); os.replace(yol + '.yeni', yol); print(f'{ad}: {time.time() - t:.1f} sn', flush=True); return r
+    t = time.time(); kim = KISILER[ad]; i = Insan(kim); r = dict(anahtar=k, ad=ad, boy=i.boy, renk=kim['renk'], piv=i.O.piv, yuz=i.yuzkaro(YUZ, YUZ), kad=[i.kademe(q) for q in range(4)], donuk=donuk.kademeler(i, ad)); os.makedirs(PARCA, exist_ok=True); pickle.dump(r, open(yol + '.yeni', 'wb')); os.replace(yol + '.yeni', yol); print(f'{ad}: {time.time() - t:.1f} sn', flush=True); return r
 
 
 # ---- doku
