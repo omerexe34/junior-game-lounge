@@ -188,6 +188,7 @@ export class Pose {
    * Hareket bir duruş değil bir olaydır: gövde önce toplanır, açılırken biraz taşar, tuttukça açılmayı sürdürür, baş inişe döner. Taşma ve büyüme yalnız açık hareketlerde (OPEN); ötekilerde beden bisiklete değerdi.
    */
   trick(id, k, p, land) {
+    if (id === 'nohander' || id === 'onehand') k = Math.max(0, k * 1.22 - 0.22); // el, hareket bitmeden elciğe varmış olur
     const top = this.top, e = k * (1 + (OPEN[id] || 0) * (0.13 * Math.exp(-5 * top) * Math.sin(12 * top) + 0.08 * smooth(0, 0.6, top)));
     const P = p.bike.points, bb = this.bb, gr = this.gr, m = (n, v, q = e) => this.mix(n, v, q), mb = (n, v, q = k) => this.mixB(n, v, q), wave = Math.sin(this.time * 9) * 0.02, off = Math.min(1, k * 5), fast = Math.min(1, k * 1.9);
     if (id === 'barspin' || id === 'xup') for (let s = 0; s < 2; s++) { const u = smooth(0, 0.12, (s ? P.pedalR : P.pedalL).z - P.bb.z); m('fb' + s, 0.055 * u, fast); m('fw' + s, 0.1 + 0.12 * u, fast); } // öndeki ayak pedalda geriye kayar: dönen lastik burnuna değmez
