@@ -95,7 +95,7 @@ export function createGarage(ctx) {
   }
   /** Yuvaya takılabilecekler: elindekiler önce (kendisininki, aldıkları, öteki bisikletlerinin fabrika parçaları), sonra dükkândakiler ucuzdan pahalıya. */
   function parts() {
-    const b = bike(), frame = L().frame, plain = byId[plainOf(slot)], seen = new Map(), own = !frame && byId[FACTORY[slot]] && stock(b, slot).id === FACTORY[slot] ? twin({ ...byId[FACTORY[slot]], from: b.id, slot }) : '';
+    const b = bike(), frame = L().frame, plain = byId[plainOf(slot)], seen = new Map(), same = byId[`${FACTORY[slot]}.${b.id}`], own = !frame && same ? twin(same) : '';
     for (const i of store().spares(b.id, slot)) if (i.from && i.from !== b.id) { const k = twin(i), had = seen.get(k); if (k !== own && (!had || !on(had.id) && (on(i.id) || i.worth > had.worth))) seen.set(k, i); }
     const list = frame ? ITEMS.filter(i => i.slot === slot && fits(i, b) && (i.price > 0 || i === plain && !NEED.includes(slot))) : choices(b, slot); for (const i of store().spares(b.id, slot)) if (!i.from && !list.includes(i) && stock(b, slot) !== i) list.push(i);
     const rank = i => (i === plain || i.id === FACTORY[slot] ? 0 : mine(i) ? 1 : 2); return list.concat(...seen.values()).sort((p, q) => rank(p) - rank(q) || p.price - q.price);
@@ -122,7 +122,7 @@ export function createGarage(ctx) {
   function build(id) { desk = id; fresh = null; go('parca'); }
   /** Tezgâhtaki tamamlandıysa binilen o olur ve yere iner. */
   function done() { if (!desk || gaps().length) return false; const id = desk; if (!store().equip(id)) return false; desk = null; fresh = id; go('parca'); ctx.buzz(40); return true; }
-  const names_ = list => list.map(nameOf).join(', ');
+  const listed = list => list.map(nameOf).join(', ');
 
   const locked = i => !mine(i) && !store().open(i), price = i => { const c = store().cost(i.id); return h('span.fiyat' + (store().purse < c ? '.az' : ''), null, i.slot === 'bike' && c < i.price && h('s', null, num(i.price)), num(c)); };
   /** Gözün alt satırı: takılı, senin, kilitli ya da fiyatı. */
@@ -158,13 +158,13 @@ export function createGarage(ctx) {
   /** Seçilenin künyesi: adı, en önemli tek söz, sayıları. Yapılacak bir şey yoksa düğmesi de yoktur. */
   function describe() {
     const wall = WALLS[slot], i = wall ? bike() : byId[sel], D = store().data, own = mine(i), here = wall || on(i.id), off = here && !wall && bare(slot), fit = wall || suits(i), shop = slot === 'bike' && !own, item = shop && form === 'frame' && byId[frameOf(i.id)] || i, price = own || wall ? 0 : store().cost(item.id), chk = own || wall ? { ok: true } : store().canBuy(item.id), high = (i.level || 1) > D.level;
-    const miss = wall ? gaps() : slot === 'bike' && own ? store().needs(i.id) : [], from = !wall && isPart(slot) && own && (i.from || store().origin(i.id)), loose = item !== i || miss.length > 0; twins.hidden = !shop || !byId[frameOf(i.id)]; if (!twins.hidden) twins.replaceChildren(...[['full', t('Complete'), i.id], ['frame', t('Frame only'), frameOf(i.id)]].map(([k, name, id]) => ctx.btn('seg', [name, h('small', null, coins(store().cost(id)))], () => { form = k; show(); render(); }, { 'aria-pressed': form === k })));
+    const miss = wall ? gaps() : slot === 'bike' && own ? store().needs(i.id) : [], from = !wall && isPart(slot) && own && (i.from || store().origin(i.id)), loose = item !== i || miss.length > 0; twins.hidden = !shop || !byId[frameOf(i.id)]; if (!twins.hidden) twins.replaceChildren(...[['full', t('Complete'), i.id], ['frame', t('Frame only'), frameOf(i.id)]].map(([k, name, id]) => ctx.btn('seg', [name, h('small', null, coins(store().cost(id)))], () => { form = k; show(); render(); if (!ctx.touch) twins.querySelector('[aria-pressed=true]')?.focus(); }, { 'aria-pressed': form === k })));
     const [name, tone = i.tone && t(i.tone)] = wall && slot === 'surucu' ? [t('Your gear')] : fullName(i, true).split(', '), big = (cls_, label, fn, ...rest) => ctx.btn(cls_, [h('b', null, label), ...rest], fn, { 'data-focus': true }), desc = i.desc && slot !== 'surucu' ? t(i.desc) : ''; text(title, name); cls(title, 'uzun', name.length > 17); cls(label, 'boylu', name.length > 23 || loose); cls(lead, 'eksigi', miss.length);
     // Kamera yalnız tam kaska takılır: açık kaskta raf bunu söyler ve tam kasklara götürür. Alınan kamera sahibinde bekler
     const open = slot === 'camera' && worn(L(), 'helmet').style !== 'full', full = open && (own ? big : ctx.btn)(own ? 'ok' : 'btn', t('Full face helmets'), () => go('helmet', (range('helmet', bike()).filter(q => q.style === 'full').sort((a, b) => store().owned(b.id) - store().owned(a.id))[0]).id));
     // Takılı kameranın neyi çektiği burada da değişir (Settings > Camera ile aynı ayar): ekranı mı, çenenin gördüğünü mü
     const chin = D.settings.kayit === 'kask', films = slot === 'camera' && !open && !!off && !!ctx.kask?.rec.type && ctx.btn('btn', chin ? t('Film what I see') : t('Film from the chin'), () => { store().setting('kayit', chin ? 'gor' : 'kask'); describe(); });
-    const say = open ? t('Needs a full face helmet') : films ? (chin ? t('Films from the chin') : t('Films what you see')) : loose && slot !== 'surucu' ? (miss.length ? t('Missing: {parts}', { parts: names_(miss) }) : t('You fit: {parts}', { parts: names_(NEED.filter(k => k !== 'shock' || i.geo.shock)) })) : from && from !== bike().id ? t('From the {bike}', { bike: t(byId[from].name) }) : !fit ? t('Fits: {bikes}', { bikes: (i.fits || []).map(c => CLASS[c]).join(', ') }) : tone || '';
+    const say = open ? t('Needs a full face helmet') : films ? (chin ? t('Films from the chin') : t('Films what you see')) : loose && slot !== 'surucu' ? (miss.length ? t('Missing: {parts}', { parts: listed(miss) }) : t('You fit: {parts}', { parts: listed(NEED.filter(k => k !== 'shock' || i.geo.shock)) })) : from && from !== bike().id ? t('From the {bike}', { bike: t(byId[from].name) }) : !fit ? t('Fits: {bikes}', { bikes: (i.fits || []).map(c => CLASS[c]).join(', ') }) : tone || '';
     text(lead, say || desc); text(more, i.slot === 'bike' && (slot === 'bike' || slot === 'parca') ? specs(i) : say ? desc : ''); lead.hidden = !lead.textContent; more.hidden = !more.textContent;
     const facts = !wall && fit && FACTS[slot] ? FACTS[slot](worn(preview(), slot), bike()) : [];
     chart.replaceChildren(...(fit && !loose ? figures(slot, L(), preview()) : []).map(([name, a, b]) => h('div', null, h('span', null, name), sayi(num(b), '', a !== b && (b > a ? '+' : '-') + num(Math.abs(b - a))))), ...facts.map(([name, n, unit]) => h('div', null, h('span', null, name), sayi(typeof n === 'number' ? num(n) : n, unit)))); chart.hidden = !chart.childElementCount;

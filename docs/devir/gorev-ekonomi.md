@@ -86,7 +86,7 @@ Toplam 66.450. Arananlar: en iyi karbon tam yüz kask yaklaşık 600 $, en iyi �
 | kasirga | 8.900 | 5.300 (%60) | 6.155 | 79 / 86 | 7.005 |
 | kackar | 9.500 | 5.700 (%60) | 6.145 | 79 / 88 | 7.125 |
 
-Ucuz bisikletlerde (ilk yedi) kadroyu parayla donatmak komplesinden pahalıdır, kadro orada elindeki parçalar içindir. Pahalılarda eşdeğer kurulum %10-25 ucuzdur; karşılığında komplesinin fabrika parçaları gelmez, başka bisiklete takılamaz.
+Ucuz bisikletlerde (ilk yedi) kadroyu parayla donatmak komplesinden pahalıdır, kadro orada elindeki parçalar içindir. Pahalılarda eşdeğer kurulum %14-25 ucuzdur; karşılığında komplesinin fabrika parçaları gelmez, başka bisiklete takılamaz.
 
 **Coin paketleri** (etiketler aynı kaldı): `coins_s` 400 = 0,99 $ / 29,99 TL; `coins_m` 1.000 = 1,99 $ / 59,99 TL; `coins_l` 3.000 = 4,99 $ / 129,99 TL; `coins_xl` 7.500 = 9,99 $ / 249,99 TL. En pahalı bisiklet parayla 13,97 $ / 369,97 TL (eskiden 189,98 TL). Kimlik artık miktarı söylemez: mağazada bir kez açılan kimlik değişmez, miktar değişebilir. En küçük fiyatların mağazada kabul edildiği Play Console'da doğrulanır.
 
