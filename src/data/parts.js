@@ -9,7 +9,7 @@
 /** Bisikletin sınıfı: çift taçlı iniş, uzun yollu enduro, patika, kısa yollu dirt. */
 export const partClass = ({ geo: g }) => (g.fork === 'dual' ? 'dh' : g.travelF > 0.155 ? 'enduro' : g.travelF > 0.11 ? 'trail' : 'dirt');
 /** Parça bu bisiklete olur mu? Arkası sert bisiklete amortisör takılmaz. */
-export const fits = (item, bike) => (!item.fits || item.fits.includes(partClass(bike))) && (item.slot !== 'shock' || !!bike.geo.shock) && !item.skip?.includes(bike.id); // skip: kutusu o kadroya giren amortisör
+export const fits = (item, bike) => (!item.fits || (item.slot === 'fork' && bike.geo.forks || [partClass(bike)]).some(c => item.fits.includes(c))) && (item.slot !== 'shock' || !!bike.geo.shock) && !item.skip?.includes(bike.id); // skip: kutusu o kadroya giren amortisör
 
 /** Aynı parçanın iki rengi mi? Garajda tek kancada asılıdır, ikinci rengi ucuzdur (game/store.js cost). */
 export const sameModel = (a, b) => a.slot === b.slot && a.name === b.name;

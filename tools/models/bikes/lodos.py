@@ -50,7 +50,15 @@ def shell():
     return S.cut(core, S.slab(EYE, -.0163, .0163, .0010), S.cyl(P6 + SHOCK * .0175, P6 + SHOCK * .1950, .0322, round_=.0070), k=.0016)
 
 
-BODY = shell()
+def yatak(B):
+    """Hazne yatağı: yol boyunca amortisörle inen hazne alt borunun sırtındaki derin oluğa girer; borunun iki yanağı durur, yandan çizgi değişmez. Dükkândaki amortisörlerin haznesi de sığar."""
+    izler = []
+    for q in o.sweep[2:]:
+        e = np.array([0, *q['P5']]); d = M.unit(e - P6); n = V(0, -d[2], d[1]); izler.append(S.cyl(e - d * .030 + n * .0420, e - d * .0990 + n * .0420, .0190, round_=.0060))
+    return S.cut(B, S.union(*izler, k=.010), k=.0050)
+
+
+BODY = yatak(shell())
 def surf(y, z, e):
     """Gövdenin yan yüzünde (göbeğe göre) y, z noktası ile normali."""
     x = np.linspace(.07, 0, 700); q = np.column_stack([x, np.full(700, y + B2[0]), np.full(700, z + B2[1])]); c = q[max(int(np.argmax(BODY.fn(q) < 0)) - 1, 0)]; n = M.unit(S.grad(BODY, c[None])[0]); return c * [e, 1, 1], n * [e, 1, 1]

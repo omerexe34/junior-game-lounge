@@ -172,10 +172,10 @@ def mouth(p, y, r0=18.6, r1=14.3):
     rounds(p, [(r0, y - .4), (r0 - .8, y + 1.0), (17.0, y + 1.4), (17.0, y + 2.4), (16.2, y + 3.0)], [(r0, y - .4), (17.2, y + 1.6), (r1, y + 3.2)], 'ano', 0, (36, 20, 12, 7)); p.add(lathe([(16.3, y + 2.9), (16.0, y + 3.6), (r1, y + 3.6)], O, Y, 34), 'rubber', L0); p.add(lathe([(16.4, y + 2.8), (r1, y + 3.4)], O, Y, 20), 'rubber', L1)
 
 
-def gauge(p, r, y0, step=7.5, font='ince'):
-    """Koyu gövdedeki beyaz çökme cetveli: iki yanda çizgiler ve yüzdeler."""
+def gauge(p, r, y0, step=7.5, font='ince', ters=True):
+    """Koyu gövdedeki beyaz çökme cetveli: iki yanda çizgiler ve yüzdeler. ters: mil yanındaki boruda yazı döner."""
     g = many(*[many(rect(i * step - .32, -2.6, i * step + .32, 2.8), moved(word(font, f'{(i + 1) * 10}', 2.5, .04), i * step + 3.4, 1.6)) for i in range(4)], moved(word(font, 'SAG %', 2.5, .06), 11, -5.4))
-    g = shapely.affinity.scale(moved(g, -13, 0), -1, -1, origin=(0, 0))  # mil gövdeye karşıdan bakar: yazı hava kutusununkiyle aynı yöne okunsun
+    k = -1 if ters else 1; g = shapely.affinity.scale(moved(g, -13, 0), k, k, origin=(0, 0))  # mil gövdeye karşıdan bakar: yazı hava kutusununkiyle aynı yöne okunsun
     for s in (1, -1): wrap(p, g, r, y0 + 13, s * 78, 'label', 0, lift=.3, near=True)
 
 

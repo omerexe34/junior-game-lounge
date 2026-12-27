@@ -100,10 +100,15 @@ TU, TM = (.24, .50, .70, .90), (.36, .62)
 _yay = lambda r, a, c, n=30: [(o.bb[1] + r * np.sin(t), o.bb[2] + r * np.cos(t)) for t in np.radians(np.linspace(a, c, n))]
 TACO = yumusat(shapely.Polygon(_yay(.0735, -108, -12) + _yay(.0480, -12, -108)), .004, .004)  # aynakolun altındaki darbe siperi
 
+BC = [_yay(.0608, a, a, 1)[0] for a in (-88, -32)]
+BAG = yumusat(shapely.unary_union([F.disc2(o.bb, .0285), *[K.hull((*o.bb[1:], .0150), (*q, .0075)) for q in BC]]), .006, .002).difference(F.disc2(o.bb, .0222))
+
 
 def donanim(f):
     """Göbek kapakları, iki dış hat ve kelepçeleri, alt boruda perçin somunlar."""
-    gobek_kapak(f, o, HALF, .0218); hortum(f, FREN, .0030); f.add(M.sweep(VITES, .0028, 10, caps=True), 'rubber'); f.add(M.plate(TACO, -CX + .0070, -CX + .0115, .0010), 'plastic'); g = M.Part('k')
+    gobek_kapak(f, o, HALF, .0218); hortum(f, FREN, .0030); f.add(M.sweep(VITES, .0028, 10, caps=True), 'rubber'); f.add(M.plate(TACO, -CX + .0070, -CX + .0115, .0010), 'plastic')
+    f.add(M.plate(BAG, -CX + .0092, -HALF - .0002, .0008), 'ano')                                                    # siperin ayağı: göbeğin ağzına geçen halka ile iki kol, sipere iki cıvatayla
+    for q in BC: f.add(M.bolt(X([0, *q], -CX + .0070), (-1, 0, 0), .0042, h=.0018, kind='flat', seg=14), 'steel', 1); g = M.Part('k')
     for t in TU: kilavuz(g, UST, t, 52, r=.0027)
     for t in TM: kilavuz(g, SSL, t, 100, r=.0027)
     f.merge(g); f.merge(g, np.diag([-1., 1, 1]))  # kelepçeler iki yanda aynıdır

@@ -2,7 +2,7 @@
 from parts.shocks_ortak import *
 
 SZ, VZ = 41.5, 45.0  # hazne eksenleri: Super Duplex, Vivant
-PIG = {'sdc': (44.5, SZ), 'sda': (44.5, SZ), 'vvc': (49.0, VZ), 'vva': (49.0, VZ)}; CAN = {'sda': 78.0, 'vva': 72.0}
+PIG = {'sdc': (44.5, SZ), 'sda': (44.5, SZ), 'vvc': (49.0, VZ), 'vva': (49.0, VZ)}; CAN = {'sda': 78.0}
 SEAT = {'sdc': (56.0, 33.0, 160.0), 'vvc': (57.0, 33.0, 158.0)}
 SPR = {'sdc': dict(L=160.0, R=21.6, r=4.5, turns=6.6, phase=4.67), 'vvc': dict(L=158.0, R=21.5, r=4.8, turns=6.2, phase=0.89)}
 
@@ -60,14 +60,25 @@ def vvc_body():
 
 
 def vva_body():
-    """Vivant havalı: başta en geniş, sona doğru basamakla incelen çok büyük hava kutusu."""
-    p = M.Part('vva.body'); p.opt = {'scale': .5}; f, cut = vv_head([(12.6, 5), (14.2, 11), (17.2, 15.6), (17.2, 24)], 30); cast(p, f, cut); shoulder(p, [(16.2, 14.4), (17.5, 15.6), (19.3, 18.4), (21.5, 21.8), (22.4, 25.0), (22.4, 32.6)]); vv_dials(p, -8.0); tank(p, VZ, 16.8, 26.5, 72.6, (31.0, 34.2)); valve(p, 26.0, 18.6)
-    hi = [(21.8, 32.4), (21.8, 33.2), (22.9, 33.6), (24.4, 35.8), *rings(24.6, (36.8, 68, 98.4)), (24.0, 100.4), (22.4, 103.0), (21.8, 104.6), (21.8, 113.4), (21.3, 114.0), (21.3, 115.0), (21.8, 115.6), (21.8, 121.4), (20.6, 123.4), (17.6, 124.0)]
-    rounds(p, hi, [(22.4, 32.6), (24.6, 36.0), (24.7, 70), (24.7, 99.6), (21.9, 104), (21.9, 121.6), (20.4, 124), (17.6, 124)], 'shock', 0, (46, 25, 15, 8), lo1=[(21.8, 32.4), (22.9, 33.6), (24.6, 36.4), *rings(24.6, (40, 70, 98.6)), (21.8, 104), (21.8, 121.4), (20.6, 123.4), (17.6, 124)])
-    rounds(p, [(21.8, 105.4), (22.15, 105.6), (22.15, 112.2), (21.8, 112.4)], [(22.4, 105.2), (22.4, 112.6)], 'shockC', 0, (44, 24, 14, 0), keep=3); p.add(lathe([(19.7, 123.6), (19.3, 125.4), (18.0, 126.0), (17.8, 124)], O, Y, 36), 'rubber', L0); mouth(p, 123.8); return p
+    """Vivant havalı: dövme baş, haznesi yanında; altından çıkan ince siyah boru öbür uçtaki kutunun içine girer. Ucu içe daralır: dipte kutunun gözüne sığar."""
+    p = M.Part('vva.body'); p.opt = {'scale': .5}; f, cut = vv_head([(12.6, 5), (14.2, 11), (17.2, 15.6), (17.2, 24)], 30); cast(p, f, cut); vv_dials(p, -8.0); tank(p, VZ, 16.8, 26.5, 72.6, (31.0, 34.2)); r = 15.0
+    rounds(p, [(16.4, 23.6), (18.0, 24.2), (18.0, 27.0), (17.2, 27.8), (17.2, 28.8), (18.0, 29.4), (18.0, 30.6), (17.2, 31.2), (r, 31.4)], [(16.6, 23.6), (18.0, 25), (18.0, 30.6), (r, 31.4)], 'ano', 0, (34, 18, 12, 7))
+    rounds(p, [*rings(r, (31.2, 60, 100, 138.5)), (7, 141.5), (0, 141.5)], [(r, 31.2), (r, 84), (r, 138.5), (7, 141.5), (0, 141.5)], 'shaft', 0, (38, 20, 13, 7)); gauge(p, r, 63, ters=False); return p
 
 
 # ---------------------------------------------------------------- mil yanı
+def vva_shaft():
+    """Hava kutusu mil gözüne bağlıdır (aslındaki gibi): çift kırmızı tekerin üstünde dar dip kovanı, basamakla genişleyen iri kutu, ağzında kırmızı halka ve keçe."""
+    p = M.Part('vva.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 13.6)
+    for i in range(2): rebound(p, 13.6 - .9 * i, 14.6 + 3.0 * i, n=14, h=2.7)
+    rounds(p, [(12.4, 20.0), (15.8, 20.8), (18.4, 22.6), (19.4, 24.8), *rings(19.4, (25.6, 33.0)), (18.8, 33.6), (18.8, 34.6), (19.4, 35.2), (19.4, 41.6), (20.4, 42.4), (22.6, 43.8), (24.0, 45.8), (24.4, 48.2)], [(12.6, 20.0), (18.6, 23), (19.4, 25.6), (19.4, 41.8), (24.4, 47.6)], 'ano', 0, (44, 24, 14, 8), crease=30)
+    rounds(p, [(24.4, 48.0), *rings(24.6, (49.0, 72, 97.4)), (24.0, 98.6), (23.4, 98.9)], [(24.4, 48.0), (24.6, 70), (24.6, 97.4), (23.4, 98.9)], 'shock', 0, (46, 25, 15, 8))
+    rounds(p, [(23.2, 98.7), (23.7, 98.9), (23.7, 101.9), (23.2, 102.1)], [(23.8, 98.8), (23.8, 102.0)], 'shockC', 0, (44, 24, 14, 8), keep=4)
+    rounds(p, [(23.4, 101.9), (24.0, 102.2), (24.0, 105.0), (22.6, 107.0), (18.4, 107.6), (18.2, 108.6), (16.8, 109.0)], [(23.8, 102.0), (23.8, 105.2), (15.2, 108.8)], 'ano', 0, (44, 24, 14, 8), crease=30); p.add(lathe([(17.4, 108.6), (17.2, 109.8), (16.2, 110.4), (15.1, 109.8)], O, Y, 36), 'rubber', L0)
+    valve(p, 38.0, 18.0)
+    for s in (1, -1):
+        for g, a, mat, *up in [(fit(word('rox', 'VIVANT', 14.5, .03), 43), 78, 'label'), (mark('rokko', 5.2), 103, 'label'), *plate(7.0, 40, 119)]: wrap(p, moved(shapely.affinity.scale(g, -1, -1, origin=(0, 0)), 0, 0), 24.6, 73.4, s * a, mat, 0, bool(up) and mat != 'label' or a == 78, lift=up[0] if up else .12)
+    return p
 
 
 def sdc_shaft(): return coil_side('sdc', 1, 33.0, 8, 15, [(12.6, 36.5), (13.0, 39.1), (12.2, 41.9), (12.6, 43.9), (11.8, 47.1), (9.2, 48.9), (7.1, 49.1)], [(12.8, 36.5), (12.2, 46.5), (6.8, 49.1)], None)
@@ -75,7 +86,6 @@ def vvc_shaft(): return coil_side('vvc', 2, 33.0, 5, 24, [(13.0, 36.6), (13.4, 4
 
 
 def sda_shaft(): p = air_shaft('sda', 14.4, 18.0, 128, 13.2, True, teeth=16); gauge(p, 14.4, 35); return p
-def vva_shaft(): p = air_shaft('vva', 15.0, 18.8, 128, 13.6, True, wheels=2, teeth=14); gauge(p, 15.0, 36.5); return p
 
 
 # ---------------------------------------------------------------- yay ve baskılar
@@ -103,10 +113,9 @@ W_ = lambda s, h, t=.05: word('ince', s, h, t)
 def sd_pig(name): return pig_print(name, [(fit(mark('rokko', 7.2), 34), 68, 'label'), (fit(W_('SUPER DUPLEX', 3.9), 34), 94, 'label'), (fit(W_('ULTIMATE', 3.9, .14), 34), 114, 'shockC')])
 def vv_pig(name): return pig_print(name, [(fit(word('rox', 'VIVANT', 8.6, .04), 35), 68, 'label'), (mark('rokko', 3.8), 95, 'label'), *plate(5.4, 34, 115)])
 def sda_can(): return can_print('sda', 22.8, [(fit(mark('rokko', 14), 57), 66, 'label'), (fit(W_('SUPER DUPLEX', 6.4), 57), 97, 'label'), (fit(W_('ULTIMATE', 6.0, .16), 57), 116, 'shockC')])
-def vva_can(): return can_print('vva', 24.6, [(fit(word('rox', 'VIVANT', 17, .03), 60), 72, 'label'), (mark('rokko', 6.0), 102, 'label'), *plate(8.4, 50, 122)])
 
 
 KIND = {'sdc': 'coil', 'sda': 'air', 'vvc': 'coil', 'vva': 'air'}
 PARTS = {'sdc.body': sdc_body, 'sdc.shaft': sdc_shaft, 'sdc.spring': lambda: spring('sdc'), 'sdc.yazi': lambda: wire('sdc', '450x65'), 'sdc.yazih': lambda: sd_pig('sdc'), 'sda.body': sda_body, 'sda.shaft': sda_shaft, 'sda.yazih': lambda: sd_pig('sda'), 'sda.yazik': sda_can,
-         'vvc.body': vvc_body, 'vvc.shaft': vvc_shaft, 'vvc.spring': lambda: spring('vvc'), 'vvc.yazi': lambda: wire('vvc', '500x75'), 'vvc.yazih': lambda: vv_pig('vvc'), 'vva.body': vva_body, 'vva.shaft': vva_shaft, 'vva.yazih': lambda: pig_print('vva', [(mark('rokko', 7.6), 70, 'label'), *plate(5.8, 34, 103)]), 'vva.yazik': vva_can}
-SCENE, OCCLUDERS, META = shop(KIND, SEAT, PIG, CAN)
+         'vvc.body': vvc_body, 'vvc.shaft': vvc_shaft, 'vvc.spring': lambda: spring('vvc'), 'vvc.yazi': lambda: wire('vvc', '500x75'), 'vvc.yazih': lambda: vv_pig('vvc'), 'vva.body': vva_body, 'vva.shaft': vva_shaft, 'vva.yazih': lambda: pig_print('vva', [(mark('rokko', 7.6), 70, 'label'), *plate(5.8, 34, 103)])}
+SCENE, OCCLUDERS, META = shop(KIND, SEAT, PIG, CAN, INTO=('vva',))

@@ -43,7 +43,9 @@ def frame():
     for z, u_ in ((254, 440), (307, 474)):                                                                               # üst borunun altındaki iki alet yuvası
         c = p(z, u_); f.add(M.rod(c + V(0, .004, 0), c - V(0, .0030, -.0018), .0068, seg=18, chamfer=.0006), 'paint', 1); f.add(M.bolt(c - V(0, .0030, -.0018), V(0, -.84, .54), .0046, h=.0022, kind='dome', seg=14), 'steel', 1)
     for z, u_ in ((152, 91), (184, 149)):                                                                                # alt borunun sırtındaki matara cıvataları
-        c = p(z, u_); n = V(0, .47, -.88); f.add(M.rod(c - n * .006, c + n * .0014, .0072, seg=18, chamfer=.0006), 'paint', 1); f.add(M.bolt(c + n * .0014, n, .0050, h=.0026, kind='dome', seg=14), 'steel', 1)
+        n = V(0, .47, -.88); c = p(z, u_)
+        for _ in range(12): c = c - n * float(DT(c[None])[0])                                                             # yuvası borunun yüzüne oturur
+        f.add(M.rod(c - n * .006, c + n * .0026, .0072, seg=18, chamfer=.0006), 'paint', 1); f.add(M.bolt(c + n * .0026, n, .0050, h=.0026, kind='dome', seg=14), 'steel', 1)
     Q.badge(f, o, S.cyl(h(0), h(L), .0254), L * .50, shapely.Polygon([(-.0125, .021), (.0125, .021), (.0125, -.008), (0, -.021), (-.0125, -.008)]).buffer(.002), shapely.Polygon([(-.0095, .017), (-.0035, .017), (0, .001), (.0035, .017), (.0095, .017), (.0020, -.0150), (-.0020, -.0150)]).buffer(.0004), 'ano', 'alloy')
     return f
 

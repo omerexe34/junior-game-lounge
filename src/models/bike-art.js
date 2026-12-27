@@ -38,7 +38,7 @@ const RADION = 0.222 / 0.056 * CAP / MARK.radion[0];
 const ART = {
   /** DR Monday: tertemiz kırık beyaz; kafanın yanında siyah amblem, zincir kolunda küçük, açık aralıklı ad. */
   firtina(s, dt, tt, ss, b, cs) {
-    s.along('dr', tt, 0.468, 0.0300, { off: -0.0060, ch: '#f00' }); s.along('m o n d a y  c o r e', cs, 0.070, 0.0105, { off: -0.0078, stretch: 0.74, ch: '#f00' });
+    s.along('dr', tt, 0.446, 0.0270, { off: -0.0050, ch: '#f00' }); s.along('m o n d a y  c o r e', cs, 0.070, 0.0105, { off: -0.0078, stretch: 0.74, ch: '#f00' });
   },
   /** Kubik 220: baştan sona parlak koyu petrol; alt borunun alt yarısını dolduran gümüş ad, gerisi boyanın bir ton açığıyla fısıldar. */
   ida(s, dt, tt, ss) {
@@ -46,12 +46,12 @@ const ART = {
   },
   /** Ravine Newton: parlak siyahta alt borunun dibine yakın küçük açık ad, üst boruda model adı. */
   kartal(s, dt, tt) {
-    s.along('ravine', dt, 0.292, 0.0250, { stretch: 0.98 }); s.along('newton', tt, 0.330, 0.0085, { ch: '#f00' });
+    s.along('ravine', dt, 0.292, 0.0250, { stretch: 0.98 }); s.along('newton', tt, 0.330, 0.0110, { ch: '#f00' });
   },
   /** Trax Recess: parlak siyahta alt boruyu boydan boya kaplayan geniş, açık gümüş ad; üst boruda küçük model adı. */
   sahin(s, dt, tt) {
     s.along('trax', dt, 0.425, 0.0350, { stretch: 2.45, slant: 0.22, off: 0.0040 });
-    s.along('recess', tt, 0.330, 0.0085, { ch: '#f00' });
+    s.along('recess', tt, 0.330, 0.0115, { ch: '#f00' });
   },
   /**
    * DR Ibex: mat siyahta tek açık şey, alt borunun ön yarısında üst üste duran iki dev harf: borunun içinde dik dururlar, yukarıdan aşağıya D ile R okunur.
@@ -61,7 +61,7 @@ const ART = {
     const e = s.left ? -1 : 1, put = (n, P, hole) => s[hole ? 'hole' : 'shape'](dt, 0, 0, P.map(([u, v]) => [n + v, -0.0075 - e * u]), ...(hole ? [] : ['#0f0'])), w = 0.0205, k = 0.0150, t = 0.0150, H = 0.094; // u: harfin sağı, v: yukarısı
     put(0.254, [[-w, 0], [-w, H], [w - 0.012, H], [w, H - 0.015], [w, 0.015], [w - 0.012, 0]]); put(0.254, [[-w + k, t], [-w + k, H - t], [w - k - 0.001, H - t], [w - k, H - t - 0.003], [w - k, t + 0.003], [w - k - 0.001, t]], 1);
     put(0.150, [[-w, 0], [-w, H], [w - 0.010, H], [w, H - 0.013], [w, 0.049], [w - 0.008, 0.039], [w, 0], [w - 0.0155, 0], [w - 0.0220, 0.034], [-w + k, 0.034], [-w + k, 0]]); put(0.150, [[-w + k, 0.050], [-w + k, H - t], [w - k, H - t], [w - k, 0.050]], 1);
-    s.along('dr', tt, 0.474, 0.0230, { off: 0.0010 }); s.along('ibex', cs, 0.115, 0.0105, { ch: '#003' });
+    s.along('dr', tt, 0.440, 0.0230, { off: 0.0010 }); s.along('ibex', cs, 0.115, 0.0105, { ch: '#003' });
   },
   /** Radion Loop: koyu gümüş karbonda alt borunun alt yarısını kenardan kenara dolduran, öne yatık siyah marka; başka hiçbir yazısı yoktur. */
   boran(s, dt) {
@@ -69,7 +69,7 @@ const ART = {
   },
   /** Santa Luz Drifter: parlak koyu kırmızıda alt borunun düz boyunu dolduran krem ad; üst borunun önünde küçük model adı. */
   kackar(s, dt, tt) {
-    s.along('santaluz', dt, 0.380, 0.0400, { stretch: 1.36 }); s.along('drifter', tt, 0.380, 0.0085, { off: 0.010 });
+    s.along('santaluz', dt, 0.380, 0.0350, { stretch: 1.48 }); s.along('drifter', tt, 0.375, 0.0120, { off: 0.0070 });
   },
   /** Santa Luz V12: zeytin yeşilinde alt boruyu dolduran neon sarı, öne yatık köşeli ad; arka omuzda küçük model adı. */
   kasirga(s, dt, tt, ss) {
@@ -111,11 +111,11 @@ const ART = {
   },
   /** Kubik Scope: saten arduvazda alt borunun dibine yakın, boyanın açık tonunda küçük ad. */
   marti(s, dt, tt) {
-    s.along('kubik', dt, 0.215, 0.0225, { stretch: 1.46, off: 0.0020 }); s.along('scope', tt, 0.440, 0.0080, { off: 0.0010 });
+    s.along('kubik', dt, 0.205, 0.0197, { stretch: 1.46, off: 0.0020 }); s.along('scope', tt, 0.440, 0.0105, { off: 0.0010 });
   },
   /** Ravine Zeno: saten zeytinde alt boruyu enine dolduran koyu ad, üst boruda küçük model adı. */
   yoruk(s, dt, tt) {
-    s.along('ravine', dt, 0.190, 0.0300, { stretch: 0.92 }); s.along('zeno', tt, 0.440, 0.0085);
+    s.along('ravine', dt, 0.190, 0.0300, { stretch: 0.92 }); s.along('zeno', tt, 0.440, 0.0110);
   },
   /** Rockraider Street: mat siyahın üstünde gri, dar harfli marka alt boruyu göbekten boynuna dek doldurur; boyunda küçük beyaz künye. */
   kaya(s, dt) {

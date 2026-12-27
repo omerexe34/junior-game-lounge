@@ -6,13 +6,13 @@ const DH = { stem: 'stem_dm', grip: 'grip_lock', saddle: 'saddle_dh', tilt: 0.21
 const TRAIL = { stem: 'stem_trail', grip: 'grip_lock', saddle: 'saddle_trail', tilt: 0.03, crank: 'crank_trail', ring: 'ring_32', guide: 'guide_trail', cass: 'cass_12', mech: 'mech_12', pedal: 'pedal_alloy', hubR: 'hubR_148' };
 const DIRT = { stem: 'stem_dj', grip: 'grip_dj', saddle: 'saddle_dj', tilt: 0.24, crank: 'crank_dj', pedal: 'pedal_comp', hubR: 'hubR_135' };
 export const KIT = {
-  firtina: { ...DH, tilt: 0.32 }, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.08 }, kasirga: { ...DH, tilt: 0.25, short: 0.92, crank: 'crank_dolu' },
-  sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: { ...TRAIL, spacer: 0.010, silver: { ano: 'cassette' } }, boran: { ...TRAIL, spacer: 0.010, crank: 'crank_dolu' }, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
+  firtina: { ...DH, tilt: 0.32 }, ida: { ...DH, guide: null }, kartal: { ...TRAIL, tilt: 0.08, spacer: 0.026, hubR: 'hubR_157', silver: { ano: 'cassette' } }, kasirga: { ...DH, tilt: 0.25, short: 0.92, crank: 'crank_dolu' },
+  sahin: { ...DH, tilt: 0.17 }, poyraz: { ...TRAIL, spacer: 0.010, silver: { ano: 'cassette' } }, boran: { ...TRAIL, spacer: 0.010, crank: 'crank_dolu' }, kackar: { ...TRAIL, spacer: 0.018 }, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   lodos: { ...DH, tilt: 0.24, crank: 'crank_dolu' },
   sis: { ...DH, tilt: 0.20, guide: null, mech: null, ring: 'ring_sis', cass: 'cog_sis' }, // aynası ve tek arka dişlisi kendi paketindedir; vites göbekteki kutunun içinde, aktarıcı yoktur
   yaman: { ...DH, tilt: 0.28, crank: 'crank_dolu' },
   taklaci: { ...DIRT, tilt: 0.36, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, sung: 1.45, crank: 'crank_trail', ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, sung: 1.45, crank: 'crank_trail', tilt: 0.24, short: 0.84, ring: 'ring_25', cass: 'cog_11' },
-  marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
+  marti: { ...TRAIL, spacer: 0.026, tilt: 0.05, pedal: 'pedal_comp' },
   ari: { ...TRAIL, tilt: 0.33, guide: null, cass: 'cass_dh7', mech: 'mech_ari', ring: 'ring_ari', eye: { anoC: 'dark' }, roll: -1 }, // aynası ve aktarıcısı kendi paketindedir; eye: krank milinin ağzı siyah, roll: lastik yazısı fotoğraftaki yerinde
   kaya: { ...TRAIL, tilt: 0.19, guide: null, cass: 'cog_14', mech: 'mech_dh', pedal: 'pedal_comp', hubC: true }, // vitesi yoktur, aktarıcı yalnız zinciri gerer; arka göbek renkli
 };
