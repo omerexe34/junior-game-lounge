@@ -4,14 +4,14 @@ import UIKit
 final class Notice: UIView {
     init(retry: @escaping () -> Void) {
         super.init(frame: .zero)
-        backgroundColor = UIColor(named: "Emaye")
-        let sun = UIColor(red: 1, green: 0.776, blue: 0.161, alpha: 1), lime = UIColor(red: 0.984, green: 0.969, blue: 0.933, alpha: 1), night = UIColor(red: 0.078, green: 0.125, blue: 0.169, alpha: 1)
+        backgroundColor = UIColor(named: "Ink")
+        let sun = UIColor(red: 1, green: 0.776, blue: 0.161, alpha: 1), white = UIColor.white, night = UIColor(red: 0.078, green: 0.125, blue: 0.169, alpha: 1)
         let button = UIButton(type: .system, primaryAction: UIAction(title: NSLocalizedString("retry", comment: "")) { _ in retry() })
         button.titleLabel?.font = .systemFont(ofSize: 18, weight: .bold)
         button.tintColor = night
         button.backgroundColor = sun
-        button.layer.cornerRadius = 4
-        let column = UIStackView(arrangedSubviews: [Self.label("crashed_title", 28, .bold, sun), Self.label("crashed_text", 18, .medium, lime), button])
+        button.layer.cornerRadius = 0
+        let column = UIStackView(arrangedSubviews: [Self.label("crashed_title", 28, .heavy, white), Self.label("crashed_text", 18, .medium, white), button])
         column.axis = .vertical
         column.alignment = .center
         column.spacing = 14

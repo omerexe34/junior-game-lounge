@@ -38,8 +38,9 @@ export function createRain({ scene, level, ground }) {
     setDetail(k) { share = 0.5 + 0.25 * k; g.setDrawRange(0, Math.round(n * share) * 6); },
     /** inside: kask kamerası. env: lambanın ışığı için. */
     update(dt, rain, camera, inside, env) {
-      const on = rain > 0.01; mesh.visible = on; if (!on) { fresh = true; return; } const p = camera.position; if (fresh) { fresh = false; last.copy(p); roofT = 0; }
-      if ((roofT -= dt) <= 0) { roofT = 0.2; roof = ground.height(p.x, p.z, p.y + 30) > p.y + 0.6 ? 1 : 0; } open += ((roof ? 0 : 1) - open) * Math.min(1, dt * 6);
+      const on = rain > 0.01, p = camera.position; mesh.visible = on;
+      if ((roofT -= dt) <= 0) { roofT = 0.2; roof = ground.height(p.x, p.z, p.y + 30) > p.y + 0.6 ? 1 : 0; } open += ((roof ? 0 : 1) - open) * Math.min(1, dt * 6); // kuru havada da: köprü altında ses geri döner
+      if (!on) { fresh = true; return; } if (fresh) { fresh = false; last.copy(p); }
       const D = U.uDrop.value, F = U.uFly.value, k = dt > 1e-4 ? 0.55 / dt : 0; D.x = (D.x + wind.x * dt) % 1500; D.z = (D.z + wind.z * dt) % 1500; D.y = (D.y - FALL * dt) % 900; // kutunun tam katında başa döner: damlalar atlamaz
       let vx = (p.x - last.x) * k, vy = (p.y - last.y) * k, vz = (p.z - last.z) * k; if (vx * vx + vy * vy + vz * vz > 400) vx = vy = vz = 0; last.copy(p); const e = Math.min(1, dt * 8); F.x += (wind.x - vx - F.x) * e; F.y += (-FALL - vy - F.y) * e; F.z += (wind.z - vz - F.z) * e;
       const night = SHARED.uNight.value; c.copy(SHARED.uHorizon.value).convertLinearToSRGB(); U.uInk.value.set(c.r * 0.6 + 0.34 - 0.2 * night, c.g * 0.6 + 0.36 - 0.18 * night, c.b * 0.6 + 0.38 - 0.13 * night, U.uInk.value.w);
