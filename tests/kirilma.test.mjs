@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
+import { globSync, readFileSync } from 'node:fs';
 import { Matrix4, Scene, Vector3 } from 'three';
 import { createBus } from '../src/core/events.js';
 import { Ground } from '../src/core/ground.js';
@@ -72,4 +73,9 @@ test('kırılma karede nesne kurmaz (kalan birkaç yüz bayt, işlevlerin dönd�
 test('arkadaşa giden durum kırılmayı taşır, ileti boyu değişmez', () => {
   const b = new Uint8Array(SIZE), P = { mode: 'crash', pos: { x: 1, y: 2, z: 3 }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, turn: 0, pitch: 0, lean: 1, steer: 0, slip: 0, crouch: 0.4, manual: 0, trick: null, compF: 0, compR: 0, stair: { k: 0 }, skid: 0, brake: 0, walk: {}, speed: 0 };
   for (const grade of [0, 1, 2]) for (const part of [0, 1, 2, 3]) for (const seed of [0, 7, 15]) { P.hurt = { grade, part, seed }; writeState(poseOf(P, blankPose()), b); const s = readState(b, 0, 0), c = Math.round(s.k * 15); assert.deepEqual([c & 3, c >> 2, Math.round(s.crouch * 15), s.manual, s.trick], [grade, part, seed, 0, null]); }
+});
+
+test('matematik adları alınmadan kullanılmaz (main.js sınamalarda çalışmaz: eksik ad ancak oyuncu düşünce ortaya çıkardı)', () => {
+  const names = [...readFileSync('src/core/math.js', 'utf8').matchAll(/export (?:const|function) (\w+)/g)].map(m => m[1]); assert.ok(names.includes('smooth'));
+  for (const f of globSync('src/{main.js,game/*.js}')) { const s = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*/g, ''); for (const n of names) if (new RegExp(`(?<![.\\w$])${n}\\(`).test(s)) assert.ok(new RegExp(`import \\{[^}]*\\b${n}\\b[^}]*\\}|(?:const|let|function)[^;]*\\b${n}\\b|\\b${n} = `).test(s), `${f}: ${n} alınmamış`); }
 });

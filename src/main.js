@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Ground } from './core/ground.js';
 import { createBus } from './core/events.js';
 import { createInput } from './core/input.js';
-import { sat } from './core/math.js';
+import { sat, smooth } from './core/math.js';
 import { createNative } from './core/native.js';
 import { stocked } from './core/crate.js';
 import { drain, keepPrograms, prewarm } from './core/prewarm.js';
