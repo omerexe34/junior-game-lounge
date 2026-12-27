@@ -130,7 +130,7 @@ def eklem(im, P, R):
             hat = lambda Q, w: (lambda z: np.exp(-(z[0] / w) ** 2) * sm(0, .12, z[1]) * sm(1, .85, z[1]))(cizgi(x, Q))
             yariT = np.interp(al / L, [0, .3, .7, 1], [.046, .046, .034, .027]); ac = np.degrees(np.arctan2(qd @ yan, qd @ ust))
             # kaslar: başparmak yanındaki uzun kasın iki yanında çukur, üstlerinde ışık alan sırt
-            carp((.84, .80, .78), hat([yer(.02, 62, .046), yer(.35, 40, .044), yer(.70, 48, .034), yer(.95, 58, .027)], .0085) * kol); carp((1.08, 1.08, 1.07), hat([yer(.0, 90, .047), yer(.35, 72, .045), yer(.75, 78, .033)], .012) * kol); carp((1.07, 1.07, 1.06), hat([yer(.05, 12, .046), yer(.40, 8, .044), yer(.75, 14, .033)], .011) * kol); carp((.88, .85, .83), hat([yer(.10, -28, .046), yer(.55, -18, .040), yer(.90, -12, .029)], .008) * kol)
+            carp((.90, .87, .85), hat([yer(.02, 62, .046), yer(.35, 40, .044), yer(.70, 48, .034), yer(.95, 58, .027)], .0085) * kol); carp((1.08, 1.08, 1.07), hat([yer(.0, 90, .047), yer(.35, 72, .045), yer(.75, 78, .033)], .012) * kol); carp((1.07, 1.07, 1.06), hat([yer(.05, 12, .046), yer(.40, 8, .044), yer(.75, 14, .033)], .011) * kol); carp((.88, .85, .83), hat([yer(.10, -28, .046), yer(.55, -18, .040), yer(.90, -12, .029)], .008) * kol)
             # bilek kemiği: küçük parmak yanında yuvarlak tümsek, altında gölge
             t_ = h - ek * .012 - yan * .021 + ust * .014; carp((.82, .78, .76), d(t_ - ek * .009 - yan * .003, .0125)); carp((1.17, 1.16, 1.14), d(t_ + ust * .002, .0085))
             carp((.90, .86, .84), hat([h + ust * .02 - yan * .026 + ileri * .004, h + ust * .021 + ileri * .001, h + ust * .02 + yan * .026 + ileri * .004], .0022) * y)
@@ -143,7 +143,7 @@ def eklem(im, P, R):
                 c = U[2] + el(uc - U[2]) * .015; carp((1.05, .98, .99), (np.abs((x - c) @ el(uc - U[2])) < .0055) * (np.abs((x - c) @ yan) < .0048) * (m @ ust > .35) * y * (z < .0125))
                 for j, r in (('a', .0125), ('b', .0085), ('c', .0065)): o = R.pos(f'f{i}{j}', s); carp((1.01, .90, .87), d(o, r * 1.25) * sm(-.1, .6, m[:, 1]) * .8); carp((.80, .72, .69), np.exp(-(((x - o) @ el(R.pos(f'f{i}b', s) - R.pos(f'f{i}a', s))) / .0013) ** 2) * d(o, r) * sm(.1, .6, m[:, 1]) * (j != 'a') * .8)  # boğumun kızarıklığı ve deri kıvrımı
             # ince tüy: ön kolun üst ve dış yüzünde, hafif eğik kısa çizgiler
-            i, j = np.floor(al / .007 + ac * yariT * .35).astype(int) % 97, np.floor(ac * np.pi / 180 * yariT / .0013).astype(int) % 101; carp((.88, .86, .84), (rng.random((97, 101)) < .30)[i, j] * kol * sm(-120, -70, ac) * sm(150, 95, ac) * sm(-.0, .05, al) * sm(L + .01, L - .02, al) * .62)
+            i, j = np.floor(al / .007 + ac * yariT * .35).astype(int) % 97, np.floor(ac * np.pi / 180 * yariT / .0013).astype(int) % 101; carp((.88, .86, .84), (rng.random((97, 101)) < .30)[i, j] * kol * sm(-120, -70, ac) * sm(150, 95, ac) * sm(-.0, .05, al) * sm(L + .01, L - .02, al) * .36)
         a[on] *= C
     from PIL import Image
     return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
