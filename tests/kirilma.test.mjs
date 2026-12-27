@@ -77,5 +77,5 @@ test('arkadaşa giden durum kırılmayı taşır, ileti boyu değişmez', () => 
 
 test('matematik adları alınmadan kullanılmaz (main.js sınamalarda çalışmaz: eksik ad ancak oyuncu düşünce ortaya çıkardı)', () => {
   const names = [...readFileSync('src/core/math.js', 'utf8').matchAll(/export (?:const|function) (\w+)/g)].map(m => m[1]); assert.ok(names.includes('smooth'));
-  for (const f of ['src/main.js']) { const s = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*/g, ''); for (const n of names) if (new RegExp(`(?<![.\\w$])${n}\\(`).test(s)) assert.ok(new RegExp(`import \\{[^}]*\\b${n}\\b[^}]*\\}|(?:const|let|function)[^;]*\\b${n}\\b|\\b${n} = `).test(s), `${f}: ${n} alınmamış`); }
+  const s = readFileSync('src/main.js', 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*/g, ''), taken = s.match(/import \{([^}]*)\} from '\.\/core\/math\.js'/)[1].split(',').map(q => q.trim()); for (const n of names) if (new RegExp(`(?<![.\\w$])${n}\\(`).test(s)) assert.ok(taken.includes(n), `${n} alınmamış`);
 });
