@@ -55,9 +55,10 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
 
   function clear() { if (mesh) { group.remove(mesh); if (!mesh.userData.shared) mesh.geometry.dispose(); if (!own) { mesh.material.dispose(); mesh.customDepthMaterial.dispose(); } mesh = null; } }
   /** Telefonda her çizimden hemen önce: kemikler dünyaya taşınır, ışık takımı dolar, görüntüdeki boya göre ayrıntı seçilir. away: ekranın yarı yüksekliği bisikletin orada kaç metre (60° açıda uzaklığın 0,58 katı); iki eşik arasında eski seçim kalır; takip kamerası (4 - 6 m) ayrıntılı kopyayı görür. */
+  const calm = quality?.level === 'low' ? 0.68 : 1; // en alt kademede takip kamerası da çoğunlukla sade kopyayı görür: 10 bin üçgen, sahnenin yirmide biri
   const ready = (r, s, camera, g, m) => {
     const M = mesh.matrixWorld.elements, U = own.uniforms.uBone.value; for (let i = 0; i < BONES; i++) carry(U, i, M, B[i].elements); if (m !== own) return; lights.aim(r, camera, M);
-    const { far, main } = g.userData, c = camera.matrixWorld.elements; if (far) { away = Math.hypot(c[12] - M[12], c[13] - M[13] - 0.5, c[14] - M[14]) / camera.projectionMatrix.elements[5] > (away ? 3.3 : 3.7); g.setDrawRange(away ? far[0] : 0, away ? far[1] : main); }
+    const { far, main } = g.userData, c = camera.matrixWorld.elements; if (far) { away = Math.hypot(c[12] - M[12], c[13] - M[13] - 0.5, c[14] - M[14]) / camera.projectionMatrix.elements[5] > (away ? 3.3 : 3.7) * calm; g.setDrawRange(away ? far[0] : 0, away ? far[1] : main); }
   };
   /**
    * Donanımı değiştirir. Üreteç (core/slice.js): yeni ağ hazır olana dek eskisi yerinde durur, değişim tek adımda olur.

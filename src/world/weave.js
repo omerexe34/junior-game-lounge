@@ -10,7 +10,7 @@ export const SIDES = 8, LEAN = 0.12;
 /** Birim normalin sırası: 0..7 yön, 8 yukarı, 9 aşağı. */
 export const sideOf = (nx, ny, nz) => (ny > LEAN ? SIDES : ny < -LEAN ? SIDES + 1 : Math.floor((Math.atan2(nz, nx) / (Math.PI * 2) + 1) * SIDES) % SIDES);
 const RULE = { // px: bundan ince görünen parça çizilmez (radyan). near, far, trail: kademelerin başladığı uzaklıklar (m). near'in son kademesi uzak hâldir (FARAWAY), far onunla başlar. more: near'in, sonra far'ın geri kalan kademelerinde px'in katı: uzaktaki kasabada silme, söve ve basamak burnu bir iki piksellik kıpırtıdır, üçgenin çoğunu o yer
-  low: { px: 0.0084, near: [0, 11, 25, 43, 76], far: [76, 125, 205], trail: [0, 20, 60, 140], more: [1, 1, 1, 1, 1, 1, 1] },
+  low: { px: 0.0084, near: [0, 11, 25, 43, 76], far: [76, 125, 205], trail: [0, 20, 60, 140], more: [1, 1, 1, 1.3, 1.35, 1.4, 1.4] },
   mid: { px: 0.003, near: [0, 14, 30, 55, 95], far: [95, 160, 260], trail: [0, 36, 95, 210], more: [1, 1, 1, 1.2, 1.55, 1.7, 1.8] },
 };
 /** Yapıların uzak hâline geçtiği uzaklık (m). */
