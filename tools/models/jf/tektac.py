@@ -7,7 +7,7 @@ from numba import njit
 from .catal import *
 from .catal import F, M, S, bake
 from . import serit
-from .dokum import Cast, plate, FACE, WINDOW, LEVEL, lettering, arch as kose, hoop as yay  # noqa: F401
+from .dokum import Cast, plate, FACE, WINDOW, LEVEL, lettering  # noqa: F401
 
 
 @njit(fastmath=True)
@@ -128,7 +128,7 @@ def ince(p, mesh, mat, L, crease=(50, 50, 56, 62)):
     """Katıyı yalnız L düzeyi için kendi boyuna göre sadeleştirip ekler: bütün gövdeyle birlikte sadeleşince iki katı üçgen kalıyordu."""
     v, n, t = mesh
     e, w = bake.LEVELS[L]
-    q = p.lod[L] * (1.5, 1.3, 1, 1)[L]
+    q = p.lod[L] * (2.0, 1.3, 1, 1)[L]
     t = bake.simplify(v, n, t, e * q, w * q)
     u, i = np.unique(t, return_inverse=True)
     p.cast((v[u], n[u], i.reshape(-1, 3)), mat, LEVEL[L], crease)

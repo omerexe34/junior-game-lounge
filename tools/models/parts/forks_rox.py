@@ -190,7 +190,7 @@ HOSE40 = (0.215, 212, 0.0254)
 
 
 # ---------------------------------------------------------------- tek taçlılar: ortak iskelet, ölçüsü, köprüsü ve tacı gövdenin
-# Köprünün önden izi: iç kenar bacağın iç yüzünden kesintisiz çıkıp lastiği sarar, dış kenar bacağın dışından içeri döner, dizde kırılır, ortada hafif çöker. Sütunlar dokum.py ARCH ile aynı.
+# Köprünün önden izi: iç kenar bacağın iç yüzünden kesintisiz çıkıp lastiği sarar, dış kenar bacağın dışından içeri döner, dizde kırılır, ortada hafif çöker. Sütunlar jf/dokum.py plate.
 DIZ = np.array(
     [
         (0, 0.4150, 0, 0.3905, 0.0640, 0.0415, 0.0034, 0.0034, 0.0026, 0.0034, 0.0060, 0.0060, 0.0030, 0.012),
