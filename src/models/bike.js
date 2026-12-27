@@ -3,12 +3,12 @@
  * teker hareketlerini kemik matrislerine yazar. Kablolar ve zincir de aynı ağdadır, hareketleri köşe gölgelendiricisinde: bütün bisiklet tek çizim çağrısı.
  */
 import * as THREE from 'three';
-import { worn } from '../data/catalog.js';
+import { missing, worn } from '../data/catalog.js';
 import { sat } from '../core/math.js';
 import { finish } from '../core/slice.js';
 import { BONE, makeSpec, makeLinkState, solveLink } from './bike-spec.js';
 import { assembleSteps, ownParts } from './bike-build.js';
-import { kitOf, stockName } from './bike-kit.js';
+import { kitOf, lookOf, stockName } from './bike-kit.js';
 import { shockInk } from './shock-kit.js';
 import { CHAIN } from './flex.js';
 import { discPart, discSize } from './disc-kit.js';
@@ -64,9 +64,9 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
    * Biçimi değiştiren parça ağı, yazısı değişen atlası yeniler; yalnız rengi değişen parça palete yazılır.
    */
   function* dressing(l) {
-    const get = s => worn(l, s), item = get('bike'), paint = get('paint'), set = { brake: get('brakes'), tire: get('tires'), rim: get('rims'), second: get('paint2') }; for (const s of OWN) set[s] = get(s);
-    const k = [item, paint, ...Object.values(set)].map(i => i.id).join('|'); if (k === key) return;
-    set.show = planted; const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = (tire.tread || tire.knob) + (tire.whole ? '+' : ''), shape = [item.id, q.forkId, q.shockId, shockInk(item, set.shock), q.rise, !!set.bar.brace, kit.grip, kit.saddle, ownParts(item, set), kit.pedal, brake.model + (brake.calC ? '+' : '') + (brake.levC ? '+' : ''), discPart(set.rotor, discSize(item, brake, set.rotor)), tread].join('|');
+    const get = s => lookOf(worn(l, s)), gone = missing(l), item = get('bike'), paint = get('paint'), set = { brake: get('brakes'), tire: get('tires'), rim: get('rims'), second: get('paint2') }; for (const s of OWN) set[s] = get(s);
+    const k = [item, paint, ...Object.values(set)].map(i => i.id).concat(gone).join('|'); if (k === key) return;
+    set.show = planted; set.missing = gone; const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = (tire.tread || tire.knob) + (tire.whole ? '+' : ''), shape = [item.id, q.forkId, q.shockId, shockInk(item, set.shock), q.rise, !!set.bar.brace, kit.grip, kit.saddle, ownParts(item, set), kit.pedal, brake.model + (brake.calC ? '+' : '') + (brake.levC ? '+' : ''), discPart(set.rotor, discSize(item, brake, set.rotor)), tread, ...gone].join('|');
     const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || STYLE[item.id]?.rimText || 'FAITH F22', ...(STYLE[item.id]?.rimTag && { rimTag: STYLE[item.id].rimTag }), forkText: forkPrint(q.fork, fork, q.geo.travelF, item.id) || `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}`, ...(tire.whole && { whole: tire.whole === true ? '1' : tire.whole }) }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
     const same = mesh?.userData.shape === shape; let a = same ? A : lod ? geoCache.get(shape) : null, fresh = null, done = false; if (!a) { a = yield* assembleSteps(item, set, level, { shadow: lod ? 0 : shade, flex: !!flex, far: !!own && game && level < 3 }); if (lod) geoCache.set(shape, a); }
     try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
@@ -109,10 +109,16 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
       if (o.fs) for (const p of [jA, jB]) { const arm = o.axleOn === 'arm', piv = arm ? o.P1 : o.P2, to = arm ? o.P1 : link.P2, w = arm ? link.arm : link.stay, c = Math.cos(w), n = Math.sin(w), y = p[0] - piv[0], z = p[1] - piv[1]; p[0] = to[0] + c * y - n * z; p[1] = to[1] + n * y + c * z; }
     } else B[BONE.cage].copy(frame);
     if (flex) { const C = A.chain; C.update(crank, rear, jA, jB); flex.uChainI.value.set(C.info[0], C.info[1], C.info[2], -o.chainX); flex.uAxisD.value.w = steer - whip; }
+    if (last.slip) seatIn(last.slip, last.slipK);
     if (!own) { const U = mesh.material.userData.bone; for (let i = 0; i < BONES; i++) putBone(U, i, B[i]); }
     if (s !== last && s.dt) { const w = last.wheelR || 0, d = Math.abs(w - rolled), q = sat((d * 12 - 0.2) * 2.5); rolled = w; if (own) own.uniforms.uSpin.value.set(q, 1 - q, 1); else mesh.material.uniforms2.uSpin.value = q; } // karede çeyrek dilimden hızlı dönen lastiğin dişleri birbirine karışır
     points.gripL.copy(rest.gripL).applyMatrix4(front); points.gripR.copy(rest.gripR).applyMatrix4(front); points.barDir.subVectors(points.gripR, points.gripL).normalize();
     points.seat.copy(rest.seat).applyMatrix4(frame); points.bb.copy(rest.bb).applyMatrix4(frame); points.head.copy(rest.head).applyMatrix4(chassis); points.axleF.set(0, tmpA[0], tmpA[1]).applyMatrix4(front); points.axleR.set(0, rear[0], rear[1]).applyMatrix4(frame); points.lamp.copy(rest.lamp).applyMatrix4(front); points.tail.copy(rest.tail).applyMatrix4(frame); points.quat.setFromRotationMatrix(frame);
+  }
+  /** Tezgâhta yerine oturan parça: k 1'den 0'a inerken çatal aşağıdan sürülür, tekerler ve amortisör yandan gelir. */
+  function seatIn(slot, k) {
+    const shift = (d, y, z, ...n) => { _m.makeTranslation(d * k, y * k, z * k); for (const i of n) B[i].premultiply(_m); };
+    if (slot === 'fork') shift(0, -o.up[0] * 0.3, -o.up[1] * 0.3, BONE.steer, BONE.lowers, BONE.wheelF, BONE.leverL, BONE.leverR); else if (slot === 'shock') shift(-0.28, 0, 0, BONE.shockA, BONE.shockB, BONE.spring); else if (slot === 'rims') { shift(-0.34, 0, 0, BONE.wheelF, BONE.crank, BONE.pedalR, BONE.pedalL); shift(-0.34, 0, 0, BONE.wheelR); }
   }
   if (!lazy) apply(loadout);
   return { group, points, bones, update, apply, dressing, lite: !!own, /** Üstündeki çamur: MUD ya da CLEAN (mud-map.js). */ set soil(v) { soil.value = v; if (lights) lights.soil = v; }, get spec() { return o; }, get mats() { return A.mats; }, get tris() { return A.geometry.userData.main / 3; }, dispose() { clear(); livery?.dispose(); palette?.texture.dispose(); own?.dispose(); dark?.dispose(); group.removeFromParent(); } };

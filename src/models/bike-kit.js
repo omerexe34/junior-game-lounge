@@ -1,5 +1,7 @@
-import { FACTORY, stock } from '../data/catalog.js';
+import { FACTORY, byId, stock } from '../data/catalog.js';
 import { makeSpec } from './bike-spec.js';
+import { forkBody, forkLine, FORKS } from './fork-kit.js';
+import { STYLE } from './paint.js';
 
 /** Hangi bisiklette hangi parça var: katalog bisikleti -> paketlerdeki parça adları. silver: rublenin büyük dişlisi de çelik rengindedir. */
 const DH = { stem: 'stem_dm', grip: 'grip_lock', saddle: 'saddle_dh', tilt: 0.21, crank: 'crank_dh', ring: 'ring_34', guide: 'guide_dh', cass: 'cass_dh7', mech: 'mech_dh', pedal: 'pedal_alloy', hubR: 'hubR_157' };
@@ -29,5 +31,12 @@ const STOCK = {
 function stockLook(item, slot) { const o = makeSpec(item), k = kitOf(item); return { fork: o.forkId, shock: o.shockId, bar: k.stem, grips: k.grip, saddle: k.saddle, pedals: k.pedal, rotor: 'factory' }[slot]; }
 const OWN = { kaya: { fork: 'Rokko 35 Silver' }, ari: { fork: 'Rokko ZEK Plus' }, poyraz: { fork: 'Rokko ZEK Plus' }, boran: { fork: 'Rokko ZEK Plus' } }; // aynı gövdenin başka serisi
 export const stockName = (item, slot) => OWN[item.id]?.[slot] || STOCK[stockLook(item, slot)];
+const LOOKS = new Map();
+/** Başka bisikletin fabrika parçası (data/kadro.js) kendi bisikletindeki gövdesi ve renkleriyle gider: modeli ve boyayı okuyan yer parçayı buradan alır. */
+export function lookOf(it) {
+  if (!it.from) return it; let r = LOOKS.get(it.id); if (r) return r; const b = byId[it.from], st = STYLE[b.id] || {}, k = kitOf(b), body = forkBody(b.id), own = st.lowers === 'paint', dye = (c, base) => ({ color: c || base, ...(c && { metal: true }) });
+  const more = { fork: () => ({ body, line: forkLine(b.id), tube: st.tubeOwn || FORKS[body].tube || st.tube, lowers: own ? b.colors.frame : st.lowers || b.colors.accent, ink: st.ink || b.colors.accent, ...(own ? st.finish === 'candy' && { candy: true } : { lacquer: st.lacquer }) }), shock: () => ({ model: makeSpec(b).shockId, spring: st.spring || b.colors.accent, trim: st.trim || '#c9352b', ...(st.sok?.shock && { can: st.sok.shock }) }), rims: () => ({ text: st.rimText }), bar: () => dye(st.bar, '#17181b'), grips: () => ({ shape: k.grip, color: st.grip || '#141517' }), saddle: () => ({ shape: k.saddle, color: '#18191b' }), pedals: () => ({ shape: k.pedal, ...(st.nylon ? { color: st.nylon } : dye(st.pedal, '#1c1d20')) }) };
+  LOOKS.set(it.id, r = { ...it, ...more[it.slot]?.() }); return r;
+}
 /** Parçanın dükkân resmi (ui/thumbs.js). Fabrika parçasınınki bisikletin taşıdığı parçadır: freni ve lastiği dükkânda da vardır, ötekiler modeliyle anılır ('ma_orj.rox40'). */
-export function pictureOf(item, bike) { if (item.id !== FACTORY[item.slot]) return item.id; const { id, slot } = stock(bike, item.slot), look = stockLook(bike, slot); return look ? `${id}.${look}` : id; }
+export function pictureOf(item, bike) { if (item.from) return pictureOf(byId[FACTORY[item.slot]], byId[item.from]); if (item.id !== FACTORY[item.slot]) return item.id; const { id, slot } = stock(bike, item.slot), look = stockLook(bike, slot); return look ? `${id}.${look}` : id; }

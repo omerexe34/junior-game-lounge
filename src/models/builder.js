@@ -58,14 +58,16 @@ export class Builder {
   /** Bundan sonra eklenen parçalar ekrana değil yalnız gölge haritasına çizilir (kaba sürüm). */
   shadow() { this.dark = this.ni; return this; }
   /** Bundan sonra eklenenler hangi parça yuvasınındır (geometry.userData.parts: [yuva, ilk dizin]). Dükkân resmi parçayı bununla tek başına çeker. */
-  of(slot) { this.parts.push([slot, this.ni]); return this; }
+  of(slot) { this.parts.push([slot, this.ni]); return this.sub(slot); }
+  /** Aynı yuvanın içinde ayrıca gizlenebilen küme. hide: çizilmeyenler (toplanan kadroda eksik parça ve ona bağlı olanlar). */
+  sub(key) { this.off = !!this.hide?.has(key); return this; }
   /**
    * Paketten parça. m: Matrix4 (dönme + öteleme + ölçek ya da ayna), swap: {malzeme: yeni malzeme}, uv(x, y, z, nx, malzemenin paketteki adı) -> [u, v] | null, warp(y): parçanın kendi çerçevesinde boyunu esnetir
    */
   part(pack, name, level, { m = null, bone = 0, swap = null, uv = null, warp = null } = {}) {
-    const g = pack.get(name, level); if (!g) return this; const map = new Uint8Array(256); pack.mats.forEach((k, i) => { map[i] = this.own((swap && swap[k]) || k); }); this.list.push({ g, m, bone, map, names: pack.mats, uv, warp }); this.nv += g.nv; this.ni += g.idx.length; return this;
+    if (this.off) return this; const g = pack.get(name, level); if (!g) return this; const map = new Uint8Array(256); pack.mats.forEach((k, i) => { map[i] = this.own((swap && swap[k]) || k); }); this.list.push({ g, m, bone, map, names: pack.mats, uv, warp }); this.nv += g.nv; this.ni += g.idx.length; return this;
   }
-  soup(s, { m = null, bone = 0 } = {}) { if (s.ni) { this.list.push({ s, m, bone }); this.nv += s.nv; this.ni += s.ni; } return this; }
+  soup(s, { m = null, bone = 0 } = {}) { if (s.ni && !this.off) { this.list.push({ s, m, bone }); this.nv += s.nv; this.ni += s.ni; } return this; }
   /** Hiçbir köşenin kullanmadığı malzeme listeden düşer: paletteki yerler kadronun, çatalın, frenin gerçekten taşıdıklarına kalır. */
   squeeze() {
     const used = new Uint8Array(256), scan = (n, at) => { const u = new Uint8Array(256); for (let k = 0; k < n; k++) u[at(k)] = 1; return [...u.keys()].filter(i => u[i]); };

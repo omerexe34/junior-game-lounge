@@ -136,7 +136,7 @@ export function createShots(M, bus, state) {
   /** Telefon: perdeli kısa bir çift tık; kayıt başlar ve biterken tek yumuşak nota. */
   const phone = { shutter() { M.hit('ui', 'ta', 0.5, 1.7); M.hit('ui', 'clack', 0.3, 1.5, 0.045); }, rec() { M.hit('ui', 'ta', 0.35, 1.3); } };
   const UI = { ...phone, click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
-  bus.on('ui', e => { if (e.name === 'buy' ? once('buy', 0.35) : once('ui' + e.name, 0.04)) UI[e.name]?.(); }); bus.on('buy', () => once('buy', 0.35) && S.buy()); bus.on('equip', () => once('equip', 0.12) && !(M.ctx.currentTime - (last.buy ?? -9) < 0.4) && S.equip());
+  bus.on('ui', e => { if (e.name === 'buy' ? once('buy', 0.35) : once('ui' + e.name, 0.04)) UI[e.name]?.(); }); bus.on('buy', () => once('buy', 0.35) && S.buy()); for (const k of ['equip', 'fit']) bus.on(k, () => once('equip', 0.12) && !(M.ctx.currentTime - (last.buy ?? -9) < 0.4) && S.equip());
   bus.on('money', e => { if (e.amount > 0) S.money(e.amount); }); bus.on('level', () => later('level', 1.15, S.level));
   bus.on('wheelie', e => { if (e.phase === 'mark') S.combo(e.k + 2); }); bus.on('stoppie', e => { if (e.phase === 'mark') S.combo(e.k + 2); else if (e.phase === 'turn') S.combo(3); }); bus.on('mile', e => { if (e.phase === 'medal') S.checkpoint(); });
   bus.on('combo', e => { if (e.state === 'add') S.combo(e.items?.length || 1); else if (e.state === 'bank') S.comboBank(e.total); else if (e.state === 'lost') S.comboLost(); });

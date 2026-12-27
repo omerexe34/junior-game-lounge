@@ -17,7 +17,7 @@ const TAKEN = ['fork', 'shock', 'rims', 'bar', 'grips', 'saddle', 'pedals'];
 const DHZ2 = ['firtina', 'ida', 'lodos', 'sis'], TIGHT = ['sahin', 'devran'], LONG = ['dh', 'enduro'];
 
 /** Fabrika parçasının dükkândaki karşılığı (Coin): sınıfının en iyisinin, bisikletin kendi fiyatına göre bir payı. Başlangıç bisikletininki en sadesidir. */
-const TOP = { fork: { dh: 1215, enduro: 840, trail: 585, dirt: 480 }, shock: { dh: 930, enduro: 930, dirt: 320 }, rims: { dh: 440, enduro: 440, trail: 400, dirt: 400 } };
+const TOP = { fork: { dh: 1215, enduro: 840, trail: 585, dirt: 540 }, shock: { dh: 930, enduro: 930, dirt: 380 }, rims: { dh: 440, enduro: 440, trail: 400, dirt: 400 } };
 const grade = bike => (bike.price ? Math.min(0.9, 0.3 + bike.price / 15000) : 0.12);
 export const worthOf = (bike, slot) => (slot === 'shock' && !bike.geo.shock ? 0 : Math.round((TOP[slot]?.[partClass(bike)] || 0) * grade(bike)));
 /** Yarı değerindeki parça bunun yarısını, çok kötüsü tamamına yakınını götürür. */

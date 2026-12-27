@@ -30,6 +30,13 @@
 .urun .thumb.senin { place-items: center start; }
 .ad { overflow-wrap: anywhere; font: 600 var(--y1)/1.05 var(--yazi); color: var(--hafif); }
 .kanca .ad { font-weight: 800; color: var(--metin); }
+/* Toplama: eksik yuvanın gözü boştur, sözü kırmızı */
+.kanca.bos { background: var(--hucre); }
+.bos .thumb { place-items: center start; font: 700 var(--d5)/1 var(--iri); color: var(--hafif); }
+.eksigi { font-weight: 700; color: var(--hata); }
+.ikili { flex: none; }
+.ikili .seg { flex: 1 1 0; min-height: max(48px, 3rem); text-align: left; padding: .2rem .5rem 0 .75rem; }
+.ikili small { font: 700 var(--d1)/1 var(--iri); }
 .urun .fiyat, .urun .takili, .urun > .senin { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 .3rem; min-height: var(--d1); }
 .urun .takili, .urun > .senin { justify-content: flex-start; }
 .fiyat s { margin: 0; font: 600 var(--y1)/1 var(--yazi); }

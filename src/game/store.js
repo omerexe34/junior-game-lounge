@@ -1,4 +1,4 @@
-import { FACTORY, ITEMS, SLOTS, byId, deriveStats, fits, frameOf, missing, plainOf, poolOf, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { FACTORY, ITEMS, NEED, SLOTS, byId, deriveStats, fits, frameOf, factoryId, missing, plainOf, poolOf, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { GIFTS, PACKS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
 import { SESLI } from '../audio/dost.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
@@ -42,6 +42,8 @@ function marketOf(m) { const o = isObj(m) ? m : {}, L = (a, f) => (Array.isArray
 const known = id => (typeof id === 'string' && Object.hasOwn(byId, id) ? byId[id] : null);
 /** Bisikletin kurulumunda kalabilecek parçalar: eldeki (pool), ona uyan; komple bisiklette fabrikadan gelmeyen, kadroda sadesinden başka olan. */
 function buildOf(raw, bike, pool, bare) { const r = {}; if (isObj(raw)) for (const slot in FACTORY) { const it = known(raw[slot]); if (it?.slot === slot && pool.has(it.id) && fits(it, bike) && (it.price > 0 || pool.lent.has(it.id)) && it.from !== bike.id && (bare ? it.id !== plainOf(slot) : it !== stock(bike, slot))) r[slot] = it.id; } return r; }
+/** Donanımın tek sayıya inmiş gücü: en iyi parçayı seçmek için. */
+const score = l => { const s = deriveStats(l); return s.speed + s.accel + s.jump + s.air + s.susp + s.agility + s.calm * 12 + (s.brake + s.grip) / 2; };
 /** Takılabilecek her parça; lent: komple bisikletlerin fabrikasından gelenler. */
 function pooled(owned) { const p = poolOf(owned); p.lent = new Set(); for (const id of p) if (!FREE.includes(id) && !owned.includes(id)) p.lent.add(id); for (const id of poolOf(owned.filter(i => byId[i]?.slot === 'bike'))) if (byId[id].slot !== 'bike') p.lent.add(id); return p; }
 /** Baştan yapılan şehirde yolu değişen hatlar -> eski yolda kolay düzeyin altın, gümüş ve bronz süresi (sn). */
@@ -149,10 +151,10 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
     const code = !it ? 'unknown' : (it.slot === 'frame' ? mine(it.bike) : it.slot === 'bike' ? owned(id) : owned(id) || it.from) ? 'owned' : !open(it) ? 'level' : !rich() && cost(id) > data.money ? 'money' : 'ok'; return { ok: code === 'ok', code };
   }
   function buy(id) { const r = canBuy(id); if (!r.ok) return r; const price = rich() ? 0 : cost(id); own(id); data.stats.spent += price; money(-price, byId[id].name); touch(); bus.emit('buy', { id }); return r; }
-  /** Dolaba girer. Komplesi gelen kadronun yerini alır: takılanlar üstünde kalır, boş ve sade yuvalar fabrika parçasına döner. */
+  /** Dolaba girer. Komplesi gelen kadronun yerini alır: alınan parçalar üstünde kalır, boş ve sade yuvalar fabrika parçasına döner; başka bisikletinkilerden yalnız fabrikasınınkinden iyi olan kalır. */
   function own(id) {
     data.owned.push(id); const { slot } = byId[id], f = data.owned.indexOf(frameOf(id)); if (slot !== 'bike' || f < 0) return; data.owned.splice(f, 1); count = -1;
-    const b = buildOf(data.builds[id], byId[id], hand()); if (Object.keys(b).length) data.builds[id] = b; else delete data.builds[id]; if (data.loadout.bike === id) { delete data.loadout.frame; Object.assign(data.loadout, withBike(data.loadout, id, b)); bus.emit('equip', { id, slot: 'bike' }); }
+    const b = buildOf(data.builds[id], byId[id], hand()); for (const k in b) if (!owned(b[k]) && score(withBike(data.loadout, id, b)) <= score(withBike(data.loadout, id, { ...b, [k]: FACTORY[k] }))) delete b[k]; if (Object.keys(b).length) data.builds[id] = b; else delete data.builds[id]; if (data.loadout.bike === id) { delete data.loadout.frame; Object.assign(data.loadout, withBike(data.loadout, id, b)); bus.emit('equip', { id, slot: 'bike' }); }
   }
   /** Hediye: bedelsiz dolaba girer; o yuvada hâlâ başlangıç parçası varsa hemen takılır. Zaten varsa false. */
   function gift(id) {
@@ -165,7 +167,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
    */
   function equip(id, on) {
     const it = known(id); if (!it || (it.slot === 'bike' ? !mine(id) || needs(id).length : !has(id) && id !== FACTORY[it.slot])) return false; const { slot } = it, l = data.loadout, bid = on || l.bike, bike = byId[bid], bare = frame(bid);
-    if (FACTORY[slot]) { if (!mine(bid) || !fits(it, bike)) return false; if (bare && !it.price && id !== FACTORY[slot] && id !== plainOf(slot) && !hand().lent.has(id)) return false; if (id === FACTORY[slot] ? bare : bare ? id === plainOf(slot) : it === stock(bike, slot) || it.from === bid || FREE.includes(id) && !hand().lent.has(id)) id = bare ? plainOf(slot) : FACTORY[slot]; }
+    if (FACTORY[slot]) { if (!mine(bid) || !fits(it, bike) || bare && id === FACTORY[slot] && NEED.includes(slot)) return false; if (bare && !it.price && id !== FACTORY[slot] && id !== plainOf(slot) && !hand().lent.has(id)) return false; if (id === FACTORY[slot] ? bare : bare ? id === plainOf(slot) : it === stock(bike, slot) || it.from === bid || FREE.includes(id) && !hand().lent.has(id)) id = bare ? plainOf(slot) : FACTORY[slot]; }
     const now = FACTORY[slot] ? dress(bid) : l; if (now[slot] === id) return true;
     if (slot === 'bike') { delete l.frame; Object.assign(l, dressed(id)); } else if (bid === l.bike) l[slot] = id;
     if (FACTORY[slot]) { const b = data.builds[bid] = { ...data.builds[bid], [slot]: id }; if (id === (bare ? plainOf(slot) : FACTORY[slot])) delete b[slot]; if (!Object.keys(b).length) delete data.builds[bid]; }
@@ -174,11 +176,14 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   const dressed = id => withBike(data.loadout, id, data.builds[id], frame(id));
   /** Yuvaya elden takılabilecekler. */
   const spares = (bid, slot) => [...hand()].map(i => byId[i]).filter(i => i.slot === slot && fits(i, byId[bid]) && i.id !== FACTORY[slot] && (i.price > 0 || hand().lent.has(i.id)));
-  /** Eldeki en iyi parçalar: her yuvada sürüşü en çok iyileştiren. Takılanların yuvalarını döndürür; daha iyisi olmayan yuvaya dokunulmaz. */
-  function fitBest(bid = data.loadout.bike) {
-    const put = [], score = l => { const s = deriveStats(l); return s.speed + s.accel + s.jump + s.air + s.susp + s.agility + s.calm * 12 + (s.brake + s.grip) / 2; };
-    for (const slot in FACTORY) { if (/^paint/.test(slot)) continue; const l = dress(bid); let top = score(l), best = null; for (const i of spares(bid, slot)) { const v = score({ ...l, [slot]: i.id }); if (v > top + 1e-6) { top = v; best = i.id; } } if (best && equip(best, bid)) put.push(slot); } return put;
+  /** Eldeki en iyi parçalar: { yuva: sürüşü en çok iyileştiren }. Üstündekinden iyisi olmayan yuva yazılmaz. */
+  function bestOf(bid = data.loadout.bike) {
+    const l = { ...dress(bid) }, r = {}; for (const slot in FACTORY) { if (/^paint/.test(slot)) continue; let top = score(l); for (const i of spares(bid, slot)) { const v = score({ ...l, [slot]: i.id }); if (v > top + 1e-6) { top = v; r[slot] = i.id; } } if (r[slot]) l[slot] = r[slot]; } return r;
   }
+  /** Onları takar, takılanların yuvalarını döndürür. */
+  const fitBest = bid => { const r = bestOf(bid); return Object.keys(r).filter(slot => equip(r[slot], bid)); };
+  /** Alınmamış parça hangi bisikletinden geliyor? */
+  const origin = id => (owned(id) && byId[id].price > 0 ? null : data.owned.find(o => byId[o].slot === 'bike' && factoryId(byId[o], byId[id].slot) === id) || null);
   /* Coin dükkânı (data/market.js) */
   const M = () => data.market;
   /** Bugünün hediyesi: { step, money, ready }. Kaçırılan gün sırayı bozmaz; saati geri alınmış telefonda yeniden verilmez. */
@@ -222,7 +227,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, magaza, has, frame, mine, dress, needs, spares, fitBest, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
+  return { data, magaza, has, frame, mine, dress, needs, spares, origin, bestOf, fitBest, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
 }
 
 /** Duraklatma/garaj ekranı için hazır istatistik satırları: [{label, value}] */

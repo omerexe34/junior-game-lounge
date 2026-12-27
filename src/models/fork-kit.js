@@ -62,6 +62,7 @@ export const MOUNT = { dh40: [0.052, 0.022], dh38: [0.050, 0.024], en38: [0.046,
 /** Bisikletin fabrikadan gelen gövdesi ve üstünde yazan seri; yazmayan, ölçüsünün adını taşıyan eski gövdeyle gelir. */
 const WEARS = { firtina: ['rox40'], ida: ['rox40'], kasirga: ['baxxer_dar'], poyraz: ['zek', 'plus'], sahin: ['zek'], boran: ['zek', 'plus'], kartal: ['baxxer'], kackar: ['rox38'], devran: ['rox38'], yaman: ['rox40', 'cut'], lodos: ['rox40'], sis: ['rox40'], yoruk: ['rox36'], marti: ['altin35'], taklaci: ['rox36dj'], keci: ['rox36dj'], cakal: ['spikedj'], kaya: ['altin35', 'silver'], ari: ['zek', 'plus'] };
 export const forkBody = (bike, mount, fork) => fork?.body || WEARS[bike]?.[0] || mount;
+export const forkLine = bike => WEARS[bike]?.[1];
 /** Bacakta yazan sözler: 'model seri yol' (fork-art.js); eski gövdede null. fork.line seriyi değiştirir (elite, rhythm ...). */
 export const forkPrint = (F, fork, travel, bike) => (F.print ? [F.print[0], fork?.line || (!fork?.body && WEARS[bike]?.[1]) || F.print[1], Math.round(travel * 1000)].join(' ') : null);
 /** Çatalın kendi malzemeleri: { ad: { color, rough, metal, coat } }. */

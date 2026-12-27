@@ -1,6 +1,6 @@
 import { bareSet, extras, frameOf, missing as gaps, poolOf as pool, tune } from './kadro.js';
 import { FACTORY, PARTS, fits, stockHub } from './parts.js';
-export { NEED, frameOf, plainOf } from './kadro.js';
+export { NEED, factoryId, frameOf, plainOf } from './kadro.js';
 export { FACTORY, fits, partClass, sameModel } from './parts.js';
 
 /**
