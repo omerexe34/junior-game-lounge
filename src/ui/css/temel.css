@@ -201,7 +201,7 @@ input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0;
 
 /* ---------- Basılı hâl (ui.js "Basma") ---------- */
 /* Yazılı olan ters döner, resimli olan kalın çerçeve alır */
-.ui .btn.bas, .ui .seg.bas, .ui .dil.bas, .ui .gad.bas, .ui .rad.bas, .ui .yuz.bas, .ui .gbolge.bas, .ui .durak.bas, .ui .tend.bas, .ui .mini-btn.bas, .ui .simge.bas, .ui .levha.bas, .ui .ok.bas, .ui .btn.yellow.bas, .ui .prompt.bas { color: var(--zemin); background: var(--metin); opacity: 1; }
+.ui .btn.bas, .ui .seg.bas, .ui .dil.bas, .ui .gad.bas, .ui .rad.bas, .ui .beceri.bas, .ui .yuz.bas, .ui .gbolge.bas, .ui .durak.bas, .ui .tend.bas, .ui .mini-btn.bas, .ui .simge.bas, .ui .levha.bas, .ui .ok.bas, .ui .btn.yellow.bas, .ui .prompt.bas { color: var(--zemin); background: var(--metin); opacity: 1; }
 .ui .geri.bas { color: var(--ink); background: var(--ak); }
 .ui .btn.bos.bas, .ui .short.bas { color: var(--ink); background: var(--ak); }
 .ui .gad.bas span, .ui .gbolge.bas span, .ui .levha.bas small, .ui .seg.bas small { color: inherit; }

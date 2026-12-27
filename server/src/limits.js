@@ -6,6 +6,7 @@ export function createLimiter(rate, burst, now = Date.now) {
   const m = new Map();
   return {
     take(k, n = 1) { const t = now(), b = m.get(k) || { n: burst, t }; b.n = Math.min(burst, b.n + Math.max(0, t - b.t) / 1000 * rate); b.t = t; m.set(k, b); if (b.n < n) return Math.ceil((n - b.n) / rate); b.n -= n; return 0; },
+    /** Alınan hakkı geri verir: denemesi tutan bundan sayılmaz. */ back(k, n = 1) { const b = m.get(k); if (b) b.n = Math.min(burst, b.n + n); },
     sweep() { const t = now(); for (const [k, b] of m) if (b.n + (t - b.t) / 1000 * rate >= burst) m.delete(k); }, get size() { return m.size; },
   };
 }
