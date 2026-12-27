@@ -1,6 +1,6 @@
 # Hafıza: bu projede bildiğim her şey
 
-27 Aralık 2026, akşam (üçüncü devir). **Süren işlerin en yeni hâli `docs/DEVIR.md` bölüm 00'dadır.** Bu dosya başka bir oturumdaki Claude içindir. Oyuncu "bildiğin her şeyi GitHub'a yaz, öteki oradan okusun" dedi. Ayrıntı `docs/DEVIR.md`, mimari `docs/MIMARI.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir.
+27 Aralık 2026, gece (dördüncü devir). **Süren işlerin en yeni hâli `docs/DEVIR.md` bölüm 00'dadır.** Bu dosya başka bir oturumdaki Claude içindir. Oyuncu "bildiğin her şeyi GitHub'a yaz, öteki oradan okusun" dedi. Ayrıntı `docs/DEVIR.md`, mimari `docs/MIMARI.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir.
 
 **Hangi iş için geldin?**
 - Google Play'e koyma işi bitti: 2.15.0 kapalı testte yayında. Yalnız oyuncu isterse `docs/PLAY-GOREV.md`.
@@ -49,7 +49,7 @@ Bu dalda (`claude/happy-cori-yyjnyj`) duran ve oyuncuda olan son sürüm **2.15.
 **Bilinen açıklar:** liman kalabalıkta ağır; gerçek satın alma hiç denenmedi; telefonda kare ölçümü yok; saat kulesinin arkasında kamera duvara giriyor; benzetilmiş adlarda marka itirazı olabilir.
 
 ## Güvenlik
-- Depo herkese açıktır. İmza anahtarı, parola, sunucunun adresi, oyuncunun fotoğrafları ve e-postası buraya **konmaz**. Anahtar ve adres oyuncunun `stepdown-devir-3a.zip` dosyasındadır.
+- Depo herkese açıktır. İmza anahtarı, parola, sunucunun adresi, oyuncunun fotoğrafları ve e-postası buraya **konmaz**. Anahtar ve adres oyuncunun `stepdown-devir-4a.zip` dosyasındadır.
 - Anahtar kaybolursa yeni APK eskisinin üstüne kurulmaz.
 - Oyuncudan parola isteme, sohbete anahtar yapıştırtma.
 - Cloudflare hesabında oyuncunun iki eski sitesi daha var: dokunma.

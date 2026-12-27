@@ -2,15 +2,15 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
-## 00. En yeni durum (27 Aralık 2026, akşam, üçüncü devir)
+## 00. En yeni durum (27 Aralık 2026, gece, dördüncü devir)
 
 Bu bölüm en yenidir; aşağıdakilerle ya da `HAFIZA.md` ile çelişirse bu geçerlidir. Kararların tamamı `docs/HAFIZA.md`.
 
-İş 27 Aralık akşamı oyuncunun Mac'inde sürdü, şimdi yeniden bulut oturumuna geçiyor. Yarım dallar oyuncunun **`stepdown-devir-3a.zip`** ve **`stepdown-devir-3b.zip`** dosyalarındadır (imza anahtarı da orada, depoya konmaz). 2a ve 2b eskidir, kullanma.
+İş 27 Aralık akşamı kısa süre bulutta sürdü (hiçbir dal birleşmedi), oyuncu Mac'inden devam etmek istedi: iş yeniden Mac'e geçiyor. Yarım dallar oyuncunun **`stepdown-devir-4a.zip`** ve **`stepdown-devir-4b.zip`** dosyalarındadır (imza anahtarı da orada, depoya konmaz). 2a, 2b, 3a ve 3b eskidir, kullanma.
 
 ### İlk on dakika
 1. Oyuncunun eklediği iki zip'i aç, `OKU-BENI.txt`'i, sonra `YAPILACAK.md`'yi oku.
-2. Bu dalda, depo klasöründe `bash <3a>/stepdown-devir-3/ekip/kur.sh <3b>/stepdown-devir-3/dallar.bundle` çalıştır: anahtarı yerine koyar, dalları açar, her iş için çalışma kopyası kurar, yolları bu bilgisayara çevirir.
+2. Bu dalda, depo klasöründe `bash <4a>/stepdown-devir-4/ekip/kur.sh <4b>/stepdown-devir-4/dallar.bundle` çalıştır: anahtarı yerine koyar, dalları açar, her iş için çalışma kopyası kurar, yolları bu bilgisayara çevirir.
 3. `DURUM.md` her dalın o anki hâlini, `ekip/bulgular/` ekiplerin raporlarını ve son sözlerini tutar. `ekip/NOT.md` ekiplerin ortak kuralıdır, her ajana okutulur.
 4. `ekip/wf-bitir.js` bütün yarım işleri bitirir, ayrı ajanlara sınatır, düzeltir ve sırayla birleştirir. Ajan sayısı oradan ayarlanır.
 
