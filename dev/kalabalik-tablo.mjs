@@ -3,8 +3,9 @@
  * durumları gerçek bayt iletileriyle (saniyede on iki) gelir, ötekiler haritada noktadır. Her basamakta KARE kare: çizim, üçgen, ağ, öteki sürücüler ve bütün kare (three.js'in hazırlığı dahil, çizim komutları yutulur).
  * "yirmisi gelir": boş şehirde yirmi kişi aynı karede belirir, izleyen kareler. Süreler iş parçacığının işlemci zamanıdır (tools/cpu-time.mjs).
  * sığan: işlemci süresi bir kareye (144 Hz'de 6,9 ms) sığan karelerin payı; ekran kartı bunun dışındadır.
+ * KAT=4: süreler dörtle çarpılarak yazılır (telefonun işlemcisi yerine). --throttle dolu makinede kullanılmaz: işlemciyi keserken araya giren işler kareye yazılır, boş şehirde bile 40 ms çıkar.
  * IZ=1: en uzun beş karenin yığını da yazılır (küçültülmemiş derlemeyle).
- *   FOTO=<klasör> SAYI=0,24,60,100,300 YER=0,172,3.14 HZ=60 node --import ./tools/node-assets.mjs tools/play.mjs dev/kalabalik-tablo.mjs --size 844x390 --touch --q mid --throttle 4 --url x.html
+ *   FOTO=<klasör> KAT=4 SAYI=0,24,60,100,300 YER=0,172,3.14 HZ=60 node --import ./tools/node-assets.mjs tools/play.mjs dev/kalabalik-tablo.mjs --size 844x390 --touch --q mid --url x.html
  */
 import { build } from 'esbuild';
 import { rng } from '../src/core/math.js';
@@ -14,7 +15,7 @@ import { markFrames, traced } from '../tools/cpu-time.mjs';
 const r = rng(7), of = slot => ITEMS.filter(i => i.slot === slot).map(i => i.id), SETS = ['bike', 'helmet', 'jersey', 'pants', 'paint'].map(s => [s, of(s)]);
 const at = (a, k) => a[Math.min(a.length - 1, Math.floor(a.length * k))] ?? 0, row = f => { const s = [...f].sort((a, b) => a - b); return [at(s, 0.5), at(s, 0.95), at(s, 1)].map(v => v.toFixed(2).padStart(6)).join(' '); };
 export default async h => {
-  const D = process.env.FOTO || '', LIST = (process.env.SAYI || '0,24,60,100,300').split(',').map(Number), HZ = +process.env.HZ || 60, KARE = +process.env.KARE || 240, [X, Z, YAW] = (process.env.YER || '0,172,3.14').split(',').map(Number);
+  const D = process.env.FOTO || '', LIST = (process.env.SAYI || '0,24,60,100,300').split(',').map(Number), HZ = +process.env.HZ || 60, KARE = +process.env.KARE || 240, KAT = +process.env.KAT || 1, [X, Z, YAW] = (process.env.YER || '0,172,3.14').split(',').map(Number);
   const folk = Array.from({ length: 300 }, () => { const w = {}; for (const [s, ids] of SETS) if (r() < 0.85) w[s] = r.pick(ids); return w; }), kod = (await build({ stdin: { contents: "export * from './src/net/remotes.js'; export * from './src/net/codec.js'; export { createCrowd } from './src/net/crowd.js'; export { blankPose } from './src/net/pose.js';", resolveDir: process.cwd() }, bundle: true, write: false, format: 'iife', globalName: 'AG9' })).outputFiles[0].text;
   await h.start(); await h.page.addScriptTag({ content: kod }); await h.eval(() => { const g = __game; g.missions?.skipTutorial?.(); if (g.missions.active) g.missions.abort(); }); await h.go(X, await h.eval(([x, z]) => __game.ground.height(x, z, 400), [X, Z]), Z, YAW); await h.sim(0.3);
   await h.eval(async ([folk, X, Z, YAW, HZ]) => {
@@ -33,14 +34,14 @@ export default async h => {
     g.kac9 = k => { n = k; beat = 0; }; g.kos9 = async (k, warm) => { for (let i = 0; i < k; i++) { if (warm) g.frame(1 / HZ); else window.__kare(() => g.frame(1 / HZ)); if (i % 3 === 2) await new Promise(r => setTimeout(r)); } }; g.sakin9 = async () => { let c = 0; for (let i = 0; i < 900 && c < 40; i++) { g.frame(1 / HZ); c = O.busy ? 0 : c + 1; if (i % 3 === 0) await new Promise(r => setTimeout(r)); } };
   }, [folk, X, Z, YAW, HZ]);
   const count = () => h.eval(() => { const g = __game, I = g.renderer.info, O = g.others; I.autoReset = false; I.reset(); g.frame(1 / 60); const a = { c: I.render.calls, t: I.render.triangles, listede: O.list.length, model: O.list.filter(q => q.vis > 0.01).length }; I.autoReset = true; return a; });
-  const say = async (n, w) => { const f = w.frames.slice(2), c = await count(); h.log(String(n).padStart(13), String(c.c).padStart(6), String(c.t).padStart(7), ' ağ', row(f.map(q => q.ag)), ' oteki', row(f.map(q => q.oteki)), ' toplam', row(f.map(q => q.js + q.draw)), ' sığan', `%${Math.round(f.filter(q => q.js + q.draw < 1000 / HZ).length / f.length * 100)}`.padStart(4), ' çöp', (w.value / f.length).toFixed(0), 'KB', ' kare', f.length, 'model', c.model); if (process.env.IZ) for (const q of [...f].sort((a, b) => b.oteki - a.oteki).slice(0, 5)) h.log('   kare', f.indexOf(q), 'oteki', q.oteki.toFixed(1), 'gc', q.gc.toFixed(1), q.path || ''); };
+  const say = async (n, w) => { const f = w.frames.slice(2).map(q => ({ ...q, js: q.js * KAT, draw: q.draw * KAT, ag: q.ag * KAT, oteki: q.oteki * KAT })), c = await count(); h.log(String(n).padStart(13), String(c.c).padStart(6), String(c.t).padStart(7), ' ağ', row(f.map(q => q.ag)), ' oteki', row(f.map(q => q.oteki)), ' toplam', row(f.map(q => q.js + q.draw)), ' sığan', `%${Math.round(f.filter(q => q.js + q.draw < 1000 / HZ).length / f.length * 100)}`.padStart(4), ' çöp', (w.value / f.length).toFixed(0), 'KB', ' kare', f.length, 'model', c.model); if (process.env.IZ) for (const q of [...f].sort((a, b) => b.oteki - a.oteki).slice(0, 5)) h.log('   kare', f.indexOf(q), 'oteki', q.oteki.toFixed(1), 'gc', q.gc.toFixed(1), q.path || ''); };
   const run = k => traced(h.page, async k => { let was = performance.memory.usedJSHeapSize, g9 = 0; for (let i = 0; i < k; i += 3) { await __game.kos9(3); const m = performance.memory.usedJSHeapSize; if (m > was) g9 += m - was; was = m; } return g9 / 1024; }, k, { stacks: !!process.env.IZ });
   // Çizim komutları baştan yutulur (yazılım ekran kartında ısınma kareleri saatler sürerdi); yalnız resim çekilirken geri verilir.
   await h.eval(() => { const gl = __game.renderer.getContext(), real = {}, e = gl.getExtension('WEBGL_multi_draw'), T = [[gl, ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']], [e, ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL']]]; __game.yut9 = on => { for (const [o, L] of T) if (o) for (const n of L) { real[n] ||= o[n]; o[n] = on ? () => {} : real[n].bind(o); } }; __game.yut9(true); });
   const shot = async name => { if (!D) return; await h.eval(() => { __game.yut9(false); for (let i = 0; i < 3; i++) __game.frame(1 / 60); }); await h.page.screenshot({ path: `${D}/${name}.png`, timeout: 200000 }); await h.eval(() => __game.yut9(true)); };
   if (D) { await h.eval(async () => { __game.kac9(1); await __game.kos9(30, true); await __game.sakin9(); }); await shot('tek'); } await h.eval(async () => { __game.kac9(0); await __game.kos9(30, true); });
   await h.page.evaluate(markFrames); await h.eval(() => __game.kos9(120));
-  h.log('         kişi  çizim  üçgen   her üçlü: ortanca, %95, en uzun kare (ms, işlemci zamanı)', HZ, 'Hz'); if (LIST[0] === 0) { await say(0, await run(KARE)); LIST.shift(); } await h.eval(() => __game.kac9(20)); await say('yirmisi gelir', await run(KARE));
+  h.log('         kişi  çizim  üçgen   her üçlü: ortanca, %95, en uzun kare (ms, işlemci zamanı)', HZ, 'Hz', KAT > 1 ? `x${KAT}` : ''); if (LIST[0] === 0) { await say(0, await run(KARE)); LIST.shift(); } await h.eval(() => __game.kac9(20)); await say('yirmisi gelir', await run(KARE));
   for (const n of LIST) { await h.eval(async n => { __game.kac9(n); await __game.kos9(60, true); await __game.sakin9(); }, n); await say(n, await run(KARE)); }
   await shot('kalabalik');
 };
