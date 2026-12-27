@@ -6,6 +6,7 @@
  */
 import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, RGBADepthPacking, RGBAFormat, Vector4 } from 'three';
 import { SCALE } from './builder.js';
+import { STRIP } from './livery.js';
 import { SLICES } from './wheel.js';
 import { CLEAN, GLSL_MUD_F, GLSL_MUD_V, mudMap } from './mud-map.js';
 import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
@@ -86,8 +87,8 @@ if (p1.z > .5) {
 #endif
 #ifdef LIVERY
   if (p1.z < 1.5) { // yandan izdüşümlü boya: B yumuşak geçiş, R keskin renk, G yazı (yüzey yana bakmıyorsa solar), A fırça gölgesi (1: gölgesiz)
-    vec4 L = textureGrad(uLiv, vLiv.xy + vec2(vLiv.z < 0. ? .5 : 0., 0.), dx, dy); vec2 w = clamp(fwidth(L.rg) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, L.rg);
-    base = mix(base, c2, L.b); base = mix(base, c2, k.x); base = mix(base, c3, k.y * smoothstep(.10, .28, abs(vLiv.z))); base *= L.a; mCoat *= .25 + .75 * L.a;
+    bool leg = vLiv.y < ${STRIP}; vec4 L = textureGrad(uLiv, vLiv.xy + vec2(vLiv.z < 0. && !leg ? .5 : 0., 0.), dx, dy); vec2 w = clamp(fwidth(L.rg) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, L.rg);
+    base = mix(base, c2, L.b); base = mix(base, c2, k.x); base = mix(base, c3, k.y * (leg ? 1. : smoothstep(.10, .28, abs(vLiv.z)))); base *= L.a; mCoat *= .25 + .75 * L.a;
   } else if (p1.z > 2.5) { vec2 g = textureGrad(uLiv, vLiv.xy, dx, dy).rg, w = clamp(fwidth(g) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, g); base = mix(mix(base, c2, k.x), c3, k.y); }
 #endif
   if (p1.z > 1.5 && p1.z < 2.5) { vec2 w = (abs(vLiv.z) > .5 ? vRest.zy : vRest.zx) * 520.; vec2 g = floor(w); float t = mod(g.x + g.y, 4.) < 2. ? 1. : 0.; float f = clamp(1.2 - fwidth(w.x) * 1.4, 0., 1.); base *= mix(1., .62 + .76 * t, f); mRough += (t - .5) * .12 * f; }
