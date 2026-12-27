@@ -8,7 +8,7 @@ import { sea } from './assist-look.js';
  * Yardım tamken zıplayan suya ve duvara uçmaz: önünde yol bitiyorsa oradan önce inip durabileceği hıza havada düşer.
  */
 export const SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2; const G = 12;
-const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1, STRAIGHT = 0.02, HELD = 0.8; // STRAIGHT, HELD: üçlüye en çok bu kadar çapraz (sinüs) ve en az bu kadar kurulmuş kalkılır; SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
+const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1, STRAIGHT = 0.02, HELD = 0.8; // STRAIGHT, HELD: üçlüye en çok bu kadar çapraz (sinüs) ve en az bu kadar kurulmuş kalkılır, kısa basan sürücü bisikleti bastırıp son kola iner; SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
 // Denenecek düzeltmeler, küçükten büyüğe: [ileri, yana] (-1..1)
 const TRY = []; for (const a of [0, -0.5, 0.5, -1, 1]) for (const b of [0, -0.5, 0.5, -1, 1]) TRY.push([a, b]);
 TRY.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]));
@@ -18,7 +18,7 @@ const toBox = (b, x, z, o) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.y
 const fromBox = (b, a, d, o) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0); o.x = b.x + a * c + d * s; o.z = b.z - a * s + d * c; return o; };
 
 export function createFlight({ ground, player: P, lines, fit }) {
-  const F = { on: false, crisp: false, line: null, plan: null, due: null, begin, update, end, wanted }, q = {}, r = {}, c = {}, g = {};
+  const F = { on: false, line: null, plan: null, due: null, begin, update, end, wanted, low }, q = {}, r = {}, c = {}, g = {};
   let vx = 0, vz = 0, v0 = 0, da = 0, dl = 0, lift = 0, much = 1, maxLift = 0, k = 0, ga = 0, gl = 0, cost = 0, base = 0, trail = null, room = 99, roomT = 0;
 
   /** Kalkış noktası bir transferin dudağında mı ve ona doğru mu gidiyor? */
@@ -38,12 +38,14 @@ export function createFlight({ ground, player: P, lines, fit }) {
     F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
     P.aim.on = false; P.aim.g = 1; if (!due && P.lift.t < 0.4 && feat()) { F.on = false; F.line = F.plan = null; return; } F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
   }
+  /** Üçlünün dudağından kısa basışla mı kalktı? O sürücü her düzeyde ve her bisiklette alçak kalır, son kola iner: üçlü yalnız basılı tutanındır. */
+  function low() { return P.lift.t < 0.4 && P.lift.k < HELD && lines.transfers.some(({ t, lipX, lipZ }) => t.feat && t.size > 2 && Math.abs(P.pos.x - lipX) < t.from.w / 2 && Math.abs(P.pos.z - lipZ) < 1.8); }
   /** Marifet isteyen üçlü: sürücü dudakta kendi gücüyle, kutuya yetecek hızda kalkmışsa uçuşu bozulmaz; yardım kısa bir basamağa indirmeye kalkmaz. */
   function feat() {
     for (const { t, lipX, lipZ, lipY, dirX, dirZ } of lines.transfers) {
       if (!t.feat || Math.abs(P.pos.x - lipX) > t.from.w / 2 || Math.abs(P.pos.z - lipZ) > 1.8) continue; const h = lipY - t.to.hi, d = t.to.z - t.to.d / 2 - P.pos.z;
-      if (t.size > 2 && !P.rules.pop && P.lift.k < HELD) return false; if (t.size > 2 && Math.abs(P.vel.x * dirZ - P.vel.z * dirX) > STRAIGHT * Math.hypot(P.vel.x, P.vel.z)) return false; const tut = P.rules.pop ? P.lift.s : 0; /* kolayda uçuşu basılı tutmak uzatır: tutarsa yetecek olan kendi başına uçar, erken bırakan kısa düşer */
-      return P.vel.z * (tut + (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY + P.vel.y * tut))) / G) > d + (much >= 1 && !F.crisp ? 99 : t.size < 3 ? 0 : much < 1 ? 0.2 : 0.45); // kolayda tam kenarda basmak da gerekir; ikisinde de elin gücü yetmiyorsa yardım kısa bir basamağa indirir
+      if (t.size > 2 && P.lift.k < HELD) return false; if (t.size > 2 && Math.abs(P.vel.x * dirZ - P.vel.z * dirX) > STRAIGHT * Math.hypot(P.vel.x, P.vel.z)) return false;
+      return P.vel.z * (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY))) / G > d + (t.size < 3 ? 0 : much < 1 ? 0.2 : 0.45); // elin gücü yetmiyorsa yardım kısa bir basamağa indirir
     } return false;
   }
   /** Bu hızla, en çok kaldırmayla bile kutunun yakın kenarına varılmıyorsa transfer değildir: uçuş yakına, denizden önce iner. */
