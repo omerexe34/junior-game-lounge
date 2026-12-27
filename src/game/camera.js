@@ -168,7 +168,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
    * Ufuk az yatar. Takla dışında bisikletin burnu görüntüyü sürüklemez: tek tekerde ve basamakta gidon yükselip alçalır, dünya yerinde durur.
    */
   function helmet(dt, P, head, hs, snap) {
-    ck = snap ? +chin : damp(ck, +chin, 8, dt); const Sy = lerp(SEAT[1], goz.yer[0], ck), Sz = lerp(SEAT[2], goz.yer[1], ck), down = lerp(LOOK, EGIK, ck);
+    ck = snap ? +chin : damp(ck, +chin, 8, dt); const Sy = lerp(SEAT[1], goz.yer[0], ck), Sz = lerp(SEAT[2], goz.yer[1], ck), down = lerp(LOOK, EGIK + (goz.dal || 0), ck);
     const A = P.ahead, L = P.airborne && P.landing, bank = P.airborne ? 0 : sat(hs / 5), put1 = (s, to, w) => (snap ? put(s, to) : ease(s, to, w, dt)), about = smooth(0.35, 0.9, Math.abs(P.flip || 0));
     let to = clamp(P.steer || 0, -1, 1) * 0.2 * bank; if (A && A.w > 0 && !P.airborne) to += clamp(wrap(A.yaw - P.yaw), -0.7, 0.7) * 0.34 * A.w; const lx = L ? L.x - P.pos.x : 0, lz = L ? L.z - P.pos.z : 0; if (L && Math.abs(P.spin) < 0.6 && lx * lx + lz * lz > 3) to = clamp(wrap(Math.atan2(lx, lz) - P.yaw), -0.6, 0.6) * 0.5; if (P.airborne) to += clamp(P.spin || 0, -1, 1) * 0.16;
     const by = P.yaw + (P.turn || 0), m = (3.2 + 6 * smooth(0.5, 2, Math.abs((P.airborne ? P.spin : P.turn * 2) || 0))) * dt; ahead0 = snap ? by : wrap(ahead0 + clamp(wrap(by - ahead0) * (1 - Math.exp(-16 * dt)), -m, m)); const a = ahead0 + put1(glance, to, 5.5) + oy;

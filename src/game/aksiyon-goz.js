@@ -5,14 +5,14 @@ import { BufferAttribute, BufferGeometry, FramebufferTexture, GLSL3, LinearFilte
  * Sahne her zamanki gibi tuvale çizilir; biten resim bir kez kopyalanır ve tek bir tam ekran çizimle geri basılır (beş okuma). Başka hiçbir görünümde, düşük ayarda ve kamera takılı değilken çalışmaz.
  *
  * GOZ, kalıba göre: aci yatay görüş açısı (derece, 20:9 ekranda), fici kenardaki toplanma payı, ufuk yatışın görüntüye geçen payı (sabitleyici ufku ne kadar tutuyor), sars darbenin payı,
- * ton [karşıtlık, doygunluk, sıcaklık (+ sarı, - mavi), keskinlik, köşe karartısı], yer başın ortasına göre [yukarı, geri] m.
+ * ton [karşıtlık, doygunluk, sıcaklık (+ sarı, - mavi), keskinlik, köşe karartısı], yer başın ortasına göre [yukarı, geri] m, dal tepedekinin aşağı bakış payı (radyan).
  */
-const CENE = [-0.085, -0.17], G = (aci, fici, ufuk, sars, ton, yer = CENE) => ({ aci, fici, ufuk, sars, ton, yer });
+const CENE = [-0.085, -0.17], G = (aci, fici, ufuk, sars, ton, yer = CENE, dal = 0) => ({ aci, fici, ufuk, sars, ton, yer, dal });
 export const GOZ = {
   hero: G(130, 0.34, 0.26, 0.62, [0.22, 1.16, 0.020, 0.55, 0.12]), vizyon: G(132, 0.30, 0.24, 0.55, [0.16, 1.10, 0.012, 0.50, 0.10]),
   osmo: G(128, 0.32, 0.10, 0.55, [0.14, 1.12, -0.012, 0.38, 0.08]), osmo6: G(128, 0.30, 0.10, 0.52, [0.13, 1.10, -0.008, 0.40, 0.07]), nano: G(126, 0.32, 0.16, 0.64, [0.14, 1.10, -0.010, 0.36, 0.12]),
   ace: G(129, 0.30, 0.20, 0.55, [0.20, 1.08, 0.008, 0.50, 0.12]), mini: G(124, 0.34, 0.20, 0.70, [0.16, 1.12, 0.010, 0.40, 0.16]), ultra: G(128, 0.32, 0.18, 0.62, [0.16, 1.12, 0.006, 0.42, 0.12]),
-  yuvar: G(132, 0.42, 0.04, 0.45, [0.15, 1.12, -0.004, 0.45, 0.06], [0.27, -0.03]),
+  yuvar: G(132, 0.42, 0.04, 0.45, [0.15, 1.12, -0.004, 0.45, 0.06], [0.27, -0.03], 0.26),
 };
 export const gozOf = item => (item && GOZ[item.model]) || null;
 
