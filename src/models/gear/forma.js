@@ -3,7 +3,7 @@
  * Desen her panoda aynı ölçüden geçer, bu yüzden yan dikişte ve kol altında buluşur. e0, e1: kol evi yayı (ölçü koltuk altına uzaklık). Desenler: plain, raglan, stripe, fade, block, logo, atak, cevron.
  */
 import { rng } from '../../core/math.js';
-import { dark, grain, inkOn, line, mix, poly, word } from './boya.js';
+import { dark, grain, groove, inkOn, line, mix, poly, word } from './boya.js';
 
 const SPLIT = 0.613; // atlasta gövde panolarının bittiği yer (yukarıdan)
 const vivid = c => { const n = parseInt(c.slice(1), 16), q = [n >> 16, (n >> 8) & 255, n & 255], m = Math.max(...q); return (m - Math.min(...q)) / m > 0.5; };
@@ -25,22 +25,19 @@ const inset = (p, i, q, d) => toward(at(p.k[i], q), at(p.orta, q), d * p.m);
  * Kıvrımlar: kırışık haritasına eklenen yumuşak oluklar (xy eğim, z gölge). Yontulan ağdaki kırışıklar 6 m arkadan görünmeyecek kadar ince: sırt boyalı plastik gibi dururdu.
  * Sürüşte kumaş omuzdan gerilir, koltuk altından bele çekilir, belde yığılır. n: haritanın 2B bağlamı; [başı, ortası, sonu, yarı en, derinlik], metre, yaka ortasından; x iki yana aynalanır.
  */
-const FOLDS = [[[0.16, 0.18], [0.12, 0.27], [0.05, 0.33], 0.03, 0.8], [[0.18, 0.25], [0.15, 0.35], [0.07, 0.44], 0.032, 1], [[0.20, 0.29], [0.19, 0.41], [0.15, 0.52], 0.03, 0.9], [[0.07, 0.10], [0.10, 0.16], [0.10, 0.25], 0.03, 0.55], [[0.18, 0.46], [0.09, 0.49], [-0.03, 0.47], 0.02, 0.8], [[0.12, 0.40], [0.05, 0.43], [-0.05, 0.415], 0.017, 0.6]];
+const FOLDS = [[[0.02, 0.24], [-0.09, 0.33], [-0.15, 0.45], 0.055, 0.6], [[-0.16, 0.50], [0.00, 0.545], [0.14, 0.505], 0.036, 0.75], [[0.16, 0.18], [0.12, 0.27], [0.05, 0.33], 0.03, 0.8], [[0.18, 0.25], [0.15, 0.35], [0.07, 0.44], 0.032, 1], [[0.20, 0.29], [0.19, 0.41], [0.15, 0.52], 0.03, 0.9], [[0.07, 0.10], [0.10, 0.16], [0.10, 0.25], 0.03, 0.55], [[0.18, 0.46], [0.09, 0.49], [-0.03, 0.47], 0.02, 0.8], [[0.12, 0.40], [0.05, 0.43], [-0.05, 0.415], 0.017, 0.6]];
 export function foldJersey(n, W, H, P) {
   const r = rng(12); for (const [p, x0] of [[panel(P.on, W, H), 0], [panel(P.sirt, W, H), 0.5]]) {
     n.save(); n.beginPath(); n.rect(x0 * W, 0, W / 2, SPLIT * H); n.clip(); n.translate(...p.o); n.rotate(p.a); n.scale(p.m, p.m);
     for (const [A, B, C, w, k] of FOLDS) for (const e of [1, -1]) {
-      const j = () => r.range(-0.026, 0.026), g = k * r.range(0.35, 1.1), q = [A, B, C].map(([x, y]) => [x * e + j(), y + j()]), L = Array.from({ length: 15 }, (_, i) => { const t = i / 14, u = 1 - t; return [0, 1].map(c => q[0][c] * u * u + 2 * q[1][c] * u * t + q[2][c] * t * t); }), dx = q[2][0] - q[0][0], dy = q[2][1] - q[0][1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
-      const band = (o0, o1, c, a) => { n.globalAlpha = a; n.fillStyle = c; n.beginPath(); const at = (i, o) => { const f = Math.sin(Math.PI * i / 14) ** 0.7 * w * o; return [L[i][0] + nx * f, L[i][1] + ny * f]; }; for (let i = 0; i < 15; i++) n.lineTo(...at(i, o0)); for (let i = 14; i >= 0; i--) n.lineTo(...at(i, o1)); n.fill(); };
-      for (const s of [1, -1]) { const c = `rgb(${128 - s * nx * 84},${128 + s * ny * 84},255)`; for (const o of [1.4, 1.1, 0.8, 0.5]) band(0, s * o, c, 0.2 * g); } // oluğa inen iki yamaç: eğim eksene döner
-      n.globalCompositeOperation = 'multiply'; for (const o of [0.9, 0.6, 0.3]) band(-o, o, 'rgb(255,255,208)', 0.4 * g); n.globalCompositeOperation = 'source-over'; n.globalAlpha = 1;
+      const j = () => r.range(-0.026, 0.026), g = k * r.range(0.35, 1.1); groove(n, [A, B, C].map(([x, y]) => [x * e + j(), y + j()]), w, g);
     } n.restore();
   }
 }
 
-/** g: bölgeye taşınmış 2B bağlam; W, H: bölgenin pikselleri; P: META'daki panolar. */
-export function paintJersey(g, item, W, H, P) {
-  const [a, b] = item.colors, ink = inkOn(a), paper = '#fbf7ee', long = item.sleeve === 'long', print = d => (Array.isArray(item.print) ? item.print : [item.print || d, 'BIKES']), no = item.no || '34', pat = item.pattern, dash = p => [p.m * 0.004, p.m * 0.0026];
+/** g: bölgeye taşınmış 2B bağlam; W, H: bölgenin pikselleri; P: META'daki panolar; plain: göğüste koruma var, yazısı basılmaz (plakanın kenarından harf ucu çıkardı). */
+export function paintJersey(g, item, W, H, P, plain = false) {
+  const [a, b] = item.colors, ink = inkOn(a), paper = '#fbf7ee', long = item.sleeve === 'long', print = d => (Array.isArray(item.print) ? item.print : [item.print || d, 'BIKES']), no = item.no || '34', pat = item.pattern, dash = p => (p.m > 500 ? [p.m * 0.004, p.m * 0.0026] : null), ip = dark(a, 0.38); // küçük atlasta kesik dikiş merdiven gibi kırılır: düz, ince, kumaştan az koyu çizgi
   const on = panel(P.on, W, H), sirt = panel(P.sirt, W, H), kol = [panel(P.kolL, W, H, true), panel(P.kolR, W, H, true)];
   g.fillStyle = a; g.fillRect(0, 0, W, H); grain(g, 0, 0, W, H, { a: 0.26 }); g.save();
   // her çizim kendi panosunun karesinde kırpılır
@@ -54,7 +51,7 @@ export function paintJersey(g, item, W, H, P) {
   const loud = vivid(b), trim = loud ? b : mix(a, b, 0.3); let collar = b; // düz tişörtte canlı ikinci renk biyedir, ötekilerde aynı rengin tonu
   if (pat === 'plain') {
     collar = loud ? b : a; sleeve(p => strip(p, p.end - 0.022, p.end + 0.03, trim));
-    torso((p, front) => local(p, () => { // göğüste küçük, sırtta büyük baskı
+    torso((p, front) => (front && plain) || local(p, () => { // göğüste küçük, sırtta büyük baskı
       const k = front ? 1 : 1.45, y = front ? 0.165 : 0.225; g.strokeStyle = b; g.lineWidth = 0.004 * k; g.beginPath(); g.ellipse(0, y, 0.105 * k, 0.072 * k, 0, 0, 7); g.stroke(); word(g, print('COAST')[0], 0, y - 0.010 * k, 0.052 * k, { fill: b, max: 0.18 * k }); word(g, print('COAST')[1], 0, y + 0.039 * k, 0.018 * k, { fill: b, set: 'text', max: 0.13 * k });
     }));
   } else if (pat === 'raglan') { // kolun rengi koltuk altından yakaya tırmanır, sınırında açık biye: arkadan bakınca omuzlar koyu, sırt parlak
@@ -66,24 +63,26 @@ export function paintJersey(g, item, W, H, P) {
         const L = Array.from({ length: 13 }, (_, n) => { const t = n / 12, u = 1 - t; return [u * u * A[0] + 2 * u * t * M[0] + t * t * x * k, u * u * A[1] + 2 * u * t * M[1] + t * t * y]; });
         poly(g, [...L, [x * k, -0.2], [0.4 * k, -0.2], [0.4 * k, A[1]]], b); line(g, L, 0.0085, paper);
       } });
-      strip(p, hem(p, -0.03), hem(p, 0.03), b); strip(p, hem(p, 0.036), hem(p, 0.043), paper); if (front) local(p, () => word(g, print('STEPDOWN')[0], 0.004, 0.116, 0.046, { skew: 0.16, fill: b, max: 0.185 }));
+      strip(p, hem(p, -0.03), hem(p, 0.03), b); strip(p, hem(p, 0.036), hem(p, 0.043), paper); if (front && !plain) local(p, () => word(g, print('STEPDOWN')[0], 0.004, 0.116, 0.046, { skew: 0.16, fill: b, max: 0.185 }));
     });
   } else if (pat === 'stripe') { // çizgiler altta eteğe koşut, göğüste yatay
-    torso((p, front) => { const y = s => hem(p, 0).map(h => h + (1.4 - h) * s); for (let i = 0; i < 10; i++) strip(p, y(0.023 + i * 0.096), y(0.064 + i * 0.096), b); if (front) local(p, () => word(g, print('LAGOON')[0], 0.085, 0.045, 0.014, { fill: b, set: 'text', max: 0.08 })); });
+    torso((p, front) => { const y = s => hem(p, 0).map(h => h + (1.4 - h) * s); for (let i = 0; i < 10; i++) strip(p, y(0.023 + i * 0.096), y(0.064 + i * 0.096), b); if (front && !plain) local(p, () => word(g, print('LAGOON')[0], 0.085, 0.045, 0.014, { fill: b, set: 'text', max: 0.08 })); });
     sleeve(p => { for (let s = 0.03; s < p.end; s += 0.05) strip(p, s, s + 0.021, b); });
   } else if (pat === 'fade') {
     const fade = (p, q0, q1, stops) => { const q = g.createLinearGradient(...at(p.orta, q0), ...at(p.orta, q1)); for (const [t, c] of stops) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, 0, W, H); };
-    torso(p => { fade(p, 1.36, 0.92, [[0, a], [0.3, a], [1, b]]); local(p, L => { const r = rng(3); for (let i = 0; i < 110; i++) { const x = -0.34 + r() * 0.68, y = 0.16 + r() * (L - 0.1), w = 0.012 + r() * 0.085, h = 0.003 + r() * 0.011; g.globalAlpha = 0.14 + r() * 0.3; poly(g, [[x, y], [x + w, y - w * 0.32], [x + w + h, y - w * 0.32], [x + h, y + h * 0.3]], r() < 0.55 ? b : '#f4fbf7'); } g.globalAlpha = 1; }); });
-    sleeve(p => { fade(p, p.end * 0.18, p.end * 0.95, [[0, a], [1, b]]); local(p, L => { const r = rng(8); for (let i = 0; i < 46; i++) { const x = 0.06 + r() * L, y = -0.22 + r() * 0.44, w = 0.02 + r() * 0.06; g.globalAlpha = 0.16 + r() * 0.26; poly(g, [[x, y], [x + w, y - 0.014], [x + w, y - 0.009], [x, y + 0.006]], r() < 0.5 ? b : '#f4fbf7'); } g.globalAlpha = 1; }); });
-    torso((p, front) => { if (front) local(p, () => word(g, print('STEPDOWN')[0], 0, 0.125, 0.056, { skew: 0.16, fill: paper, stroke: b, lw: 0.009, max: 0.26 })); });
+    // eğik kuşaklar aşağı indikçe kalınlaşır, aralarında açık ince çizgi: gövdede ve kolda aynı ölçüden geçer, yan dikişte buluşur
+    const B = [[1.33, 0.006], [1.285, 0.012], [1.23, 0.020], [1.165, 0.030], [1.09, 0.042], [1.0, 0.055]], y = d => [d - 0.06, d, d + 0.06], pale = mix(a, '#ffffff', 0.62);
+    torso(p => { fade(p, 1.38, 0.86, [[0, a], [0.35, a], [1, mix(a, b, 0.55)]]); for (const [q, w] of B) strip(p, y(q - w), y(q), b); strip(p, 0.6, y(0.925), b); for (const q of [1.255, 1.115]) strip(p, y(q - 0.004), y(q + 0.001), pale); });
+    sleeve(p => { const L = p.end; g.fillStyle = a; g.fillRect(0, 0, W, H); for (const [t, w] of [[0.24, 0.006], [0.34, 0.012], [0.45, 0.020], [0.58, 0.032]]) strip(p, [L * t - 0.02, L * t, L * t - 0.02], [L * t + w - 0.02, L * t + w, L * t + w - 0.02], b); strip(p, [L * 0.74 - 0.02, L * 0.74, L * 0.74 - 0.02], L + 0.05, b); strip(p, [L * 0.52 - 0.02, L * 0.52, L * 0.52 - 0.02], [L * 0.52 - 0.016, L * 0.52 + 0.004, L * 0.52 - 0.016], pale); });
+    torso((p, front) => { if (front && !plain) local(p, () => word(g, print('STEPDOWN')[0], 0, 0.125, 0.056, { skew: 0.16, fill: paper, stroke: b, lw: 0.009, max: 0.26 })); });
   } else if (pat === 'block') { // gövdeyi eğik saran tek sınır: solda alçak, sağda yüksek
-    const y = d => [0.985 + d, 1.045 + d, 1.105 + d]; torso((p, front) => { strip(p, 0.7, y(0), b); strip(p, y(0.014), y(0.030), '#f3eee2'); if (front) local(p, () => word(g, print('EMBER')[0], 0, 0.12, 0.062, { skew: 0.16, fill: '#f3eee2', max: 0.26 })); });
+    const y = d => [0.985 + d, 1.045 + d, 1.105 + d]; torso((p, front) => { strip(p, 0.7, y(0), b); strip(p, y(0.014), y(0.030), '#f3eee2'); if (front && !plain) local(p, () => word(g, print('EMBER')[0], 0, 0.12, 0.062, { skew: 0.16, fill: '#f3eee2', max: 0.26 })); });
     sleeve(p => { const L = p.end; strip(p, L * 0.36, L + 0.05, b); strip(p, L * 0.33, L * 0.36, '#f3eee2'); strip(p, L * 0.84, L * 0.88, a); });
   } else if (pat === 'logo') { // yan pano etekten koltuk altına çıkar, kolun altından bileğe iner; yanında ince biye
     const w = 0.052; // qs: kenar ölçüleri (son nokta kol evinde), d: panonun qs başındaki genişliği
     const side = (p, qs, d) => [0, 1].forEach(i => { const edge = o => [...qs.slice(0, -1).map((q, n) => inset(p, i, q, o + d + (w - d) * n / (qs.length - 1))), at(p.e[i], w + o)]; poly(g, [...qs.map(q => inset(p, i, q, -0.03)), ...p.e[i].filter(e => e[0] < w).map(e => e.slice(1)), ...edge(0).reverse()], b); line(g, edge(0.0095), p.m * 0.0032, b); });
     torso(p => side(p, [p.edge[0] - 0.02, 0.95, 1.02, 1.1, 1.18, 1.24, 1.3], w)); sleeve(p => { const L = p.end; side(p, [L * 0.6, L * 0.5, L * 0.4, L * 0.3, 0.12, 0.085], 0.034); strip(p, L * 0.5, L * 0.54, b); strip(p, L * 0.58, L + 0.05, b); });
-    torso((p, front) => { if (front) local(p, () => { word(g, print('STEPDOWN')[0], 0, 0.115, 0.056, { skew: 0.16, fill: ink, max: 0.255 }); g.fillStyle = '#d9532c'; g.fillRect(-0.1, 0.15, 0.2, 0.0065); word(g, 'FREERIDE', 0, 0.173, 0.02, { fill: ink, set: 'text', max: 0.18 }); }); });
+    torso((p, front) => { if (front && !plain) local(p, () => { word(g, print('STEPDOWN')[0], 0, 0.115, 0.056, { skew: 0.16, fill: ink, max: 0.255 }); g.fillStyle = '#d9532c'; g.fillRect(-0.1, 0.15, 0.2, 0.0065); word(g, 'FREERIDE', 0, 0.173, 0.02, { fill: ink, set: 'text', max: 0.18 }); }); });
   }
   else if (pat === 'atak') { // yarış takımı: omuzdan bele inen üç eğik kama, yanlarda petek dokusu, kolda çift kuşak
     const c = item.accent || mix(b, a, 0.35), wedge = (x0, x1, w, col) => poly(g, [[x0, -0.12], [x0 + w, -0.12], [x1 + w, 0.7], [x1, 0.7]], col);
@@ -102,8 +101,8 @@ export function paintJersey(g, item, W, H, P) {
   // manşet, dikiş izleri, fitilli yaka şeridi
   const shade = dark(a, 0.55), join = (p, i, top) => [...p.k[i].filter(q => q[0] < top).map(q => q.slice(1)), ...p.e[i].map(q => q.slice(1)), ...p.k[i].filter(q => q[0] > 1.4).map(q => q.slice(1))];
   if (long) sleeve(p => strip(p, p.end - 0.024, p.end + 0.03, pat === 'plain' ? a : b));
-  torso(p => { for (const d of [0.02, 0.0165]) seam(p, row(p, ...hem(p, d)), 0.0012, ink, { dash: dash(p), a: 0.5 }); for (const i of [0, 1]) seam(p, join(p, i, 1.28), 0.003, shade, { a: 0.34 }); });
-  sleeve(p => { seam(p, row(p, p.end - (long ? 0.027 : 0.02)), 0.0012, ink, { dash: dash(p), a: 0.5 }); for (const i of [0, 1]) { seam(p, p.k[i].map(q => q.slice(1)), 0.003, shade, { a: 0.34 }); seam(p, p.e[i].map(q => q.slice(1)), 0.003, shade, { a: 0.34 }); } });
+  torso(p => { for (const d of [0.02, 0.0165]) seam(p, row(p, ...hem(p, d)), 0.0014, dash(p) ? ink : ip, { dash: dash(p), a: dash(p) ? 0.5 : 0.8 }); for (const i of [0, 1]) seam(p, join(p, i, 1.28), 0.003, shade, { a: 0.34 }); });
+  sleeve(p => { seam(p, row(p, p.end - (long ? 0.027 : 0.02)), 0.0014, dash(p) ? ink : ip, { dash: dash(p), a: dash(p) ? 0.5 : 0.8 }); for (const i of [0, 1]) { seam(p, p.k[i].map(q => q.slice(1)), 0.003, shade, { a: 0.34 }); seam(p, p.e[i].map(q => q.slice(1)), 0.003, shade, { a: 0.34 }); } });
   g.restore(); if (!long) { g.fillStyle = dark(pat === 'raglan' ? b : a, 0.16); g.fillRect(W * 0.36, H * 0.67, W * 0.14, H * 0.3); } // kısa kolun astarı (forma.py ASTAR)
   g.fillStyle = collar; g.fillRect(0, H * 0.984, W, H * 0.016 + 1); g.fillStyle = 'rgba(0,0,0,.16)'; for (let x = 0; x < W; x += W / 205) g.fillRect(x, H * 0.984, W / 410, H * 0.016 + 1);
 }

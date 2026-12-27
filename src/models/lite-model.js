@@ -59,8 +59,9 @@ in vec4 vM, vG;
 ${GLSL_OCT}
 ${GLSL_KROM}
 ${GLSL_CILA}
+float sunIn, sunAt; // güneşin gölgeden geçen payı ve yüze geliş açısı (ten okur)
 vec3 lit(vec3 base, vec3 N, float bump) {
-  float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = max(dot(N, uF[${F.sun}].xyz) + bump, 0.) * s * vO.x;
+  float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = dot(N, uF[${F.sun}].xyz); sunIn = s * vO.x; sunAt = nl; nl = max(nl + bump, 0.); nl *= min(1., .3 + 3. * nl) * sunIn; // yüz güneşten dönerken ışık erken söner: kendi gölgesinin basamaklı kenarı görünmez
   vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb * dull, S = uF[${F.shine}].rgb * (max(s, uF[${F.gloss}].w) * dull); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
   base *= 1. - .16 * uF[${F.rim}].w; base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV)))); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
   return C + base * (vA * (1. + (1. - dull) * vM.x) + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z + uF[${F.rim}].w * (.03 + .22 * q3)) + uF[${F.rim}].rgb * (vO.z * q3);
@@ -91,8 +92,8 @@ void main() {
   vec2 t = (m.xy * 2. - 1.) * 1.8; float cav = vC.x + vC.y * m.z, nv = dot(N, vV); cav *= cav; // telefonda biniciye 6 m'den bakılır: kıvrım gerçeğinden derin çizilir, yoksa forma boyalı plastik gibi durur
   N -= (1.8 * min(nv, 0.)) * vV; // keskin kıvrımda öteye bakan yüz kararmasın
   if (uF[${F.shine}].w > 0.) muddy(base, texture(uMud, vUv.zw), vO.w);
-  base *= 1. - .3 * uF[${F.rim}].w; float q = 1. - abs(nv), nl = max(dot(N, uF[${F.sun}].xyz) + dot(t, vT.xy), 0.) * sun() * vO.x;
-  o = vec4(pkOut(base * (vA * (cav + dot(t, vT.zw)) + uF[${F.light}].rgb * (nl * (.6 + .4 * cav))) + uF[${F.rim}].rgb * (q * q * q * vO.z) + vH), 1.);
+  base *= 1. - .3 * uF[${F.rim}].w; float q = 1. - abs(nv), nl = max(dot(N, uF[${F.sun}].xyz) + dot(t, vT.xy), 0.); nl *= min(1., .3 + 3. * nl) * sun() * vO.x; vec3 tuy = (base * .28 + .028) * (q * q * (1. - .7 * uF[${F.rim}].w)); // tuy: kumaşın eğik bakışta parlayan ince tüyü (gündüz de), yoksa düz renk lastik gibi durur; ıslakken yatar
+  o = vec4(pkOut(base * (vA * (cav + dot(t, vT.zw)) + uF[${F.light}].rgb * (nl * (.6 + .4 * cav))) + tuy * (vA + uF[${F.light}].rgb * (.35 * nl)) + uF[${F.rim}].rgb * (q * q * q * vO.z) + vH), 1.);
 }`;
 /** aColor: karekök renk, pürüz. aSurf: metal, vernik, tür (x 1/8), saydamlık. aMix.x: desen sıklığı / 4. Hepsi giyinirken köşeye yazılır: palet okuması yok. */
 const GEAR_V = `${HEAD}${PLACE}${SURFACE}${RIDER}
@@ -109,12 +110,13 @@ void main() {
   vec3 base = vC.rgb * dot(vec4(texture(uPat, vUv.zw).rgb, 1.), vK); float see = vC.a;
   if (vI > 1.5 && vI < 2.5) base *= texture(uSkin, vUv.xy).rgb; else if (vI > .5) { vec4 a = vI > 2.5 ? lensArt(uArt, vUv.xy, 1. - abs(dot(normalize(vN), vV))) : texture(uArt, vUv.xy); float k = 1. - a.a; base = base * k + a.rgb; see *= k; }
   if (uF[${F.shine}].w > 0.) dull -= muddy(base, texture(uMud, vSpot), vO.w * (1. - see));
-  vec3 c = pkOut(lit(base, normalize(gl_FrontFacing ? vN : -vN), 0.)); float k = 1. - see; o = vec4(c * (k + c * see), k); // karışım ekran renginde olur: camın yansıması doğrusal büyüklüğüyle eklenir
+  vec3 c = lit(base, normalize(gl_FrontFacing ? vN : -vN), 0.); if (vI > 1.5 && vI < 2.5) { float b = max(1. - abs(sunAt - .1) * 1.8, 0.); c += base * uF[${F.light}].rgb * (vec3(.085, .026, .013) * (b * b * sunIn)); } // ten: ışığın döndüğü yerde kan rengi
+  c = pkOut(c); float k = 1. - see; o = vec4(c * (k + c * see), k); // karışım ekran renginde olur: camın yansıması doğrusal büyüklüğüyle eklenir
 }`;
 
 // ---------------------------------------------------------------- bisiklet
 export const MATS = ROOM; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
-const BONES = 17;
+const BONES = 18; // bike-spec.js BONE
 const BIKE_V = `${HEAD}${PLACE}${SURFACE}
 in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}
 ${GLSL_BRUSH}
@@ -147,12 +149,12 @@ void main() {
 
 // ---------------------------------------------------------------- birlikte sürerken uzaktaki sürücü: bisikletiyle tek ağ, doku yok
 /** Uzaktaki sürücünün kemikleri: önce bisikletinkiler, sonra bedenin parmaksız kemikleri. Kemikler kendi çerçevesindedir, çerçevelerin yeri uRoot'ta (bisiklet, beden): duruş seyrek hesaplansa da yer her karede akar. */
-export const FAR_BONES = 49;
+export const FAR_BONES = 50;
 const FAR_V = `${HEAD}${PLACE}${SURFACE}
 in vec3 position; in vec2 normal; in vec4 aColor, aSurf, aSkin; uniform vec4 uBone[${FAR_BONES * 3}], uRoot[6]; out mediump vec3 vC;
 void main() {
   int i = int(aSkin.x) * 3, j = int(aSkin.y) * 3; float w = aSkin.z / 255.; vec4 p = vec4(position, 1.), x = mix(uBone[j], uBone[i], w), y = mix(uBone[j + 1], uBone[i + 1], w), z = mix(uBone[j + 2], uBone[i + 2], w); vec3 n = octN(normal); n = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)); p.xyz = vec3(dot(x, p), dot(y, p), dot(z, p));
-  int r = i < 51 ? 0 : 3; vec3 N = normalize(vec3(dot(uRoot[r].xyz, n), dot(uRoot[r + 1].xyz, n), dot(uRoot[r + 2].xyz, n))); float k = crease(aSkin.w / 255.); vC = aColor.rgb * aColor.rgb; place(vec3(dot(uRoot[r], p), dot(uRoot[r + 1], p), dot(uRoot[r + 2], p)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
+  int r = i < ${BONES * 3} ? 0 : 3; vec3 N = normalize(vec3(dot(uRoot[r].xyz, n), dot(uRoot[r + 1].xyz, n), dot(uRoot[r + 2].xyz, n))); float k = crease(aSkin.w / 255.); vC = aColor.rgb * aColor.rgb; place(vec3(dot(uRoot[r], p), dot(uRoot[r + 1], p), dot(uRoot[r + 2], p)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
 }`;
 const FAR_F = `precision mediump float; ${PIXEL}${LIT}
 uniform mediump float uShow; in vec3 vC;

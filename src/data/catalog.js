@@ -1,6 +1,6 @@
-import { FACTORY, PARTS, fits, stockHub } from './parts.js';
+import { FACTORY, PARTS, fits, stockHub, stockMech } from './parts.js';
 import { EXTRA_DEFAULTS, EXTRA_SLOTS, EXTRAS } from './ek.js';
-export { FACTORY, fits, partClass, sameModel } from './parts.js';
+export { FACTORY, fits, partClass, sameModel, stockMech, whyNot } from './parts.js';
 
 /**
  * Oyundaki tüm bisiklet, parça ve ekipmanlar (boya ve bisiklet parçaları parts.js'te). Marka ve ürün adları uydurmadır, her dilde aynıdır (çevrilmez). Öteki sözler İngilizcedir, ekrana basan t() ile çevirir.
@@ -17,6 +17,8 @@ export const SLOTS = [
   { id: 'tires', name: 'Tyres', group: 'parca' },
   { id: 'rims', name: 'Rims', group: 'parca' },
   { id: 'hub', name: 'Rear hub', group: 'parca' },
+  { id: 'mech', name: 'Derailleur', group: 'parca' },
+  { id: 'chain', name: 'Chain', group: 'parca' },
   { id: 'bar', name: 'Handlebar', group: 'parca' },
   { id: 'grips', name: 'Grips', group: 'parca' },
   { id: 'saddle', name: 'Saddle', group: 'parca' },
@@ -270,7 +272,7 @@ export const tidy = p => { const step = p < 100 ? 5 : p < 1000 ? 10 : 50; return
  * ucuzları bisikletler gibi bilerek gerçeğin altındadır. Seviye kilidi yalnız ustalık renklerinde kalır, gerisinde kilit fiyattır (docs/devir/gorev-ekonomi.md).
  */
 const SCALE = {
-  fork: [-15, 150], shock: [-95, 165], brakes: [-65, 83], rotor: [-8, 62], tires: [17, 37], rims: [-75, 200], hub: [2, 114], bar: [-9, 64], grips: [25, 0], saddle: [-5, 78], pedals: [3, 85], paint: [0, 50], paint2: [0, 40],
+  fork: [-15, 150], shock: [-95, 165], brakes: [-65, 83], rotor: [-8, 62], tires: [17, 37], rims: [-75, 200], hub: [2, 114], bar: [-9, 64], grips: [25, 0], saddle: [-5, 78], pedals: [3, 85], mech: [0, 1000], chain: [0, 1000], paint: [0, 50], paint2: [0, 40],
   helmet: [10, 42], goggles: [-28, 70], camera: [-10, 165], armor: [0, 37], pads: [0, 40], jersey: [5, 28], pants: [0, 65], gloves: [0, 60], shoes: [12, 65], ...Object.fromEntries(EXTRA_SLOTS.map(s => [s.id, [0, 1000]])),
 }, RANK = new Set(['paint', 'jersey']);
 for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot]; if (i.price) i.price = tidy(a + b * i.price / 1000); if (!RANK.has(i.slot)) delete i.level; }
@@ -304,5 +306,5 @@ export function deriveStats(l) {
     brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, wet: t.wet || 0, calm: 0,
     guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0) + (g('neck').guard || 0)) * 100 / 78,
   };
-  for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } return r;
+  for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } if (g('mech').add) { const own = stockMech(g('bike')); for (const k in own) if (k in r) r[k] -= own[k]; } return r; // bisikletin sayılarında fabrika aktarıcısı zaten vardır
 }

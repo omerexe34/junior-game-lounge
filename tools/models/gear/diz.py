@@ -4,11 +4,12 @@ Kare (0..1): sol yarı diz kapağı (u ±75 mm, y .43...58), sağ yarı kaval pl
 import numpy as np
 import shapely
 from scipy.ndimage import gaussian_filter, map_coordinates
-from jf import body as B, fast, mesh as M, sdf as S
+from jf import bake, body as B, fast, mesh as M, sdf as S
 from jf.soft import SPart
 
 sm = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
 RO = .062  # u = θ · RO
+bake.FIXED |= {5, 7}  # uzak düzeyin kendi kayışları sadeleşmez
 KAPAK, KAVAL = (.075, .420, .590), (.062, .165, .455)
 
 
@@ -24,12 +25,12 @@ class Leg:
     def P(self, u, y, off): t = np.asarray(u) / RO; r = self.r(y, t) + off; return self.c(np.asarray(y, float)) + np.stack([np.sin(t) * r, 0 * t, np.cos(t) * r], 1)
 def cloth_w(H):
     """Pantolon kalıbının ağırlıkları: f(köşe) -> yoğun ağırlık."""
-    from gear import pantolon as P; from jf import cloth as C; from scipy.spatial import cKDTree; Hb = C.base(H); X, F, _, _ = P.pattern(Hb, P.MODEL['jean']); w = C.weights(Hb, X, 30, F); T = cKDTree(X)
+    from gear import pantolon as P; from jf import cloth as C; from scipy.spatial import cKDTree; Hb = C.base(H); X, F, _, _ = P.pattern(Hb, P.MODEL['dh']); w = C.weights(Hb, X, 30, F); T = cKDTree(X)
     def f(v): d, i = T.query(v, k=6); k = 1 / np.maximum(d, 2e-3) ** 2; k /= k.sum(1, keepdims=True); return np.einsum('ij,ijk->ik', k, w[i])
     return f
-def ring(L, y0, y1, off, t0=-np.pi, t1=np.pi, n=36, bulge=.0008, thick=None, closed=False):
+def ring(L, y0, y1, off, t0=-np.pi, t1=np.pi, n=36, bulge=.0008, thick=None, closed=False, sade=False):
     """Bacağı saran bant (t0..t1 arası; tam tur kapalı). off: tenden uzaklık."""
-    full = t1 - t0 > 2 * np.pi - 1e-6; T = np.linspace(t0, t1, n + 1)[: n if full else n + 1]; w = y1 - y0; R = [(0, off - (thick or .0016)), (.02, off), (.5, off + bulge), (.98, off), (1, off - (thick or .0016))] + ([(0, off - (thick or .0016))] if closed else []); G = np.array([L.P(T * RO, np.full(len(T), y0 + w * a), o) for a, o in R]); m, k = G.shape[:2]; I = np.arange(m * k).reshape(m, k); J = np.roll(I, -1, 1) if full else I[:, 1:]; A = I if full else I[:, :-1]; F = np.concatenate([np.stack([A[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([A[:-1], J[1:], A[1:]], -1).reshape(-1, 3)]); V = G.reshape(-1, 3); q = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); o = V[F].mean(1) - L.c(V[F].mean(1)[:, 1]); inner = np.tile(np.repeat(np.arange(m - 1), A.shape[1]), 2) == (m - 2 if closed else m); bad = ((q * o).sum(1) < 0) ^ inner; F[bad] = F[bad][:, ::-1]; return (V, B.normals(V, F), F), np.stack([np.tile(T * RO, m), V[:, 1]], 1)
+    full = t1 - t0 > 2 * np.pi - 1e-6; T = np.linspace(t0, t1, n + 1)[: n if full else n + 1]; w = y1 - y0; R = [(0, off - (thick or .0016)), (.02, off), (.5, off + bulge), (.98, off), (1, off - (thick or .0016))] + ([(0, off - (thick or .0016))] if closed else []); R = [(0, off - thick), (.10, off), (.90, off), (1, off - thick)] if sade else R; G = np.array([L.P(T * RO, np.full(len(T), y0 + w * a), o) for a, o in R]); m, k = G.shape[:2]; I = np.arange(m * k).reshape(m, k); J = np.roll(I, -1, 1) if full else I[:, 1:]; A = I if full else I[:, :-1]; F = np.concatenate([np.stack([A[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([A[:-1], J[1:], A[1:]], -1).reshape(-1, 3)]); V = G.reshape(-1, 3); q = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); o = V[F].mean(1) - L.c(V[F].mean(1)[:, 1]); inner = np.tile(np.repeat(np.arange(m - 1), A.shape[1]), 2) == (m - 2 if closed else m); bad = ((q * o).sum(1) < 0) ^ inner; F[bad] = F[bad][:, ::-1]; return (V, B.normals(V, F), F), np.stack([np.tile(T * RO, m), V[:, 1]], 1)
 def plate(L, pts, off, t, res=.0065, holes=(), wrap=3):
     C = S.curve([(u, y, 0) for u, y in pts], 120)[:, :2]; q = [(-u, y) for u, y in C[::-1] if u > 1e-6]; P = shapely.Polygon(list(C) + q).buffer(0)
     for h in holes: P = P.difference(h)
@@ -46,13 +47,14 @@ def sert(H):
     dome = lambda u, y: .0130 + .0125 * np.exp(-((u / .040) ** 2 + ((y - .508) / .050) ** 2)) + .0018 * sm((np.abs(u) - .026) / .004) * sm((.048 - np.abs(u)) / .004)
     a, b, rim, Q = plate(L, [(0, .5830), (.022, .5820), (.044, .5700), (.0600, .5450), (.0655, .5100), (.0580, .4750), (.0420, .4480), (.0200, .4350), (0, .4330)], dome, .0034, holes=[shapely.box(s * .047 - .0030, .500, s * .047 + .0030, .534).buffer(.0016) for s in (-1, 1)]); add(a, 'plate', K, 0, uvK(*Q.T)); add(b, 'pad', K, 1); add(rim, 'plate', K, 0, uvK(*[np.full(len(rim[0]), .0), np.full(len(rim[0]), .575)]))
     for y0, w in ((.5270, .030), (.5080, .033), (.4890, .030)):  # kapakta üç kabarık bar
-        m, _, r2, Q = plate(L, [(0, y0 + .0060), (w * .7, y0 + .0055), (w, y0 + .0010), (w * .9, y0 - .0045), (w * .4, y0 - .0062), (0, y0 - .0066)], lambda u, y: dome(u, y) + .0026, .0026, .0060); add(m, 'plateB', K); add(r2, 'plateB', K)
+        m, _, r2, Q = plate(L, [(0, y0 + .0060), (w * .7, y0 + .0055), (w, y0 + .0010), (w * .9, y0 - .0045), (w * .4, y0 - .0062), (0, y0 - .0066)], lambda u, y: dome(u, y) + .0036, .0026, .0060); add(m, 'plateB', K); add(r2, 'plateB', K)
     ridge = lambda u, y: .0100 + .0075 * np.exp(-(u / .013) ** 2) + .0030 * sm((y - .405) / .03)
     a, b, rim, Q = plate(L, [(0, .4480), (.020, .4465), (.040, .4360), (.0500, .4150), (.0480, .3700), (.0440, .3100), (.0400, .2500), (.0345, .2080), (.0200, .1900), (0, .1870)], ridge, .0032, .0080, holes=[shapely.Polygon([(s * .021, .372), (s * .029, .378), (s * .027, .330), (s * .020, .322)]).buffer(.0014) for s in (-1, 1)] + [shapely.Polygon([(s * .019, .300), (s * .026, .306), (s * .0245, .262), (s * .018, .254)]).buffer(.0014) for s in (-1, 1)]); add(a, 'plate', SH, 0, uvS(*Q.T)); add(b, 'pad', SH, 1); add(rim, 'plate', SH, 0, uvS(*[np.full(len(rim[0]), .0), np.full(len(rim[0]), .43)]))
     # altlık: plakaların kenarından taşan köpük
     for pts, off, w, res in (([(0, .5960), (.030, .5940), (.056, .5800), (.0730, .5480), (.0770, .5080), (.0700, .4700), (.0540, .4420), (.0300, .4270), (0, .4240)], lambda u, y: .0085 + .0060 * np.exp(-((u / .045) ** 2 + ((y - .508) / .055) ** 2)), K, .0100), ([(0, .4400), (.034, .4380), (.0580, .4200), (.0590, .3700), (.0530, .3000), (.0480, .2400), (.0420, .1950), (.0250, .1780), (0, .1750)], lambda u, y: 0 * u + .0068, SH, .0120)): a, b, rim, Q = plate(L, pts, off, .0060, res, wrap=3); add(a, 'pad', w); add(b, 'pad', w, 1); add(rim, 'pad', w)
     for y0, y1, w, m0 in ((.578, .612, TH, .0084), (.412, .444, SH, .0084), (.236, .266, SH, .0078)):  # elastik kayışlar + cırt ucu
-        m, q = ring(L, y0, y1, m0, n=34, closed=True); add(m, 'strap', cw(m[0])); m, q = ring(L, y0 + .003, y1 - .003, m0 + .0024, .95, 1.75, 6, .0004); add(m, 'velcro', cw(m[0]), 1)
+        m, q = ring(L, y0, y1, m0, n=34, closed=True); add(m, 'strap', cw(m[0]), 1); m, q = ring(L, y0 + .003, y1 - .003, m0 + .0024, .95, 1.75, 6, .0004); add(m, 'velcro', cw(m[0]), 1)
+        for k, n, pay in ((7, 14, .0030), (5, 8, .0045)): m, q = ring(L, y0 + .001, y1 - .001, m0 + pay, *((-np.pi, np.pi, n) if w is TH else (.80, 2 * np.pi - .80, n - 3)), thick=.0075, sade=True); add(m, 'strap', cw(m[0]), k)  # uzak düzeylerin kendi halkası: sadeleşen ince kayışla kumaş birbirinin içinden diş diş çıkıyordu. Baldırdakiler plakanın yanında biter
     for s in (-1, 1): q = L.P(np.array([s * .0565]), np.array([.4420]), .0140)[0]; n = M.unit(q - L.c(np.array([q[1]]))[0]); add(M.bolt(q, n, .0062, kind='dome', seg=14), 'metal', SH, 1)
     return p
 

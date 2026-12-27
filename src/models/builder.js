@@ -51,7 +51,7 @@ export class Soup {
 }
 
 /** Telefondaki paletin yeri (lite-model.js MATS). Ekleri çok olan bisiklet sığmazsa göze aynı görünen iki malzeme sırayla birleşir: [düşen, yerine geçen]. */
-export const ROOM = 46, LIKE = [['pad', 'plastic'], ['rubber', 'dark'], ['post', 'ano'], ['alloy', 'steel'], ['cassette', 'chain'], ['plate', 'steel'], ['label', 'printO']];
+export const ROOM = 48, LIKE = [['pad', 'plastic'], ['rubber', 'dark'], ['post', 'ano'], ['alloy', 'steel'], ['cassette', 'chain'], ['plate', 'steel'], ['label', 'printO']];
 export class Builder {
   /** mats: malzeme adları (paket sırası); pour()'dan sonra yalnız kullanılanlar kalır. */
   constructor(mats) { this.mats = [...mats]; this.id = Object.fromEntries(mats.map((m, i) => [m, i])); this.list = []; this.parts = []; this.nv = 0; this.ni = 0; this.dark = -1; }

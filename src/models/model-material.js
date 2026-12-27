@@ -22,15 +22,24 @@ export const GLSL_YAG = 'vec3 yag(vec3 p, float nv) { float u = abs(fract(dot(p,
 const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
 /** Kabloları, çatalı ve zinciri köşede büken parça; telefonun malzemesi de (lite-model.js) bunu kullanır. */
 export const GLSL_FLEX = `${BONE_OF}
-uniform highp vec4 uChain[10], uChainI; uniform vec4 uAxisP, uAxisD; // zincir yolu; direksiyon ekseni (nokta, yön), w: kablo burulması
+uniform highp vec4 uChain[10], uChainI; uniform vec4 uAxisP, uAxisD, uBend[3]; // zincir yolu; direksiyon ekseni (nokta, yön), w: gidonun yüksekliği, kablo burulması; kırılma: ön ve arka teker [dingil y, z, yamulma, lastik], [iki jantın yarıçapı, gidonun eğilmesi, furş koptu]
 vec2 onChain(float s) { // yol üstünde (y, z)
   for (int k = 0; k < 5; k++) { vec4 c = uChain[k * 2], d = uChain[k * 2 + 1]; if (s <= d.z) { float a = d.x - c.w * s / c.z; return c.xy + c.w * c.z * vec2(cos(a), -sin(a)); } s -= d.z; if (s <= d.w) return c.xy + c.w * c.z * vec2(cos(d.y), -sin(d.y)) + s * vec2(sin(d.y), cos(d.y)); s -= d.w; }
   return uChain[0].xy + vec2(uChain[0].w * uChain[0].z, 0.);
 }
 vec3 spin(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1. - c); }
+void bentWheel(inout vec4 p, inout vec3 n, vec4 k, float R) { // jant cips gibi (iki yanı sola, altı üstü sağa; kıvrılan yer eksene yaklaşır), lastiğin bir yanı janttan sıyrılıp dışarı sarkmış; k.zw: jantta kaç metre
+  vec2 q = p.yz - k.xy; float r = length(q), c = (q.x * q.x - q.y * q.y) / (R * R), d = r - R, t = (d > .0065 || d > -.0055 && d < .0012 && abs(p.x) < .0107 ? 1. : 0.) * smoothstep(-.35, .75, q.y / max(r, .01)); /* lastiğin kendisi ve topuğu; jantın dudağı (0,011) yerinde kalır */ p.x += k.z * c; n.yz -= n.x * 2. * k.z / (R * R) * vec2(q.x, -q.y);
+  p.yz -= q * min(.45, .67 * k.z * k.z * c * c / (r * r + .001)); p.x += k.w * t; p.z += abs(k.w) * 1.4 * t;
+}
+void bentBar(inout vec4 p, inout vec3 n, float s) { // gidonun bir kolu aşağı ve geri katlanmış: elcik, kol ve hortumun ucu onunla gider
+  float h = dot(p.xyz - uAxisP.xyz, uAxisD.xyz) - uAxisP.w, u = max(sign(uBend[2].z) * p.x - .06, 0.), a = abs(uBend[2].z) * s * smoothstep(-.07, -.01, h); vec2 d = vec2(-.72, -.69); p.yz += d * a * u * u; n.x -= sign(uBend[2].z) * 2. * a * u * dot(n.yz, d);
+}
 void flexible(inout vec4 p, inout vec3 n, inout mat3x4 bm) {
-  if (aMix.z < 199.5) return; float w = aMix.w / 255.;
-  if (aMix.z < 200.5) { bm = boneOf(0); float a = uAxisD.w * w; vec3 q = p.xyz - uAxisP.xyz; float h = dot(q, uAxisD.xyz); vec3 r = q - uAxisD.xyz * h; r *= 1. - 1.5 * w * (1. - w) * smoothstep(.7, 3.1, abs(a)); p.xyz = uAxisP.xyz + uAxisD.xyz * h + spin(r, uAxisD.xyz, a); n = spin(n, uAxisD.xyz, a); }
+  if (aMix.z < 199.5) { if (aMix.z > 2.5 && aMix.z < 3.5) bentWheel(p, n, uBend[0], uBend[2].x); else if (aMix.z > 3.5 && aMix.z < 4.5) bentWheel(p, n, uBend[1], uBend[2].y); else if (uBend[2].z != 0. && (aMix.z > .5 && aMix.z < 1.5 || aMix.z > 13.5 && aMix.z < 15.5)) bentBar(p, n, 1.); return; } float w = aMix.w / 255.;
+  if (uBend[2].z != 0. && aMix.z < 201.5) bentBar(p, n, aMix.z < 200.5 ? w : 1.);
+  if (aMix.z < 200.5 && uBend[2].w > .5) { mat3x4 A = boneOf(0), B = boneOf(1); bm = mat3x4(mix(A[0], B[0], w), mix(A[1], B[1], w), mix(A[2], B[2], w)); } // furş koptu: gidon kablolara asılı
+  else if (aMix.z < 200.5) { bm = boneOf(0); float a = uAxisD.w * w; vec3 q = p.xyz - uAxisP.xyz; float h = dot(q, uAxisD.xyz); vec3 r = q - uAxisD.xyz * h; r *= 1. - 1.5 * w * (1. - w) * smoothstep(.7, 3.1, abs(a)); p.xyz = uAxisP.xyz + uAxisD.xyz * h + spin(r, uAxisD.xyz, a); n = spin(n, uAxisD.xyz, a); }
   else if (aMix.z < 201.5 || aMix.z > 202.5) { int k = aMix.z > 202.5 ? 5 : 1; mat3x4 A = boneOf(k), B = boneOf(k + 1); // çatalda boğaz → bacak, arkada salınım kolu → üst destek
     bm = mat3x4(mix(A[0], B[0], w), mix(A[1], B[1], w), mix(A[2], B[2], w)); }
   else { bm = boneOf(0); float i = floor(aUv.x * 256.), s = i * uChainI.y + uChainI.z; vec2 a = onChain(mod(s, uChainI.x)), b = onChain(mod(s + uChainI.y, uChainI.x)), t = b - a; float l = max(length(t), 1e-5); t /= l; vec2 u = vec2(t.y, -t.x); p.yz = (a + b) * .5 + u * p.y + t * p.z; p.x += uChainI.w; n.yz = u * n.y + t * n.z; }

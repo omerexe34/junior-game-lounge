@@ -58,7 +58,9 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
     front(k) { room1 = 1 - 0.34 * k; rest('amb', AMB * (1 - 0.5 * k), 0.15); rest('music', open1 * room1, 0.15); },
     musicVol: musicVol.gain, node, get voices() { return voices; },
     /** Tek vuruş. at: şimdiden itibaren sn. wet: yankıya giden pay. Aynı varyant art arda gelmez. */
+    hush: 0, // 0..1: zincir ne kadar susar (kavramalı aktarıcı, ride.js)
     hit(to, name, gain, rate = 1, at = 0, pan = 0, wet = 0, dur = 0) {
+      if (name === 'chain') gain *= 1 - 0.8 * M.hush;
       if (gain < 0.002 || (voices >= MAX && (gain < 0.25 || voices >= MAX * 1.5))) return null; const n = HITS[name][0]; let i = Math.floor(Math.random() * n); if (n > 1 && i === last[name]) i = (i + 1) % n; last[name] = i;
       return M.voice(to, hitBuf(name, i), gain, rate, at, pan, wet, dur);
     },

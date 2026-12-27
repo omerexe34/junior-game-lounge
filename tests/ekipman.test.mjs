@@ -6,9 +6,10 @@ const bikes = ITEMS.filter(i => i.slot === 'bike'), of = slot => EXTRAS.filter(i
 
 test('her ek dolu takılıyken bisiklet tek çizimdir, paleti taşmaz, üçgeni bütçededir', () => {
   const warn = console.warn, said = []; console.warn = (...a) => said.push(a.join(' '));
-  for (const [i, { id }] of bikes.entries()) for (const [level, most] of [['high', 106500], ['low', 31500]]) {
+  for (const [i, { id }] of bikes.entries()) for (const [level, most, extra] of [['high', 104000, 5500], ['low', 31500, 1400]]) {
+    const plain = createBike({ ...DEFAULT_LOADOUT, bike: id, brakes: 'br_pro', tires: 'ti_dh' }, { quality: { level }, game: true }), n = plain.tris; plain.dispose(); /* çıplak bisikletin sınırı bike.test.mjs'tedir, burada eklerin payı ölçülür */
     const b = createBike({ ...DEFAULT_LOADOUT, bike: id, brakes: 'br_pro', tires: 'ti_dh', ...KITS[i % KITS.length] }, { quality: { level }, game: true }), g = b.group.children[0].geometry;
-    assert.equal(b.group.children.length, 1); assert.ok(b.mats.length <= ROOM, `${id} ${b.mats.length} malzeme`); assert.ok(b.tris <= most, `${id} ${level} ${b.tris}`); assert.ok(g.attributes.position.array.every(Number.isFinite), id); b.dispose();
+    assert.equal(b.group.children.length, 1); assert.ok(b.mats.length <= ROOM, `${id} ${b.mats.length} malzeme`); assert.ok(n <= most && b.tris - n <= extra, `${id} ${level} ${n} + ${b.tris - n}`); assert.ok(g.attributes.position.array.every(Number.isFinite), id); b.dispose();
   }
   console.warn = warn; assert.deepEqual(said, []);
 });

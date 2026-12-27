@@ -32,6 +32,8 @@ export class Pack {
   }
   has(name) { return name in this.parts; }
   channels(L) { return this.open[L] || (this.open[L] = this.lv[L].map(([at, z, size]) => (z ? inflate(this.bytes.subarray(at, at + z), size) : new Uint8Array(0)))); }
+  /** Bir düzeyin kanallarını tek tek açar (core/slice.js): ilk isteyen kareyi bekletmesin. */
+  *warm(level) { const L = Math.min(level, this.lv.length - 1); if (this.open[L]) return; const C = []; for (const [at, z, size] of this.lv[L]) { C.push(z ? inflate(this.bytes.subarray(at, at + z), size) : new Uint8Array(0)); if (z > 4000) yield; } this.open[L] = C; }
   level(name, level) { const p = this.parts[name]; return p ? p.levels[Math.min(level, p.levels.length - 1)] : null; }
   /** -> { raw: Uint8Array (12 ya da derili parçada 24 bayt/köşe), idx, nv, o, s } ya da null (o düzeyde parça yok). */
   get(name, level) {
