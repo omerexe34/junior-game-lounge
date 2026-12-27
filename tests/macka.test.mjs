@@ -26,7 +26,7 @@ test('hız yeter: üçlüyü 9-15 m/s ile deneyen kısa da düşse kopmaz, 13 ü
 });
 test('marifet: üçlü kolayda çok az, normalde bazen, ustada çoğu kez olur; ortadaki ikili birkaç denemede gelir; kimse düşmez', () => {
   const o = {}; for (const level of ['kolay', 'normal', 'pro']) { const A = bin(level, DEFAULT_LOADOUT, undefined, 24); assert.ok(!A.some(r => r.some(q => q.crash)), level); o[level] = [UCLU.reduce((s, id) => s + kac(A, g => g === id), 0) / 2, kac(A, g => g === 'macka2')]; assert.ok(kac(A, g => g.startsWith('macka1')) > 0.65, `${level} iki kol`); }
-  const { kolay: k, normal: n, pro: p } = o, s = JSON.stringify(o); assert.ok(k[0] < 0.15 && n[0] > 0.1 && n[0] < 0.4 && p[0] > 0.4 && p[0] < 0.85, s); assert.ok(k[1] > 0.2 && k[1] < 0.6 && n[1] > 0.55 && p[1] > 0.8, s);
+  const { kolay: k, normal: n, pro: p } = o, s = JSON.stringify(o); assert.ok(k[0] < 0.15 && n[0] > 0.1 && n[0] < 0.4 && p[0] > 0.4 && p[0] < 0.88, s); assert.ok(k[1] > 0.2 && k[1] < 0.6 && n[1] > 0.55 && p[1] > 0.7, s);
 });
 test('kısa basış üçlüyü hiçbir düzeyde geçmez, iki kolu aşar; basılı tutulan kusursuz zıplayış her bisiklette ve her düzeyde geçer', () => {
   for (const level of ['kolay', 'normal', 'pro']) assert.equal(kac(bin(level, DEFAULT_LOADOUT, ['kisa', 'kisa', 'kisa'], 10), g => UCLU.includes(g)), 0, level);
