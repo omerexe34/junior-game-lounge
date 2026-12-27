@@ -97,7 +97,7 @@ def kol(q):
     return S.S(_station(I, E, P[:, :, 1] + 0.10, P[:, :, 2], np.zeros(n), np.zeros(n), 1.0), lo, hi)
 
 
-SEG = (48, 26, 12, 7)  # bacağın düzeylerdeki dilimi
+SEG = (48, 24, 12, 7)  # bacağın düzeylerdeki dilimi
 ARMS, ARCHES = (24, 12, 6, 3), (36, 16, 8, 4)  # taç kolunun ve köprünün durak sayısı
 SINK = 0.0003  # kavis katısı keskin yüzlerin bu kadar altında kalır
 
@@ -128,7 +128,7 @@ def ince(p, mesh, mat, L, crease=(50, 50, 56, 62)):
     """Katıyı yalnız L düzeyi için kendi boyuna göre sadeleştirip ekler: bütün gövdeyle birlikte sadeleşince iki katı üçgen kalıyordu."""
     v, n, t = mesh
     e, w = bake.LEVELS[L]
-    q = p.lod[L] * (2.0, 1.3, 1, 1)[L]
+    q = p.lod[L] * (2.0, 2.0, 1, 1)[L]
     t = bake.simplify(v, n, t, e * q, w * q)
     u, i = np.unique(t, return_inverse=True)
     p.cast((v[u], n[u], i.reshape(-1, 3)), mat, LEVEL[L], crease)
@@ -207,7 +207,7 @@ def tac(p, d, R, y0, y1, base, keys, bore=0.0143, k=0.0050, lip=0.0, race=0.0, l
     hub = [(bore - 0.0006, low + 0.0010), (bore, low), (b - 0.0046, low), (b - 0.0014, low + 0.0030), (b, low + 0.0080), (b, -0.0112), (b - 0.0010, -0.0092), (b - 0.0026 - race, -0.0078), (0, -0.0078)]
     p.strip(q, [k_ for k_ in range(len(q.mats)) if k_ >= len(q.mats) - 4], ARMS)
     kaba = lambda f, at: [w for i, w in enumerate(f) if i not in at]  # sürüşte ağız yuvarlağı ve iç yüz görünmez
-    for f, at, seg, mir, at2 in ((sock, c, (44, 24, 12, 7), True, {1, 3, len(sock) - 3}), (hub, (0, 0, 0), (52, 32, 14, 8), False, {0, 1, 3, len(hub) - 3})):
+    for f, at, seg, mir, at2 in ((sock, c, (44, 22, 12, 7), True, {1, 3, len(sock) - 3}), (hub, (0, 0, 0), (52, 26, 14, 8), False, {0, 1, 3, len(hub) - 3})):
         for n, keep in zip(seg, LEVEL):
             g = M.lathe(f if n > 20 else kaba(f, at2), at, (0, 1, 0), n, crease=30 if n > 20 else 44)
             p.ready += [(w, 'crown', keep) for w in ((g, M.mirror(g)) if mir else (g,))]
