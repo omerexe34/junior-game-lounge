@@ -1,4 +1,4 @@
-import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT, kamerali } from '../data/catalog.js';
 import { GIFTS, PACKS, ROOMS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
 import { TOP, priceAt, skillById, skillsOf } from '../data/skills.js';
 import { SESLI } from '../audio/dost.js';
@@ -28,8 +28,8 @@ const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo
  * weather: 'auto' (arada sağanak) | 'sunny' | 'rain'. mud: bisiklet ve giysi çamurlanır.
  * lang: oyuncunun seçtiği dil; boşsa telefonunki. bol: sınırsız para ('acik' | 'kapali'); boşsa oyuncu seçmemiştir, createStore'un bol seçeneği karar verir.
  */
-const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, friend: 0.8, dost: 'acik', dostdil: '', talk: '', sens: 1, invert: false, cam: 0, uzak: 1, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '', weather: 'auto', mud: true };
-const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], friend: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], uzak: [0.4, 3.5], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1], steerPower: [0.6, 1.5] };
+const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, friend: 0.8, dost: 'acik', dostdil: '', talk: '', sens: 1, invert: false, cam: 0, uzak: 1, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, kirik: true, autoLevel: '', autoKey: '', lang: '', bol: '', weather: 'auto', mud: true };
+const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], friend: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 4], uzak: [0.4, 3.5], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1], steerPower: [0.6, 1.5] };
 const CHOICES = { dost: ['acik', 'ders', 'kapali'], dostdil: ['', ...SESLI], kayit: ['gor', 'kask'], anlar: ['kapali', 'acik'], quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus', 'egim'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'], talk: ['', 'on', 'off'], weather: ['auto', 'sunny', 'rain'] };
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -94,7 +94,7 @@ export function repairSave(raw) {
     if (!['string', 'number', 'boolean'].includes(typeof v) || (typeof v === 'number' && !Number.isFinite(v)) || (CHOICES[k] && !CHOICES[k].includes(v))) continue;
     d.settings[k] = LIMITS[k] ? num(v, d.settings[k], ...LIMITS[k]) : v;
   }
-  d.settings.cam = Math.round(d.settings.cam); d.market = marketOf(raw.market); Object.assign(d, skillsOf(raw)); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
+  d.settings.cam = Math.round(d.settings.cam); if (d.settings.cam === 4 && !kamerali(d.loadout)) d.settings.cam = 0; /* Aksiyon görünümü takılı kamera ister (camera.js ACTION) */ d.market = marketOf(raw.market); Object.assign(d, skillsOf(raw)); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
   return d;
 }
 

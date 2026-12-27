@@ -1,6 +1,6 @@
 /**
  * Telefonda (low, mid) sürücünün, bisikletin ve dükkân odasının gölgelendiricileri. three'nin fiziksel malzemesi (GGX, PMREM, vernik) burada yoktur; masaüstünde kalır.
- * Beş program vardır: kumaş, takım, bisiklet, oda ve birlikte sürerken uzaktaki sürücü (far-model.js; yalnız odaya girilince kurulur). Dünyada, açılış ekranında, kazada, fotoğrafta ve dükkânda aynı programlar çalışır, yalnız uniformlar değişir
+ * Altı program vardır: kumaş, takım, bisiklet, oda, birlikte sürerken uzaktaki sürücü ve kalabalık (far-model.js, far-crowd.js; yalnız odaya girilince kurulur). Dünyada, açılış ekranında, kazada, fotoğrafta ve dükkânda aynı programlar çalışır, yalnız uniformlar değişir
  * (lite-light.js ışık takımı): dükkân ilk açıldığında hiçbir şey derlenmez. Bu yüzden çeşit (#define) yoktur, her doku hep bağlıdır.
  *
  * Köşede: kemik, ortam ışığı, gölge yeri, bakış yönü, yansımanın bulanıklığı. Pikselde: taban rengi, bir ya da iki gölge okuması, tek yansıma okuması, güneşin
@@ -8,9 +8,9 @@
  */
 import { Color, DataArrayTexture, DataTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, OneFactor, RawShaderMaterial, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4 } from 'three';
 import { GLSL_OCT, GLSL_OUT } from '../world/lite-glsl.js';
-import { SCALE as BIKE_SCALE } from './builder.js';
+import { ROOM, SCALE as BIKE_SCALE } from './builder.js';
 import { F, F_ROWS, noShade, V, V_ROWS } from './lite-light.js';
-import { GLSL_BRUSH, GLSL_CILA, GLSL_FLEX, GLSL_KROM, GLSL_TURNED } from './model-material.js';
+import { GLSL_BRUSH, GLSL_CILA, GLSL_FLEX, GLSL_KROM, GLSL_TURNED, GLSL_YAG } from './model-material.js';
 import { DUR, SCALE } from './rider-build.js';
 import { FLAP, LENS } from './rider-material.js';
 import { SKIN_COUNT } from './rider-rig.js';
@@ -59,8 +59,9 @@ in vec4 vM, vG;
 ${GLSL_OCT}
 ${GLSL_KROM}
 ${GLSL_CILA}
+float sunIn, sunAt; // güneşin gölgeden geçen payı ve yüze geliş açısı (ten okur)
 vec3 lit(vec3 base, vec3 N, float bump) {
-  float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = max(dot(N, uF[${F.sun}].xyz) + bump, 0.) * s * vO.x;
+  float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = dot(N, uF[${F.sun}].xyz); sunIn = s * vO.x; sunAt = nl; nl = max(nl + bump, 0.); nl *= min(1., .3 + 3. * nl) * sunIn; // yüz güneşten dönerken ışık erken söner: kendi gölgesinin basamaklı kenarı görünmez
   vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb * dull, S = uF[${F.shine}].rgb * (max(s, uF[${F.gloss}].w) * dull); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
   base *= 1. - .16 * uF[${F.rim}].w; base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV)))); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
   return C + base * (vA * (1. + (1. - dull) * vM.x) + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z + uF[${F.rim}].w * (.03 + .22 * q3)) + uF[${F.rim}].rgb * (vO.z * q3);
@@ -91,8 +92,8 @@ void main() {
   vec2 t = (m.xy * 2. - 1.) * 1.8; float cav = vC.x + vC.y * m.z, nv = dot(N, vV); cav *= cav; // telefonda biniciye 6 m'den bakılır: kıvrım gerçeğinden derin çizilir, yoksa forma boyalı plastik gibi durur
   N -= (1.8 * min(nv, 0.)) * vV; // keskin kıvrımda öteye bakan yüz kararmasın
   if (uF[${F.shine}].w > 0.) muddy(base, texture(uMud, vUv.zw), vO.w);
-  base *= 1. - .3 * uF[${F.rim}].w; float q = 1. - abs(nv), nl = max(dot(N, uF[${F.sun}].xyz) + dot(t, vT.xy), 0.) * sun() * vO.x;
-  o = vec4(pkOut(base * (vA * (cav + dot(t, vT.zw)) + uF[${F.light}].rgb * (nl * (.6 + .4 * cav))) + uF[${F.rim}].rgb * (q * q * q * vO.z) + vH), 1.);
+  base *= 1. - .3 * uF[${F.rim}].w; float q = 1. - abs(nv), nl = max(dot(N, uF[${F.sun}].xyz) + dot(t, vT.xy), 0.); nl *= min(1., .3 + 3. * nl) * sun() * vO.x; vec3 tuy = (base * .28 + .028) * (q * q * (1. - .7 * uF[${F.rim}].w)); // tuy: kumaşın eğik bakışta parlayan ince tüyü (gündüz de), yoksa düz renk lastik gibi durur; ıslakken yatar
+  o = vec4(pkOut(base * (vA * (cav + dot(t, vT.zw)) + uF[${F.light}].rgb * (nl * (.6 + .4 * cav))) + tuy * (vA + uF[${F.light}].rgb * (.35 * nl)) + uF[${F.rim}].rgb * (q * q * q * vO.z) + vH), 1.);
 }`;
 /** aColor: karekök renk, pürüz. aSurf: metal, vernik, tür (x 1/8), saydamlık. aMix.x: desen sıklığı / 4. Hepsi giyinirken köşeye yazılır: palet okuması yok. */
 const GEAR_V = `${HEAD}${PLACE}${SURFACE}${RIDER}
@@ -109,24 +110,27 @@ void main() {
   vec3 base = vC.rgb * dot(vec4(texture(uPat, vUv.zw).rgb, 1.), vK); float see = vC.a;
   if (vI > 1.5 && vI < 2.5) base *= texture(uSkin, vUv.xy).rgb; else if (vI > .5) { vec4 a = vI > 2.5 ? lensArt(uArt, vUv.xy, 1. - abs(dot(normalize(vN), vV))) : texture(uArt, vUv.xy); float k = 1. - a.a; base = base * k + a.rgb; see *= k; }
   if (uF[${F.shine}].w > 0.) dull -= muddy(base, texture(uMud, vSpot), vO.w * (1. - see));
-  vec3 c = pkOut(lit(base, normalize(gl_FrontFacing ? vN : -vN), 0.)); float k = 1. - see; o = vec4(c * (k + c * see), k); // karışım ekran renginde olur: camın yansıması doğrusal büyüklüğüyle eklenir
+  vec3 c = lit(base, normalize(gl_FrontFacing ? vN : -vN), 0.); if (vI > 1.5 && vI < 2.5) { float b = max(1. - abs(sunAt - .1) * 1.8, 0.); c += base * uF[${F.light}].rgb * (vec3(.085, .026, .013) * (b * b * sunIn)); } // ten: ışığın döndüğü yerde kan rengi
+  c = pkOut(c); float k = 1. - see; o = vec4(c * (k + c * see), k); // karışım ekran renginde olur: camın yansıması doğrusal büyüklüğüyle eklenir
 }`;
 
 // ---------------------------------------------------------------- bisiklet
-export const MATS = 46; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
-const BONES = 17;
+export const MATS = ROOM; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
+const BONES = 18; // bike-spec.js BONE
 const BIKE_V = `${HEAD}${PLACE}${SURFACE}
 in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}
 ${GLSL_BRUSH}
+${GLSL_YAG}
 out vec4 vUv; flat out mediump vec4 vC, vC2; flat out mediump vec3 vC3; out mediump vec4 vT; out mediump vec2 vD;
 void main() {
   vec4 rest = vec4(position.xyz * ${f1(BIKE_SCALE)}, 1.); vec3 n = octN(normal); mat3x4 bm = boneOf(aMix.z > 199.5 ? 0 : int(aMix.z + .5)); float side = n.x; flexible(rest, n, bm);
   int m = int(aMix.x + .5) * 3; vec4 p0 = uPal[m], p1 = uPal[m + 1], p2 = uPal[m + 2]; float kind = p2.w, metal = floor(p1.w) / 255., coat = fract(p1.w); vec3 P = rest * bm, N = normalize(n * mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz));
   if (kind == .5) P += N * max(.4 * uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) - ${SPOKE}, 0.); // tel pikselden ince çizilirse kopuk noktalara döner, sürerken pırıldar
-  vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
+  vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind == 3.25 ? 4. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
   vUv.zw = mudSpot(rest.xyz, 2.4); mud = mudBike(rest.xyz, n, kind > 3.5 && kind < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uL[${V.lift}].yzw); vUv.xy = vec2(kind > 4.5 ? rest.zy : kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? smoothstep(.1, .28, abs(side)) : min(uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) * 1000., 4.);
   vec3 L = uL[${V.sun}].xyz, l = L.x * bm[0].xyz + L.y * bm[1].xyz + L.z * bm[2].xyz, t = vec3(0., n.z, -n.y); float w = max(length(t.yz), .2); t /= w; vec3 b = vec3(w, -n.x * n.yz / w); vT = kind > 3.5 ? vec4(dot(t, l), dot(b, l), dot(t, bm[1].xyz) * .5, dot(b, bm[1].xyz) * .5) * vec4(uSpin.yzyz) : vec4(0.);
   if (kind > 4.5) N = brushed(n, mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz), normalize(L + normalize(uL[${V.eye}].xyz - P)));
+  if (kind == 3.25) vT = vec4(yag(rest.xyz, abs(dot(N, normalize(uL[${V.eye}].xyz - P)))), aUv.y > .001 ? 1. : 0.);
   float k = crease(aMix.y / 255.); place(P, N, k, blur(p0.a, metal, coat), .02); surface(p0.a, metal, coat, k); vD.y = clamp(.0023 / (uL[${V.eye}].w * length(uL[${V.eye}].xyz - P)), 1., 9.);
 }`;
 const BIKE_F = `precision mediump float; precision mediump sampler2DArray; ${PIXEL}${LIT}
@@ -135,7 +139,8 @@ ${GLSL_TURNED}
 ${GLSL_MUD_F}
 void main() {
   vec3 base = vC.rgb; float bump = 0., gl = 1.; // gl: boyanın fırça gölgesi (livery.js shade), vernikle parıltıyı da söndürür
-  if (vC.a > 2.5) base *= mix(1., turned(vUv.xy, vD.x), vM.x * vM.x);
+  if (vC.a > 3.5) base = mix(vT.rgb, vC3, clamp((texture(uLiv, vUv.xy).g - .5) * vD.y + .5, 0., 1.) * vT.a);
+  else if (vC.a > 2.5) base *= mix(1., turned(vUv.xy, vD.x), vM.x * vM.x);
   else if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv.xy, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = t.rg * 2. - 1.; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
   else if (vC.a > .5) { vec4 L = texture(uLiv, vec2(vUv.x + vC2.a, vUv.y)); vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x) * L.a; gl = L.a; }
   if (uF[${F.shine}].w > 0.) { float k = muddy(base, texture(uMud, vUv.zw), vO.w); dull -= k; gl = mix(gl, 1., k); }
@@ -144,16 +149,31 @@ void main() {
 
 // ---------------------------------------------------------------- birlikte sürerken uzaktaki sürücü: bisikletiyle tek ağ, doku yok
 /** Uzaktaki sürücünün kemikleri: önce bisikletinkiler, sonra bedenin parmaksız kemikleri. Kemikler kendi çerçevesindedir, çerçevelerin yeri uRoot'ta (bisiklet, beden): duruş seyrek hesaplansa da yer her karede akar. */
-export const FAR_BONES = 49;
+export const FAR_BONES = 50;
 const FAR_V = `${HEAD}${PLACE}${SURFACE}
 in vec3 position; in vec2 normal; in vec4 aColor, aSurf, aSkin; uniform vec4 uBone[${FAR_BONES * 3}], uRoot[6]; out mediump vec3 vC;
 void main() {
   int i = int(aSkin.x) * 3, j = int(aSkin.y) * 3; float w = aSkin.z / 255.; vec4 p = vec4(position, 1.), x = mix(uBone[j], uBone[i], w), y = mix(uBone[j + 1], uBone[i + 1], w), z = mix(uBone[j + 2], uBone[i + 2], w); vec3 n = octN(normal); n = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)); p.xyz = vec3(dot(x, p), dot(y, p), dot(z, p));
-  int r = i < 51 ? 0 : 3; vec3 N = normalize(vec3(dot(uRoot[r].xyz, n), dot(uRoot[r + 1].xyz, n), dot(uRoot[r + 2].xyz, n))); float k = crease(aSkin.w / 255.); vC = aColor.rgb * aColor.rgb; place(vec3(dot(uRoot[r], p), dot(uRoot[r + 1], p), dot(uRoot[r + 2], p)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
+  int r = i < ${BONES * 3} ? 0 : 3; vec3 N = normalize(vec3(dot(uRoot[r].xyz, n), dot(uRoot[r + 1].xyz, n), dot(uRoot[r + 2].xyz, n))); float k = crease(aSkin.w / 255.); vC = aColor.rgb * aColor.rgb; place(vec3(dot(uRoot[r], p), dot(uRoot[r + 1], p), dot(uRoot[r + 2], p)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
 }`;
 const FAR_F = `precision mediump float; ${PIXEL}${LIT}
 uniform mediump float uShow; in vec3 vC;
 void main() { o = vec4(pkOut(lit(vC, normalize(gl_FrontFacing ? vN : -vN), 0.)), uShow); }`;
+
+// ---------------------------------------------------------------- kalabalık: uzaktakilerin hepsi tek çizim (far-crowd.js)
+/** Kişi başına bir doku satırı (vec4): kemikler, iki kökün üçer satırı, görünme payı, renkler. Köşenin rengi kendisinindir ya da kişinin bir rengidir (aSurf.z: hangisi, w: koyuluğu). */
+export const CROWD = { root: FAR_BONES * 3, show: FAR_BONES * 3 + 6, tone: FAR_BONES * 3 + 7, tones: 16, width: FAR_BONES * 3 + 23 };
+const CROWD_V = `${HEAD}${PLACE}${SURFACE}
+in vec3 position; in vec2 normal; in vec4 aColor, aSurf, aSkin; in float aRow; uniform highp sampler2D uCrowd; out mediump vec3 vC; flat out mediump float vShow;
+vec4 row(int x) { return texelFetch(uCrowd, ivec2(x, int(aRow + .5)), 0); }
+void main() {
+  int i = int(aSkin.x) * 3, j = int(aSkin.y) * 3; float w = aSkin.z / 255.; vec4 p = vec4(position, 1.), x = row(i), y = row(i + 1), z = row(i + 2); if (i != j) { x = mix(row(j), x, w); y = mix(row(j + 1), y, w); z = mix(row(j + 2), z, w); } vec3 n = octN(normal); n = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)); p.xyz = vec3(dot(x, p), dot(y, p), dot(z, p));
+  int r = i < ${BONES * 3} ? ${CROWD.root} : ${CROWD.root + 3}, t = int(aSurf.z * 255. + .5); vec4 a = row(r), b = row(r + 1), c = row(r + 2); vec3 N = normalize(vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n))); float k = crease(aSkin.w / 255.); vC = t > 0 ? min(row(${CROWD.tone} + t).rgb * (aSurf.w * 1.9922), 1.) : aColor.rgb * aColor.rgb; vShow = row(${CROWD.show}).x;
+  place(vec3(dot(a, p), dot(b, p), dot(c, p)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
+}`;
+const CROWD_F = `precision mediump float; ${PIXEL}${LIT}
+in vec3 vC; flat in float vShow;
+void main() { o = vec4(pkOut(lit(vC, normalize(gl_FrontFacing ? vN : -vN), 0.)), vShow); }`;
 
 // ---------------------------------------------------------------- gölge haritasına çizim (mid)
 const DEPTH_F = 'precision mediump float; void main() {}';
@@ -173,7 +193,7 @@ ${GLSL_OUT}
 void main() { vec4 t = texture(uMap, vUv); vec3 c = t.rgb * vC.rgb; if (uDark > 0.) c *= 1. - vC.a * (1. - textureLod(uShade, vS, 0.)); o = vec4(pkOut(c), t.a * uInk.a); }`;
 
 /** Program adı → [köşe, piksel]. Dışa açık: ölçüm aracı ve denemeler metni buradan okur. */
-export const SOURCES = { kumas: [CLOTH_V, CLOTH_F], takim: [GEAR_V, GEAR_F], bisiklet: [BIKE_V, BIKE_F], oda: [ROOM_V, ROOM_F], uzak: [FAR_V, FAR_F], 'surucu-golge': [RIDER_D, DEPTH_F], 'bisiklet-golge': [BIKE_D, DEPTH_F] };
+export const SOURCES = { kumas: [CLOTH_V, CLOTH_F], takim: [GEAR_V, GEAR_F], bisiklet: [BIKE_V, BIKE_F], oda: [ROOM_V, ROOM_F], uzak: [FAR_V, FAR_F], suru: [CROWD_V, CROWD_F], 'surucu-golge': [RIDER_D, DEPTH_F], 'bisiklet-golge': [BIKE_D, DEPTH_F] };
 const raw = (name, uniforms, o) => new RawShaderMaterial({ name, glslVersion: GLSL3, vertexShader: SOURCES[name][0], fragmentShader: SOURCES[name][1], uniforms, ...o }), is = value => ({ value });
 
 // ---------------------------------------------------------------- küçük desen dokuları (kat kat süzülür: uzaktan bakınca desen kendiliğinden düz renge karışır)
@@ -221,6 +241,7 @@ export function liteBike(lights, flex) {
 }
 /** Saydamlaşabilir (uShow): kameranın önüne giren ya da hattı kopan sürücü solar. */
 export const liteFar = lights => raw('uzak', { ...lights.uniforms, uBone: is(new Float32Array(FAR_BONES * 12)), uRoot: is(new Float32Array(24)), uShow: is(1) }, { side: DoubleSide, transparent: true });
+export const liteCrowd = (lights, map) => raw('suru', { ...lights.uniforms, uCrowd: is(map) }, { side: DoubleSide, transparent: true });
 export const liteBikeDepth = mat => raw('bisiklet-golge', { uBone: mat.uniforms.uBone }, { colorWrite: false });
 let white = null; const blank = () => { if (!white) { white = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.colorSpace = SRGBColorSpace; white.needsUpdate = true; } return white; };
 /** shade: { rows, tex } ana lambanın gölge haritası; verilmezse okunmaz. turn: dokunun ortası çevresinde dönüşü (cos, sin). */
