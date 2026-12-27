@@ -120,3 +120,7 @@ test('uçan sürücüye dönüp kollarını kaldırırlar, büyük inişte bağ�
   const k = life.cats.cats.find(q => q.mode !== 'run' && !q.gone), x = k.x, z = k.z; let top = 0; P.yaw = 0.4; P.vel.set(Math.sin(0.4) * 8, 0, Math.cos(0.4) * 8); P.speed = 8; const D = life.meshes[0].boneData, o = k.d.base * 16; for (let i = 0; i < 70; i++) { P.pos.set(x - Math.sin(0.4) * (6 - i * 0.13), k.y, z - Math.cos(0.4) * (6 - i * 0.13)); step(1 / 60); if (k.leap < 1) top = Math.max(top, D[o + 13] - k.y); }
   assert.ok(top > 0.35, `sıçrama ${top.toFixed(2)} m`); assert.ok(Math.hypot(k.x - x, k.z - z) > 1.5, 'kaçmadı'); P.vel.set(0, 0, 0); P.speed = 0;
 });
+test('bankta oturanın yanına yakındaki kedi gelir, kalkınca evine döner', () => {
+  P.vel.set(0, 0, 0); P.speed = 0; let n = 0; for (const c of life.cats.cats) { if (c.gone || n > 2) continue; const x0 = c.hx, z0 = c.hz; let at = null; for (let a = 0; a < 6.2 && !at; a += 0.4) { const x = c.hx + Math.sin(a) * 4, z = c.hz + Math.cos(a) * 4; P.pos.set(x + Math.sin(a) * 5, c.hy, z + Math.cos(a) * 5); for (let i = 0; i < 4; i++) step(1 / 30); if ((c.mode === 'sit' || c.mode === 'sleep') && life.cats.visit(x, c.hy, z) === c) at = [x, z]; else life.cats.leave(); }
+    if (!at) continue; n++; for (let i = 0; i < 30 * 14; i++) step(1 / 30); assert.ok(Math.hypot(c.x - at[0], c.z - at[1]) < 0.8, `gelmedi ${Math.hypot(c.x - at[0], c.z - at[1]).toFixed(1)}`); life.cats.leave(); assert.ok(Math.hypot(c.hx - x0, c.hz - z0) < 1e-9); } console.log('çağrılan kedi', n); assert.ok(n > 0);
+});

@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { DEFAULT_LOADOUT, FACTORY, ITEMS, NEED, PRO_LOADOUT, byId, deriveStats, fits, frameOf, missing, partClass, suits, poolOf, stock, withBike, worn } from '../src/data/catalog.js';
+import { DEFAULT_LOADOUT, FACTORY, ITEMS, NEED, PRO_LOADOUT, byId, deriveStats, fits, frameOf, missing, partClass, suits, poolOf, needOf, stock, stockMech, withBike, worn } from '../src/data/catalog.js';
 import { factoryId, worthOf } from '../src/data/kadro.js';
 import { SALES_FROM, saleAt } from '../src/data/market.js';
 import { createBus } from '../src/core/events.js';
@@ -10,12 +10,13 @@ import { loadoutOf, wearOf } from '../src/net/wear.js';
 import { BONE } from '../src/models/bike-spec.js';
 import { createBike } from '../src/models/bike.js';
 import { lookOf } from '../src/models/bike-kit.js';
+import { driveSound } from '../src/models/drive-kit.js';
 import { FLEX } from '../src/models/model-material.js';
 import { materials } from '../src/models/paint.js';
 
 const bikes = ITEMS.filter(i => i.slot === 'bike'), paid = bikes.filter(b => b.price), copy = o => JSON.parse(JSON.stringify(o));
 const mk = (o = {}) => { const bus = createBus(), ev = [], s = createStore(bus, { storage: null, autosave: 0, now: () => 1e12, ...o }); for (const k of ['equip', 'fit', 'buy', 'gift']) bus.on(k, d => ev.push([k, d.id])); return { s, ev, d: s.data }; };
-const needs = b => NEED.filter(s => s !== 'shock' || b.geo.shock), cheap = (b, slot) => ITEMS.filter(i => i.slot === slot && i.price > 0 && fits(i, b)).sort((x, y) => x.price - y.price)[0];
+const needs = needOf, cheap = (b, slot) => ITEMS.filter(i => i.slot === slot && i.price > 0 && fits(i, b)).sort((x, y) => x.price - y.price)[0];
 const six = ['speed', 'accel', 'jump', 'air', 'susp', 'agility'], power = l => { const s = deriveStats(l); return six.reduce((a, k) => a + s[k], 0) / 6; }, full = b => withBike(DEFAULT_LOADOUT, b.id), frame = (b, set) => withBike(DEFAULT_LOADOUT, b.id, set, true);
 /** En ucuz donanımla binilir hâle gelen kadro. */
 const cheapSet = b => Object.fromEntries(needs(b).map(s => [s, cheap(b, s).id]));
@@ -29,7 +30,7 @@ test('komple bisiklet eskisi gibi sürülür: hiçbir değeri oynamaz, alınmı�
   for (const b of bikes) for (const base of [DEFAULT_LOADOUT, PRO_LOADOUT]) {
     const l = withBike(base, b.id), t = worn(l, 'tires'), s = deriveStats(l), q = b.stats, disc = worn(l, 'rotor').add?.brake || 0;
     assert.deepEqual([s.speed, s.accel, s.jump, s.air, s.susp, s.agility, s.brake, s.calm], [q.speed * 0.85 + t.roll * 0.15, q.accel, q.jump, q.air, q.susp, q.agility, worn(l, 'brakes').stop + disc, 0], b.id);
-    for (const i of ITEMS) if (i.slot in FACTORY && i.price > 0 && i.add && fits(i, b)) { const v = deriveStats({ ...l, [i.slot]: i.id }), was = stock(b, i.slot).add || {}; for (const k of [...six, 'calm']) assert.equal(v[k], s[k] + (i.add[k] || 0) - (was[k] || 0), `${b.id} ${i.id} ${k}`); }
+    for (const i of ITEMS) if (i.slot in FACTORY && i.price > 0 && i.add && fits(i, b)) { const v = deriveStats({ ...l, [i.slot]: i.id }), was = i.slot === 'mech' ? stockMech(b) : stock(b, i.slot).add || {}; for (const k of [...six, 'calm']) assert.equal(v[k], s[k] + (i.add[k] || 0) - (was[k] || 0), `${b.id} ${i.id} ${k}`); }
   }
 });
 
@@ -45,8 +46,8 @@ test('kadro: parçası zayıfsa zayıf, iyiyse iyi sürülür; en ucuz takım ko
 
 test('fabrika parçası da takılır: ucuz çatal pahalı kadroyu düşürür, pahalısı ucuzunu biraz kaldırır; kendi bisikletinde fabrika parçasının kendisidir', () => {
   const at = (bike, fork) => deriveStats(withBike(DEFAULT_LOADOUT, bike, { fork })).susp; assert.ok(at('kasirga', 'ma_orj.kartal') < byId.kasirga.stats.susp - 5); const up = at('kartal', 'ma_orj.kasirga') - byId.kartal.stats.susp; assert.ok(up > 1 && up <= 6, String(up)); assert.equal(at('kartal', 'ma_orj.kartal'), byId.kartal.stats.susp);
-  for (const b of bikes) for (const slot of ['fork', 'shock', 'rims', 'bar', 'grips', 'saddle', 'pedals', 'brakes', 'tires', 'hub']) {
-    const id = factoryId(b, slot); if (slot === 'shock' && !b.geo.shock) { assert.equal(id, null); continue; } const it = byId[id]; assert.ok(it?.slot === slot, `${b.id} ${slot} ${id}`); assert.ok(fits(it, b), `${b.id} kendi parçası olmalı: ${id}`); assert.equal(worn(withBike(DEFAULT_LOADOUT, b.id, { [slot]: id }), slot), stock(b, slot));
+  for (const b of bikes) for (const slot of ['fork', 'shock', 'rims', 'bar', 'grips', 'saddle', 'pedals', 'brakes', 'tires', 'hub', 'mech']) {
+    const id = factoryId(b, slot); if (slot === 'shock' && !b.geo.shock || slot === 'mech' && ['sis', 'ari'].includes(b.id)) { assert.equal(id, null); continue; } const it = byId[id]; assert.ok(it?.slot === slot, `${b.id} ${slot} ${id}`); assert.ok(fits(it, b), `${b.id} kendi parçası olmalı: ${id}`); assert.equal(worn(withBike(DEFAULT_LOADOUT, b.id, { [slot]: id }), slot), stock(b, slot));
   }
   for (const b of bikes) for (const q of bikes) for (const slot of ['fork', 'rims']) if (partClass(b) !== partClass(q)) assert.ok(!fits(byId[factoryId(b, slot)], q), `${b.id} ${slot} ${q.id}`); assert.ok(!fits(byId['ri_orj.lodos'], byId.kartal), '29 arka teker 27.5 kadroya girmez'); assert.ok(!suits(byId.br_tel, byId.kartal) && suits(byId.br_tel, byId.keci));
 });
@@ -89,6 +90,13 @@ test('odada arkadaş toplanan bisikleti görür; eski sürüm tanımadığını 
 });
 
 test('başka ekibin yeni yuvası: fabrika parçası olmayan kadroda da sade parçayla durur', () => { for (const b of paid) { const l = frame(b, {}); for (const slot in FACTORY) assert.ok(byId[l[slot]] && worn(l, slot), slot); assert.equal(missing(l).length, needs(b).length); assert.ok(Object.values(deriveStats(l)).every(Number.isFinite)); } assert.deepEqual(missing(DEFAULT_LOADOUT), []); assert.ok(poolOf(['marti']).has('ma_orj.marti')); assert.ok(worthOf(byId.kasirga, 'fork') > worthOf(byId.kartal, 'fork')); });
+
+test('fabrika aktarıcısı da gider: kablosuz takım yokuşu kolaylaştırır, sayısı ve sesi kendi bisikletindeki gibidir', () => {
+  const at = l => deriveStats(withBike(DEFAULT_LOADOUT, 'yaman', l)), s = at({}); const up = at({ mech: 'ak_orj.lodos' }); assert.deepEqual(up, s, 'aynı yedi vites hiçbir şey değiştirmez'); assert.equal(deriveStats(withBike(DEFAULT_LOADOUT, 'boran', { mech: 'ak_orj.kackar' })).accel, byId.boran.stats.accel + 4); assert.ok(!fits(byId['ak_orj.kackar'], byId.kartal) && !fits(byId['ak_orj.kartal'], byId.sis));
+  assert.deepEqual(driveSound(byId.boran, byId['ak_orj.kackar']), driveSound(byId.kackar, byId.ak_orj)); const b = createBike(withBike(DEFAULT_LOADOUT, 'boran', { mech: 'ak_orj.kackar' }), { quality: { level: 'mid' } }), own = createBike(full(byId.kackar), { quality: { level: 'mid' } }); assert.deepEqual(b.spec.jock0.map(v => +v.toFixed(3)).length, own.spec.jock0.length); b.dispose(); own.dispose();
+});
+
+test('frensiz bmx (çatalı kadrosuyla gelir): kadroda yalnız teker eksiktir, freni ve çatalı sorulmaz', () => { const b = { geo: { brakeless: true, shock: false } }; assert.deepEqual(needOf(b), ['rims']); assert.deepEqual(needOf(byId.kartal), NEED); assert.deepEqual(needOf(byId.keci), ['fork', 'rims', 'brakes']); });
 
 /** Ağın çizilen köşelerinin bağlı olduğu kemikler ve esneyen kablolar. */
 const bonesOf = b => { const g = b.group.children[0].geometry, m = g.attributes.aMix.array, s = new Set(); for (let i = 0; i < g.userData.main; i++) s.add(m[g.index.array[i] * 4 + 2]); return s; };

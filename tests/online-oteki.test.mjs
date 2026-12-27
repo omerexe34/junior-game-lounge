@@ -6,6 +6,7 @@ import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
 import { finish } from '../src/core/slice.js';
 import { FAR_BONES } from '../src/models/lite-model.js';
 import { TARGET, createFarRider, shelf } from '../src/models/far-model.js';
+import { createBreakage } from '../src/game/kirik.js';
 import { createOtherPose } from '../src/game/other-pose.js';
 import { loadoutOf } from '../src/net/wear.js';
 
@@ -27,7 +28,7 @@ test('bilinmeyen giysi başlangıç donanımıyla çizilir', () => { finish(far.
 test('duruş: teker yolu kadar döner, havada, harekette, yürürken, düşerken sayılar sağlam', () => {
   finish(far.dressing(loadoutOf({}))); const pose = createOtherPose({ ground: flat, deck: flat }), dt = 1 / 60, ok = () => { for (const M of [pose.vf, pose.body, ...far.bike.bones]) assert.ok(M.elements.every(Number.isFinite)); assert.ok(far.rider.rig.skeleton.boneMatrices.every(Number.isFinite)); }; pose.use(far); let z = 0;
   const run = (o, n, near) => { for (let i = 0; i < n; i++) { z += 6 * dt; const v = view({ z, ...o }); pose.place(v, dt, near, 'marti'); pose.pose(v, dt, near, true); ok(); } };
-  run({}, 60, true); run({ air: true, y: 1.5, vy: 2, trick: 'barspin', k: 1, spin: 2, pedal: false }, 30, true); run({ stairs: true, crouch: 0.5 }, 30, false); assert.ok(Math.abs(pose.vf.elements[14] - z) < 0.05);
+  run({}, 60, true); run({ air: true, y: 1.5, vy: 2, trick: 'barspin', k: 1, spin: 2, pedal: false }, 30, true); for (const g of [-1, 1]) { run({ air: true, y: 1.5, trick: 'whip', k: 1, spin: g * 1.5, pedal: false }, 40, true); const P = far.bike.points; assert.ok((P.axleR.x - P.axleF.x) * g > 0.7, `whip arkası ${g}: ${P.axleR.x.toFixed(2)}`); run({}, 60, true); assert.ok(Math.abs(P.axleR.x - P.axleF.x) < 0.02, 'whip sonrası düz'); } run({ stairs: true, crouch: 0.5 }, 30, false); assert.ok(Math.abs(pose.vf.elements[14] - z) < 0.05);
   run({ mode: 'crash', lean: 1.2, speed: 3 }, 60, true); assert.ok(pose.doll); assert.ok(pose.at.y > -0.2 && pose.at.y < 2); { far.place(pose.vf, pose.body, false, pose.at); const b = far.mesh.boundingSphere; assert.ok(b.containsPoint(pose.at) && Math.abs(b.center.z - z) < 6, 'düşen sürücü görüş dışında sanılıyor'); } run({ mode: 'walk', speed: 0 }, 20, true); assert.ok(!pose.doll && !pose.bikeless); pose.reset(); run({ mode: 'walk', speed: 0 }, 2, false); assert.ok(pose.bikeless); run({}, 5, false);
 });
 
@@ -69,6 +70,13 @@ test('iki sürücü aynı anda kurulur: tezgâh sırayla kullanılır, kimsenin 
   const A = { ...DEFAULT_LOADOUT, bike: 'kartal', jersey: 'je_siyah' }, B = { ...DEFAULT_LOADOUT, bike: 'ida', jersey: 'je_begonvil' }, make = () => createFarRider({ quality: { level: 'mid' } }), sum = f => { let s = ''; for (const [k, a] of Object.entries(f.mesh.geometry.attributes)) { let h = 0; for (let i = 0; i < a.array.length; i++) h = Math.imul(h ^ (a.array[i] * 1000 | 0), 16777619); s += k + h; } return s; };
   const a = make(), b = make(); finish(a.dressing(A)); finish(b.dressing(B)); const want = [sum(a), sum(b)]; shelf.clear(); const c = make(), d = make(), L = [c.dressing(A), d.dressing(B)], left = new Set([0, 1]); while (left.size) for (const i of left) if (L[i].next().done) left.delete(i); assert.deepEqual([sum(c), sum(d)], want); shelf.clear();
   const e = make().dressing(A), f = make().dressing(B); for (let i = 0; i < 6; i++) e.next(); f.next(); e.return(); finish(f); // yarıda bırakılan tezgâhı bırakır
+});
+
+test('arkadaşın kazasında bisikleti dağılır, kalkınca bütündür; ayar kapalıyken dağılmaz', () => {
+  finish(far.dressing(loadoutOf({}))); const wreck = createBreakage({ ground: flat, few: true }), wrecks = { on: true, list: [wreck] }, pose = createOtherPose({ ground: flat, deck: flat, wrecks }), dt = 1 / 60; pose.use(far);
+  const run = (o, n) => { for (let i = 0; i < n; i++) { const v = view(o); pose.place(v, dt, true, 'marti'); pose.pose(v, dt, true, true); } }, crash = { mode: 'crash', k: (2 | 0 << 2) / 15, crouch: 6 / 15, y: 0.5 };
+  run({}, 5); run(crash, 40); assert.equal(wreck.grade, 2); assert.equal(wreck.seed ?? 6, 6); assert.ok(wreck.busy && wreck.lead.name === 'wheelF' && wreck.pieces.some(p => p.on)); for (const b of far.bike.bones) assert.ok(b.elements.every(Number.isFinite));
+  run({}, 2); assert.ok(!wreck.busy && wreck.grade === 0 && far.bike.hurt.wheelF === 0); run({ mode: 'crash', k: 0, crouch: 0 }, 5); assert.equal(wreck.grade, 0, 'eski sürüm sıfır yollar, kırılmaz'); run({}, 2); wrecks.on = false; run(crash, 5); assert.equal(wreck.grade, 0); pose.reset?.();
 });
 
 test('aynı giysi ikinci kez kurulmaz, giyen varken silinmez', () => {

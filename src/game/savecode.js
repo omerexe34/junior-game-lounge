@@ -6,7 +6,7 @@ import { repairSave } from './store.js';
  * JF1, 1 Coin'in 1 dolar olmasından önceki koddur; okunur ama yazılmaz: eski oyun JF2'yi tanımaz, yoksa yeni parayı eski sanır, güncellenince bir kez daha yüze bölerdi.
  * Dolabında yalnız kadro olan kayıt JF3 ile yazılır: onu bilmeyen oyun kodu geri çevirir, kadroyu sessizce silmez. Kadrosu olmayanınki JF2 kalır, eski oyun da okur.
  */
-const FIELDS = ['v', 'money', 'xp', 'owned', 'loadout', 'builds', 'done', 'best', 'found', 'stats', 'market'], ODD = /[^\x00-\x7f]/g;
+const FIELDS = ['v', 'money', 'xp', 'owned', 'loadout', 'builds', 'done', 'best', 'found', 'stats', 'market', 'skills', 'practice'], ODD = /[^\x00-\x7f]/g;
 const sum = s => { let k = 2166136261; for (let i = 0; i < s.length; i++) k = Math.imul(k ^ s.charCodeAt(i), 16777619); return (k >>> 0).toString(36); };
 
 export function packSave(data) {

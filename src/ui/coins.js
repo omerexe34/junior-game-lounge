@@ -6,7 +6,7 @@ import { ilerle } from './oge.js';
 import { thumb } from './thumbs.js';
 
 /** Paketin fiyatı: mağaza bağlıysa onun söylediği (ülkenin parası), değilse bizim listemiz. */
-const price = (ctx, p) => ctx.till?.prices[p.id] || new Intl.NumberFormat(lang(), { style: 'currency', currency: lang() === 'tr' ? 'TRY' : 'USD' }).format(lang() === 'tr' ? p.tl : p.usd);
+export const price = (ctx, p) => ctx.till?.prices[p.id] || new Intl.NumberFormat(lang(), { style: 'currency', currency: lang() === 'tr' ? 'TRY' : 'USD' }).format(lang() === 'tr' ? p.tl : p.usd);
 
 /** Coin sayfası: solda koyu sütunda bugün kazanılan: yedi günün hediyesi yükselen merdivendir, altında almak (sayfanın tek sarı işi) ve günün görevleri. Sağda beyazda indirim ve paketler. Satış hiçbir zaman kendiliğinden açılmaz, oyuncu gelir. */
 export function createCoins(ctx) {

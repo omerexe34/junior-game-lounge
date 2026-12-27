@@ -9,7 +9,7 @@ import { ALL_STAIRS as STAIRS, FEAT } from '../world/macka-plan.js';
  */
 const G = 12, HB = 0.6, HEAD = 1.1, TAIL = 1, WIDE = 0.55; // HEAD, TAIL: tekerlerin ortası kolun başına ve sonuna en çok bu kadar yaklaşır (m); WIDE: yan pay (geniş merdivende yarım metre fazlası)
 const LONG = 1.3, SOFT = 4.4, FACE = 0.68, BEND = Math.tan(9 * Math.PI / 180); // LONG: bundan uzun uçuş artık daha iyi değil (sn), SOFT: bundan yumuşak temas bedelsiz (m/s), FACE: kola en çok bu kadar çapraz (kosinüs), BEND: havada merdivene doğru bükülen yol
-export const PUSH = 1.75; const LATE = 0.2; // PUSH: kısa kola hızlı giren sürücü bisikleti havada bastırır, düşüş en çok bu kat hızlanır; LATE: hız düzeltmesi uçuşun başında ancak bu kadar sonra yerleşir (sn)
+export const PUSH = 1.75; const LATE = 0.2; export const SWAY = 0.65; // PUSH: kısa kola hızlı giren sürücü bisikleti havada bastırır, düşüş en çok bu kat hızlanır; LATE: hız düzeltmesi uçuşun başında ancak bu kadar sonra yerleşir (sn); SWAY: bisiklet havada ağırlık merkezinin çevresinde döner, burnu eğime inerken tekerleri bu boyun sinüsü kadar geride kalır (m, physics.js COM)
 
 /** Kasabanın bütün kolları: x, y, z üst kenarın ortası, (dx, dz) iniş yönü, tan eğim, half yarım en. */
 const FLIGHTS = STAIRS.flatMap(st => st._parts.filter(p => p.kind === 'flight').map((p, i) => {
@@ -42,9 +42,9 @@ export function createFit({ ground, player: P }) {
       const s0 = dx * F.dx + dz * F.dz, a0 = dx * F.dz - dz * F.dx, t = (hx * F.dz - hz * F.dx) / k, lim = F.half - Math.min(WIDE + 0.5, F.half * 0.4); if (s0 > F.len || (s0 < 0 && Math.abs(a0 - s0 * t) > F.half + 6)) continue;
       for (let i = Math.ceil(HEAD / F.run); i * F.run <= F.len - F.tail; i++) {
         const b = i * F.run, d = b - s0; if (d < 1.6) continue; const a = a0 + d * t, bend = clamp(a - a0, -d * BEND, d * BEND), a1 = clamp(a - bend, -lim, lim), D = Math.hypot(d, a1 - a0), slip = Math.abs(a1 - a) * k / D; if (slip > side) continue;
-        const y = F.y - F.tan * b, dy = y - y0, T0 = D / v, at = u => (u + Math.sqrt(Math.max(0, u * u - 2 * G * dy))) / G; if (dy > 0.3) continue;
+        const y = F.y - F.tan * b, dy = y - y0, L = D + SWAY * F.sin, T0 = L / v, at = u => (u + Math.sqrt(Math.max(0, u * u - 2 * G * dy))) / G; if (dy > 0.3) continue;
         let T = T0, vy = dy / T + G / 2 * T, press = 1; if (vy > hi) { T = at(hi); vy = hi; } else if (vy < lo) { T = Math.min(at(lo), (T0 - LATE * along) / (1 - along)); vy = lo; press = Math.max(1, 2 * (lo * T - dy) / (G * T * T)); } if (T < LATE + 0.1) continue;
-        const dv = (T0 - T) / (T - LATE); if (dv > along || press > PUSH) continue; const u = D / T, vn = (G * press * T - vy) * F.cos - u * d / D * F.sin; if (vn > P.hard * 0.8) continue;
+        const dv = (T0 - T) / (T - LATE); if (dv > along || press > PUSH) continue; const u = L / T, vn = (G * press * T - vy) * F.cos - u * d / D * F.sin; if (vn > P.hard * 0.8) continue;
         const x = F.x + F.dx * b + F.dz * a1, z = F.z + F.dz * b - F.dx * a1; if (box && !inside(box, x, z)) continue;
         const q = slot(); n++; q.F = F; q.b = b; q.x = x; q.y = y; q.z = z; q.T = T; q.vy = vy; q.v = u; q.vn = vn; q.g = press; q.yaw = F.yaw; q.step = i; q.auto = false;
         q.score = Math.min(T, LONG) - 0.55 * (Math.max(0, vn - SOFT) / 2.4) ** 2 - 1.1 * Math.abs(dv) - 0.7 * (press - 1) - 1.4 * slip - 0.12 * smooth(2.4, 0.6, F.len - b) - 0.3 * smooth(1.5, 0.3, vy - Math.max(P.vel.y, 0));
@@ -56,11 +56,11 @@ export function createFit({ ground, player: P }) {
   function inside(b, x, z) { const k = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0), dx = x - b.x, dz = z - b.z; return Math.abs(dx * k - dz * s) < b.w / 2 - 0.3 && Math.abs(dx * s + dz * k) < b.d / 2 - 0.3; }
   /** Yol boyunca duvar, dal ya da sahanlık yok mu? */
   function clear(q) {
-    const D = Math.hypot(q.x - P.pos.x, q.z - P.pos.z), ux = (q.x - P.pos.x) / D, uz = (q.z - P.pos.z) / D, h = 0.06; let y = P.pos.y;
+    const D = Math.hypot(q.x - P.pos.x, q.z - P.pos.z), ux = (q.x - P.pos.x) / D, uz = (q.z - P.pos.z) / D, h = 0.06, w = Math.max(P.vel.x * ux + P.vel.z * uz, 0), e = SWAY * q.F.sin, L = D + e, way = t => (t < LATE ? w * t : L - (L - w * LATE) * (q.T - t) / (q.T - LATE)) - e * smooth(0.1, 0.5, t); let y = P.pos.y; // way: hız düzeltmesi geç yerleşir
     for (let t = h; t < q.T - 0.05; t += h) { // burun basamakların eğimine dönerken arka teker yükselir, ön teker alçalır
-      const y0 = y, x = P.pos.x + ux * q.v * t, z = P.pos.z + uz * q.v * t, tip = HB * q.F.sin * Math.min(1, t / 0.35); y = P.pos.y + q.vy * t - G * q.g / 2 * t * t;
+      const y0 = y, d = way(t), x = P.pos.x + ux * d, z = P.pos.z + uz * d, tip = HB * q.F.sin * Math.min(1, t / 0.35); y = P.pos.y + q.vy * t - G * q.g / 2 * t * t;
       ground.collide(x, z, 0.4, Math.max(y, ground.height(x, z, y0 + 0.3, g)) + 0.4, y + 1.5, c); if (c.hit && -(ux * c.nx + uz * c.nz) > 0.2) return false;
-      if (q.v * t > 1.35 && ground.height(x - ux * HB, z - uz * HB, y0 + 0.5, g) > y + tip + 0.06 || t < q.T - 0.12 && ground.height(x + ux * HB, z + uz * HB, y0 + 0.5, g) > y - tip + 0.12) return false;
+      if (d > 1.35 && ground.height(x - ux * HB, z - uz * HB, y0 + 0.5, g) > y + tip + 0.06 || t < q.T - 0.06 && ground.height(x + ux * HB, z + uz * HB, y0 + 0.5, g) > y - tip + (g.solid?.kind === 2 ? 0.12 : -0.03) && (g.solid?.kind !== 2 || t < q.T - 0.12)) return false; // sahanlığın kenarına ön tekerle konmaz
     } return Math.abs(ground.height(q.x, q.z, q.y + 0.8, g) - q.y) < 0.4;
   }
 

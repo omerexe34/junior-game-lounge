@@ -35,7 +35,7 @@ export async function issued(child, by) { return !!child.hash && child.issuer ==
 /**
  * App Store'un imzaladığı alışveriş (StoreKit 2 jwsRepresentation). Ağa çıkmaz: imza zinciri Apple'ın kök sertifikasına kadar burada yürünür. Adımlar Apple'ın kendi kitaplığının (app-store-server-library) çevrimdışı yoluyla aynıdır;
  * iptal edilmiş sertifika (OCSP) sorulmaz. root: sınamaların kendi kökü. test: deneme alışverişi (Sandbox: TestFlight, Apple'ın incelemesi) de hesaba yazılsın mı.
- * ask(id, token) -> { state: 'paid' | 'unpaid' | 'test', deal: alışveriş numarası, why }. why yalnız günlük içindir.
+ * ask(id, token) -> { state: 'paid' | 'unpaid' | 'test', deal: alışveriş numarası, back: parası geri verilmiş alışverişin numarası, why }. why yalnız günlük içindir.
  */
 export function createAppStore({ root = APPLE_ROOT, test = false, now = Date.now } = {}) {
   const pin = root.replace(/[:\s]/g, '').toLowerCase(); if (!/^[0-9a-f]{64}$/.test(pin)) return null;
@@ -50,7 +50,7 @@ export function createAppStore({ root = APPLE_ROOT, test = false, now = Date.now
   return {
     async ask(id, token) {
       let d = null; try { d = await open(token); } catch (e) { return { state: 'unpaid', why: e.message }; } const no = why => ({ state: 'unpaid', why });
-      if (d.bundleId !== BUNDLE) return no('başka uygulama'); if (d.productId !== id) return no('başka ürün'); if (typeof d.transactionId !== 'string' || !/^\d{1,40}$/.test(d.transactionId)) return no('numara'); if (d.revocationDate) return no('iade');
+      if (d.bundleId !== BUNDLE) return no('başka uygulama'); if (d.productId !== id) return no('başka ürün'); if (typeof d.transactionId !== 'string' || !/^\d{1,40}$/.test(d.transactionId)) return no('numara'); if (d.revocationDate) return { ...no('iade'), back: d.transactionId };
       return d.environment === 'Production' || (test && d.environment === 'Sandbox') ? { state: 'paid', deal: d.transactionId } : d.environment === 'Sandbox' ? { state: 'test' } : no('ortam');
     },
   };

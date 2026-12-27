@@ -111,9 +111,9 @@ kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .9
 .raf::-webkit-scrollbar { display: none; }
 .rad { flex: 1 0 auto; min-height: var(--ust); padding: 0 1rem; font: 700 var(--y2)/1 var(--yazi); }
 .rad[aria-selected=true] { font-weight: 800; color: var(--ink); background: var(--ak); clip-path: polygon(.8rem 0, 100% 0, calc(100% - .8rem) 100%, 0 100%); }
-.gsol { display: grid; grid-auto-rows: max(48px, 3rem); align-content: start; min-height: 0; margin-left: calc(var(--sol) * -1); }
+.gsol { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max(48px, 3rem); align-content: start; min-height: 0; margin-left: calc(var(--sol) * -1); }
 .gad { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 0; padding: .1rem 1rem 0 var(--sol); text-align: left; }
-.gad b { font: 700 1.5625rem/.9 var(--iri); }
+.gad b { flex: 0 1 auto; min-width: 0; font: 700 1.5625rem/.9 var(--iri); }
 .gad span { font-size: var(--y1); font-weight: 700; color: var(--hafif); }
 .gad[aria-selected=true] { color: var(--ink); background: var(--ak); }
 .gad[aria-selected=true] b { font-size: var(--d3); }
@@ -168,6 +168,8 @@ input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0;
 .kilit .thumb img { opacity: .4; }
 .kilit .fiyat { font: 600 var(--y1)/1.1 var(--yazi); color: var(--hafif); }
 .thumb { display: grid; place-items: center; }
+.resimsiz i { width: 62%; height: 58%; border: 1px solid #8a96a080; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
+.thumb img { height: auto; } /* boyu kutunun eninden gelir: resmin kendi boyu satırı uzatmasın */
 /* Derece noktası: kazanılan dolu, kazanılmayan halka */
 .para { flex: none; display: inline-block; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: .2rem solid var(--p1); }
 .para.var { background: var(--p1); }
@@ -199,7 +201,7 @@ input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0;
 
 /* ---------- Basılı hâl (ui.js "Basma") ---------- */
 /* Yazılı olan ters döner, resimli olan kalın çerçeve alır */
-.ui .btn.bas, .ui .seg.bas, .ui .dil.bas, .ui .gad.bas, .ui .rad.bas, .ui .yuz.bas, .ui .gbolge.bas, .ui .durak.bas, .ui .tend.bas, .ui .mini-btn.bas, .ui .simge.bas, .ui .levha.bas, .ui .ok.bas, .ui .btn.yellow.bas, .ui .prompt.bas { color: var(--zemin); background: var(--metin); opacity: 1; }
+.ui .btn.bas, .ui .seg.bas, .ui .dil.bas, .ui .gad.bas, .ui .rad.bas, .ui .beceri.bas, .ui .yuz.bas, .ui .gbolge.bas, .ui .durak.bas, .ui .tend.bas, .ui .mini-btn.bas, .ui .simge.bas, .ui .levha.bas, .ui .ok.bas, .ui .btn.yellow.bas, .ui .prompt.bas { color: var(--zemin); background: var(--metin); opacity: 1; }
 .ui .geri.bas { color: var(--ink); background: var(--ak); }
 .ui .btn.bos.bas, .ui .short.bas { color: var(--ink); background: var(--ak); }
 .ui .gad.bas span, .ui .gbolge.bas span, .ui .levha.bas small, .ui .seg.bas small { color: inherit; }

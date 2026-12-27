@@ -4,7 +4,7 @@ import { t } from '../i18n/index.js';
 import { Batch } from './batch.js';
 import { createMaterials, phonePath } from './materials.js';
 import { buildTerrain } from './terrain.js';
-import { createKit } from './kit.js';
+import { bushesNear, createKit } from './kit.js';
 import { createEnvironment } from './environment.js';
 import { closeCrew } from './crew.js';
 import { createGrass } from './lite-grass.js';
@@ -34,10 +34,12 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   await tick(0.6, t('Opening the trails')); const b = mountain.build(ctx, hot); if (baking && !hot) { keep('yer', ground.dump()); keep('izgara', { dag: mountainField().M, kasaba: townSurface() }); }
   await tick(0.8, t('Planting the grass')); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, rich: quality.rich, macro: mats.ground.macro, tuft: mats.tuft }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality, 'statik', hot), things = kit.flush(hot); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
   /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
-  const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready, resim.ready]).then(() => { closeCrew(); for (const k in hot) delete hot[k]; env.setWorld({ ground, roots }); onceAll(roots); for (const t of [mats.ground.detail, mats.leafcard.map, mats.tuft, ...(b.nature.materials || []).map(m => m.map)]) if (t) onceTexture(t); /* bunları bir daha kimse okumaz; lamba, gürültü ve zemin haritaları işlemciden de okunur, kalır */ }), env, mats, spawn: a.spawn, places: { ...b.places, ...m.places, ...a.places } };
+  const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready, resim.ready]).then(() => { closeCrew(); for (const k in hot) delete hot[k]; env.setWorld({ ground, roots }); world.roots = new Set(roots); onceAll(roots); for (const t of [mats.ground.detail, mats.leafcard.map, mats.tuft, ...(b.nature.materials || []).map(m => m.map)]) if (t) onceTexture(t); /* bunları bir daha kimse okumaz; lamba, gürültü ve zemin haritaları işlemciden de okunur, kalır */ }), env, mats, spawn: a.spawn, places: { ...b.places, ...m.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || []), ...(m[k] || [])];
   world.showFan = kit.showFan; const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
   let life = hot?.canli; /** Canlıların hazır verisi; bir kez alınır (life.js). */ world.takeLife = () => { const r = life; life = null; return r; };
+  world.oturaklar = hot?.oturak || keep('oturak', kit.seats); // oturulacak yerler: kit.js seat
+  world.calilar = hot?.cali || keep('cali', bushesNear(kit.seats, kit.bushes)); // oturanın kamerasının içine girmeyeceği çalılar
   world.update = (dt, view) => {
     const at = view?.player?.pos; if (at) { env.setClouds(macka.skyAt(at)); macka.icinde(at, LOD); } env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); const c = env.maps?.center; if (c && view) { shade.pos.x = c.x; shade.pos.z = c.z; shade.sunAt = c.at; Object.assign(kitView, view); kitView.player = shade; }
     kit.update?.(dt, c && view ? kitView : view); if (view?.camera) { batch.lod.update(view.camera.position); land.lod.update(view.camera.position); } grass?.update(view); env.drawSun(view);

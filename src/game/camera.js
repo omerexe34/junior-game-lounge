@@ -5,7 +5,7 @@ import { TIP, TURN } from '../core/look.js';
 import { heft } from './impact.js';
 
 export const CAM_MODES = [mark('Chase'), mark('Close'), mark('Wide'), mark('Helmet|camera')];
-const HELMET = 3;
+export const HELMET = 3;
 /** Kadraj: [sürücüye uzaklık, yükseliş açısı, bakılan noktanın sürücünün önüne uzaklığı] */
 const FRAMES = [[3.3, 0.15, 2.4], [2.6, 0.12, 1.8], [5.2, 0.24, 3.2]], WALK = [3.6, 0.16, 1.2];
 /** Arkası kapalıyken denenecek [yana kayma, yükselme] çiftleri; ucuzdan pahalıya. */
@@ -23,7 +23,7 @@ const SOON = 0.35; // sn: kamera arkasının kapanacağını bu kadar önceden g
 const WIDEN = [0.7, 9]; // m, derece: zincir uzadıkça inişte açılan görüntünün en çoğu
 const SPIN_MAX = 1.4; // en hızlı dönüş (rad/sn): sürücü birden döner, görüntü savrulmaz; dar virajda bisiklet biraz yandan görünür
 /** Hareketin görünüşü: [yan açı, geri çekilme payı]. Arkadan bakınca gövdenin örttükleri daha yandan ve yakından; superman'de ayaklar merceğe uzanır, yaklaşılmaz. */
-const SHOW = { barspin: [0.58, 0.2], xup: [0.58, 0.2], tailwhip: [0.58, 0.4], superman: [0.5, 1] }, PLAIN = [0.44, 0.3];
+const SHOW = { barspin: [0.58, 0.2], xup: [0.58, 0.2], tailwhip: [0.58, 0.4], superman: [0.5, 1], whip: [0.26, 0.55] }, PLAIN = [0.44, 0.3];
 const EDGE = [0.55, 1, 1.6]; // önündeki zemine bu oranlardaki uzaklıklardan bakılır
 const FREE = [1.5, 5.2, 9], NEED = 0.75; // elle bakış: bırakıldıktan sonra sürerken beklediği süre (sn), arkaya dönüşün çevikliği (1/sn), kalkışta, merdivende ve çift dokunuşta çevikliği; NEED (sn): dudağa bu kadar kala bakış yola döner
 const FAR = [2.8, 9]; // m: iki parmakla en yakın ve en uzak

@@ -2,6 +2,7 @@ import { rng } from '../core/math.js';
 import { LEVEL, STAIRS, layoutStair, roadDist } from './town-plan.js';
 import { FINALE } from './town-data.js';
 import { LEANS, LOOKS, POSES, SEATED, STANDING } from './crowd-looks.js';
+import { baslangicKusagi, bitisKusagi } from './reklam-plan.js';
 /**
  * Kasabanın yarışı, SCALARA DOWNHILL: Skygate'te başlangıç takı, limanda bitiş, arada hattın iki yanında şerit, pano, balya, bayrak ve seyirci.
  * Yarış günü süsü sokağın kendi eşyasından önce konur ve yerini ayırtır (take); parkurun içine, transferin uçuş ve iniş yerine hiçbir şey girmez, her kavşakta karşıya geçilecek boşluk kalır.
@@ -78,7 +79,7 @@ export function race({ ground, kit, quality }, { near, take, free }, houses = []
   /** Skygate: merdivenin tam ağzında başlangıç takı; koridorun iki yanında bariyerler, batıda kalabalık ve takım çadırları. Doğusu garaja, kafeye ve şehir turuna açıktır. */
   function tepe() {
     const s = STAIRS.find(q => q.id === 'skygate'), Y = s.y, z = s.z - 0.75, top = 3.45; const g = kit.startGate({ x: 0, y: Y, z, yaw: 0, w: 8.8, top }), [hw, hy, hh] = g.header, look = [0, z - 1]; for (const e of [1, -1]) take(e * 4.9, z, 1);
-    put('bez', { c: 'tak', a: [hw, Y + hy, z - 0.27], b: [-hw, Y + hy, z - 0.27], h: hh, ns: 4, nt: 1, wind: 0.025 }); put('bez', { c: 'tak', a: [-hw, Y + hy, z + 0.27], b: [hw, Y + hy, z + 0.27], h: hh, ns: 4, nt: 1, wind: 0.025 });
+    put('bez', { c: 'tak', a: [hw, Y + hy, z - 0.27], b: [-hw, Y + hy, z - 0.27], h: hh, ns: 4, nt: 1, wind: 0.025 }); put('bez', { c: 'tak', a: [-hw, Y + hy, z + 0.27], b: [hw, Y + hy, z + 0.27], h: hh, ns: 4, nt: 1, wind: 0.025 }); put('bez', baslangicKusagi([0, Y + top + 0.02, z - 0.27]));
     for (const [e, c] of [[1, '#ffb21c'], [-1, '#e8402c']]) put('kurdele', { at: [e * 4.9, Y + g.pole, z], yaw: PI / 2 + 0.35, l: 3.8, w: 0.5, color: c });
     ['ROX', 'KNOTT', 'DR'].forEach((ad, i) => bariyer(-5.75, z - 1.9 - i * 2.36, Y, PI / 2, ad)); bariyer(5.75, z - 1.9, Y, -PI / 2, 'SANTA LUZ');
     yelken(-6.9, z + 0.35, Y, 'SCALARA', 4.2); yelken(6.9, z + 0.35, Y, 'SCALARA', 4.2);
@@ -91,10 +92,11 @@ export function race({ ground, kit, quality }, { near, take, free }, houses = []
   function liman() {
     const Y = LEVEL[0], z = FINALE.z - FINALE.d - 0.35, look = [0, 150], T = { x: 13.6, z: 166.4 }; kit.finishArch({ x: 0, y: Y, z, yaw: 0, color: '#e8402c' }); for (const e of [1, -1]) take(e * 5.2, z, 0.9);
     put('bez', { c: 'finish', a: [2.9, Y + 6.62, z - 0.57], b: [-2.9, Y + 6.62, z - 0.57], h: 1.15, ns: 3, nt: 1, wind: 0.02 }); put('bez', { c: 'finish', a: [-2.9, Y + 6.62, z + 0.57], b: [2.9, Y + 6.62, z + 0.57], h: 1.15, ns: 3, nt: 1, wind: 0.02 });
+    put('bez', bitisKusagi([0, Y + 5.42, z]));
     [['KNOTT', 'SHIMADA'], ['MAGMA', 'RAVINE']].forEach((M, i) => { const e = i ? 1 : -1; M.forEach((ad, j) => bariyer(e * 6.1, z - 1.3 - j * 2.36, Y, -e * PI / 2, ad)); kume(5, Math.min(e * 6.6, e * 9), Math.max(e * 6.6, e * 9), z - 5, z + 0.4, Y, [0, 160], e * 6.6, { hat: true }); });
     const t = kit.grandstand({ x: T.x, y: Y, z: T.z, yaw: PI, l: 9.2, colors: BOYA[0] }), [bz, bh, bl] = t.back; take(T.x, T.z + 1.2, 2.4); take(T.x - 3, T.z + 1.2, 2.2); take(T.x + 3, T.z + 1.2, 2.2);
     put('bez', { c: 'tak', a: [T.x - bl / 2, Y + bh, T.z - bz + 0.02], b: [T.x + bl / 2, Y + bh, T.z - bz + 0.02], h: bl / 8, ns: 3, nt: 1, wind: 0.02 }); // arkası denize bakar: iskeleden ve kayıktan okunur
-    for (const [a, b, c] of t.seats) { if (R.chance(1 - 0.72 * few)) continue; const x = T.x - a, zz = T.z - c, otur = R.chance(0.66); kisi(x, zz + (otur ? 0.12 : 0), Y, look, { list: otur ? SEATED : STANDING, y: Y + b }); }
+    for (const [a, b, c] of t.seats) { if (R.chance(1 - 0.72 * few)) continue; const k = Math.round((a + 4.15) / 0.66); if (k > 1 && k < 5 || k === 9 || k === 10) { R.chance(0.66); continue; } /* iki aralık boş durur: oyuncu orada oturur, önünde ve arkasında kimse olmaz (game/oturma.js) */ const x = T.x - a, zz = T.z - c, otur = R.chance(0.66); kisi(x, zz + (otur ? 0.12 : 0), Y, look, { list: otur ? SEATED : STANDING, y: Y + b }); }
     const K = { x: -13.2, z: 166.8 }; kit.podium({ x: K.x, y: Y, z: K.z, yaw: PI, colors: BOYA[0] }); take(K.x, K.z, 2); for (const e of [-1, 0, 1]) put('direk', { at: [K.x + e * 2.6, Y, K.z + 1], h: 2.75, r: 0.04, bend: 0 }); put('bez', { c: 'tak', a: [K.x + 2.6, Y + 2.7, K.z + 1], b: [K.x - 2.6, Y + 2.7, K.z + 1], h: 0.65, ns: 3, wind: 0.02 });
     ['ROX', 'DR', 'KNOTT', 'SANTA LUZ', 'MAGMA', 'TRAX'].forEach((ad, i) => { const x = K.x + 2.6 - (i % 3 + 0.5) * 5.2 / 3, y = Y + 2.05 - (i > 2 ? 0.66 : 0); put('bez', { c: 'pano:' + ad, a: [x + 0.85, y, K.z + 1], b: [x - 0.85, y, K.z + 1], h: 0.64, wind: 0.02, ns: 1, nt: 1 }); });
     kume(7, K.x - 3.4, K.x + 3.6, K.z - 4.4, K.z - 2.2, Y, [K.x, K.z], null, { hat: true }); [['#ffb21c', -20.4, 165.4], ['#1747a6', -20.6, 169.6]].forEach(([c, x, tz]) => { kit.tent({ x, y: Y, z: tz, yaw: PI / 2 + 0.06, color: c }); take(x, tz, 2.2); });

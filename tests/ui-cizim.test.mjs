@@ -22,6 +22,10 @@ test('stil dosyasında ölü sınıf, çift ya da boşta duran canlandırma yok'
   const names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]); assert.equal(new Set(names).size, names.length, 'aynı adlı iki @keyframes: ' + names.filter((n, i) => names.indexOf(n) !== i)); for (const n of names) assert.match(css, new RegExp(`animation[^;}]*\\b${n}\\b`), n);
   const cls = new Set([...css.replace(/\{[^{}]*\}/g, '{}').matchAll(/\.([a-zA-Z][\w-]*)/g)].map(m => m[1])); assert.deepEqual([...cls].filter(c => !new RegExp(`(?<![\\w-])${c}(?![\\w-])`).test(sources)), []);
 });
+test('bir sınıfın yeri ve boyu tek dosyada yazılıdır: ekran dosyaları birbirinin sınıfını ezmez', () => { // aynı ad iki ekranda ayrı şey olunca biri ötekinin yerine kayar
+  const at = {}; for (const f of readdirSync(new URL('src/ui/css/', root)).filter(f => f !== 'temel.css')) for (const [, sel] of read('src/ui/css/' + f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)) for (const s of sel.split(',')) { const m = s.trim().match(/^\.([\w-]+)$/); if (m) (at[m[1]] ||= new Set()).add(f); }
+  assert.deepEqual(Object.entries(at).filter(([, s]) => s.size > 1).map(([k, s]) => k + ': ' + [...s]), []);
+});
 /** Kaynaktaki yazılar: yorumlar atılır, içinde Türkçe harf ya da iki sözcük olan dizgiler kalır. */
 const words = file => [...transformSync(read(file), { charset: 'utf8', minifyWhitespace: true, legalComments: 'none' }).code.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map(m => (m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, '0')).filter(s => /[çğışöüÇĞİŞÖÜ]/.test(s) && !/[<>{}]|^\W*$/.test(s));
 test('sözler sade: noktalı virgül, uzun çizgi, üç nokta, emoji yok', () => {

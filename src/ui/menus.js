@@ -17,7 +17,7 @@ const plate = (ctx, label, fn, sub) => ctx.btn('levha', [h('b', null, label), su
 const corner = (ctx, name, label, fn) => ctx.btn('simge', icon(name), fn, { 'aria-label': label });
 
 /** Odadaysa kaç kişi, değilse boş. */
-const crowd = ctx => (ctx.net?.room ? tn('{n} rider here|{n} riders here', ctx.net.count) : '');
+const crowd = ctx => { const n = ctx.net, r = n?.room; return !r ? '' : r.knock ? t('The room is full') : !r.open && n.count <= r.size ? t('{n} of {m} riders', { n: n.count, m: r.size }) : tn('{n} rider here|{n} riders here', n.count); };
 
 /** Hat, meydan ve tek teker yollarından alınan madalyalar. */
 const medals = ctx => { const L = (ctx.missions?.list || []).filter(m => /^(race|zone|mile)$/.test(m.kind)); return L.length ? t('{n} of {all} medals', { n: num(L.filter(m => m.medal > 0).length), all: num(L.length) }) : ''; };
@@ -54,7 +54,7 @@ export function createPause(ctx) {
     const d = ctx.store.data, M = ctx.missions, s = ctx.hud || {}, busy = !!(M?.active && s.objective), l = M?.nextLine?.(), ride = fn => () => ctx.leave(() => { fn(); ctx.act('resume'); }), small = (label, fn) => ctx.btn('btn.bos', label, fn);
     text(task, busy ? s.objective.title : ''); text(line, l ? t(l.name) : ''); text(purse, coins(ctx.store.purse)); text(level, t('Level {n}', { n: num(d.level) })); text(room, crowd(ctx)); go.draw(); race.hidden = !(ctx.net?.phase === 'in' && ctx.net.riders.size) || !!ctx.together?.busy; tasks.hidden = !race.hidden; // arkadaşlar buradaysa görevlerin yerinde onlarla yarış durur
     few.replaceChildren(...(busy ? [small(t('Give up'), ride(() => ctx.act('abortMission'))), small(t('Back on track'), ride(() => ctx.act('respawn')))]
-      : [s.mode === 'walk' ? small(t('Get on'), ride(() => setTimeout(() => ctx.input?.press?.('dismount')))) : s.stuck ? small(t('Back on track'), ride(() => ctx.act('respawn'))) : ctx.trial ? small(t('End test ride'), ride(() => ctx.act('endTry'))) : ctx.marker ? small(t('Back to my flag'), ride(() => ctx.act('gotoMarker'))) : small(t('Walk'), ride(() => ctx.getOff())), ctx.tel?.can() ? small(t('Phone'), ride(() => ctx.tel.open())) : null].filter(Boolean)));
+      : [s.mode === 'walk' ? small(t('Get on'), ride(() => setTimeout(() => ctx.input?.press?.('dismount')))) : s.stuck ? small(t('Back on track'), ride(() => ctx.act('respawn'))) : ctx.trial ? small(t('End test ride'), ride(() => ctx.act('endTry'))) : ctx.marker ? small(t('Back to my flag'), ride(() => ctx.act('gotoMarker'))) : small(t('Walk'), ride(() => ctx.getOff())), ctx.tel?.can() ? small(t('Phone'), ride(() => ctx.tel.open())) : null, ctx.tel?.album.list.length ? small(t('My shots'), () => ctx.open('galeri')) : null].filter(Boolean)));
     sigdir(on.firstChild); piece.el.classList.remove('cizildi'); requestAnimationFrame(() => requestAnimationFrame(draw)); // önce levhalar görünür, harita bir kare sonra çizilir
   }
   return { el, open, resize() { sigdir(on.firstChild); draw(); } };

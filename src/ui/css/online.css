@@ -14,8 +14,9 @@
 /* Odanın kodu ve yazı kutuları: üst şeridin devamı olan beyaz levha. Yan tutulan telefonda klavye alt yarıyı örter, kutu hep yukarıdadır */
 .odaplaka, .girdi > div { height: calc(4.6rem + var(--st)); padding-top: var(--st); }
 .odaplaka, .girdi { flex: none; background: var(--zemin); }
-.odaplaka { display: grid; align-content: center; gap: .2rem; padding-left: 1.1rem; padding-right: 1.6rem; }
-.odaplaka small { font: 600 var(--y1)/1 var(--yazi); color: var(--hafif); }
+.cevrimici .kose { flex: none; }
+.odaplaka { flex: 0 1 auto; min-width: 0; display: grid; align-content: center; gap: .2rem; padding-left: 1.1rem; padding-right: 1.6rem; }
+.odaplaka small { overflow: hidden; font: 600 var(--y1)/1.1 var(--yazi); color: var(--hafif); text-overflow: ellipsis; white-space: nowrap; } /* yer darsa sondaki gökyüzü sözü kısalır, "Odadan çık" ekrandan itilmez */
 .odaplaka b { font: 700 3.1rem/.8 var(--iri); }
 .girdi { max-width: 100%; }
 .girdi > div { display: flex; }
@@ -110,20 +111,19 @@
 .gelenler { display: flex; flex-wrap: wrap; gap: .1rem .8rem; margin-top: .2rem; }
 .gelenler b { font: 700 var(--d1)/1 var(--iri); }
 .sure { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--metin); transform-origin: 0 0; }
-.kbekle { padding: .7rem .9rem; font: 700 var(--y2)/1.25 var(--yazi); background: var(--zemin); }
 
 /* Hat seçimi: fotoğraflar kenardan kenara bitişik, altındaki şeritte adı ve inişi */
 .yarissec { gap: 0; padding: 0; background: var(--ink); }
 .yarissec > .ust { margin: 0; }
 .hsec { --hafif: #b4c0ca; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(8.5rem, 1fr); gap: 2px; min-height: 0; }
-.hsec .hkart { justify-content: flex-end; color: var(--ak); }
-.hsec .foto { position: absolute; inset: 0; margin: 0; }
-.hsec b { position: relative; padding: .5rem 1rem 0; font: 700 var(--d1)/1 var(--iri); background: var(--ink); overflow-wrap: anywhere; }
-.hsec span { position: relative; padding: .15rem 1rem .45rem; background: var(--ink); }
+.hsec .hkart { justify-content: flex-end; line-height: 1; color: var(--ak); }
+.hsec .hkart .foto { position: absolute; inset: 0; margin: 0; }
+.hsec .hkart b { position: relative; padding: .5rem 1rem 0; font: 700 var(--d1)/1 var(--iri); background: var(--ink); overflow-wrap: anywhere; }
+.hsec .hkart span { position: relative; margin: 0; padding: .25rem 1rem .5rem; background: var(--ink); }
 .hsec .hkart:nth-child(4n + 1) :is(b, span) { padding-left: max(1rem, var(--sl)); }
 
 /* Hazır sözler: duraklatın yanında düğme, altına inen altı resim */
-.soz canvas { width: 32px; height: 32px; }
+.cagir canvas { width: 32px; height: 32px; }
 .sozler { position: absolute; right: 0; top: 3.4rem; display: grid; grid-template-columns: repeat(3, auto); gap: 1px; background: var(--cizgi); pointer-events: auto; }
 .sozler button { display: flex; flex-direction: column; align-items: center; width: 5.4rem; padding: .25rem 0 .4rem; background: var(--zemin); }
 .sozler button:active { color: var(--ak); background: var(--ink); }
@@ -238,6 +238,12 @@
 .vizor .vizle.bas { color: var(--ink); background: var(--ak); }
 .vizle .ic { width: 1.2rem; height: 1.2rem; }
 .vsoz { position: absolute; left: 50%; bottom: 84px; max-width: 80%; padding: .35rem .9rem .45rem; font: 700 var(--y2)/1.2 var(--yazi); text-align: center; background: var(--ink); transform: translateX(-50%); }
+/* Bankta oturan (ui/oturma.js): telefonun camıyla aynı işaretler, ekranın kenarlarında; el dinlenince solar */
+.kalk { left: calc(24px + var(--sl)); bottom: calc(20px + var(--sb)); }
+.seyret { left: 50%; bottom: calc(20px + var(--sb)); transform: translateX(-50%); }
+.vyan { position: absolute; right: calc(22px + var(--sr)); bottom: calc(18px + var(--sb)); display: flex; flex-direction: column; gap: 12px; }
+.dingin button { opacity: .5; }
+.vsoz.ust { top: calc(14px + var(--st)); bottom: auto; }
 .vsimsek { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .vsimsek.go { animation: vsimsek .32s ease-out; }
 @keyframes vsimsek { from { opacity: 1; } }
@@ -276,15 +282,46 @@
 .cyan .ok b { font-size: var(--d4); }
 .cbilgi { flex: 1; padding: 1rem 1.25rem; font: 700 var(--d2)/1.05 var(--iri); overflow-wrap: anywhere; }
 
+/* Odanın saati ve havası: iki satır, sayfanın dibinde beyaz levhada; üstünde aynı sokak */
+.gok > .scroll { position: relative; align-self: end; max-height: 100%; padding: .5rem var(--sag) calc(1rem + var(--sb)) var(--sol); background: var(--zemin); }
+.gok .sat:first-child { border: 0; }
+.gok p { padding-top: .5rem; color: var(--hafif); border-top: 1px solid var(--cizgi); }
+.gok .uyari { padding: 0; color: var(--hata); border: 0; }
+
+/* Oda boyu: solda koyu sütunda eldeki hak, sağda dört boy, ne alındığı ve en altta tek sarı iş. Yer darsa yalnız kartlar kayar, asıl iş hep görünür */
+.odayeri { gap: 0; padding: 0; }
+.odayeri > .ust { margin: 0; }
+.oboy { display: grid; grid-template: minmax(0, 1fr) auto / calc(min(19rem, 36vw) + var(--sl)) minmax(0, 1fr); min-height: 0; }
+.osimdi { display: flex; flex: 0 1 auto; flex-direction: column; gap: .5rem; min-height: 0; }
+.osimdi b { font: 700 var(--d2)/1 var(--iri); color: var(--metin); }
+.sakla { display: flex; flex: none; flex-direction: column; align-items: flex-start; gap: .6rem; margin-top: auto; padding-top: .7rem; border-top: 1px solid var(--cizgi); }
+.odayeri .sakla p { font-size: var(--y1); line-height: 1.2; }
+.obkart { display: flex; min-height: 0; }
+.obkart .paketler { height: max-content; min-height: 100%; }
+.odayeri .paket:nth-child(-n+2) { border-top: 0; }
+.odayeri .paket[aria-pressed=true] { --hafif: #b4c0ca; color: var(--ak); background: var(--ink); }
+.odayeri .paket[aria-pressed=true] strong { color: var(--ink); background: var(--ak); }
+.ozet { display: grid; gap: .3rem; padding: .6rem var(--sag) .7rem 1.25rem; font-size: var(--y1); line-height: 1.25; border-top: 1px solid var(--cizgi); }
+.obal .uyari { padding: 0 var(--sag) .6rem 1.25rem; }
+.obal .uyari:empty { padding: 0; }
+.obal .yok { padding: 1rem var(--sag) calc(1rem + var(--sb)) 1.25rem; font-size: var(--y3); border-top: 1px solid var(--cizgi); }
+.obal .ok { width: 100%; min-height: calc(max(60px, 4.75rem) + var(--sb)); padding-right: var(--sag); padding-bottom: calc(.6rem + var(--sb)); }
+.obal .ok b { font-size: var(--d4); white-space: nowrap; }
+
 /* Dar ekran: üst şeritte ekranın adı yerine yalnız geri çengeli, hesabın adı yerine simgesi */
 @media (max-width: 660px) and (min-aspect-ratio: 1/1) {
   .salon { grid-template-columns: minmax(0, 1fr) calc(14.5rem + var(--sr)); }
-  .zeminli .geri { display: flex; align-items: center; padding-right: 1.7rem; }
-  .zeminli .geri::before { content: ''; width: .8rem; height: .8rem; border: solid; border-width: 0 0 .15rem .15rem; transform: rotate(45deg); }
-  .zeminli .geri span { width: 0; overflow: hidden; }
+  .zeminli:not(.gok) .geri { display: flex; align-items: center; padding-right: 1.7rem; }
+  .zeminli:not(.gok) .geri::before { content: ''; width: .8rem; height: .8rem; border: solid; border-width: 0 0 .15rem .15rem; transform: rotate(45deg); }
+  .zeminli:not(.gok) .geri span { width: 0; overflow: hidden; }
   .dar .ic { display: block; }
   .dar span { display: none; }
   .odaplaka b { font-size: 2.6rem; }
+  .odaplaka small span { display: none; } /* kaç kişi olduğu kalır */
+  .odaplaka { padding-left: .9rem; padding-right: 1rem; }
+  .osimdi .sonra { display: none; }
+  .osimdi h3 { font-size: var(--d2); }
+  .ozet, .obal .uyari { padding-left: .8rem; }
   .girdi .kutu { width: 9rem; }
   .girdi.adres .kutu { width: 14rem; }
   .sira { --adyeri: 10.6rem; }
@@ -310,6 +347,7 @@
   .odaplaka, .girdi > div { height: calc(3.9rem + var(--st)); }
   .surucu > span { height: calc(5.6rem - var(--i) * .5rem); }
   .kisi p { padding: .4rem 1.25rem .2rem; }
+  .odayeri .paket { min-height: 48px; padding-top: .3rem; padding-bottom: .3rem; }
   .hbinici { display: none; }
 }
 
@@ -324,6 +362,7 @@
   .girdi.adres .kutu { width: 12rem; }
   .hsec { grid-template-columns: 1fr 1fr; }
   .hesapsayfa { background: var(--zemin); }
+  .oboy { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
   .hesap { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
   .hsol { grid-row: 1; }
   .hbinici { grid-area: 3 / 1; }
@@ -339,3 +378,16 @@
   .cbos { grid-template: repeat(4, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
   .ctek { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
 }
+
+/* Filmin hazırlanması ve ne ineceği (telefon-galeri.js) */
+.ctam { display: flex; flex-direction: column; gap: .2rem; padding: 0 1.25rem 1rem; font-size: var(--y2); line-height: 1.3; }
+.ctam b { font: 700 var(--d1)/1 var(--iri); color: var(--sari); }
+.ctam span { color: #b4c0ca; }
+.chazir { display: flex; flex-direction: column; gap: .7rem; margin-top: auto; padding: 0; }
+.chazir > b { padding: 0 1.25rem; font: 700 var(--d2)/1.05 var(--iri); }
+.csayi { display: flex; flex-direction: column; gap: .2rem; padding: 0 1.25rem .4rem; font: 700 var(--d3)/1 var(--iri); }
+.ckalan { font: 600 var(--y2)/1.3 var(--yazi); color: #b4c0ca; }
+.chazir .btn + .btn { margin-top: -.7rem; }
+.chazir .btn:last-child { padding-bottom: calc(.6rem + var(--sb)); }
+.cdolu { display: block; height: .6rem; background: #ffffff33; }
+.cdolu i { display: block; height: 100%; background: var(--sari); transform: scaleX(0); transform-origin: 0 50%; }

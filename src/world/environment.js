@@ -238,7 +238,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   const bakeEnv = () => { if (!pmrem) return; const rt = pmrem.fromScene(envScene, 0, 0.1, 10); scene.environment = rt.texture; envRT?.dispose(); envRT = rt; envHour = hour; };
 
   // ---- gün döngüsü
-  let hour = DEFAULT_HOUR, flow = true, applied = -99, night = 0, gloom = 0, dull = 0, puffs = FAIR, envDull = 0; /* gloom: istenen kapalılık, dull: göğe işlenmiş olanı, puffs: bölgenin kendi bulutu */ const ash = new THREE.Color(); const dir = new THREE.Vector3(), light = new THREE.Vector3(), lastLight = new THREE.Vector3(), farDir = new THREE.Vector3(), farAt = new THREE.Vector3(1e9, 0, 0); let farAge = 1e9;
+  let pace = 1, hour = DEFAULT_HOUR, flow = true, applied = -99, night = 0, gloom = 0, dull = 0, puffs = FAIR, envDull = 0; /* gloom: istenen kapalılık, dull: göğe işlenmiş olanı, puffs: bölgenin kendi bulutu */ const ash = new THREE.Color(); const dir = new THREE.Vector3(), light = new THREE.Vector3(), lastLight = new THREE.Vector3(), farDir = new THREE.Vector3(), farAt = new THREE.Vector3(1e9, 0, 0); let farAge = 1e9;
   const tint = (c, [a, b]) => c.setRGB(c.r * lerp(a.x, b.x, night), c.g * lerp(a.y, b.y, night), c.b * lerp(a.z, b.z, night));
   /** Yağmur bulutu: rengi kendi aydınlığında griye çeker, k kadar koyulaştırır; gölgenin serinliği kalır. */
   const greyed = (c, share, k) => { const l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; return c.lerp(ash.setRGB(l * 0.94, l, l * 1.08), share * dull).multiplyScalar(lerp(1, k, dull)); };
@@ -263,7 +263,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     if (pmrem && (gap > 2.5 || (gap > 0.3 && shift > 0.02) || Math.abs(dull - envDull) > 0.24 || dull !== envDull && !(dull % 1))) { skyNow.forEach((q, i) => envSky[i].copy(q)); envDull = dull; bakeEnv(); }
   };
 
-  const X = new THREE.Vector3(), Y = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), c = new THREE.Vector3(), fwd = new THREE.Vector3();
+  const X = new THREE.Vector3(), Y = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), c = new THREE.Vector3(), fwd = new THREE.Vector3(), _at = new THREE.Vector3(), _dir = new THREE.Vector3();
   /** Gölge kamerasını hedefe oturtur; hedef, ışık düzleminde tam doku adımına yuvarlanır. */
   const aim = (l, d, at, half) => {
     X.crossVectors(UP, d).normalize(); Y.crossVectors(d, X); const tx = half * 2 / l.shadow.mapSize.x, a = Math.round(at.dot(X) / tx) * tx, b = Math.round(at.dot(Y) / tx) * tx, z = Math.round(at.dot(d));
@@ -271,7 +271,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   };
   const env = {
     sun, sky, sea, far, group: root, maps,
-    get hour() { return hour; }, get nightFactor() { return night; }, get flowing() { return flow; },
+    get hour() { return hour; }, get nightFactor() { return night; }, get flowing() { return flow; }, /** Zamanın akışı kaç kat (bankta dinlenen için güneş yürür: game/oturma.js). */ get pace() { return pace; }, set pace(v) { pace = v; },
     /** Saate atlar; zaman oradan yavaşça akmayı sürdürür. hold=true: o saatte sabitler. setHour(null): sabitlemeyi kaldırır. */
     setHour(h, hold = false) { flow = !hold; if (h == null) return; const was = hour; hour = ((h % 24) + 24) % 24; farAge = 1e9; applyHour(); if (Math.abs(hour - was) > 0.05) maps?.refresh(); },
     /** WebGL bağlamı geri gelince GPU'da silinen yansıma ve uzak gölge haritasını yeniler. */
@@ -307,9 +307,14 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
       const c = cloud < 0.005 ? 0 : cloud > 0.995 ? 1 : Math.round(cloud * 100) / 100; if (c !== gloom) { gloom = c; U.uBulut.value = Math.max(puffs, c); applyHour(); }
       const W = S.uWet.value; W.x = wet; W.y = rain; PK[AT.wet * 4 + 3] = wet; PK[AT.rain * 4 + 3] = rain;
     },
+    /** Filmin izi için (game/film-iz.js) hava ve far, f'nin i. yerinden: AIR sayı. Geri yazarken aynı sıra. */
+    air(f, i, back = false) {
+      const B = S.uBeam.value, D = S.uBeamD.value, W = S.uWet.value; if (!back) { f[i] = gloom; f[i + 1] = W.x; f[i + 2] = W.y; B.toArray(f, i + 3); D.toArray(f, i + 7); return; }
+      this.setWeather({ cloud: f[i], wet: f[i + 1], rain: f[i + 2] }); _at.fromArray(f, i + 3); _dir.fromArray(f, i + 7); if (_dir.lengthSq() > 0) _dir.normalize(); this.setBeam(_at, _dir, night > 0.01 ? f[i + 6] / night : 0);
+    },
     update(dt, view) {
       S.uTime.value = (S.uTime.value + dt) % 7200; U.uCloudT.value += dt; lit?.update();
-      if (flow) { hour = (hour + dt / SECONDS_PER_HOUR * (night > 0.95 ? 4 : 1)) % 24; if (Math.abs(hour - applied) > 0.004) applyHour(); }
+      if (flow) { hour = (hour + dt / SECONDS_PER_HOUR * Math.max(pace, night > 0.95 ? 4 : 1)) % 24; if (Math.abs(hour - applied) > 0.004) applyHour(); }
       const cam = view?.camera, p = view?.player?.pos || cam?.position; if (!p) return;
       if (shadows) {
         c.copy(p); if (cam) { cam.getWorldDirection(fwd); fwd.y = 0; c.addScaledVector(fwd.normalize(), SHADOW_HALF * 0.5); }
