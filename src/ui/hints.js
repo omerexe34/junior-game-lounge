@@ -2,8 +2,8 @@ import { t } from '../i18n/index.js';
 import { h } from './dom.js';
 
 /** Ekranın köşesinden uzanan başparmak; ucu (30, 4)'te. */
-const THUMB = `<svg viewBox="0 0 60 150" aria-hidden="true"><path d="M13 152C13 104 8 86 9 64c.4-13 3-22 3-34C12 12 20 4 30 4s18 8 18 26c0 12 3.5 21 3.5 36 0 21-3.5 38-1.5 86z" fill="#e2b28a" stroke="#14202b" stroke-width="2.6"/>`
-  + `<path d="M20.5 27C20.5 14 25 11 30 11s9.5 3 9.5 16c0 7-3 9.5-9.5 9.5s-9.5-2.5-9.5-9.5z" fill="#f8e6d8" stroke="#14202b80" stroke-width="1.6"/><path d="M18 64c6 3 18 3 24 0M21 70c5 2 13 2 18 0" fill="none" stroke="#14202b70" stroke-width="2" stroke-linecap="round"/></svg>`;
+const THUMB = `<svg viewBox="0 0 60 150" aria-hidden="true"><path d="M13 152C13 104 8 86 9 64c.4-13 3-22 3-34C12 12 20 4 30 4s18 8 18 26c0 12 3.5 21 3.5 36 0 21-3.5 38-1.5 86z" fill="#fff" stroke="#14202b" stroke-width="3"/>`
+  + `<path d="M20.5 27C20.5 14 25 11 30 11s9.5 3 9.5 16c0 7-3 9.5-9.5 9.5s-9.5-2.5-9.5-9.5z" fill="none" stroke="#14202b" stroke-width="2"/><path d="M18 64c6 3 18 3 24 0M21 70c5 2 13 2 18 0" fill="none" stroke="#14202b" stroke-width="2"/></svg>`;
 
 /**
  * İlk sürüşün sessiz dersleri. Ne zaman gösterileceğine game/lessons.js karar verir (s.lesson: 'pedal' | 'steer' | 'hop' | 'trick' | 'teker' | 'stoppie' | null); burada parmağın
