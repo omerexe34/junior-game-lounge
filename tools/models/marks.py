@@ -13,7 +13,7 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'; CAP = 200
 var = lambda n, w, wd, it=False: (f'fontsource-variable_{n}', f'{n}-latin-standard-{"italic" if it else "normal"}', {'wght': w, 'wdth': wd})
 fix = lambda n, w, s='normal': (f'fontsource_{n}', f'{n}-latin-{w}-{s}', None)
 FONT = {'dr': var('archivo', 800, 125), 'kubik': fix('unbounded', 700), 'ravine': fix('syncopate', 700), 'trax': var('saira', 900, 125), 'luz': fix('teko', 700), 'fe': fix('saira-stencil-one', 400), 'aspire': fix('outfit', 800),
-        'knott': var('saira', 900, 125, True), 'rox': var('archivo', 900, 125, True), 'rokko': fix('sora', 800), 'maxima': fix('kanit', 900, 'italic'), 'swift': fix('rubik', 900, 'italic'), 'exo': fix('exo-2', 900, 'italic'), 'mont': fix('montserrat', 900), 'cond': fix('barlow-condensed', 800, 'italic')}
+        'radion': var('saira', 900, 75), 'knott': var('saira', 900, 125, True), 'rox': var('archivo', 900, 125, True), 'rokko': fix('sora', 800), 'maxima': fix('kanit', 900, 'italic'), 'swift': fix('rubik', 900, 'italic'), 'exo': fix('exo-2', 900, 'italic'), 'mont': fix('montserrat', 900), 'cond': fix('barlow-condensed', 800, 'italic')}
 # anahtar: (yazı tipi, yazı, harf arası)
 WORDS = {
     'monday': ('dr', 'MONDAY', 2), 'ibex': ('dr', 'IBEX', 6), 'dirtcrush': ('dr', 'DIRT CRUSH', 2), 'kubik': ('kubik', 'KUBIK', 0), '220': ('kubik', '220', 0), 'scope': ('kubik', 'SCOPE', 0), 'ravine': ('ravine', 'RΛVINE', 10), 'newton': ('ravine', 'NEWTON', 10), 'zeno': ('ravine', 'ZENO', 10),
@@ -82,6 +82,11 @@ def dr():
 def shard():
     """ROX: yukarı ve ileri bakan üç yüzlü kaya kıymığı; yüzler ince boşluklarla ayrılır."""
     out = shapely.Polygon([(0, 58), (62, 128), (150, 200), (176, 104), (128, 0), (44, 6)]); c = (104, 92); cuts = [shapely.LineString([c, p]).buffer(5.5, cap_style='flat') for p in ((-10, 53), (156, 214), (133, -14))]; return out.difference(shapely.unary_union(cuts + [shapely.Point(c).buffer(5.5)]))
+
+
+def radion(text='RΛDION', lean=.36):
+    """RADION: dar ve ağır harfler öne yatık; A'nın kolu yoktur, sivri bir dağ gibi durur."""
+    return affinity.affine_transform(word('radion', text, 12), [1, lean, 0, 1, 0, 0])
 
 
 def knot():
@@ -169,7 +174,8 @@ def kare(text, W=118, gap=204, slant=0.0, w=30):
 
 
 MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL', w=37), 'frx': lambda: kare('FRX', 130, 16, .22, 44), 'descender': lambda: kare('DESCENDER', 112, 14, .2, 38),
-         'swiftg': lambda: kare('SWIFT', 292, 34, 0, 50), 'tackyshan': lambda: kare('TACKY SHAN', 204, 26, 0, 46)}
+         'swiftg': lambda: kare('SWIFT', 292, 34, 0, 50), 'tackyshan': lambda: kare('TACKY SHAN', 204, 26, 0, 46),
+         'radion': radion, 'loop': lambda: radion('LOOP'), 'magicmolly': lambda: kare('MAGIC MOLLY', 204, 26, 0, 46)}
 
 
 def path(g):
