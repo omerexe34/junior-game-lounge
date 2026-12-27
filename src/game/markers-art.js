@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { rng } from '../core/math.js';
 import { upper } from '../i18n/index.js';
-import { REKLAM_H, reklamCells, tipGelince } from '../world/reklam.js';
 import { RACE_H, raceCells } from './race-art.js';
+import { REKLAM_H, reklamCells, tipGelince } from '../world/reklam.js';
 
 /** İşaretlerin bez ve yer boyası dokuları. Hücreler [u0,v0,u1,v1] (v aşağıdan yukarı). INK: konfeti. */
 export const INK = { lime: '#fbf7ee', tile: '#c8502b', sun: '#ffc629', blue: '#1747a6', sea: '#12a0a8' };

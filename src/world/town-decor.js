@@ -39,9 +39,8 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   const streetTop = (z, x) => LEVEL[levelAt(x, z)] + (z < -100 ? 6 : 2.2);
 
   pave({ batch, ground }); const yaris = race({ ground, kit, quality }, { near, take, free }, houses); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); seksek(); edges(); shore();
-  dress({ batch, ground, kit }, { put, near, take }, houses); yukari({ ground, kit, quality }, houses);
-  const pankart = pankartlar({ ground, sec: bolge('sehir'), uygun: (x, z, r) => free(x, z, r, { lane: 0.1 }), al: take }); // en son: yalnız boş kalan yere
-  return { yards, ...yaris, bezler: [...yaris.bezler, ...pankart.bezler] };
+  dress({ batch, ground, kit }, { put, near, take }, houses); yukari({ ground, kit, quality }, houses); yaris.bezler.push(...pankartlar({ ground, sec: bolge('sehir'), uygun: (x, z, r) => free(x, z, r, { lane: 0.1 }), al: take }).bezler); // pankartlar en son: yalnız boş kalan yere
+  return { yards, ...yaris };
 
   // ---------------------------------------------------------------------------------------------- bahçeler
   function gardens() {

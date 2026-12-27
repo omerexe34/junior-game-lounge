@@ -10,7 +10,7 @@ import { cloth, feather, NearIndex, pole, Soup } from './cloth.js';
  *   'kurdele' at: direğe bağlandığı üst köşe, yaw: uçtuğu yön, l, w, color
  */
 export function raceCloth(list, art, mat, range) {
-  const S = new Soup(), W = art.cells.white, items = [], wu = (W[0] + W[2]) / 2, wv = (W[1] + W[3]) / 2; S.born = -9; // kalıcıdır: oyun açılırken yerden dikilmez
+  const S = new Soup(), W = art.cells.white, items = [], wu = (W[0] + W[2]) / 2, wv = (W[1] + W[3]) / 2;
   const DRAW = {
     bez({ c, a, b, h, sag = 0, wind = 0.04, bend = 0, ns = 1, nt = 1, u: [u0, u1] = [0, 1], lean = 0 }) {
       const C = art.cells[c], [ax, ay, az] = a, dx = b[0] - ax, dy = b[1] - ay, dz = b[2] - az, L = Math.hypot(dx, dz) || 1, N = [-dz / L, dx / L];
@@ -23,7 +23,7 @@ export function raceCloth(list, art, mat, range) {
       const dx = Math.sin(yaw), dz = Math.cos(yaw); cloth(S, 9, 1, (s, t) => { const k = w * (1 - 0.55 * s); return [x + dx * l * s * (1 - 0.1 * s), y - l * 0.2 * s * s - (1 - t) * k - (w - k) / 2, z + dz * l * s * (1 - 0.1 * s), 0.05 + 0.75 * s ** 1.3]; }, () => [wu, wv], [-dz, dx], x + z, 0, color); return [x + dx * l / 2, y - 0.5, z + dz * l / 2, l / 2 + 0.8];
     },
   };
-  for (const o of list) { const a = S.i.length, [x, y, z, size] = DRAW[o.t](o); items.push({ x, y, z, size, a, b: S.i.length, far2: o.far ? o.far * o.far : 0 }); }
+  S.born = -9; for (const o of list) { const a = S.i.length, [x, y, z, size] = DRAW[o.t](o); items.push({ x, y, z, size, a, b: S.i.length, far2: o.far ? o.far * o.far : 0 }); } // born: kalıcıdır, oyun açılırken yerden dikilmez
   const mesh = new Mesh(S.geometry(), mat); mesh.name = 'yaris-bezleri'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; const near = new NearIndex(mesh, items, S.i, range);
   return { mesh, update: (x, z, sight, turned) => near.update(x, z, sight, turned) };
 }
