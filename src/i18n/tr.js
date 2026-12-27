@@ -92,6 +92,7 @@ export default {
   'Plant a flag': 'İşaret koy',
   'Camera': 'Kamera',
   'Bell': 'Zil',
+  'Switch between the helmet view and the view from behind': 'Kaskın içinden ve arkadan bakış arasında geç',
   'Pause': 'Mola',
   'Controls': 'Kontroller',
   'Save data': 'Kayıt',

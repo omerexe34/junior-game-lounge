@@ -26,9 +26,10 @@ const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo
  * padScale / padAlpha: düğme boyu ve saydamlığı. buzz: titreşim. fps: kare hızı sınırı. autoLevel / autoKey: ölçülen görüntü kademesi ve ölçüldüğü ekran kartı.
  * dost: çeken arkadaş ne zaman konuşur; dostdil: hangi dilde (boşsa oyununki); friend: sesi (audio/dost.js).
  * weather: 'auto' (arada sağanak) | 'sunny' | 'rain'. mud: bisiklet ve giysi çamurlanır.
+ * rivals: yarıştaki beş rakip; ilk kurulumda kapalıdır (oyuncunun isteği), eski kayıt olduğu gibi kalır.
  * lang: oyuncunun seçtiği dil; boşsa telefonunki. bol: sınırsız para ('acik' | 'kapali'); boşsa oyuncu seçmemiştir, createStore'un bol seçeneği karar verir.
  */
-const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, friend: 0.8, dost: 'acik', dostdil: '', talk: '', sens: 1, invert: false, cam: 0, uzak: 1, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, kirik: true, autoLevel: '', autoKey: '', lang: '', bol: '', weather: 'auto', mud: true };
+const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, friend: 0.8, dost: 'acik', dostdil: '', talk: '', sens: 1, invert: false, cam: 0, uzak: 1, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: false, kirik: true, autoLevel: '', autoKey: '', lang: '', bol: '', weather: 'auto', mud: true };
 const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], friend: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 4], uzak: [0.4, 3.5], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1], steerPower: [0.6, 1.5] };
 const CHOICES = { dost: ['acik', 'ders', 'kapali'], dostdil: ['', ...SESLI], kayit: ['gor', 'kask'], anlar: ['kapali', 'acik'], quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus', 'egim'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'], talk: ['', 'on', 'off'], weather: ['auto', 'sunny', 'rain'] };
 
@@ -87,7 +88,7 @@ const MIGRATE = {
 
 /** Ne gelirse gelsin geçerli bir kayıt döndürür; tanınmayan ve bozuk alanlar varsayılana düşer. */
 export function repairSave(raw) {
-  const d = fresh(); if (!isObj(raw)) return d;
+  const d = fresh(); if (!isObj(raw)) return d; d.settings.rivals = true; /* bu ayardan önceki kayıtlarda rakipler hep vardı */
   for (let v = num(raw.v, SAVE_VERSION, 0); v < SAVE_VERSION; v++) raw = MIGRATE[v]?.(raw) || raw;
   d.money = Math.round(num(raw.money, START_MONEY)); d.xp = Math.round(num(raw.xp)); d.level = levelForXp(d.xp);
   if (Array.isArray(raw.owned)) d.owned = [...new Set([...FREE, ...raw.owned.filter(id => typeof id === 'string' && Object.hasOwn(byId, id))])];

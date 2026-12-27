@@ -7,6 +7,7 @@ import { CAST, field } from '../src/game/rivals-cast.js';
 import { rides } from '../src/game/rivals-data.js';
 import { ITEMS } from '../src/data/catalog.js';
 import { DEFAULT_LOADOUT, DT, PRO_LOADOUT, clamp, createGame, rng, wrap } from './feel-bots.mjs';
+import { createStore, repairSave } from '../src/game/store.js';
 import { nextMark } from './feel-lab.mjs';
 import { makeWorld } from './feel-world.mjs';
 
@@ -16,7 +17,7 @@ const mono = a => a.every((v, i) => !i || v > a[i - 1]);
 /** Robot bir yarışı rakiplerle iner. cap: hız sınırı (m/s), sway: direksiyonu savrulur, stop: [kaçıncı kapıdan sonra, kaç sn] durur. */
 function race(id, { level = 'kolay', cap = 99, sway = 0, how = 'fly', lo = PRO_LOADOUT, off = false, stop = null } = {}) {
   const g = createGame(W, { level, auto: true, guide: true, stay: true, lo }), { P } = g, M = g.guide.marks, R = rng(5); while (!g.guide.net.ready) g.guide.net.build(9999);
-  g.store.data.done['in:' + id] = 1; if (off) g.store.data.settings.rivals = false; let res = null; g.bus.on('mission', e => { if (e.state !== 'start') res = e; }); const { pace } = g.missions; g.missions.pace = p => Math.min(cap, pace(p)); const it = g.missions.list.find(i => i.id === id), Q = g.missions.rivals, out = { gaps: [], frames: 0, inside: 0, near: 0, front: 0, seen: 0, ms: 0, rate: 0, most: 0 };
+  g.store.data.done['in:' + id] = 1; g.store.data.settings.rivals = !off; let res = null; g.bus.on('mission', e => { if (e.state !== 'start') res = e; }); const { pace } = g.missions; g.missions.pace = p => Math.min(cap, pace(p)); const it = g.missions.list.find(i => i.id === id), Q = g.missions.rivals, out = { gaps: [], frames: 0, inside: 0, near: 0, front: 0, seen: 0, ms: 0, rate: 0, most: 0 };
   g.bus.on('checkpoint', e => out.gaps.push(e.rival)); const up = Q.update; let from = {}; Q.update = (...a) => { const t = performance.now(); up(...a); out.ms += performance.now() - t; };
   if (how === 'grid') { g.ph.place(it.at.x, it.at.y, it.at.z, it.at.yaw); g.missions.start(id); } else g.lift(id); let nt = 0, to = 0, noise = 0, rest = 0;
   while (g.t < 300 && !res) {
@@ -52,3 +53,8 @@ test('ışıkla başlangıç: oyuncunun iki yanında, birbirine değmeden dizili
 });
 
 test('ayar kapalıyken yarış yalnız saatledir', () => { const r = race('dag_slalom', { off: true }); assert.equal(r.state, 'win'); assert.equal(r.table, null); assert.ok(!r.rivals.on); });
+
+test('rakipler yeni kurulumda kapalı, eski kayıtta olduğu gibi', () => {
+  assert.equal(createStore({ on() {}, emit() {} }, { storage: null }).data.settings.rivals, false);
+  assert.equal(repairSave({ v: 4, settings: {} }).settings.rivals, true); assert.equal(repairSave({ v: 4, settings: { rivals: true } }).settings.rivals, true); assert.equal(repairSave({ v: 4, settings: { rivals: false } }).settings.rivals, false);
+});
