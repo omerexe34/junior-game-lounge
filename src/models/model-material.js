@@ -6,6 +6,7 @@
  */
 import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, RGBADepthPacking, RGBAFormat, Vector4 } from 'three';
 import { SCALE } from './builder.js';
+import { STRIP } from './livery.js';
 import { SLICES } from './wheel.js';
 import { CLEAN, GLSL_MUD_F, GLSL_MUD_V, mudMap } from './mud-map.js';
 import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
@@ -15,8 +16,8 @@ export const FLEX = { wrap: 200, slide: 201, chain: 202, rear: 203 };
 const OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }';
 /** Ayna gibi krom (metal 1, pürüz .14 altı): boruyu krom gösteren, ufkun hemen altındaki koyu çizgidir; gökyüzü haritaları o çizgiyi taşıyamayacak kadar yumuşaktır. Çizgi ince, üstü ve altı aydınlıktır: geniş olursa yana bakan düz yüzey boyasız alüminyum gibi grileşir. y: yansıyan ışının yukarı payı, w: bir pikseldeki değişimine göre yayılma, 0-.5 (uzaktaki ince boruda çizgi pikselden dardır, yayılmazsa kıpırdar). */
 export const GLSL_KROM = 'float krom(float y, float w) { float a = smoothstep(-.05 - w, -.015 + w, y); return (1. - .88 / (1. + 2.5 * w) * (1. - a) * (1. - smoothstep(.07, .30 + w, -y))) * (1. + .55 * smoothstep(.2, .7, -y) + .4 * a * (1. - smoothstep(.05, .5, y))); }';
-/** Cilalı boru (sert kaplamalı iç boru, sim üstünde saydam boya: metal .5-.95, pürüz .15-.23): stüdyodaki uzun ışığın silindire boydan boya vuran çizgisi. x: normalin bakışa göre sağa yatması. -> solda geniş, sağ kenarda ince çizgi; y: aradaki ve iki kenardaki koyuluk (kaplama kenarda kendi rengine doyar, boru yuvarlak okunur). */
-export const GLSL_CILA = 'vec2 cila(float x) { float a = (x + .40) / .10, b = (x - .74) / .07; return vec2(1.4 * exp2(-a * a * a * a * 1.4) + .45 * exp2(-b * b * 2.), max(smoothstep(-.24, .12, x) * (1. - smoothstep(.45, .72, x)), 1.45 * smoothstep(.62, .96, abs(x)))); } vec3 cilaRengi(vec3 c) { return mix(vec3(1.), c / max(max(c.r, max(c.g, c.b)), .02), .55); }';
+/** Cilalı boru (sert kaplamalı iç boru, sim üstünde saydam boya: metal .5-.95, pürüz .15-.23): stüdyodaki uzun ışığın silindire boydan boya vuran çizgisi. x: normalin bakışa göre sağa yatması. -> solda geniş, sağ kenarda ince çizgi, siyah boruda ikisi de geniş, yumuşak ve sönük (c: taban rengi); y: aradaki ve iki kenardaki koyuluk (kaplama kenarda kendi rengine doyar, boru yuvarlak okunur). */
+export const GLSL_CILA = 'vec2 cila(float x, vec3 c) { float a = (x + .40) / .10, b = (x - .74) / .07, d = (x + .34) / .17, e = (x + .26) / .46, k = smoothstep(.04, .15, max(c.r, max(c.g, c.b))); return vec2(mix(.60 * exp2(-d * d * 1.3) + .20 * exp2(-e * e * 1.3), 1.4 * exp2(-a * a * a * a * 1.4), k) + mix(.26, .45, k) * exp2(-b * b * mix(.8, 2., k)), max(smoothstep(-.24, .12, x) * (1. - smoothstep(.45, .72, x)), 1.45 * smoothstep(.62, .96, abs(x)))); } vec3 cilaRengi(vec3 c) { return mix(vec3(1.), c / max(max(c.r, max(c.g, c.b)), .02), .55); }';
 /** Yağ lekesi gibi renklenmiş metal: ince oksit katının rengi yüzey boyunca ve bakış açısıyla altından mora, laciverte, camgöbeğine kayar. p: dinlenmedeki yer (m), nv: yüzeyin göze dönüklüğü. */
 export const GLSL_YAG = 'vec3 yag(vec3 p, float nv) { float u = abs(fract(dot(p, vec3(3.1, 1.15, 1.45)) + .45 * nv) * 2. - 1.) * 4.; vec3 c = mix(vec3(.80, .43, .07), vec3(.66, .09, .42), clamp(u, 0., 1.)); c = mix(c, vec3(.17, .10, .72), clamp(u - 1., 0., 1.)); c = mix(c, vec3(.02, .42, .70), clamp(u - 2., 0., 1.)); return mix(c, vec3(.12, .62, .36), clamp(u - 3., 0., 1.)); }';
 const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
@@ -97,8 +98,8 @@ if (p1.z > .5) {
 #endif
 #ifdef LIVERY
   if (p1.z < 1.5) { // yandan izdüşümlü boya: B yumuşak geçiş, R keskin renk, G yazı (yüzey yana bakmıyorsa solar), A fırça gölgesi (1: gölgesiz)
-    vec4 L = textureGrad(uLiv, vLiv.xy + vec2(vLiv.z < 0. ? .5 : 0., 0.), dx, dy); vec2 w = clamp(fwidth(L.rg) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, L.rg);
-    base = mix(base, c2, L.b); base = mix(base, c2, k.x); base = mix(base, c3, k.y * smoothstep(.10, .28, abs(vLiv.z))); base *= L.a; mCoat *= .25 + .75 * L.a;
+    bool leg = vLiv.y < ${STRIP}; vec4 L = textureGrad(uLiv, vLiv.xy + vec2(vLiv.z < 0. && !leg ? .5 : 0., 0.), dx, dy); vec2 w = clamp(fwidth(L.rg) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, L.rg);
+    base = mix(base, c2, L.b); base = mix(base, c2, k.x); base = mix(base, c3, k.y * (leg ? 1. : smoothstep(.10, .28, abs(vLiv.z)))); base *= L.a; mCoat *= .25 + .75 * L.a;
   } else if (p1.z > 2.5 && vLiv.y > .001) { vec2 g = textureGrad(uLiv, vLiv.xy, dx, dy).rg, w = clamp(fwidth(g) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, g); base = mix(mix(base, c2, k.x), c3, k.y); }
 #endif
   if (p1.z > 1.5 && p1.z < 2.5) { vec2 w = (abs(vLiv.z) > .5 ? vRest.zy : vRest.zx) * 520.; vec2 g = floor(w); float t = mod(g.x + g.y, 4.) < 2. ? 1. : 0.; float f = clamp(1.2 - fwidth(w.x) * 1.4, 0., 1.); base *= mix(1., .62 + .76 * t, f); mRough += (t - .5) * .12 * f; }
@@ -107,7 +108,7 @@ float mMud = 0.; if (uSoil.x + uSoil.y + uSoil.z > 0.) mMud = muddy(base, textur
 diffuseColor.rgb = base;`.replace('%SLICES%', SLICES))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;')
       .replace('#include <normal_fragment_maps>', `if (mMetal > .95 && mRough < .14) { vec3 v = normalize(vViewPosition); float y = dot(reflect(-v, normal), viewMatrix[1].xyz); float w = fwidth(y); diffuseColor.rgb *= krom(y, min(w * w * 1.6, .5)); }
-if (mMetal > .5 && mMetal < .95 && mRough > .15 && mRough < .23) { vec3 v = normalize(vViewPosition); vec2 k = cila(dot(normal, normalize(cross(viewMatrix[1].xyz, v)))); mCila = k.x; diffuseColor.rgb *= 1. - .45 * k.y; }
+if (mMetal > .5 && mMetal < .95 && mRough > .15 && mRough < .23) { vec3 v = normalize(vViewPosition); vec2 k = cila(dot(normal, normalize(cross(viewMatrix[1].xyz, v))), base); mCila = k.x; diffuseColor.rgb *= 1. - .45 * k.y; }
 #ifdef TREAD
 if (mTilt.x != 0. || mTilt.y != 0.) { // lastik dişi: eğim, yüzeyin ekran türevlerinden bulunan çevre ve en yönlerine uygulanır
   vec3 e0 = dFdx(-vViewPosition), e1 = dFdy(-vViewPosition), a = cross(e1, normal), b = cross(normal, e0); vec2 u0 = dFdx(vLiv.xy), u1 = dFdy(vLiv.xy); vec3 T = a * u0.x + b * u1.x, B = a * u0.y + b * u1.y; float s = sign(dot(e0, a));

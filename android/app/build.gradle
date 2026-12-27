@@ -63,6 +63,11 @@ android {
 dependencies {
     // Sürüm 9'la yeni uygulama ve güncelleme 31 Ağustos 2028'e dek kabul edilir (developer.android.com/google/play/billing/deprecation-faq)
     if (magaza) implementation 'com.android.billingclient:billing:9.2.1'
+    // Billing eski kotlin-stdlib-jdk7/8 (1.6) getirir, sınıfları kotlin-stdlib 1.8'in içindekilerle çakışır: 1.8'in boş kabukları istenir
+    if (magaza) constraints {
+        implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+        implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+    }
 }
 
 // Mağazaya giden tek dosya AAB'dir: sınırsız paralı oyun oraya yanlışlıkla gitmesin

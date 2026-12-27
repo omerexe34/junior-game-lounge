@@ -185,15 +185,16 @@ export function createPhoneSky({ renderer, root, U, level, landGeometry, seaGeom
   const paint = renderer.render; // denemeler oyunu çizmeden ilerletirken renderer.render'ı susturur; gök yine de pişmeli
   const draw = (rt, sc) => { const old = renderer.getRenderTarget(), now = renderer.render, auto = renderer.autoClear; renderer.autoClear = false; renderer.render = paint; renderer.setRenderTarget(rt); renderer.render(sc, flatCam); renderer.setRenderTarget(old); renderer.render = now; renderer.autoClear = auto; };
   const light = (x, w) => { litRT.scissor.set(x, 0, w, 256); draw(litRT, litScene); };
-  const seen = new Float32Array(6).fill(9), now = new Float32Array(6); let next = 0, wait = 0;
+  const seen = new Float32Array(6).fill(9), now = new Float32Array(6); let next = 0, wait = 0, rush = 0;
   const bake = () => { draw(cloudRT, bakeScene); seen.fill(9); }; bake();
   return {
     sky, sea, land, bake,
-    /** Her karede: bulutların dönüşü ve gök örtüsünün sıradaki dilimi (sekiz karede bir, bütünü iki saniyede). Saat atlarsa örtü o karede baştan pişer. */
+    /** Her karede: bulutların dönüşü ve gök örtüsünün sıradaki dilimi (sekiz karede bir, bütünü iki saniyede; gök değişirken her karede). Saat atlarsa örtü o karede baştan pişer. */
     update() {
       const k = U.uCloudT.value * 3.2e-4, a = k * Math.PI * 2, f = U.uSunFlat.value, c = Math.cos(a), s = Math.sin(a), q = U.uSunDir.value, L = U.uCloudLit.value; V.uTurn.value = k % 1; V.uSunC.value.set(f.x * c - f.y * s, f.x * s + f.y * c); stars.visible = U.uNight.value > 0.02;
-      now[0] = q.x; now[1] = q.y; now[2] = q.z; now[3] = U.uNight.value; now[4] = L.r + L.g + L.b; now[5] = U.uBulut.value * 0.1; /* ışınlanınca hemen, sürerken dilim dilim */ let jump = 0; for (let i = 0; i < 6; i++) jump = Math.max(jump, Math.abs(now[i] - seen[i]));
-      if (jump > 0.06) { seen.set(now); light(0, litRT.width); } else if (++wait > 7) { wait = 0; if (!next) seen.set(now); light(next * STRIP, STRIP); next = (next + 1) % 16; }
+      now[0] = q.x; now[1] = q.y; now[2] = q.z; now[3] = U.uNight.value; now[4] = L.r + L.g + L.b; now[5] = U.uBulut.value; /* ışınlanınca hemen, sürerken dilim dilim */ let jump = 0; for (let i = 0; i < 6; i++) jump = Math.max(jump, Math.abs(now[i] - seen[i]));
+      if (jump > 0.012) rush = 16; // ışık ya da bulut değişirken her karede bir dilim: komşu dilimlerin arası saniyeler değil on altı karedir, dikiş görünmez
+      if (jump > 0.06) { seen.set(now); light(0, litRT.width); next = rush = 0; } else if (++wait > (rush ? 0 : 7)) { wait = 0; if (rush) rush--; if (!next) seen.set(now); light(next * STRIP, STRIP); next = (next + 1) % 16; }
     },
     dispose() { cloudRT.dispose(); litRT.dispose(); ramp.dispose(); for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); },
   };

@@ -13,7 +13,7 @@ export function shower(k, o = {}) { const long = (2 + 1.8 * hash(k * 3 + 1)) * M
 const _s = {};
 /** ms anındaki hava: cloud göğün kapalılığı, rain yağış, wet yerin ıslaklığı; hepsi 0..1. */
 export function weatherAt(ms, o = {}) {
-  const s = shower(Math.floor(ms / SLOT), _s), t = ms; if (t < s.from - GATHER || t > s.to + DRY) { o.cloud = o.rain = o.wet = 0; return o; }
+  const k = Math.floor(ms / SLOT), s = _s.k === k ? _s : shower(k, _s), t = ms; s.k = k; /* yağmurun yeri dilim boyunca değişmez */ if (t < s.from - GATHER || t > s.to + DRY) { o.cloud = o.rain = o.wet = 0; return o; }
   o.cloud = smooth(s.from - GATHER, s.from, t) * (1 - smooth(s.to, s.to + CLEAR, t)); o.rain = s.power * smooth(s.from, s.from + 15e3, t) * (1 - smooth(s.to - 20e3, s.to, t));
   o.wet = t < s.to ? smooth(s.from, s.from + SOAK, t) : 1 - (t - s.to) / DRY; return o;
 }

@@ -1,10 +1,11 @@
 /**
  * Telefonda (low, mid) sürücünün, bisikletin ve dükkân odasının gölgelendiricileri. three'nin fiziksel malzemesi (GGX, PMREM, vernik) burada yoktur; masaüstünde kalır.
- * Beş program vardır: kumaş, takım, bisiklet, oda ve birlikte sürerken uzaktaki sürücü (far-model.js; yalnız odaya girilince kurulur). Dünyada, açılış ekranında, kazada, fotoğrafta ve dükkânda aynı programlar çalışır, yalnız uniformlar değişir
+ * Altı program vardır: kumaş, takım, bisiklet, oda, birlikte sürerken uzaktaki sürücü ve kalabalık (far-model.js, far-crowd.js; yalnız odaya girilince kurulur). Dünyada, açılış ekranında, kazada, fotoğrafta ve dükkânda aynı programlar çalışır, yalnız uniformlar değişir
  * (lite-light.js ışık takımı): dükkân ilk açıldığında hiçbir şey derlenmez. Bu yüzden çeşit (#define) yoktur, her doku hep bağlıdır.
  *
  * Köşede: kemik, ortam ışığı, gölge yeri, bakış yönü, yansımanın bulanıklığı. Pikselde: taban rengi, bir ya da iki gölge okuması, tek yansıma okuması, güneşin
  * iki parıltısı (malzemenin kendi pürüzü ve üstündeki vernik), kenar ışığı. Türev ve discard yoktur: 4x MSAA ucuz kalır. Hesap dünya uzayındadır.
+ * Köşeden gelen ışık, yön ve malzeme sayıları centroid okunur: kenarı ancak bir örneğinden geçen dar üçgende (çatal köprüsünün pahı) pikselin ortası üçgenin dışındadır, orada uzatılan değer kenar boyunca açıklı koyulu nokta dizisi çiziyordu.
  */
 import { Color, DataArrayTexture, DataTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, OneFactor, RawShaderMaterial, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4 } from 'three';
 import { GLSL_OCT, GLSL_OUT } from '../world/lite-glsl.js';
@@ -15,6 +16,7 @@ import { DUR, SCALE } from './rider-build.js';
 import { FLAP, LENS } from './rider-material.js';
 import { SKIN_COUNT } from './rider-rig.js';
 import { GLSL_MUD_F, GLSL_MUD_V, mudMap } from './mud-map.js';
+import { STRIP } from './livery.js';
 import { SLICES, SPOKE, treadMap } from './wheel.js';
 
 const DESK = /[?&]gpu=0/.test(globalThis.location?.search || ''); // ?gpu=0: kıyas için masaüstü yolu (world/materials.js ile aynı)
@@ -25,7 +27,7 @@ const f1 = v => v.toFixed(4), OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - a
 const HEAD = `precision highp float; precision highp int;\n${OCT}`;
 /** Köşenin ortak işi. k: gömülü gölge, r: yüzeyin kıvrım yarıçapı (m). Uzaktan bakınca ince boru bütün göğü birkaç piksele sığdırır (vWide: bir pikselin yansımada taradığı açı): yansıma o kadar bulanık okunur, parıltı o kadar yayılır; yoksa sürerken kırpışır. */
 const PLACE = `
-uniform vec4 uL[${V_ROWS}]; uniform mediump vec4 uF[${F_ROWS}]; out mediump vec3 vN, vV, vA; out vec3 vS, vR; out mediump vec4 vO; float wide, mud = 0.; // vO.w: çamur (mud-map.js)
+uniform vec4 uL[${V_ROWS}]; uniform mediump vec4 uF[${F_ROWS}]; centroid out mediump vec3 vN, vV, vA; out vec3 vS, vR; centroid out mediump vec4 vO; float wide, mud = 0.; // vO.w: çamur (mud-map.js)
 ${GLSL_MUD_V}
 float crease(float ao) { return ao * ao * .35 + ao * .65; }
 void place(vec3 P, vec3 N, float k, float lod, float r) {
@@ -41,7 +43,7 @@ void place(vec3 P, vec3 N, float k, float lod, float r) {
  * iridir, her yüzeyde geniş, sıcak bir leke bırakır; gücü bakış açısıyla büyümesin diye yansıma payına burada bölünür.
  */
 const SURFACE = `
-out mediump vec4 vM, vG;
+centroid out mediump vec4 vM, vG;
 float surface(float rough, float metal, float coat, float k) {
   float a = max(rough * rough, .02), q = 1. / (a * a); vec4 g = vec4(min(.36 * q, 450.), min(.28 * q, 60.) * (1. - .25 * rough), 420., 38.); if (coat < .05) g.zw = g.xy;
   float d = 1. - metal * (.92 - .5 * smoothstep(.2, .3, rough)); vA *= d; vO.x *= d; // fırçalanmış çelik (disk, kaset, krank) her yandan gelen ışığı dağıtır, parlatılmış krom yalnız yansıtır
@@ -51,11 +53,11 @@ float surface(float rough, float metal, float coat, float k) {
 }
 float blur(float rough, float metal, float coat) { return mix(rough * 5., .35, coat * (1. - metal)); }`;
 const PIXEL = `
-uniform mediump vec4 uF[${F_ROWS}]; uniform mediump sampler2D uEnv; uniform highp sampler2DShadow uSunT[3]; in vec3 vN, vV, vA; in highp vec3 vS, vR; in vec4 vO; out vec4 o; float dull = 1.; // dull: çamurun örtmediği pay, parıltı orada kalır
+uniform mediump vec4 uF[${F_ROWS}]; uniform mediump sampler2D uEnv; uniform highp sampler2DShadow uSunT[3]; centroid in vec3 vN, vV, vA; in highp vec3 vS, vR; centroid in vec4 vO; out vec4 o; float dull = 1.; // dull: çamurun örtmediği pay, parıltı orada kalır
 ${GLSL_OUT}
 float sun() { float s = 1.; if (uF[${F.sun}].w > 0.) { s = textureLod(uSunT[0], vS, 0.); if (uF[${F.light}].w > 0.) s = min(s, textureLod(uSunT[2], vR, 0.)); } return s; }`;
 const LIT = `
-in vec4 vM, vG;
+centroid in vec4 vM, vG;
 ${GLSL_OCT}
 ${GLSL_KROM}
 ${GLSL_CILA}
@@ -63,7 +65,7 @@ float sunIn, sunAt; // güneşin gölgeden geçen payı ve yüze geliş açısı
 vec3 lit(vec3 base, vec3 N, float bump) {
   float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = dot(N, uF[${F.sun}].xyz); sunIn = s * vO.x; sunAt = nl; nl = max(nl + bump, 0.); nl *= min(1., .3 + 3. * nl) * sunIn; // yüz güneşten dönerken ışık erken söner: kendi gölgesinin basamaklı kenarı görünmez
   vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb * dull, S = uF[${F.shine}].rgb * (max(s, uF[${F.gloss}].w) * dull); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
-  base *= 1. - .16 * uF[${F.rim}].w; base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV)))); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
+  base *= 1. - .16 * uF[${F.rim}].w; base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV))), base); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
   return C + base * (vA * (1. + (1. - dull) * vM.x) + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z + uF[${F.rim}].w * (.03 + .22 * q3)) + uF[${F.rim}].rgb * (vO.z * q3);
 }`;
 
@@ -126,8 +128,8 @@ void main() {
   vec4 rest = vec4(position.xyz * ${f1(BIKE_SCALE)}, 1.); vec3 n = octN(normal); mat3x4 bm = boneOf(aMix.z > 199.5 ? 0 : int(aMix.z + .5)); float side = n.x; flexible(rest, n, bm);
   int m = int(aMix.x + .5) * 3; vec4 p0 = uPal[m], p1 = uPal[m + 1], p2 = uPal[m + 2]; float kind = p2.w, metal = floor(p1.w) / 255., coat = fract(p1.w); vec3 P = rest * bm, N = normalize(n * mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz));
   if (kind == .5) P += N * max(.4 * uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) - ${SPOKE}, 0.); // tel pikselden ince çizilirse kopuk noktalara döner, sürerken pırıldar
-  vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind == 3.25 ? 4. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
-  vUv.zw = mudSpot(rest.xyz, 2.4); mud = mudBike(rest.xyz, n, kind > 3.5 && kind < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uL[${V.lift}].yzw); vUv.xy = vec2(kind > 4.5 ? rest.zy : kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? smoothstep(.1, .28, abs(side)) : min(uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) * 1000., 4.);
+  vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind == 3.25 ? 4. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. && aUv.y > ${STRIP} ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
+  vUv.zw = mudSpot(rest.xyz, 2.4); mud = mudBike(rest.xyz, n, kind > 3.5 && kind < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uL[${V.lift}].yzw); vUv.xy = vec2(kind > 4.5 ? rest.zy : kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? (aUv.y < ${STRIP} ? 1. : smoothstep(.1, .28, abs(side))) : min(uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) * 1000., 4.);
   vec3 L = uL[${V.sun}].xyz, l = L.x * bm[0].xyz + L.y * bm[1].xyz + L.z * bm[2].xyz, t = vec3(0., n.z, -n.y); float w = max(length(t.yz), .2); t /= w; vec3 b = vec3(w, -n.x * n.yz / w); vT = kind > 3.5 ? vec4(dot(t, l), dot(b, l), dot(t, bm[1].xyz) * .5, dot(b, bm[1].xyz) * .5) * vec4(uSpin.yzyz) : vec4(0.);
   if (kind > 4.5) N = brushed(n, mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz), normalize(L + normalize(uL[${V.eye}].xyz - P)));
   if (kind == 3.25) vT = vec4(yag(rest.xyz, abs(dot(N, normalize(uL[${V.eye}].xyz - P)))), aUv.y > .001 ? 1. : 0.);
@@ -160,6 +162,21 @@ const FAR_F = `precision mediump float; ${PIXEL}${LIT}
 uniform mediump float uShow; in vec3 vC;
 void main() { o = vec4(pkOut(lit(vC, normalize(gl_FrontFacing ? vN : -vN), 0.)), uShow); }`;
 
+// ---------------------------------------------------------------- kalabalık: uzaktakilerin hepsi tek çizim (far-crowd.js)
+/** Kişi başına bir doku satırı (vec4): kemikler, iki kökün üçer satırı, görünme payı, renkler. Köşenin rengi kendisinindir ya da kişinin bir rengidir (aSurf.z: hangisi, w: koyuluğu). */
+export const CROWD = { root: FAR_BONES * 3, show: FAR_BONES * 3 + 6, tone: FAR_BONES * 3 + 7, tones: 16, width: FAR_BONES * 3 + 23 };
+const CROWD_V = `${HEAD}${PLACE}${SURFACE}
+in vec3 position; in vec2 normal; in vec4 aColor, aSurf, aSkin; in float aRow; uniform highp sampler2D uCrowd; out mediump vec3 vC; flat out mediump float vShow;
+vec4 row(int x) { return texelFetch(uCrowd, ivec2(x, int(aRow + .5)), 0); }
+void main() {
+  int i = int(aSkin.x) * 3, j = int(aSkin.y) * 3; float w = aSkin.z / 255.; vec4 p = vec4(position, 1.), x = row(i), y = row(i + 1), z = row(i + 2); if (i != j) { x = mix(row(j), x, w); y = mix(row(j + 1), y, w); z = mix(row(j + 2), z, w); } vec3 n = octN(normal); n = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)); p.xyz = vec3(dot(x, p), dot(y, p), dot(z, p));
+  int r = i < ${BONES * 3} ? ${CROWD.root} : ${CROWD.root + 3}, t = int(aSurf.z * 255. + .5); vec4 a = row(r), b = row(r + 1), c = row(r + 2); vec3 N = normalize(vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n))); float k = crease(aSkin.w / 255.); vC = t > 0 ? min(row(${CROWD.tone} + t).rgb * (aSurf.w * 1.9922), 1.) : aColor.rgb * aColor.rgb; vShow = row(${CROWD.show}).x;
+  place(vec3(dot(a, p), dot(b, p), dot(c, p)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
+}`;
+const CROWD_F = `precision mediump float; ${PIXEL}${LIT}
+in vec3 vC; flat in float vShow;
+void main() { o = vec4(pkOut(lit(vC, normalize(gl_FrontFacing ? vN : -vN), 0.)), vShow); }`;
+
 // ---------------------------------------------------------------- gölge haritasına çizim (mid)
 const DEPTH_F = 'precision mediump float; void main() {}';
 /** Kumaş ve takım aynı programla çizilir: takımda aDur yoktur (0 okunur). Ayakta kumaş içeri çekilir ki kendi üstüne leke düşürmesin; saydam camın köşeleri (aMix.w 1) tek noktaya toplanır. */
@@ -178,7 +195,7 @@ ${GLSL_OUT}
 void main() { vec4 t = texture(uMap, vUv); vec3 c = t.rgb * vC.rgb; if (uDark > 0.) c *= 1. - vC.a * (1. - textureLod(uShade, vS, 0.)); o = vec4(pkOut(c), t.a * uInk.a); }`;
 
 /** Program adı → [köşe, piksel]. Dışa açık: ölçüm aracı ve denemeler metni buradan okur. */
-export const SOURCES = { kumas: [CLOTH_V, CLOTH_F], takim: [GEAR_V, GEAR_F], bisiklet: [BIKE_V, BIKE_F], oda: [ROOM_V, ROOM_F], uzak: [FAR_V, FAR_F], 'surucu-golge': [RIDER_D, DEPTH_F], 'bisiklet-golge': [BIKE_D, DEPTH_F] };
+export const SOURCES = { kumas: [CLOTH_V, CLOTH_F], takim: [GEAR_V, GEAR_F], bisiklet: [BIKE_V, BIKE_F], oda: [ROOM_V, ROOM_F], uzak: [FAR_V, FAR_F], suru: [CROWD_V, CROWD_F], 'surucu-golge': [RIDER_D, DEPTH_F], 'bisiklet-golge': [BIKE_D, DEPTH_F] };
 const raw = (name, uniforms, o) => new RawShaderMaterial({ name, glslVersion: GLSL3, vertexShader: SOURCES[name][0], fragmentShader: SOURCES[name][1], uniforms, ...o }), is = value => ({ value });
 
 // ---------------------------------------------------------------- küçük desen dokuları (kat kat süzülür: uzaktan bakınca desen kendiliğinden düz renge karışır)
@@ -226,6 +243,7 @@ export function liteBike(lights, flex) {
 }
 /** Saydamlaşabilir (uShow): kameranın önüne giren ya da hattı kopan sürücü solar. */
 export const liteFar = lights => raw('uzak', { ...lights.uniforms, uBone: is(new Float32Array(FAR_BONES * 12)), uRoot: is(new Float32Array(24)), uShow: is(1) }, { side: DoubleSide, transparent: true });
+export const liteCrowd = (lights, map) => raw('suru', { ...lights.uniforms, uCrowd: is(map) }, { side: DoubleSide, transparent: true });
 export const liteBikeDepth = mat => raw('bisiklet-golge', { uBone: mat.uniforms.uBone }, { colorWrite: false });
 let white = null; const blank = () => { if (!white) { white = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.colorSpace = SRGBColorSpace; white.needsUpdate = true; } return white; };
 /** shade: { rows, tex } ana lambanın gölge haritası; verilmezse okunmaz. turn: dokunun ortası çevresinde dönüşü (cos, sin). */
