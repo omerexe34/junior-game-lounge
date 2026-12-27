@@ -77,7 +77,7 @@ def stay():
     cuts = [S.cyl(X(ax, .06), X(ax, .10), 0.0062), S.cyl(X(P2, .06), X(P2, .10), 0.0058), S.cyl(X(P3, .03), X(P3, .06), 0.0072)]
     body = S.cut(body, F.caliper_room(o, META['caliper']), k=0.0025)  # kaliper kolun iç yüzündeki yuvaya oturur
     s.add(M.solid(S.cut(body, *cuts, k=0.0006).mirror(), 0.0016, half=True), 'paint')
-    s.add(M.solid(F.post_mount(o, META['caliper'], [dr(.056, .070, .0838), dr(.012, .054, .0830)]), 0.0013), 'paint')  # sol fren ayağı
+    s.add(M.solid(F.post_mount(o, META['caliper'], [dr(.056, .070, .0815), dr(.012, .054, .0795)]), 0.0013), 'paint')  # sol fren ayağı
     K.cap(s, P3, 0.0554, 0.0128); s.add(M.rod(X(ax, -0.0915), X(ax, 0.0905), 0.0060, seg=20), 'steel'); s.add(M.bolt(X(ax, 0.0895), (1, 0, 0), 0.0092, h=0.0032, hexr=0.0034, kind='dome'), 'ano'); s.add(M.ring(X(ax, -0.0920), X(ax, -0.0880), 0.0105, 0.0058, 28), 'ano')
     right = seat_stay([X(p, -p[0]) for p in SS_PATH]); s.add(M.solid(F.strip(right, 0.24, 0.52, 28, 158, 0.0040), 0.0015), 'rubber')
     hang = F.soften(F.hull2([(ax, .0125), (dr(-.027, .010), .0078)]), .002).difference(F.disc2(ax, .0061)); s.add(M.plate(hang, -0.0940, -0.0872, 0.0007), 'ano'); s.add(M.bolt(X(dr(-.027, .010), -0.0940), (-1, 0, 0), 0.0055, kind='cap'), 'steel', 1); return s
