@@ -28,12 +28,12 @@ const COUNT = {
 };
 /** Kademe uzaklıkları (m) ve kaba ağların küme boyu (m): insan 1.7 m, 16 m öteden bir telefonda ~80 piksel. */
 const LOOK = {
-  low: { at: [8, 22], cell: 0.07, far: 0.14, discs: 26, talk: 2 }, mid: { at: [16, 34], cell: 0.055, far: 0.14, discs: 40, talk: 3 }, high: { at: [38, 80], cell: 0.055, far: 0.11, discs: 60, talk: 3 },
+  low: { at: [8, 22, 50], cell: 0.07, far: 0.14, discs: 26, talk: 2 }, mid: { at: [16, 32, 70], cell: 0.055, far: 0.14, discs: 40, talk: 3 }, high: { at: [38, 80, 130], cell: 0.055, far: 0.11, discs: 60, talk: 3 },
 };
 /** Liste 0.12 s'de bir yenilenir; kamera o sırada dönerse kenardan kimse birden belirmesin diye açıklık bu kadar (radyan) büyütülür. */
 const TURN_ROOM = 0.32;
 
-const OTHERS = 15; // birlikte sürenlerin gölge yuvaları
+const OTHERS = 25; // birlikte sürenlerin gölge yuvaları
 /** Canlıların zemini: ayak, pati, teker ve gölge lekesi yolun kaplamasına (Ground.cover) ve basamağın kendisine basar. */
 export function createFloor(ground) {
   const info = {};
@@ -89,16 +89,16 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
    */
   function stain(i, q, yaw, tall, w, w1, l1, k = 1, u = 0) { foot.x = q.x + Math.cos(yaw) * u; foot.z = q.z - Math.sin(yaw) * u; foot.y = ground.lay(foot.x, foot.z, q.y + 0.4); foot.yaw = yaw; const up = Math.max(0, q.y - foot.y); discs.cast(i, foot, tall, w, k * Math.max(0.35, 1 - up * 0.12), 0, up); if (w1) discs.put(i + 1, foot, w1, l1, k * (1 - up / 1.2), 0); }
   /** Binerken dar leke ikiye bölünür: ön ve arka tekerin değdiği yer. Ortada tek leke, tekerleri havada gösteriyordu. */
-  function treads(q, yaw, pitch = 0) { for (let e = 0; e < 2; e++) { const f = e ? -0.55 : 0.6; foot.x = q.x + Math.sin(yaw) * f; foot.z = q.z + Math.cos(yaw) * f; foot.y = ground.lay(foot.x, foot.z, q.y + 0.6); foot.yaw = yaw; discs.put(me + 1 + e, foot, 0.23, 0.56, 1 - Math.max(0, q.y + f * Math.sin(pitch) - foot.y) / 0.8, 0); } }
-  /** Gerçek gölgelerin yanındaki yumuşak leke: bisikletin altına gökyüzü az gelir. */
-  function under(q, yaw) { foot.x = q.x; foot.z = q.z; foot.y = ground.lay(q.x, q.z, q.y + 0.4); foot.yaw = yaw; discs.put(me, foot, 0.42, 1.05, 1 - Math.max(0, q.y - foot.y) / 1.4, 0, 0.5); }
+  function treads(q, yaw, pitch = 0) { for (let e = 0; e < 2; e++) { const f = e ? -0.55 : 0.6; foot.x = q.x + Math.sin(yaw) * f; foot.z = q.z + Math.cos(yaw) * f; foot.y = ground.lay(foot.x, foot.z, q.y + 0.6); foot.yaw = yaw; discs.put(me + 1 + e, foot, 0.2, 0.5, 1 - Math.max(0, q.y + f * Math.sin(pitch) - foot.y) / 0.8, 0, 1.4); } }
+  /** Gölgenin yanındaki yumuşak leke: bisikletin altına gökyüzü az gelir. */
+  function under(q, yaw, i = me) { foot.x = q.x; foot.z = q.z; foot.y = ground.lay(q.x, q.z, q.y + 0.4); foot.yaw = yaw; discs.put(i, foot, 0.42, 1.05, 1 - Math.max(0, q.y - foot.y) / 1.4, 0, 0.5); }
   /** Bisikletin gölgesi güneşi yandan alınca geniş, boydan alınca dardır. */
   const girth = yaw => 0.38 + 0.3 * Math.abs(Math.sin(yaw - Math.atan2(SHARED.uSunDir.value.x, SHARED.uSunDir.value.z)));
   /** fallen: düşen sürücünün gövdesi. Sürücüden ayrılan bisikletin kendi lekesi olur: gölge penceresi onunla gittiği için gölgeli ayarda da. */
   function blob(P, fallen) {
-    const ride = P.mode === 'ride', walk = P.mode === 'walk', body = !ride && !walk && fallen || P.pos, bike = walk ? P.bikePos : P.pos, apart = ride ? 0 : Math.hypot(body.x - bike.x, body.z - bike.z), own = quality.shadows ? Math.min(1, (apart - 2.3) / 0.4) : 1;
-    if (ride && quality.shadows) { under(body, P.yaw); treads(body, P.yaw, P.pitch); } else if (quality.shadows) { discs.drop(me); discs.drop(me + 1); } else if (ride) { stain(me, body, P.yaw, 1.7, girth(P.yaw), 0, 0); treads(body, P.yaw, P.pitch); } else if (walk) stain(me, body, P.yaw, 1.8, 0.32, 0.26, 0.24); else stain(me, body, P.yaw, 0.6, 0.56, 0.42, 0.42);
-    if (ride || own <= 0) { if (!ride) discs.drop(me + 2); discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 1, girth(P.bikeYaw), 0.17, 1, own); else stain(me + 2, bike, P.yaw, 0.5, 0.7, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
+    const real = quality.shadows || quality.level === 'low' && !quality.lean, ride = P.mode === 'ride', walk = P.mode === 'walk', body = !ride && !walk && fallen || P.pos, bike = walk ? P.bikePos : P.pos, apart = ride ? 0 : Math.hypot(body.x - bike.x, body.z - bike.z), own = real ? Math.min(1, (apart - 2.3) / 0.4) : 1;
+    if (ride && real) { under(body, P.yaw); treads(body, P.yaw, P.pitch); } else if (real) { discs.drop(me); discs.drop(me + 1); } else if (ride) { stain(me, body, P.yaw, 1.7, girth(P.yaw), 0, 0); treads(body, P.yaw, P.pitch); under(body, P.yaw, me + 3); } else if (walk) stain(me, body, P.yaw, 1.8, 0.32, 0.26, 0.24); else stain(me, body, P.yaw, 0.6, 0.56, 0.42, 0.42);
+    if (ride || own <= 0) { if (!ride) discs.drop(me + 2); if (!ride || real) discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 1, girth(P.bikeYaw), 0.17, 1, own); else stain(me + 2, bike, P.yaw, 0.5, 0.7, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
   }
   /** Birlikte sürenlerin gölgesi (game/others.js view.others): bisikletin altında tek leke, gölge haritası yoksa güneşin tersine uzanır. */
   function mates(list) {

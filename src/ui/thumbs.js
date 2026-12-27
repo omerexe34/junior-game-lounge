@@ -2,21 +2,21 @@ import { picture } from '../core/crate.js';
 import { byId } from '../data/catalog.js';
 import { t } from '../i18n/index.js';
 import { h } from './dom.js';
-import { COLS, DIZGI } from './kartlar.js';
+import { DIZGI } from './kartlar.js';
 
 /** Dükkân kartı resimleri: ürünün gerçek modelinden çekilmiş kare (tools/models/kart.mjs). Resmi henüz çekilmemiş yeni ürün adıyla durur. */
-const AT = {}, SHEET = {};
-for (const g in DIZGI) DIZGI[g].ids.forEach((id, i) => { AT[id] = [g, (i % COLS) * DIZGI[g].w, Math.floor(i / COLS) * DIZGI[g].h]; });
-const sheet = g => (SHEET[g] ||= picture(DIZGI[g].bytes).then(b => createImageBitmap(b)).catch(e => { console.warn('kart resmi açılamadı:', g, e.message); return null; }));
+const AT = {}, SHEET = {}, URLS = new Map(), DENSE = 2; // DENSE: karede bir CSS pikseline düşen piksel; yerleşim resmin yarı boyunu görür
+for (const g in DIZGI) { let at = 0; DIZGI[g].ids.forEach((id, i) => { AT[id] = [g, at, at += +DIZGI[g].len[i]]; }); }
+const sheet = g => (SHEET[g] ||= picture(DIZGI[g].bytes).catch(e => { console.warn('kart resmi açılamadı:', g, e.message); return null; }));
 
 export const hasPicture = id => !!AT[id];
-/** Bütün dizgileri önceden aç: bölüm değişince kartlar boş görünmesin. */
+/** Bütün dizgileri önceden oku: bölüm değişince kartlar boş görünmesin. Kareleri tarayıcı görününce, tek tek çözer. */
 export const warmThumbs = () => { for (const g in DIZGI) sheet(g); };
-/** Açılmış dizgiler 13 MB tutar: dükkândan çıkınca bırakılır. */
-export function freeThumbs() { for (const g in SHEET) { SHEET[g].then(b => b?.close()); delete SHEET[g]; } }
-/** Ürünün kart resmi (span.thumb). Resim dizgisi ilk istendiğinde açılır, gelince yerine çizilir. Fabrika parçasının kimliğinde modeli de yazar ('ma_orj.rox40', models/bike-kit.js pictureOf). */
+/** Dükkândan çıkınca bırakılır. */
+export function freeThumbs() { for (const g in SHEET) delete SHEET[g]; for (const u of URLS.values()) URL.revokeObjectURL(u); URLS.clear(); }
+/** Ürünün kart resmi (span.thumb). Dizgisi ilk istendiğinde okunur, içinden yalnız kendi karesi alınır. Fabrika parçasının kimliğinde modeli de yazar ('ma_orj.rox40', models/bike-kit.js pictureOf). */
 export function thumb(id) {
-  const at = AT[id], item = byId[id.split('.')[0]]; if (!at) return h('span.thumb', null, h('b', null, t(item.name)));
-  const [g, x, y] = at, p = item.slot === 'bike' ? 12 : 0, w = DIZGI[g].w, k = DIZGI[g].h - 2 * p, c = h('canvas', { width: w, height: k, 'aria-hidden': 'true' }); // p: bisikletin altındaki ve üstündeki boşluk kırpılır
-  sheet(g).then(b => b && c.getContext('2d').drawImage(b, x, y + p, w, k, 0, 0, w, k)); return h('span.thumb', null, c);
+  const at = AT[id]; if (!at) return h('span.thumb', null, h('b', null, t(byId[id.split('.')[0]].name)));
+  const [g, a, b] = at, { w, h: k } = DIZGI[g], img = h('img', { width: w / DENSE, height: k / DENSE, alt: '', draggable: 'false', decoding: 'async', style: `display:block;width:${w / DENSE}px;max-width:100%;max-height:100%;object-fit:contain` }), put = u => { img.srcset = `${u} ${DENSE}x`; };
+  if (URLS.has(id)) put(URLS.get(id)); else sheet(g).then(s => { if (!s) return; let u = URLS.get(id); if (!u) URLS.set(id, u = URL.createObjectURL(s.slice(a, b, 'image/webp'))); put(u); }); return h('span.thumb', null, img);
 }

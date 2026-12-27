@@ -14,6 +14,7 @@ const CHEER = { alkis: 'kollar', yasla: 'kollar', siper: 'kollar', bel: 'alkis',
 /** Büyük harekete alkış tutan parktakiler. */
 const CLAP = new Set(['sohbet', 'sohbetS', 'arkalan', 'yaslan']);
 /** near: donmuş kişinin canlandığı, far: gözden çıkmasa da geri döndüğü uzaklık (m); at: kademe sınırları. */
+const BEAT = [0.03, 0.013, 0.03, 0.045, 0.09]; // sn: kademeye göre en sık adım (144 Hz telefonda yakındaki iki karede bir)
 const REACH = { low: { near: 13, far: 19, at: [4.5, 14] }, mid: { near: 17, far: 24, at: [9, 18] }, high: { near: 24, far: 34, at: [16, 30] } };
 
 /** D: kadro (life-people.js buildFan), crowd: world.seyirci, show(i, on): donmuş kişiyi gizler ya da gösterir. */
@@ -22,7 +23,7 @@ export function createFans({ D, crowd = [], show, mesh, discs, disc0, sight, say
   const r = rng(31), V = REACH[level] || REACH.mid, flat = Math.hypot, sat = x => Math.max(0, Math.min(1, x)), at = LOOKS.map((_, l) => crowd.filter(c => POSES[c.tip][0] === l));
   const W = D.map((d, n) => ({ d, n, l: d.look, c: null, lod: 0, x: 0, y: 0, z: 0, yaw: 0, a: 'rahat', b: 'rahat', mix: 1, t: 0, q: 0, look: 0, nod: 0, cheer: 0, power: 0, fear: 0, whim: 0, on: false, wait: 0, base: '', kid: d.kid ? { x: 0, y: 0, z: 0, yaw: 0, a: 'omuz', b: 'omuz', mix: 1, t: 0, q: 0, look: 0, nod: 0 } : null, seat: d.kid ? { data: mesh.boneData, base: d.base, D: d.fig } : null })); let turn = 0;
   const idle = w => w.n >= api.limit && !OWN.has(w.base || LOOKS[w.l].act); // düşük ayrıntıda yarış seyircisi donuk kalır, parkta oturan yine canlıdır
-  const lodOf = (d, was) => (d < V.at[0] * (was > 1 ? 0.9 : 1) ? 1 : d < V.at[1] * (was > 2 ? 0.9 : 1) ? 2 : 3);
+  const lodOf = (d, was) => (d < V.at[0] * (was > 1 ? 0.9 : 1) ? 1 : d < V.at[1] * (was > 2 ? 0.9 : 1) ? 2 : d < V.at[2] * (was > 3 ? 0.9 : 1) ? 3 : 4);
   function level1(w, lod) { if (lod === w.lod) return; w.lod = lod; mesh.show(w.d.id, lod); if (w.kid) mesh.show(w.d.kid.id, lod); }
   function leave(w) { if (!w.c) return; show(w.c.i, true); w.c = null; level1(w, 0); discs.drop(disc0 + w.n); }
   /** Donmuş pozla aynı yerde, aynı anda (tools/models/poz.mjs t ve q) başlar: yer değiştirdikleri görülmez. */
@@ -57,7 +58,7 @@ export function createFans({ D, crowd = [], show, mesh, discs, disc0, sight, say
     pity(P, alone) { const w = each(P, 20, 8, v => { v.fear = 2 + r() * 0.8; v.cheer = 0; }); if (w && alone) say('kaza', w, true); },
     update(dt, P, cam, cut) {
       const sp = flat(P.vel?.x || 0, P.vel?.z || 0); if (cut) for (const w of W) pick(w, cam, true); else for (let i = 0; i < 2 && W.length; i++) { turn = (turn + 1) % W.length; pick(W[turn], cam, false); }
-      for (const w of W) if (w.c) { w.wait += dt; if (w.lod < 3 && flat(cam.x - w.x, cam.z - w.z) < 10 || w.wait > 0.032) step(w, P, cam, sp); }
+      for (const w of W) if (w.c) { w.wait += dt; if (w.lod < 3 && flat(cam.x - w.x, cam.z - w.z) < 7 || w.wait > BEAT[w.lod]) step(w, P, cam, sp); }
     },
   }; for (const w of W) { mesh.show(w.d.id, 0); if (w.kid) mesh.show(w.d.kid.id, 0); } return api;
 }

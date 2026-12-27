@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { RULES, SESLI, createDost, createSoluk } from '../src/audio/dost.js';
 import { createKonus, openVoices } from '../src/audio/konus.js';
+import { SESLENDIRME } from '../src/audio/sesler.js';
+import tr from '../assets/anlatici/tr.ses';
+import en from '../assets/anlatici/en.ses';
+import soluk from '../assets/anlatici/soluk.ses';
+const KAYITLAR = { PACKS: { tr, en }, SOLUK: soluk };
 import { SOLUK, SOZLER } from '../tools/sozler.js';
 
 /** Sessiz sahne: her söz 1,5 sn. */
@@ -54,7 +59,7 @@ test('dost: yoğun sürüşte de dakikada üç sözü geçmez, odadaki arkadaş 
   q.calm(); q.run(120); q.S.talk = true; q.run(1); q.S.talk = false; q.run(3); q.bus.emit('transfer', {}); q.run(1); assert.equal(q.said.length, 0, 'iki cümlenin arasına girmez'); q.run(4); q.bus.emit('transfer', {}); q.run(1); assert.equal(q.said.length, 1);
 });
 test('konus: yalnız seçilen dil okunur, dil değişince öbürü bırakılır, çözülmüş ses azdır', async () => {
-  let open = 0; const K = createKonus({ decodeAudioData: (b, ok) => { open++; ok({ duration: 1, b }); } }, 'tr'); assert.equal(K.stock('soz', 'buyuk'), 0, 'istenmeden okunmaz'); await K.load(); assert.equal(K.stock('soz', 'buyuk'), SOZLER.buyuk.tr.length); const tr = K.ms('soz', 'acilis0');
+  let open = 0; const K = createKonus({ decodeAudioData: (b, ok) => { open++; ok({ duration: 1, b }); } }, 'tr', KAYITLAR); assert.equal(K.stock('soz', 'buyuk'), 0, 'istenmeden okunmaz'); await K.load(); assert.equal(K.stock('soz', 'buyuk'), SOZLER.buyuk.tr.length); const tr = K.ms('soz', 'acilis0');
   const get = n => new Promise(f => K.get('soz', n, f)); await get('buyuk0'); await get('buyuk0'); assert.equal(open, 1, 'aynı söz bir kez çözülür'); for (const k of ['buyuk1', 'buyuk2', 'buyuk3', 'buyuk4', 'dusme0', 'dusme1', 'dusme2', 'dusme3']) await get(k); await get('buyuk0'); assert.equal(open, 10, 'en eskisi bırakılmış');
   K.use('en'); await K.load(); assert.notEqual(K.ms('soz', 'acilis0'), tr); K.use('de'); await K.load(); assert.equal(K.stock('soz', 'buyuk'), 0, 'sesi olmayan dilde kimse konuşmaz'); assert.ok(K.stock('soluk', 'of') > 0);
 });
@@ -70,3 +75,4 @@ test('sözler: her durumun sözü ve sesi var, paketler ölçülü', () => {
   assert.deepEqual(readdirSync(new URL('../assets/anlatici', import.meta.url)).sort(), [...SESLI, 'soluk'].map(l => l + '.ses').sort()); for (const [k, v] of Object.entries(SOZLER)) assert.ok(RULES[k] && v.tr.length === v.en.length, k); for (const k in RULES) assert.ok(SOZLER[k], k); for (const l of ['tr', 'en']) assert.ok(!/dur dur/i.test(Object.values(SOZLER).flatMap(v => v[l]).join('|')));
   for (const [l, T] of [['tr', SOZLER], ['en', SOZLER], ['soluk', SOLUK]]) { const b = new Uint8Array(readFileSync(new URL(`../assets/anlatici/${l}.ses`, import.meta.url))), V = openVoices(b); assert.ok(b.length < 420e3, l); for (const k in T) assert.equal(V.stock(k), (T[k][l] || T[k]).length, `${l} ${k}: node tools/seslendir.mjs ${l}`); assert.ok(V.data(Object.keys(T)[0] + '0').byteLength > 2000); }
 });
+test('seslendirme kapalıyken paket okunmaz, kimse konuşmaz', { skip: SESLENDIRME }, async () => { const K = createKonus({ decodeAudioData() { throw new Error('ses çözülmemeli'); } }, 'tr'); await K.load(); assert.equal(K.stock('soz', 'acilis') + K.stock('soluk', 'of'), 0); });

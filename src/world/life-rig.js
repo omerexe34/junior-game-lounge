@@ -8,7 +8,7 @@ export { ROOT, root, setRoot, skeleton, solve } from './life-bones.js';
 /**
  * Canlıların ortak iskeleti: yüzlerce kemik tek SkinnedMesh'te toplanır (kaç canlı olursa olsun 1 çizim çağrısı).
  * Kemikler THREE.Bone değildir; matrisler doğrudan dokuya yazılır. Dinlenme pozunda her kemiğin dönüşü birimdir.
- * Her canlının üç kademesi vardır: 1 ayrıntılı, 2 kaba, 3 uzaktan (birkaç yüz üçgen); 0 görünmez.
+ * Her canlının dört kademesi vardır: 1 ayrıntılı, 2 kaba, 3 uzaktan (birkaç yüz üçgen), 4 çok uzaktan (birkaç piksellik karaltı: 3.'nün köşeleri bir kez daha kümelenir); 0 görünmez.
  * Hazır modellerin (life-pack.js) kademeleri kendi köşeleriyle gelir ve dokuludur; yontma ile çizilenlerinki aynı köşelerin kümelenmesidir.
  */
 const I = new THREE.Matrix4();
@@ -37,11 +37,12 @@ export class Rig {
   /** Hazır model: üç kademe. Kişi ve hayvan life-pack.js'ten gelir, tint(kademe, yuva) -> doğrusal çarpan [r, g, b]; araç life-traffic.js'ten, rengi köşesinde. dyed: rengi sonradan değişecek yuva (mesh.dye). */
   ready(base, kad, tint, dyed = 0) { this.packs.push({ base, kad, tint, dyed, id: this.ranges.length }); this.ranges.push(null); return this.ranges.length - 1; }
 
-  /** cell, far: 2. ve 3. kademenin köşe kümeleme boyu (m). Dönen düz ağaç rigMesh'e verilir, pişmiş dünyaya da böyle girer (pismis.js). levels: canlı başına üç kademenin dizinleri. */
+  /** cell, far: 2. ve 3. kademenin köşe kümeleme boyu (m). Dönen düz ağaç rigMesh'e verilir, pişmiş dünyaya da böyle girer (pismis.js). levels: canlı başına dört kademenin dizinleri. */
   cook({ cell = 0.055, far = 0.14 } = {}) {
     const g = this.geometry(), pos = g.attributes.position.array, col = this.buf.c, si = this.si, all = g.index.array;
     const q8 = v => (Math.min(1, Math.sqrt(Math.max(0, v))) * 7.9) | 0, tone = v => si[v * 4] * 512 + q8(col[v * 3]) * 64 + q8(col[v * 3 + 1]) * 8 + q8(col[v * 3 + 2]);
-    const levels = this.ranges.map(R => { if (R.lods) return R.lods.map(([a, b]) => all.subarray(a, b)); const near = all.subarray(R[0], R[1]); return [near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone)]; });
+    const paint = g.attributes.color.array, limb = g.attributes.skinIndex.array, coat = v => limb[v * 4] * 64 + (paint[v * 4] >> 6) * 16 + (paint[v * 4 + 1] >> 6) * 4 + (paint[v * 4 + 2] >> 6);
+    const levels = this.ranges.map(R => { if (R.lods) { const L = R.lods.map(([a, b]) => all.subarray(a, b)); return L.length < 3 ? L : [...L, clusterIndex(pos, L[2], R.car ? 0.3 : 0.17, coat)]; } /* küçük kuşun kademesi iki, daha azı görünmez */ const near = all.subarray(R[0], R[1]); return [near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone), clusterIndex(pos, near, far * 1.5, tone)]; });
     this.buf = this.si = this.sw = this.packs = null; return { bones: this.bones, dyes: this.dyes, points: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, a.array])), levels };
   }
   mesh(name, material, look) { return rigMesh(this.cook(look), name, material, look); }
@@ -52,7 +53,7 @@ export class Rig {
     for (let v = 0; v < n0; v++) F[v * 4 + 1] = F[v * 4 + 3] = 0; let o = n0, at = i0;
     this.dyes = {}; for (const { base, kad, tint, dyed, id } of this.packs) {
       const at0 = [], shade = [];
-      this.ranges[id] = { lods: kad.map((l, q) => {
+      this.ranges[id] = { car: !!kad[0].c, lods: kad.map((l, q) => {
         if (l.c) { // araç: renk, parlaklık ve ışıma köşede yazılı, dokusuz
           P.set(l.p, o * 3); N.set(l.n, o * 4); C.set(l.c, o * 4); F.set(l.f, o * 4); for (let v = 0; v < l.nv; v++) { S[(o + v) * 4] = base + l.bone[v]; W[(o + v) * 4] = 255; }
           const a = at; for (let k = 0; k < l.i.length; k++) I0[at++] = l.i[k] + o; o += l.nv; return [a, at];
@@ -71,8 +72,8 @@ export class Rig {
 
 /** Köşe verisinin biçimi: ad → [köşe başına sayı, birim mi]. */
 const FORM = { position: [3, false], normal: [4, true], color: [4, true], aFx: [4, true], uv: [2, true], skinIndex: [4, false], skinWeight: [4, true] };
-/** Rig.cook'un ağacından ağ. at: 2. ve 3. kademenin başladığı uzaklıklar (m). shade: gölge haritasına girer mi. */
-export function rigMesh({ bones, points, levels, dyes = {} }, name, material, { at = [16, 34], shade = true } = {}) {
+/** Rig.cook'un ağacından ağ. at: 2., 3. ve 4. kademenin başladığı uzaklıklar (m). shade: gölge haritasına girer mi. */
+export function rigMesh({ bones, points, levels, dyes = {} }, name, material, { at = [16, 34, 75], shade = true } = {}) {
   const g = new THREE.BufferGeometry(); for (const k in FORM) g.setAttribute(k, new THREE.BufferAttribute(points[k], ...FORM[k]));
   const size = Math.max(4, Math.ceil(Math.sqrt(bones * 4) / 4) * 4), m = new Float32Array(size * size * 4), tex = new THREE.DataTexture(m, size, size, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
   const sk = new THREE.Skeleton([]); sk.boneMatrices = m; sk.boneTexture = tex; sk.update = () => {};
@@ -85,7 +86,7 @@ export function rigMesh({ bones, points, levels, dyes = {} }, name, material, { 
   let dirty = true, moved = true, wait = 0, main = 0, dark = 0; g.setIndex(attr);
   mesh.shown = shown; mesh.tris = L.reduce((n, l) => n + l[1].length, 0) / 3;
   /** Uzaklığın kademesi. was: şimdiki kademe (sınırda gidip gelmesin). */
-  mesh.level = (d, was) => (d < at[0] * (was > 1 ? 0.92 : 1) ? 1 : d < at[1] * (was > 2 ? 0.92 : 1) ? 2 : 3);
+  mesh.level = (d, was) => (d < at[0] * (was > 1 ? 0.92 : 1) ? 1 : d < at[1] * (was > 2 ? 0.92 : 1) ? 2 : d < at[2] * (was > 3 ? 0.92 : 1) ? 3 : 4);
   mesh.show = (id, level) => { if (shown[id] !== level) { shown[id] = level; dirty = true; } };
   /** Hazır kişinin giysisini boyar (Rig.ready dyed). rgb: karekök kodlu doğrusal renk (0..1). Yalnız o kişinin köşeleri yeniden gönderilir. */
   mesh.dye = (id, rgb) => { const D = dyes[id]; if (!D) return; const a = g.attributes.color, C = a.array, V = D.v; for (let n = 0; n < V.length; n++) for (let e = 0; e < 3; e++) C[V[n] * 4 + e] = D.shade[n * 3 + e] * rgb[e]; a.addUpdateRange(V[0] * 4, (V[V.length - 1] - V[0] + 1) * 4); a.needsUpdate = true; };

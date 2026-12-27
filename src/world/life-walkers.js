@@ -198,7 +198,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
   function think(w) {
     const P = now.P, dt = w.dt = w.wait; w.wait = 0; w.t += dt; const dx = P.pos.x - w.x, dz = P.pos.z - w.z, d = flat(dx, dz), dc = flat(now.cx - w.x, now.cz - w.z);
     w.gone = w.id >= api.limit ? !(w.lod && dc < 40) : w.gone && dc < 40 && sight.sees(w.x, w.y + 1, w.z, 2); w.away = d > FAR + 6 && dc > FAR; const here = dc < FAR && !w.gone;
-    const lod = here && (dc < 14 || sight.sees(w.x, w.y + 1, w.z, 2)) ? mesh.level(dc, w.lod) : 0; w.beat = w.gone ? 0.5 : !here ? 0.1 : d < 24 || dc < 20 || w.mode === 'hop' ? 0 : dc < 45 ? 0.045 : 0.075;
+    const lod = here && (dc < 14 || sight.sees(w.x, w.y + 1, w.z, 2)) ? mesh.level(dc, w.lod) : 0; w.beat = w.gone ? 0.5 : !here ? 0.1 : dc < 7 || w.mode === 'hop' ? 0 : d < 24 || dc < 20 ? 0.013 : dc < 45 ? 0.045 : 0.075;
     if (lod !== w.lod) { mesh.show(w.d.id, lod); if (!lod) { hide(mesh.boneData, w.d.base * 16, BONES); mesh.touch(); } w.lod = lod; } if (w.gone) return discs.drop(disc0 + w.id);
     w.cool -= dt; w.honked -= dt; w.greet -= dt; w.cheer -= dt; w.act -= dt; w.turnT -= dt; const aware = d < 24 && Math.abs(P.pos.y - w.y) < 5; let face = null; to.x = Math.sin(w.yaw); to.z = Math.cos(w.yaw);
     // 1) Tehlike
