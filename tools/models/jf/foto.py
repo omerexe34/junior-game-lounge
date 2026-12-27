@@ -50,8 +50,9 @@ def durak(q, y):
     return int(np.argmax(c < y)) or None
 
 
-def levha(p, poly, z, t, mat='lowers', b=0.0012, d=None, levels=(0, 1, 2, 3), both=True, side=1):
-    """Önden görünüşü verilen, kenarı pahlı levha. z(x, y) ön yüz, t kalınlık, b pahın eni, d boyu. Yüzü düz, normali tektir."""
+def levha(p, poly, z, t, mat='lowers', b=0.0012, d=None, levels=(0, 1, 2, 3), both=True, side=1, dik=(0, 0), yum=0.0):
+    """Önden görünüşü verilen, kenarı pahlı levha. z(x, y) ön yüz, t kalınlık, b pahın eni, d boyu. Yüzü düz, normali tektir.
+    dik: yüzün ışığı alt ve üst ucunda bu kadar öne çevrilir (yatık geniş yüz gökyüzünü tek parça yansıtıp beyazlamasın). yum: yan yüzlerin normali ön yüze bu kadar yaklaşır (ince sırtın yanı kıl gibi parlamasın)."""
     import mapbox_earcut as ec
 
     d = b if d is None else d
@@ -71,12 +72,15 @@ def levha(p, poly, z, t, mat='lowers', b=0.0012, d=None, levels=(0, 1, 2, 3), bo
     T = ec.triangulate_float64(inn, np.array([n], np.uint32)).reshape(-1, 3).astype(int)
     zn = M.unit(sum(np.cross(A[t_[1]] - A[t_[0]], A[t_[2]] - A[t_[0]]) for t_ in T))
     zn = zn if zn[2] > 0 else -zn
-    V, N, K = [A], [np.tile(zn, (n, 1))], [T]
+    yk = np.interp(A[:, 1], [A[:, 1].min(), A[:, 1].max()], dik)[:, None]
+    V, N, K = [A], [M.unit(zn * (1 - yk) + np.array([0, 0, 1.0]) * yk)], [T]
     k = n
     for i in range(n):
         j = (i + 1) % n
         s = np.array([m[i, 0], m[i, 1], 0.0])
         bev = M.unit(s * d + zn * b) if b else s
+        if yum:
+            s, bev = M.unit(s + zn * yum), M.unit(bev + zn * yum)
         for q, nn in (((A[i], A[j], B[j], B[i]), bev), ((B[i], B[j], C[j], C[i]), s))[0 if b else 1 :]:
             V.append(np.array(q))
             N.append(np.tile(nn, (4, 1)))
@@ -87,7 +91,7 @@ def levha(p, poly, z, t, mat='lowers', b=0.0012, d=None, levels=(0, 1, 2, 3), bo
         mesh = M.mirror(mesh)
     for L in levels:
         if L == 3 and b:  # uzakta pah yok
-            levha(p, poly, z, t, mat, 0.0, levels=(3,), both=both, side=side)
+            levha(p, poly, z, t, mat, 0.0, levels=(3,), both=both, side=side, dik=dik, yum=yum)
             continue
         p.ready += [(q, mat, LEVEL[L]) for q in ((mesh, M.mirror(mesh)) if both else (mesh,))]
     return mesh
@@ -115,11 +119,11 @@ def boru_yazi(p, name, h, x, y, ang, r, z, mat='dark', e=1, up=1):
     p.add(M._outward(np.array([e * x, y, z]) + n * r + np.array([0, 1.0, 0]) * (V[:, 1:] / 1000 * up), n, T), mat, NEAR)
 
 
-def cizik(p, d, y, ang, w, h=0.0006, mat='steel', e=1):
+def cizik(p, d, y, ang, w, h=0.0008, mat='steel', e=1):
     """İç borudaki yol çizgisi: w derece genişliğinde ince yay."""
     a = np.radians(np.linspace(ang - w / 2, ang + w / 2, 5))
     n = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
-    c, r = np.array([e * d.X, y, d.Z]), d.r + 0.00025
+    c, r = np.array([e * d.X, y, d.Z]), d.r + 0.0004
     v = np.vstack([c + n * r + [0, h / 2, 0], c + n * r - [0, h / 2, 0]])
     t = np.array([q for i in range(4) for q in ((i, i + 5, i + 6), (i, i + 6, i + 1))])
     p.add(M._outward(v, np.vstack([n, n]), t), mat, NEAR)
@@ -130,11 +134,11 @@ def mil_yazi(p, d, name, h, x, dy=0.0, r=0.0072):
     yazi(p, name, h, (x, dy, d.rake + r), (1, 0, 0), (0, 0, 1), 'steel', NEAR)
 
 
-def iplik(p, d, x, w, ys, zs, t=0.0090, b=0.0008, levels=(0, 1)):
+def iplik(p, d, x, w, ys, zs, t=0.0090, b=0.0012, levels=(0, 1)):
     """Yüzeyin eğrisini izleyen ince döküm sırtı; iki ucu sivrilip gövdeye gömülür. ys: ağızdan boy, zs: bacak ekseninden ön yüz."""
     y, q = np.array(ys), w / 2 * np.array([0.3] + [1] * (len(ys) - 2) + [0.3])
     o = np.argsort(ys)
-    levha(p, [(x + e * a, d.S0 + v) for e, i in ((1, 1), (-1, -1)) for v, a in list(zip(y, q))[::i]], lambda x_, y_: d.Z + np.interp(y_ - d.S0, y[o], np.array(zs)[o]), t, b=b, d=b, levels=levels)
+    levha(p, [(x + e * a, d.S0 + v) for e, i in ((1, 1), (-1, -1)) for v, a in list(zip(y, q))[::i]], lambda x_, y_: d.Z + np.interp(y_ - d.S0, y[o], np.array(zs)[o]), t, b=b, d=b, levels=levels, yum=0.7)
 
 
 def kaburga(p, d, poly, z0, k, t=0.0120, b=0.0011, levels=(0, 1, 2, 3)):
@@ -185,14 +189,16 @@ def delik(d, r):
 TAC_KOL = (30, 18, 9, 4)
 
 
-def tac(p, d, R, y1, base, keys, section, low=-0.0294, k=0.0045, bevel=(), smooth=(), hubtop=0.0, cuts=(), bore=0.0143, lip=0.0, extra=()):
-    """Dövme tek taç: ölçülen kol (şerit), torna yatak tablası ve boru yuvaları, aralarında kavis. section(a): kolun kesiti (serit.arm), y1: yuvanın üstü, base: tablanın yarıçapı."""
+def tac(p, d, R, y1, base, keys, section, low=-0.0294, k=0.0045, bevel=(), smooth=(), hubtop=0.0, cuts=(), bore=0.0143, lip=0.0, extra=(), waist=0.0, sk=0.0110):
+    """Dövme tek taç: ölçülen kol (şerit), torna yatak tablası ve boru yuvaları, aralarında kavis. section(a): kolun kesiti (serit.arm), y1: yuvanın üstü, base: tablanın yarıçapı; waist: tablanın kol içindeki dar yarıçapı (kolun önü tek düz yüz kalsın), sk: kolun yuvaya kavisi."""
     X, Z, b, c, y0 = d.X, d.Z, base, (d.X, 0, d.Z), d.low
     q = serit.arm(keys, section, 0.0035)
     if smooth:
         q.smooth = list(smooth)
     sock = [(d.r + 0.0002, y0 + 0.0014), (d.r + 0.0008, y0), (R + lip - 0.0010, y0), (R + lip, y0 + 0.0010)] + ([(R + lip, y0 + 0.0052), (R, y0 + 0.0064)] if lip else []) + [(R, y1 - 0.0030), (R - 0.0009, y1 - 0.0010), (R - 0.0026, y1), (0, y1)]
     hub = [(bore - 0.0006, low + 0.0010), (bore, low), (b - 0.0056, low), (b - 0.0022, low + 0.0030), (b - 0.0012, low + 0.0080), (b - 0.0012, -0.0180), (b, -0.0150), (b, -0.0092), (b - 0.0010, -0.0080), (b - 0.0024, -0.0078), (0, -0.0078)]
+    if waist:  # tabla kolun içinde daralır, üstünde yakaya açılır
+        hub = [(bore - 0.0006, low + 0.0010), (bore, low), (waist - 0.0030, low), (waist, low + 0.0030), (waist, -0.0165), (b - 0.0022, -0.0112), (b, -0.0096), (b, -0.0088), (b - 0.0012, -0.0078), (0, -0.0078)]
     for L, keep in enumerate(LEVEL):
         p.ready += [(m, a, keep) for m, a in q.mesh(TAC_KOL[L], list(bevel) if L < 3 else False)]
     for e in (1, -1):
@@ -202,7 +208,7 @@ def tac(p, d, R, y1, base, keys, section, low=-0.0294, k=0.0045, bevel=(), smoot
     solid_ = lambda f: [(0, f[0][1])] + [w for w in f if w[0] > 0][1:] + [(0, f[-1][1])]
     kat = lambda f: S.S(lambda v: f(v) + SINK, f.lo, f.hi)
     parts = kol(q), torna(solid_(hub)), torna(solid_(sock), c)
-    blend = S.union(S.union(kat(parts[0]), kat(parts[1]), k=k), kat(parts[2]), k=k)
+    blend = S.union(S.union(kat(parts[0]), kat(parts[1]), k=k), kat(parts[2]), k=sk)
     for f, j in extra:
         blend = S.union(blend, f, k=j)
     holes = [S.cyl((e * X, y0 - 0.02, Z), (e * X, y0 + 0.02, Z), d.r + 0.0010) for e in (1, -1)] + [S.cyl((0, -0.06, 0), (0, low + 0.004, 0), bore + 0.0006)]

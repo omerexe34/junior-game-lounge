@@ -263,7 +263,7 @@ def boynuz(p, d, x0=0.0556, r=0.0150, ribs=((0.0008, 0.0048), (0.0128, 0.0044)),
         x = x0 + k
         h = d.Z + np.sqrt(leg**2 - min(d.X - x - w / 2, leg * 0.9) ** 2)
         b = (a - h) / 0.0370
-        levha(p, [(x, 0.0050), (x + w, 0.0050), (x + w * 0.9, 0.0300), (x + w * 0.62, 0.0370), (x + w * 0.38, 0.0370), (x + w * 0.1, 0.0300)], lambda x, y: a - b * y, 0.0220, b=0.0009, d=0.0012, levels=(0, 1, 2))
+        levha(p, [(x, 0.0050), (x + w, 0.0050), (x + w * 0.9, 0.0300), (x + w * 0.62, 0.0370), (x + w * 0.38, 0.0370), (x + w * 0.1, 0.0300)], lambda x, y: a - b * y, 0.0220, b=0.0011, d=0.0012, levels=(0, 1, 2), dik=(0.55, 0.2), yum=0.3)
 
 
 def dibi(p, d, dip, r=(0.0084, 0.0056), h=(0.0140, 0.0150), mat='cap'):
@@ -353,7 +353,7 @@ def rox36_crown():
     p = Cast('rox36.crown')
     d = Dim('rox36')
     top = -0.0306
-    tac(p, d, 0.0217, top, 0.0288, esnet(KOL36, d, top), kol36, k=0.0050, bevel=(3, 4, 5, 6))
+    tac(p, d, 0.0217, top, 0.0288, esnet(KOL36, d, top), kol36, k=0.0070, bevel=(3, 4, 5, 6), waist=0.0236)
     mavi(p, d, top)
     halka(p, d, d.X, d.low - 0.0480, 0.0009)
     tup(p, d)
@@ -361,11 +361,11 @@ def rox36_crown():
 
 
 def tup(p, d):
-    """Altın kaplamanın adı ve yol çizgileri: iki borunun iç yanında, yuvanın hemen altında."""
+    """Altın kaplamanın adı ve yol çizgileri: iki borunun önünde, iç yana yakın, yuvanın hemen altında."""
     for e in (1, -1):
-        boru_yazi(p, 'kashiwa', 0.0034, d.X, d.low - 0.0130, e * -58, d.r + 0.00025, d.Z, 'dark', e)
+        boru_yazi(p, 'kashiwa', 0.0025, d.X, d.low - 0.0130, e * -38, d.r + 0.00025, d.Z, 'dark', e)
         for k, w in ((0.0070, 30), (0.0190, 20)):
-            cizik(p, d, d.low - k, -58, w, 0.0005, 'dark', e)
+            cizik(p, d, d.low - k, -38, w, 0.0007, 'dark', e)
 
 
 def esnet(K, d, top, low=None, x0=0.0700, e=1.0):
@@ -379,7 +379,7 @@ def tac_rox(id, R, base, top=-0.0335, e=1.0, ring=True):
     """36'nın tacı, bu gövdenin borularına ve yuva derinliğine göre."""
     p = Cast(id + '.crown')
     d = Dim(id)
-    tac(p, d, R, top, base, esnet(KOL36, d, top, e=e), kol36, k=0.0050, bevel=(3, 4, 5, 6))
+    tac(p, d, R, top, base, esnet(KOL36, d, top, e=e), kol36, k=0.0070, bevel=(3, 4, 5, 6), waist=0.0236)
     mavi(p, d, top)
     if ring:
         halka(p, d, d.X, d.low - 0.0480, 0.0009)

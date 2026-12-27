@@ -143,7 +143,7 @@ def perde(p, d, r, k=1.0):
     q = [(-0.0180, 0.0098), (-0.0056, 0.0292), (-0.0056, 0.0486), (-0.0030, 0.0500), (0.0046, 0.0430), (0.0056, 0.0310), (0.0048, 0.0040), (-0.0180, 0.0040)]
     a = d.rake + r + 0.0002
     b = (a - (d.Z + 0.0205 * k)) / 0.0495
-    levha(p, [(d.X + x, y) for x, y in q], lambda x, y: a - b * y, 0.0240, b=0.0012, d=0.0012, levels=(0, 1, 2))
+    levha(p, [(d.X + x, y) for x, y in q], lambda x, y: a - b * y, 0.0240, b=0.0012, d=0.0012, levels=(0, 1, 2), dik=(0.95, 0.55))
 
 
 def taban(p, d, dip, k=1.0):
@@ -252,7 +252,7 @@ def zek_crown():
     p = Cast('zek.crown')
     d = ZEK
     top = -0.0308
-    tac(p, d, 0.0210, top, 0.0284, esnet(KOL_ZEK, d, top), kol_zek, k=0.0042, bevel=(7, 8, 9, 10, 11), lip=0.0003)
+    tac(p, d, 0.0210, top, 0.0284, esnet(KOL_ZEK, d, top), kol_zek, k=0.0060, bevel=(7, 8, 9, 10, 11), lip=0.0003, waist=0.0244)
     zek_kapak(p, d, top)
     halka(p, d, d.X, d.low - 0.0250, 0.0011, 'knobB', 0.0016)
     olcek(p, d)
@@ -395,7 +395,7 @@ def esnet(K, d, top, x0=0.0725, e=1.0, oluk=1.0):
 
 def tac_rokko(d, R, base, top, e, oluk, halka_=0.0250):
     p = Cast(d.id + '.crown')
-    tac(p, d, R, top, base, esnet(KOL_ZEK, d, top, e=e, oluk=oluk), kol_zek, k=0.0040, bevel=(7, 8, 9, 10, 11), lip=0.0003)
+    tac(p, d, R, top, base, esnet(KOL_ZEK, d, top, e=e, oluk=oluk), kol_zek, k=0.0056, bevel=(7, 8, 9, 10, 11), lip=0.0003, waist=base - 0.0040)
     zek_kapak(p, d, top, d.r / 0.0190)
     halka(p, d, d.X, d.low - halka_, 0.0011, 'knobB', 0.0016)
     olcek(p, d)
