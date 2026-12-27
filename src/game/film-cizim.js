@@ -12,32 +12,37 @@ const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.
 
 const VERT = `#version 300 es
 void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1.; gl_Position = vec4(p, 0., 1.); }`, FRAG = `#version 300 es
-precision highp float; precision highp int; uniform sampler2D uT; uniform ivec2 uS; out vec4 o;
+precision highp float; precision highp int; uniform sampler2D uT; uniform ivec2 uS; uniform vec4 uL, uC; uniform float uR; out vec4 o;
 float Y(vec3 c) { return (16. + 219. * dot(c, vec3(.2126, .7152, .0722))) / 255.; }
-vec3 at(vec2 p) { return texture(uT, p / vec2(uS)).rgb; }
+vec3 at(vec2 p) {
+  vec2 px = 1. / vec2(uS), t = p * px; if (uL.w == 0.) return texture(uT, t).rgb;
+  vec2 q = (t * 2. - 1.) * vec2(float(uS.x) / float(uS.y), 1.); float r = dot(q, q); t = clamp((t - .5) * (1. + uL.x * r) * uL.y + .5, px * 1.5, 1. - px * 1.5); // GLSL: game/aksiyon-goz.js ile aynı mercek
+  vec3 c = texture(uT, t).rgb, b = texture(uT, t + px).rgb + texture(uT, t - px).rgb + texture(uT, t + vec2(px.x, -px.y)).rgb + texture(uT, t + vec2(-px.x, px.y)).rgb; c = clamp(c + clamp((c - b * .25) * uL.z, -.09, .09), 0., 1.);
+  c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, uC.y) * vec3(1. + uC.z, 1., 1. - uC.z); c = mix(c, c * c * (3. - 2. * c), uC.x); return clamp(c * (1. - uC.w * r * r * uR), 0., 1.);
+}
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy); int w = uS.x, h = uS.y;
-  if (p.y < h) { vec4 r; for (int i = 0; i < 4; i++) r[i] = Y(texelFetch(uT, ivec2(p.x * 4 + i, p.y), 0).rgb); o = r; return; }
+  if (p.y < h) { vec4 r; for (int i = 0; i < 4; i++) r[i] = Y(at(vec2(p.x * 4 + i, p.y) + .5)); o = r; return; }
   int q = p.y - h, half4 = h / 4; bool v = q >= half4; if (v) q -= half4; int e = w / 8, right = p.x >= e ? 1 : 0, line = q * 2 + right, x = (p.x - right * e) * 4; vec4 r;
   for (int i = 0; i < 4; i++) { vec3 c = at(vec2(float(x + i) * 2. + 1., float(line) * 2. + 1.)); float y = dot(c, vec3(.2126, .7152, .0722)); r[i] = (128. + 224. * (v ? (c.r - y) / 1.5748 : (c.b - y) / 1.8556)) / 255.; } o = r;
 }`;
 /** Tuvali I420'ye (BT.709, sınırlı aralık) çevirir: { take(tuval) → Uint8Array, close() }. Kurulamazsa null. Renkler kodlayıcının tahminine kalmaz, ekrandakiyle aynıdır. */
-export function createYuv(w, h, doc = document) {
+export function createYuv(w, h, doc = document, eye = null) {
   if (w % 8 || h % 4) return null; const cv = doc.createElement('canvas'); cv.width = cv.height = 1; const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return null;
   const prog = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); gl.attachShader(prog, q); } gl.linkProgram(prog); const close = () => gl.getExtension('WEBGL_lose_context')?.loseContext(); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('[film] yuv', gl.getProgramInfoLog(prog)); close(); return null; }
   const tex = i => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, i ? gl.NEAREST : gl.LINEAR); return t; };
-  const out = tex(1), W = w / 4, R = h * 3 / 2; gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, R); gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer()); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0); tex(0); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.useProgram(prog); gl.uniform1i(gl.getUniformLocation(prog, 'uT'), 0); gl.uniform2i(gl.getUniformLocation(prog, 'uS'), w, h); gl.viewport(0, 0, W, R); gl.bindVertexArray(gl.createVertexArray()); const px = new Uint8Array(W * R * 4);
-  return { take(c) { if (gl.isContextLost()) throw new Error('yuv bağlamı koptu'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, W, R, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; }, close };
+  const out = tex(1), W = w / 4, R = h * 3 / 2; gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, R); gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer()); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0); tex(0); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.useProgram(prog); gl.uniform1i(gl.getUniformLocation(prog, 'uT'), 0); gl.uniform2i(gl.getUniformLocation(prog, 'uS'), w, h); gl.viewport(0, 0, W, R); gl.bindVertexArray(gl.createVertexArray()); const px = new Uint8Array(W * R * 4), loc = n => gl.getUniformLocation(prog, n), R2 = eye ? eye.oran * eye.oran + 1 : 1, bend = eye ? eye.fici / R2 : 0; if (eye) { const [kar, doy, sic, , kose] = eye.ton; gl.uniform4f(loc('uC'), kar, doy, sic, kose); gl.uniform1f(loc('uR'), 1 / (R2 * R2)); } const glass = loc('uL'); let on = false;
+  return { /** through: bu kare mercekten. */ take(c, through = false) { if (gl.isContextLost()) throw new Error('yuv bağlamı koptu'); if (eye && through !== on) { on = through; gl.uniform4f(glass, bend, 1 / (1 + bend * R2), eye.ton[3], +on); } gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, W, R, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; }, close };
 }
 
 /** H.264 kodlayıcı ve mp4: frame(tuval, i) sırayla, end() → Blob. */
-async function createWriter({ w, h, bits, fps, sound, at, doc }) {
-  const cfg = await pickH264({ w, h, fps, bits }); if (!cfg) return null; let bad = null, config = null, W = null, done = 0; const yuv = createYuv(w, h, doc), cs = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
+async function createWriter({ w, h, bits, fps, sound, at, doc, eye }) {
+  const cfg = await pickH264({ w, h, fps, bits }); if (!cfg) return null; let bad = null, config = null, W = null, done = 0; const yuv = createYuv(w, h, doc, eye), cs = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
   const e = new VideoEncoder({ output(c, m) { const b = new Uint8Array(c.byteLength); c.copyTo(b); const p = avcPiece(b, m, config); config = p.config; if (!config) { bad ||= new Error('H.264 başlığı yok'); return; } W ||= weave(createMp4({ w, h, avcC: config, color: yuv ? [1, 1, 1, 0] : colorOf(m?.decoderConfig?.colorSpace) || [1, 1, 6, 0], at, audio: sound }), sound); W.video(p.b, c.type === 'key', Math.round(c.timestamp * fps / 1e6), fps); done++; }, error(x) { bad ||= x; } });
   try { e.configure(cfg); } catch (x) { yuv?.close(); throw x; }
   return {
     cfg, get done() { return done; },
-    async frame(cv, i) { if (bad) throw bad; const timestamp = Math.round(i / fps * 1e6), duration = Math.round(1e6 / fps), f = yuv ? new VideoFrame(yuv.take(cv), { format: 'I420', codedWidth: w, codedHeight: h, timestamp, duration, colorSpace: cs }) : new VideoFrame(cv, { timestamp, duration }); e.encode(f, { keyFrame: i % fps === 0 }); f.close(); do await breath(); while (e.encodeQueueSize > 4 && !bad); },
+    async frame(cv, i, through) { if (bad) throw bad; const timestamp = Math.round(i / fps * 1e6), duration = Math.round(1e6 / fps), f = yuv ? new VideoFrame(yuv.take(cv, through), { format: 'I420', codedWidth: w, codedHeight: h, timestamp, duration, colorSpace: cs }) : new VideoFrame(cv, { timestamp, duration }); e.encode(f, { keyFrame: i % fps === 0 }); f.close(); do await breath(); while (e.encodeQueueSize > 4 && !bad); },
     async end(n) { await e.flush(); if (bad) throw bad; if (done !== n || !W) throw new Error(`eksik kare ${done}/${n}`); return W.end(n / fps); }, close() { yuv?.close(); try { e.close(); } catch { /* kapanmış */ } },
   };
 }
@@ -66,8 +71,8 @@ export function createStudio(G, { doc = globalThis.document, Enc = globalThis.Vi
         // Önce ölçülür: bir kare en büyük boyda, tek örnekle ne kadar sürüyor? 1080p en az yarısıdır
         let g = plate(0), one = 0; { const y = createYuv(cv.width, cv.height, doc); for (let i = 0; i < 4; i++) { const a = performance.now(); stage.into(g, cv.width, cv.height, G.draw, camera, 1); if (y) y.take(cv); else renderer.getContext().finish(); if (i) one += (performance.now() - a) / 3; await breath(); } y?.close(); }
         const sec = Math.max(0.1, tape.ms / 1000), N = Math.max(1, Math.round(sec * FPS)); let [s, n] = grade || pickGrade(sec, N, (i, k) => 6 + one * k * (i ? 0.62 : 1)); s = Math.min(s, sizes.length - 1); console.log(`[film] kare ${one.toFixed(1)} ms, ${sizes[s][1]}p, ${n} örnek, ${N} kare`);
-        for (; s < sizes.length; s++) { W = await createWriter({ w: sizes[s][0], h: sizes[s][1], bits: sizes[s][2], fps: FPS, sound, at, doc }); if (W) break; } if (!W) throw Object.assign(new Error('H.264 kodlayıcısı yok'), { name: 'NoH264' }); if (cv.width !== sizes[s][0]) g = plate(s); g = cv.getContext('2d', { alpha: false });
-        for (let i = 0; i < N; i++) { await check(); const t = t0 + i * 1000 / FPS; await set(t, i ? 1 / FPS : 0); if (reel.head[H.cut]) for (let k = 0; k < WARM; k++) step(0); stage.into(g, cv.width, cv.height, G.draw, camera, n); stamp?.(g, cv.width, cv.height, i * 1000 / FPS); await W.frame(cv, i); progress((i + 1) / N); }
+        for (; s < sizes.length; s++) { W = await createWriter({ w: sizes[s][0], h: sizes[s][1], bits: sizes[s][2], fps: FPS, sound, at, doc, eye: tape.lens }); if (W) break; } if (!W) throw Object.assign(new Error('H.264 kodlayıcısı yok'), { name: 'NoH264' }); if (cv.width !== sizes[s][0]) g = plate(s); g = cv.getContext('2d', { alpha: false });
+        for (let i = 0; i < N; i++) { await check(); const t = t0 + i * 1000 / FPS; await set(t, i ? 1 / FPS : 0); if (reel.head[H.cut]) for (let k = 0; k < WARM; k++) step(0); stage.into(g, cv.width, cv.height, G.draw, camera, n); stamp?.(g, cv.width, cv.height, i * 1000 / FPS); await W.frame(cv, i, reel.head[H.lens] > 0.5); progress((i + 1) / N); }
         return Object.assign(await W.end(N), { w: cv.width, h: cv.height, ms: N / FPS * 1000 });
       } finally {
         W?.close(); reel?.close(); if (cv) cv.width = cv.height = 0; camera.position.copy(was.p); camera.quaternion.copy(was.q); camera.fov = was.fov; camera.aspect = was.aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); P.pos.copy(was.pos); P.vel.copy(was.vel); P.yaw = was.yaw; view.time = was.time; view.zoom = was.zoom; world.setZoom?.(was.zoom || 1); env.setHour(was.hour, !was.flow); env.air?.(was.air, 0, true); busy = false; await G.hold(false);

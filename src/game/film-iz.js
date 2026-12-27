@@ -6,7 +6,7 @@ import { ShaderLib } from 'three';
  * Neyin nasıl modellendiğini bilmez, sahneyi gezer: yeni bir model, canlı ya da efekt ek iş istemez. Çizimden hemen önce hesaplanan (onBeforeRender) sayılar yazılmaz, onlar yeniden çizerken yine hesaplanır.
  * Dünya (roots) yazılmaz: durağandır, izin saatiyle ve kamerasıyla yeniden güncellenir. İz yalnız bu oturumda, bu sahneyle oynar.
  */
-export const HEAD = { t: 0, x: 1, y: 2, z: 3, q: 4, fov: 8, zoom: 9, px: 10, py: 11, pz: 12, vx: 13, vy: 14, vz: 15, yaw: 16, time: 17, hour: 18, cut: 19, air: 20 }, HEADS = 30; // air: hava ve far, 10 sayı (world/environment.js air)
+export const HEAD = { t: 0, x: 1, y: 2, z: 3, q: 4, fov: 8, zoom: 9, px: 10, py: 11, pz: 12, vx: 13, vy: 14, vz: 15, yaw: 16, time: 17, hour: 18, cut: 19, air: 20, lens: 30 }, HEADS = 31; // air: hava ve far, 10 sayı (world/environment.js air); lens: o karede aksiyon kamerasının merceğinden bakılıyor
 const PART = 1 << 19, BLOCK = 16, FAR = 2.6, MAX = 420e6; // PART: kelime (2 MB); BLOCK: bir matris; FAR: m, bir karede bundan çok yer değiştiren ışınlanmıştır; MAX: bayt, iz bundan büyürse bırakılır
 const BUILT = new Set(Object.values(ShaderLib).flatMap(s => Object.keys(s.uniforms))), DERIVED = new Set(['uL', 'uF', 'uSunT']), OWN = /^(bisiklet|surucu-)/;
 const words = a => (a.byteOffset % 4 || a.byteLength % 4 ? null : new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4));
@@ -22,7 +22,7 @@ function unflat(u, f, n) { const v = u.value; if (typeof v === 'number') u.value
 /** world: { roots } yazılmayacak kökler (Set). */
 /** self: oyuncunun kendi grupları (bisiklet, sürücü): giysisi değişirse iz geçersizdir, film başka kılıkla çizilmez. Ötekilerin modeli değişirse şimdiki hâliyle oynar. */
 export function createTrack({ scene, renderer, world, self = [], max = MAX, now = () => performance.now() }) {
-  let chans = [], tops = [], map = new Map(), stamp = 0, on = false, key = false, W = null, F = null, p = 0, begin = 0, parts = [], bytes = 0, frames = 0, dead = '', skip = null, known = 0, cost = 0, lx = 0, ly = 0, lz = 0, tag = 0; const small = new Float32Array(4096), smallW = new Uint32Array(small.buffer), six = new Float32Array(6), geos = new Set();
+  let chans = [], tops = [], map = new Map(), stamp = 0, on = false, key = false, W = null, F = null, p = 0, begin = 0, parts = [], bytes = 0, frames = 0, dead = '', skip = null, known = 0, glass = null, cost = 0, lx = 0, ly = 0, lz = 0, tag = 0; const small = new Float32Array(4096), smallW = new Uint32Array(small.buffer), six = new Float32Array(6), geos = new Set();
   function room(n) { if (p + n <= W.length) return; const w = new Uint32Array(Math.max(PART, (p - begin + n) * 2)); w.set(W.subarray(begin, p)); if (begin) { parts.push(new Blob([W.subarray(0, begin)])); bytes += begin * 4; } p -= begin; begin = 0; W = w; F = new Float32Array(w.buffer); }
   const op = (id, off, src, from, n) => { room(n + 3); W[p] = id; W[p + 1] = off; W[p + 2] = n; W.set(src.subarray(from, from + n), p + 3); p += n + 3; };
   /** Kanalın değişen yerlerini yazar. n: kullanılan kelime. */
@@ -59,16 +59,16 @@ export function createTrack({ scene, renderer, world, self = [], max = MAX, now 
   const free = () => { for (const g of geos) g.removeEventListener('dispose', lost); geos.clear(); };
   const T = {
     get on() { return on; }, get frames() { return frames; }, get bytes() { return bytes + p * 4; }, get cost() { return cost; }, get dead() { return dead; }, get channels() { return chans.length; },
-    start() { free(); chans = []; tops = []; map = new Map(); skip = null; owned(); W = new Uint32Array(PART); F = new Float32Array(W.buffer); p = begin = bytes = frames = 0; parts = []; dead = ''; tag++; on = true; cost = 0; },
-    /** Çizilen her kareden hemen sonra. t: filmin başından beri (ms). fov: 16:9 çerçevenin dikey açısı (derece). */
-    frame(t, camera, fov, zoom, P, time, env) {
+    start() { free(); chans = []; tops = []; map = new Map(); skip = null; owned(); W = new Uint32Array(PART); F = new Float32Array(W.buffer); p = begin = bytes = frames = 0; parts = []; dead = ''; glass = null; tag++; on = true; cost = 0; },
+    /** Çizilen her kareden hemen sonra. eye: { fici, ton, oran (ekranın eni/boyu) } ya da null: resmi büken mercek; yeniden çizerken bütün kareye uygulanır (film-cizim.js createYuv). t: filmin başından beri (ms). fov: 16:9 çerçevenin dikey açısı (derece). */
+    frame(t, camera, fov, zoom, P, time, env, eye = null) {
       if (!on || dead) return; const t0 = now(); stamp++; begin = p; room(HEADS + 1); p++; const c = camera.position, q = camera.quaternion, h = p, cut = frames && Math.hypot(c.x - lx, c.y - ly, c.z - lz) > FAR ? 1 : 0; lx = c.x; ly = c.y; lz = c.z;
-      F[h] = t; F[h + 1] = c.x; F[h + 2] = c.y; F[h + 3] = c.z; F[h + 4] = q.x; F[h + 5] = q.y; F[h + 6] = q.z; F[h + 7] = q.w; F[h + 8] = fov; F[h + 9] = zoom; F[h + 10] = P.pos.x; F[h + 11] = P.pos.y; F[h + 12] = P.pos.z; F[h + 13] = P.vel.x; F[h + 14] = P.vel.y; F[h + 15] = P.vel.z; F[h + 16] = P.yaw; F[h + 17] = time; F[h + 18] = env.hour; F[h + 19] = cut; env.air?.(F, h + HEAD.air); p += HEADS;
+      F[h] = t; F[h + 1] = c.x; F[h + 2] = c.y; F[h + 3] = c.z; F[h + 4] = q.x; F[h + 5] = q.y; F[h + 6] = q.z; F[h + 7] = q.w; F[h + 8] = fov; F[h + 9] = zoom; F[h + 10] = P.pos.x; F[h + 11] = P.pos.y; F[h + 12] = P.pos.z; F[h + 13] = P.vel.x; F[h + 14] = P.vel.y; F[h + 15] = P.vel.z; F[h + 16] = P.yaw; F[h + 17] = time; F[h + 18] = env.hour; F[h + 19] = cut; env.air?.(F, h + HEAD.air); if (eye) glass = eye; F[h + HEAD.lens] = +!!eye; p += HEADS;
       const K = scene.children; for (let i = 0; i < K.length; i++) if (!world.roots.has(K[i])) walk(K[i]); for (const c of tops) if (c.seen !== stamp && !c.gone) { c.gone = true; const L = c.f.last; if (L?.[0]) { small[0] = 0; for (let i = 1; i < 6; i++) smallW[i] = L[i]; diff(c.f, smallW, 6); } } W[begin] = p - begin; begin = p; frames++; if (bytes + p * 4 > max) dead = 'track too big'; cost += (now() - t0 - cost) * 0.05;
     },
     /** Biten iz; tek kareyse ya da sahne değiştiyse null. */
     stop() {
-      if (!on) return null; on = false; if (p) { parts.push(new Blob([W.subarray(0, p)])); bytes += p * 4; } W = F = null; p = 0; for (const c of chans) c.last = c.pad = null; const tape = { parts, chans, frames, bytes, get dead() { return dead2(); }, drop() { parts.length = chans.length = 0; off(); } }; const G = [...geos]; let bad = dead; const gone = () => { bad ||= 'model changed'; }, off = () => { for (const g of G) g.removeEventListener('dispose', gone); }, dead2 = () => bad; for (const g of G) g.addEventListener('dispose', gone);
+      if (!on) return null; on = false; if (p) { parts.push(new Blob([W.subarray(0, p)])); bytes += p * 4; } W = F = null; p = 0; for (const c of chans) c.last = c.pad = null; const tape = { parts, chans, frames, bytes, lens: glass, get dead() { return dead2(); }, drop() { parts.length = chans.length = 0; off(); } }; const G = [...geos]; let bad = dead; const gone = () => { bad ||= 'model changed'; }, off = () => { for (const g of G) g.removeEventListener('dispose', gone); }, dead2 = () => bad; for (const g of G) g.addEventListener('dispose', gone);
       free(); map = new Map(); chans = []; tops = []; parts = []; return frames > 3 && !bad ? tape : (off(), null);
     },
   };
