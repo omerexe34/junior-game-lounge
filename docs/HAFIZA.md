@@ -1,10 +1,10 @@
 # Hafıza: bu projede bildiğim her şey
 
-27 Aralık 2026, 11:45 UTC. Bu dosya başka bir oturumdaki Claude içindir. Oyuncu "bildiğin her şeyi GitHub'a yaz, öteki oradan okusun" dedi. Ayrıntı `docs/DEVIR.md`, mimari `docs/MIMARI.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir.
+27 Aralık 2026, 17:30 UTC. **Süren işlerin en yeni hâli `docs/DEVIR.md` bölüm 00'dadır.** Bu dosya başka bir oturumdaki Claude içindir. Oyuncu "bildiğin her şeyi GitHub'a yaz, öteki oradan okusun" dedi. Ayrıntı `docs/DEVIR.md`, mimari `docs/MIMARI.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir.
 
 **Hangi iş için geldin?**
 - Google Play'e koymak için geldiysen: `docs/PLAY-GOREV.md` dosyasını oku ve onu yap. Oyunun koduna dokunma.
-- Oyunu sürdürmek için geldiysen: önce oyuncuya bulut oturumunun hâlâ çalışıp çalışmadığını sor. Çalışıyorsa aynı dala iki kişi birden yazmasın.
+- Oyunu sürdürmek için geldiysen: `docs/DEVIR.md` bölüm 00. Eski oturumun ekipleri 27 Aralık akşamı durduruldu.
 
 ## Oyuncu
 - Türkçe konuşur, teknik değildir, telefondan yazar. Kısa, sade Türkçe yaz. Soru sorma, mantıklı olanı seç, sonra bildir.
@@ -28,9 +28,13 @@ Bu dalda (`claude/happy-cori-yyjnyj`) duran ve oyuncuda olan son sürüm **2.15.
 | Hava ve saat | Yalnız oda sahibi seçer |
 | Pankart | Yalnız yazı: FREERIDERX APP, freeriderx.com. **Logo yok.** Depoda geçebilen tek gerçek ad budur; öteki marka adları uydurmadır |
 | Seslendirme | Kapalı |
+| Ekran renkleri | **Mor ve pembe yok** (hiçbir ekranda, hiçbir sezon ayında) |
+| Parçalar | Bir parça aynı anda tek bisiklette; ikincisi ayrıca alınır |
+| İlk kurulum | Pro ayar, yardım kapalı, botlar kapalı; kız ya da erkek seçilir |
+| Teslim | Her şey bitince tek APK ve tek AAB; arada dosya verilmez |
 | Maçka | 3-2-3; üçlüler zor, zıplama basılı tutulur |
 | Şehirdeki insanlar | Över, kızar, takılır ama az konuşur; yalnız balon, küfür yok |
-| BMX | Sarı, frensiz, ayakla durur: "ZOIK Dee-Zee", 420 Coin |
+| BMX | Sarı, frensiz, ayakla durur: "ZOIK Dee-Zee", fiyatı kurala göre 500 Coin |
 | Düğmeler | Köşeli çizim (B) seçildi |
 | Deneme sürümü | Sınırsız para açık. **Mağaza sürümünde kapalı** (`--magaza`) |
 | Yanıtsız kalanlar | Haftalık skate yarışması: yapılmaz. Kolay ayarda sert hatada düşme: değiştirilmez |
@@ -38,15 +42,7 @@ Bu dalda (`claude/happy-cori-yyjnyj`) duran ve oyuncuda olan son sürüm **2.15.
 **Oyuncunun açık onayı olmadan yapılmaz:** yeni sunucuyu buluta kurmak, uzaktan güncelleme yayınlamak, mağazada yayınlamak, para harcamak, tanıtımı paylaşmak, başka dala göndermek.
 
 ## Yapılan ve süren işler
-Hepsi bulut oturumunun bilgisayarında, `yeni/…` dallarındadır; sınandıkça bu dala gelir.
-
-**Birleşti, 2.16.0'ı bekliyor (`yeni/toplu`):** ekranların yeni görünümü, göbek sesleri, ücretli oda, zıplama ve sürücü fiziği, Coin ile öğrenilen beceriler, whip, table top, FreeriderX pankartları, telefona inen filmin düzeltilmesi, düşünce kırılan bisiklet, sürücünün yeni görünüşü, değişen aktarıcılar.
-
-**Son düzeltmesi sürüyor:** Maçka, yeni ekipman, gerçek kameralar, bankta oturma, kalabalıkta akıcılık, tek düzen simgeler, oda ekranının resimleri.
-
-**Sürüyor:** enduro maşaları (Rox 36 ve Rokko), 19 bisikletin gerçeğine benzetilmesi, şehirdeki insanlar, göğüs korumaları, büyük harita (skate park, bisiklet yolu, bisiklet parkı ve teleferik, müze, kale, liman), sarı BMX.
-
-**Sırada:** canlı renkler ve downhill ruhu, kendi bisikletini toplama, Google ve Apple ile giriş ve profil resmi, sezon bileti, insanların sözleri, 144 kare denemesi, hata avı, App Store.
+`docs/DEVIR.md` bölüm 00.
 
 **Bilinen açıklar:** liman kalabalıkta ağır; gerçek satın alma hiç denenmedi; telefonda kare ölçümü yok; saat kulesinin arkasında kamera duvara giriyor; benzetilmiş adlarda marka itirazı olabilir.
 
