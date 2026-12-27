@@ -1,8 +1,8 @@
 /** Oyunun sayfasında çalışan fotoğrafçı (tools/cekim.mjs): sürücüyü gerçek fizikle işin ortasına getirir, zamanı durdurur, kamerayı kurar, büyük resmi karo karo çeker. */
 export function setup() {
   const g = window.__game, { P, ground, world, camera, scene } = g, rad = Math.PI / 180, IDLE = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto: false };
-  const real = g.input.update, render = g.renderer.render, D = g.store.data; g.manual(true); g.ui.el.style.display = 'none'; g.world.setZoom?.(4); // en ince ayrıntı uzağa kadar
-  for (const k of ['steer', 'hop', 'trick', 'teker']) D.done['ders:' + k] = 1; for (const n of ['yol-oklari']) { const o = scene.getObjectByName(n); if (o) o.visible = false; }
+  const real = g.input.update, render = g.renderer.render, D = g.store.data; g.manual(true); D.settings.weather = 'sunny'; g.ui.el.style.display = 'none'; g.world.setZoom?.(4); // en ince ayrıntı uzağa kadar
+  for (const k of ['steer', 'hop', 'trick', 'teker', 'stoppie']) D.done['ders:' + k] = 1; for (const n of ['yol-oklari']) { const o = scene.getObjectByName(n); if (o) o.visible = false; }
   /** Çizmeden ilerlet; stop(P) true dönünce durur. */
   const run = (sec, input, stop) => { g.input.update = () => Object.assign(g.input.state, IDLE, input(P)); g.renderer.render = () => {}; let t = 0; for (; t < sec; t += 1 / 60) { g.frame(1 / 60); if (stop?.(P)) break; } g.renderer.render = render; g.input.update = real; return t; };
   const clear = () => { for (let i = 0; i < 4 && g.ui.screen; i++) g.ui.close(); if (g.missions.active) g.actions.abortMission(); g.bus.emit('respawn', {}); };

@@ -4,6 +4,7 @@ import { byId } from '../data/catalog.js';
 import { createBike } from '../models/bike.js';
 import { BONE } from '../models/bike-spec.js';
 import { createHeadlamp } from '../models/headlamp.js';
+import { MUD } from '../models/mud-map.js';
 import { hold } from '../models/phone.js';
 import { createRider } from '../models/rider.js';
 import { B, SIDE_N } from '../models/rider-rig.js';
@@ -19,7 +20,7 @@ const LAG = 1 / 60; // sn: göz başın hızla bu kadar gerisindedir. Kare süre
  * vf: araç çerçevesi (docs/MIMARI.md). crashView: kazada kameranın izleyeceği sahte oyuncu durumu.
  */
 export function createAvatar({ scene, ground, quality, player: P, loadout, cam, fx, isDemo }) {
-  const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true, own: true }), lamps = createHeadlamp(bike);
+  const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true, own: true }), lamps = createHeadlamp(bike); bike.soil = rider.soil = MUD;
   vf.add(bike.group, rider.group); scene.add(vf);
   const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), grip = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3(), was = new THREE.Vector3();
@@ -124,13 +125,13 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       steerVis = P.mode === 'crash' ? damp(steerVis, clamp(P.lean / 1.2, -1, 1) * 0.45, 5, dt) : damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt); // devrilen bisikletin gidonu yere doğru döner
       level(dt, walk);
       if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); } vf.position.y += rise - SAG;
-      bp.dt = dt; bp.steer = steerVis - (riding ? P.slip * 0.9 : 0) + (T?.id === 'xup' ? T.k * 2.5 : 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = crank;
+      bp.dt = dt; bp.steer = steerVis - (riding ? P.slip * 0.9 - P.stoppie.bar : 0) + (T?.id === 'xup' ? T.k * 2.5 : 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = crank;
       bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; if (riding) ride(dt, bp, hs, pedaling); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
       if (P.mode === 'crash') { settle(dt); return ragdoll(dt); }
       if (doll) { endCrash(); if (riding) wheels.reset(); }
       if (walk) { if (rider.group.parent !== scene) scene.add(rider.group); rider.group.position.copy(P.pos); rider.group.position.y += step; rider.group.rotation.set(0, P.yaw, 0); } else if (rider.group.parent !== vf) home();
       rp.dt = dt; rp.mode = P.mode; rp.vel = P.vel; rp.yaw = P.yaw + (P.turn || 0); rp.pitch = riding ? wheels.out.pitch : P.pitch; rp.lean = P.lean; rp.steer = steerVis; rp.speed = hs; rp.grounded = P.grounded; rp.airTime = P.airTime; rp.toLand = countdown(dt); rp.lip = edge;
-      rp.crouch = P.crouch; rp.manual = P.manual; rp.wheelie = P.wheelie; rp.trick = T; rp.impact = P.impact; rp.flipRate = P.airborne && dt > 0 ? wrap(P.pitch - pitchP) / dt * smooth(0.7, 1.2, Math.abs(P.flip)) : 0; pitchP = P.pitch; // inişten önce burnunu düzelten bisiklet takla atmıyor
+      rp.crouch = P.crouch; rp.manual = P.manual; rp.nose = P.stoppie.k; rp.wheelie = P.wheelie; rp.trick = T; rp.impact = P.impact; rp.flipRate = P.airborne && dt > 0 ? wrap(P.pitch - pitchP) / dt * smooth(0.7, 1.2, Math.abs(P.flip)) : 0; pitchP = P.pitch; // inişten önce burnunu düzelten bisiklet takla atmıyor
       const S = P.slam, Y = P.ahead; rp.slams = S ? S.n : 0; rp.slamV = S && S.air ? S.v : 0; rp.lift = P.lift ? P.lift.t : 9; rp.turn = riding ? P.steer : 0; rp.stairs = riding && P.stair ? P.stair.k : 0; if (riding) rp.gaze = watch(dt, hs);
       rp.pedaling = pedaling; rp.sprint = pedaling && hs < 7; rp.brake = P.brake; rp.look = clamp(wrap(cam.yaw - P.yaw) * 0.5 + (Y && Y.w > 0 ? clamp(wrap(Y.yaw - P.yaw), -0.7, 0.7) * 0.4 * Y.w : 0), -0.8, 0.8); rp.idle = riding && hs < 0.3 && P.grounded;
       const H = A.tel, up = H && H.f.k > 0.002 && walk; rp.phone = up ? H.f : null; rider.update(rp); if (up) hold(H.mesh, rider.rig, HANDS, H.f); else if (H) H.mesh.visible = false;

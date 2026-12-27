@@ -12,6 +12,8 @@ function setup(detail = 2) {
   return { fx, P, list, ride };
 }
 
+let tohum = 7; Math.random = () => { tohum = Math.imul(tohum ^ tohum >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((tohum ^ tohum >>> 13) >>> 0) / 4294967296; }; // tane sayısı az: gerçek rastlantıda yüzde birlik sapma testi kırmızı gösterirdi
+
 test('iniş tozu halka olur: darbe büyüdükçe daha geniş, daha çok, her yöne', () => {
   const once = k => { const { fx, P, list } = setup(); fx.burst(P.pos, 'dirt', k, P); for (let i = 0; i < 24; i++) fx.update(DT, P); const p = list(PUFF), far = p.map(q => Math.hypot(q[0], q[2])).sort((a, b) => a - b), sides = new Set(p.map(q => Math.floor((Math.atan2(q[0], q[2]) + Math.PI) / (Math.PI / 4)) % 8)); return { n: p.length, r: far[Math.floor(far.length * 0.8)], sides: sides.size, top: Math.max(...p.map(q => q[1])) }; };
   const ring = k => { const all = Array.from({ length: 8 }, () => once(k)), mean = q => all.reduce((s, r) => s + r[q], 0) / all.length; return { n: mean('n'), r: mean('r'), sides: mean('sides'), top: Math.max(...all.map(r => r.top)) }; }; // tane tane rastgele: sekiz iniş

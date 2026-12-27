@@ -31,8 +31,8 @@ const LIGHT = /* glsl */`
   }
 }`;
 
-/** mid: oyuncunun kendi gölge haritası da okunur. Yeniden çağrılırsa bir şey yapmaz. */
-export function patchLite(mid) {
+/** own: oyuncunun kendi gölge haritası da okunur. Yeniden çağrılırsa bir şey yapmaz. */
+export function patchLite(own) {
   if (once.done) return; once.done = true; const C = THREE.ShaderChunk, L = THREE.ShaderLib;
   for (const k of ['physical', 'standard', 'lambert', 'phong', 'toon', 'shadow']) if (L[k]) Object.assign(L[k].uniforms, { uPk: { value: PK }, uSunT: { value: SUN_TEX } });
   const skip = (...names) => { for (const n of names) C[n] = `#if ! ( ${WORLD} )\n${C[n]}\n#endif`; };
@@ -60,7 +60,7 @@ export function patchLite(mid) {
 
   // ---- piksel
   skip('lights_pars_begin', 'lights_physical_pars_fragment', 'lights_physical_fragment', 'lights_fragment_maps', 'lights_fragment_end', 'envmap_physical_pars_fragment', 'cube_uv_reflection_fragment', 'envmap_common_pars_fragment');
-  C.shadowmap_pars_fragment += `\nvarying highp vec3 vPkN, vPkF;\n${glslSun(mid)}\n#if ${WORLD}\n${GLSL_OUT}\n#endif`;
+  C.shadowmap_pars_fragment += `\nvarying highp vec3 vPkN, vPkF;\n${glslSun(own)}\n#if ${WORLD}\n${GLSL_OUT}\n#endif`;
   const color = 'getDirectionalLightInfo( directionalLight, directLight );', hemi = 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', amb = `max( uPk[ ${AT.amb} ].rgb + uPk[ ${AT.amb + 1} ].rgb * dot( geometryNormal, uPk[ ${AT.upV} ].xyz ) + uPk[ ${AT.amb + 2} ].rgb * dot( geometryNormal, uPk[ ${AT.flatV} ].xyz ), 0. ) * PI`;
   if (!C.lights_fragment_begin.includes(color) || !C.lights_fragment_begin.includes(hemi)) console.warn('Güneş haritası bu three sürümüne uymuyor: modeller gölgesiz ışık alacak.');
   const full = C.lights_fragment_begin.replace(color, `${color}\n#if UNROLLED_LOOP_INDEX == 0\n directLight.color *= pkSun( vPkN, vPkF );\n#endif`).replace(hemi, amb); // gölgenin ışığı da dünyanınki: yansıma dokusu olmadan hazır malzeme kararırdı

@@ -4,6 +4,9 @@ Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi 
 
 ## 0. Durum (26 Aralık 2026, 18:30 UTC)
 
+**Oyuncunun kararları, 26 Aralık akşamı:** mağazada hedef yaş **13+** (13 altı seçilmez, `magaza/FORMLAR.md` böyle). Arkadaş odası 5 kişiye kadar bedava; 12, 30 ve 100 kişilik oda 30 günlük ve ücretli, kendiliğinden yenilenmez. Açık şehirde sesli konuşma yok. 1 Coin = 1 dolar, bisikletlerin sırası gerçek fiyata göre. Seslendirme kapalı. Ferrum Billy Goat'ın fiyatı benzerlerine göre kalır. Oyuncunun telefonu 144 Hz, 2400x1080 (Adreno 650); Mac'i var, iPhone sürümü ilk orada denenebilir. **Onayı beklenen iki iş:** uzaktan güncellemeyi yayına açmak, yeni sunucuyu buluta kurmak; sorulmadan yapılmaz.
+
+
 Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyunun adı artık **Stepdown** (paket adı `com.juniorfreeride.game`, `juniorfreeride://`, kayıt anahtarları ve depo adı bilerek eski kaldı: değişirse yeni sürüm eskisinin üstüne kurulmaz, kayıt silinir). Oyuncuya verilen son sürüm **2.11.0**: iki kat uzun Maçka (220 m, merdivenler boş, üçlü zor), kaska takılan kamera, yeni merdiven ve lastik sesleri, yeni düzenli ekranlar, oyuncunun kendi logosu. Mikrofon düzeltmesi (2.10.2) gerçek telefonda henüz doğrulanmadı.
 
 **Başka hesaptan sürdürmek için**
@@ -24,7 +27,7 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **D
 8. Diller (`gorev-dil.md` sonu, yaklaşık 20 dil). Sunucu 18:22 UTC'de 2.11.0 ile yenilendi; yeni sürüm yalnız süren yokken yüklenir.
 9. Bekleyen eski ekipler: akis, catal, fren, disk, koruma, karakter, merdiven, detay. Sonra jant, lastik, gidon, aktarma, şehrin süsleri ve uzak evler, iOS (`yap/ios`), betik 2,7 MB sınırının üstünde (`sayfa` sınaması 2 kırmızı), son denetim ve 3.0.0.
 **Mağazalar (26 Aralık, 19 UTC sonrası):** oyuncu "Google Play ve App Store'a sen ekler misin, hesaplarım aktif" dedi; iş bu oturumda. Başka oturum `claude/magaza` dalında `magaza/` klasörü açarsa onun yazı ve resimleri kullanılır, dal yoksa burada hazırlanır. Oyuncunun payı: sözleşme, banka, son "Yayınla" düğmesi; Google hesabı yeni ve kişiselse 12 kişi 14 gün denemeli (oyuncuya söylendi). Mağaza sürümünde sınırsız para (`BOL_PARA`) kapanır, AAB gerekir. Önce Google Play, iPhone sürümü (`yap/ios`) sonra.
-**Ekonomi:** bitti ve ana daldadır (`gorev-ekonomi.md`, sonunda "Durum"): fiyatlar, hafta sonu indirimi, günlük hediye ve görevler, Coin sayfası. Gerçek satış (Play Billing, StoreKit, fişin sunucuda doğrulanması) kaldı.
+**Ekonomi:** dolar ekonomisi bitti, `yeni/toplu` dalındadır (`gorev-ekonomi.md`, sonunda "Durum"): 1 Coin = 1 dolar, bisikletler gerçek fiyat sırasında (kayıt sürümü 4, eski para yüze bölünür; **sunucu oyundan önce yüklenir**), hafta sonu indirimi (1 Şubat 2027'den sonra), günlük hediye ve görevler, Coin sayfası. Gerçek satış (Play Billing, StoreKit, fişin sunucuda doğrulanması) kaldı.
 **Zip gelmediyse:** oyuncunun `stepdown-devir.zip` dosyası bu hesaptaki oturuma ulaşmadı; imza anahtarı, görünüm taslağı ve fotoğraflar onun içindedir. O gelene kadar APK `--yanina` ile yapılır (`tools/android/build-apk.mjs`): "Stepdown Deneme" adıyla asıl oyunun yanına kurulur, kaydına dokunmaz.
 
 Oyuncu tarayıcı sürümü **istemiyor**, yalnız APK. Biten her parça beklemeden APK ile verilir, modeller ve ekranlar resimle gösterilir.

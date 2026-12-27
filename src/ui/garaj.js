@@ -3,6 +3,7 @@ import { coins, num, t } from '../i18n/index.js';
 import { pictureOf, stockName } from '../models/bike-kit.js';
 import { TUBE } from '../models/paint.js';
 import { h, text, cls, replay, reduced } from './dom.js';
+import { MUD } from '../models/mud-map.js';
 import { thumb, warmThumbs } from './thumbs.js';
 
 /** Takma sözü: pantolon takılmaz, giyilir. Yazmayanlar bisikletin parçasıdır. */
@@ -52,9 +53,11 @@ export function createGarage(ctx) {
   const store = () => ctx.store, L = () => store().data.loadout, bare = s => ITEMS.find(i => i.slot === s && /_yok$/.test(i.id)), nameOf = id => t(SLOTS.find(s => s.id === id).name);
   const WALLS = { parca: SLOTS.filter(s => s.group === 'parca'), surucu: SLOTS.filter(s => /koruma|kiyafet/.test(s.group)) }, wallOf = s => (WALLS.parca.some(q => q.id === s) ? 'parca' : WALLS.surucu.some(q => q.id === s) ? 'surucu' : s === 'paint2' ? 'paint' : s);
   let place = t('Garage'), slot = 'bike', sel = null, tried = {}; // slot: açık yuva ya da duvarın adı; tried: boya sekmesinde denenen iki renk, biri seçilirken öbürü bisiklette kalır
-  const sign = h('span', null, place), money = ctx.btn('cuzdan', '', () => ctx.open('coins')), fill = h('i'), wait = h('div.kurulum', { hidden: true }, h('b', null, t('Turning the lights on')), h('span', null, fill)), stage = h('div.sahne', { 'aria-hidden': 'true' }, wait);
+  const sign = h('span', null, place), money = ctx.btn('cuzdan', '', () => ctx.open('coins')), soap = ctx.btn('cuzdan', t('Wash|the muddy bike'), rinse), fill = h('i'), wait = h('div.kurulum', { hidden: true }, h('b', null, t('Turning the lights on')), h('span', null, fill)), stage = h('div.sahne', { 'aria-hidden': 'true' }, wait);
   const names = h('nav.raf.scroll', { role: 'tablist', 'aria-label': t('Garage') }), items = h('div.asili.scroll'), swatches = h('div.renkler', { role: 'listbox', 'aria-label': t('Colour') }), acts = h('div.yap'), board = h('div.pano', null, names, items, swatches, acts), label = h('div.kunye');
-  const el = h('section.screen.garaj', { role: 'dialog', 'aria-label': t('Garage') }, stage, h('header.ust', null, ctx.btn('geri', sign, () => { if (!up()) ctx.back(); }, { 'aria-label': t('Back'), 'data-sfx': 'close' }), money), board, label);
+  const el = h('section.screen.garaj', { role: 'dialog', 'aria-label': t('Garage') }, stage, h('header.ust', null, ctx.btn('geri', sign, () => { if (!up()) ctx.back(); }, { 'aria-label': t('Back'), 'data-sfx': 'close' }), soap, money), board, label);
+  /** Çamur yarım saniyede akıp gider. */
+  function rinse() { soap.hidden = true; const step = () => { MUD.multiplyScalar(0.88); if (MUD.x + MUD.y + MUD.z > 0.02) requestAnimationFrame(step); else MUD.set(0, 0, 0); }; step(); }
   const tabs = [['bike', t('Bike')], ['paint', t('Paint')], ['parca', t('Parts')], ['surucu', t('Rider')]].map(([id, name]) => { const b = ctx.btn('rad', name, () => go(id), { role: 'tab' }); b._s = id; return b; }); names.append(...tabs);
 
   // Künye bir kez kurulur: çubuklar yeni parçada yerinden kayarak değişsin
@@ -129,13 +132,10 @@ export function createGarage(ctx) {
   }
 
   // Sahne: tek parmak çevirir, iki parmak ya da teker yakınlaştırır, kısa dokunuş o parçayı açar
-  const ptr = new Map(); let pinch = 0, tap = null;
-  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; tap = ptr.size === 1 ? [e.clientX, e.clientY, performance.now()] : null; });
-  stage.addEventListener('pointermove', e => {
-    const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) > 9) tap = null; if (ptr.size === 1) { if (!tap) ctx.act('drag', dx, dy); return; }
-    const [a, b] = [...ptr.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) ctx.act('zoom', (l - pinch) / 40); pinch = l;
-  });
-  stage.addEventListener('pointerup', e => { if (tap && performance.now() - tap[2] < 400) touch(e.clientX, e.clientY); }); const lift = e => { ptr.delete(e.pointerId); pinch = 0; tap = null; }; stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift);
+  let tap = null; const still = 9;
+  stage.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; try { stage.setPointerCapture(e.pointerId); } catch { /* parmak çoktan kalkmış */ } ctx.act('look', 'down', e.pointerId, e.clientX, e.clientY); tap = tap ? null : [e.clientX, e.clientY, performance.now()]; });
+  stage.addEventListener('pointermove', e => { if (tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) > still) tap = null; ctx.act('look', 'move', e.pointerId, e.clientX, e.clientY); });
+  for (const ev of ['pointerup', 'pointercancel']) stage.addEventListener(ev, e => { ctx.act('look', 'up', e.pointerId); if (ev === 'pointerup' && tap && performance.now() - tap[2] < 400) touch(e.clientX, e.clientY); tap = null; });
   /** Denenen bisiklet senin değilken parçası da açılmaz: pano hep bindiğin bisikletindir. */
   function touch(x, y) { const s = (slot !== 'bike' || sel === L().bike) && ctx.act('pick', x, y); if (slot === 'hub' && (!s || /hub|rims|tires|rotor/.test(s))) { ctx.act('spinHub', sel); return; } /* tekere dokunan onu yeniden döndürür */ if (!s || s === slot || (s === 'paint' && slot === 'paint2')) return; ctx.sfx('click'); go(s); }
   stage.addEventListener('wheel', e => { e.preventDefault(); ctx.act('zoom', -Math.sign(e.deltaY) * Math.min(1.5, Math.abs(e.deltaY) / 100)); }, { passive: false });
@@ -149,7 +149,7 @@ export function createGarage(ctx) {
   return {
     el, resize, sync() { resize(); ctx.act('focus', slot); ctx.act('preview', preview()); }, esc: up,
     /** from 'shop': sokaktaki dükkândan girildi, cebe göre sıradaki koruma parçası gösterilir. */
-    open(from) { warmThumbs(); if (from) place = from === 'shop' ? t('Shop') : t('Garage'); const n = from === 'shop' && ctx.missions?.nextBuy, it = byId[from] || n && n.ok && byId[n.id]; go(it ? it.slot : slot, it?.id); resize(); },
+    open(from) { warmThumbs(); soap.hidden = MUD.x + MUD.y + MUD.z < 0.08; if (from) place = from === 'shop' ? t('Shop') : t('Garage'); const n = from === 'shop' && ctx.missions?.nextBuy, it = byId[from] || n && n.ok && byId[n.id]; go(it ? it.slot : slot, it?.id); resize(); },
     close() { tried = {}; ctx.act('preview', null); items.replaceChildren(); swatches.replaceChildren(); }, // resimler bellekte kalmasın
     /** Oda kuruluyor (0..1): sahnenin yerinde ne kadar kaldığı görünür, bitince kalkar. */
     wait(k) { fill.style.transform = `scaleX(${k})`; if (wait.hidden !== k >= 1) { wait.hidden = k >= 1; cls(stage, 'kapali', k < 1); } },

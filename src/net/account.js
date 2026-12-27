@@ -4,7 +4,7 @@ import { httpOf } from './config.js';
 /**
  * Oyuncunun sunucudaki kimliği: önce misafir, isterse adı ve parolası olan hesap. Kayıtta store.data.net kutusunda durur (belirteç hiçbir ayarda, günlükte ve kayıt kodunda geçmez):
  *   { at: belirtecin ait olduğu sunucu, token, id, name, guest, hide: [gizlenen oyuncular], quiet: [sesi kısılanlar], rev, mark, then, sent: bulut kaydının izi (cloud.js),
- *     was: { başka sunucu: oradaki kimlik }, server, public, friend: sunucunun adresi (server.js) }
+ *     friends: kodlu odada birlikte sürdükleri, en yenisi başta (açık şehirde birbirlerini uzaktan da görürler), was: { başka sunucu: oradaki kimlik }, server, public, friend: sunucunun adresi (server.js) }
  * Bütün işlevler sunucunun yanıtını verir: { ok, error, … }; hata atmaz.
  */
 const CARD = ['at', 'token', 'id', 'name', 'guest', 'rev', 'mark', 'then', 'sent'], WAS = 4; // bir sunucudaki kimlik; en çok bu kadar eski sunucununki saklanır
@@ -40,9 +40,12 @@ export function createAccount({ store, bus, server, fetch, silent = () => {} }) 
     /** Bu telefonda oturumu kapatır; hesap ve kaydı sunucuda, oyun telefonda kalır. */
     async logout() { const r = await post('/api/logout'); forget(); tell(); return r; },
     async remove(password) { const r = await post('/api/delete', password ? { password } : {}); if (r.ok) { forget(); tell(); } return r; },
-    /** Mağazada ödenen: sunucu Google'a sorup hesaba yazar. purchases: hesaptaki bütün alımlar, { list: [{ id, receipt }] }. */
-    purchase: (id, token) => post('/api/purchase', { id, token }), purchases: () => api('GET', '/api/purchases'),
+    /** Mağazada ödenen: sunucu doğrulayıp hesaba yazar. store: 'apple' makbuz App Store'unsa. purchases: hesaptaki bütün alımlar, { list: [{ id, receipt }] }. */
+    purchase: (id, token, store) => post('/api/purchase', { id, token, ...(store && { store }) }), purchases: () => api('GET', '/api/purchases'),
     report: (id, why) => post('/api/report', { id, why }),
+    /** Kodlu bir odada birlikte sürülenler. */
+    get friends() { const L = data.net?.friends; return Array.isArray(L) ? L.filter(id => typeof id === 'string').slice(0, 32) : []; },
+    befriend(id) { const L = this.friends; if (!id || L.includes(id)) return; box().friends = [id, ...L].slice(0, 32); store.touch(); },
     hides: id => !!data.net?.hide?.includes(id), hide(id, on) { const n = box(), l = (n.hide || []).filter(x => x !== id); if (on) l.push(id); n.hide = l.slice(-200); store.touch(); },
     /** Sesi kısılan sürücü: görünür, duyulmaz. */
     mutes: id => !!data.net?.quiet?.includes(id), mute(id, on) { const n = box(), l = (n.quiet || []).filter(x => x !== id); if (on) l.push(id); n.quiet = l.slice(-200); store.touch(); },

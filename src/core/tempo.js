@@ -14,7 +14,8 @@ const SAFE = { F: 1.5, B: 16 }; // ölçü tutmadıysa varsayılan ekran kartı:
 
 /** Ekranın kaç tazelemesinde bir çizileceği, hızlıdan yavaşa; hepsi eşit aralıklıdır (90 Hz'de 60 kare eşit bölünmez). mode: 'auto' | '30' | '60' | 'max'. */
 export function stepsFor(hz, mode = 'auto') {
-  if (mode === 'max') return [1]; if (mode === '60' || mode === '30') return [Math.max(1, Math.round(hz / +mode))];
+  if (mode === 'max') { const n = Math.max(1, Math.floor(hz / 58)); return Array.from({ length: n }, (_, i) => i + 1); } // en yüksek: önce ekranın kendi hızı, yetişmezse yarısı (144 -> 72); 60'ın altına inmez
+  if (mode === '60' || mode === '30') return [Math.max(1, Math.round(hz / +mode))];
   const out = []; for (let s = Math.max(1, Math.floor(hz / 60 + 0.3)); hz / s >= 19 || !out.length; s++) if (!out.length || s / out[out.length - 1] >= 1.2) out.push(s); return out;
 }
 /**
@@ -30,16 +31,16 @@ export const early = (step, P, c, was = false) => step > 1 && c.oyun + c.cizim >
  */
 export function room(step, P, late, lead, all, spare = false) { return step === 1 ? Math.min(1.1 * P, (spare ? 2.7 : 1.9) * P - lead) : Math.min(0.96 * step * P, (late ? step * P + 1.5 + 0.12 * all : (step - 0.35) * P) - lead); }
 
-/** Kare hızı ve netlik: en hızlıdan başlar, serinken de sıcak gecede de sığan ilk hız seçilir. cpu: { oyun, cizim, sayfa }, k: ekran kartının kat sayısı. */
+/** Kare hızı ve netlik: en hızlıdan başlar, serinken de sıcak gecede de sığan ilk hız seçilir. cpu: { oyun, cizim, sayfa }, k: ekran kartının kat sayısı. want: aranan netlik [60 karede, yavaşında], heat: sıcak gecede de sığması gereken en az, full: işlemcinin tazelemede doldurabileceği pay. */
 const SPARE = 0.45, keeps = (late, step, P, all) => late && step === 1 && all > SPARE * P; // işlemci tazelemenin bu kadarından çoğunu dolduruyorsa yedek resim tutulur
-export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3, k = 1 }) {
+export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3, k = 1, want = [0.55, 0.4], heat = floor, full = 0.58 }) {
   const all = cpu.oyun + cpu.cizim + cpu.sayfa;
   for (let i = 0; ; i++) {
     const step = steps[i], E = step * P, spare = keeps(late, step, P, all), fill = (part, h) => {
       const c = { oyun: cpu.oyun * h, cizim: cpu.cizim * h, sayfa: cpu.sayfa * h }, lead = c.cizim + 0.5 + (early(step, P, c) ? 0 : c.oyun); return (part * room(step, P, late, lead, all * h, spare) / (k * h) - F) / B;
     };
     const mp = fill(PART, 1), slow = E > 30; // bundan yavaşı (20 kare) ancak bu hız ŞİMDİ bile sığmıyorsa
-    if (i === steps.length - 1 || (slow ? all < 0.9 * E && fill(0.9, 1) >= floor : all < (spare && P > 14 ? 0.66 : 0.58) * E && mp >= Math.min(cap, E < 21 ? 0.55 : 0.4) && fill(0.92, HOT) / NIGHT >= floor)) return { step, spare, mp: Math.min(cap, Math.max(floor, mp)) };
+    if (i === steps.length - 1 || (slow ? all < 0.9 * E && fill(0.9, 1) >= floor : all < (spare && P > 14 ? Math.max(0.66, full) : full) * E && mp >= Math.min(cap, want[E < 21 ? 0 : 1]) && fill(0.92, HOT) / NIGHT >= heat)) return { step, spare, mp: Math.min(cap, Math.max(floor, mp)) };
   }
 }
 
@@ -47,7 +48,7 @@ export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3
  * cap() / floor(): sürerken çizilebilecek en çok ve en az milyon piksel; own(): sakin yerlerde (başlık, dükkân, oyundaki telefonun kamerası) en çok. apply(mp, top): netlik değişti; top bu sahnede ayrılacak en büyük boy. detail(k): ayrıntı 2 tam, 1 az, 0 en az.
  * probe: ekran kartının ölçeri (bench.js). memo: önceki oturumdan kalanlar (bkz. S.memo). hz: ekranın tahmini hızı.
  */
-export function createPacer({ now = () => performance.now(), cap = () => 1.2, own = cap, floor = () => 0.3, late = false, mode = 'auto', memo = null, apply = () => {}, detail = () => {}, probe = null, hz = 60 } = {}) {
+export function createPacer({ now = () => performance.now(), cap = () => 1.2, own = cap, floor = () => 0.3, late = false, mode = 'auto', memo = null, apply = () => {}, detail = () => {}, probe = null, hz = 60, want = () => undefined } = {}) {
   const meter = createRefreshMeter(1000 / hz), cpu = { oyun: 4, cizim: 4, sayfa: 2 }, places = {}, tally = { time: 0, weak: 0, strong: 0 }, hzStep = new Map();
   let P = meter.period, step = 1, ahead = false, spare = false, F = SAFE.F, B = SAFE.B, low = 0.3, det = 2; // ekran, hız, güç
   let mp = 0.5, top = 1.2, m = 0, safe = 9, on = 'ride', place = 'ride', fixed = false; // m: ekran kartının bir karesi (ms), yumuşatılmış. safe: en son bundan netinde ağır geldi
@@ -57,7 +58,7 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, ow
   /** Bulunulan yerin sınırı. */ const most = () => (place === 'ride' ? cap() : Math.max(cap(), own()));
   const live = () => on === 'ride' || on === 'title' || on === 'lens';
   const all = () => cpu.oyun + cpu.cizim + cpu.sayfa, cost = x => F + B * x, limit = () => Math.max(GOV * step * P, room(step, P, late, lead, all(), spare)), steps = () => stepsFor(1000 / P, mode);
-  const best = (list, k) => plan({ F, B, cpu, P, steps: list, late, cap: cap(), floor: low, k }), slower = (list, E) => { const l = list.filter(s => s * P > E * 0.9); return l.length ? l : list.slice(-1); };
+  const best = (list, k) => plan({ F, B, cpu, P, steps: list, late, cap: cap(), floor: low, k, want: want(), heat: Math.min(low, 0.3), full: mode === 'max' ? 0.8 : 0.58 }), slower = (list, E) => { const l = list.filter(s => s * P > E * 0.9); return l.length ? l : list.slice(-1); };
   const set = (x, reason) => { x = Math.min(top, Math.max(low, x)); if (Math.abs(x / mp - 1) < 0.004) return; m *= cost(x) / cost(mp); mp = x; moves++; why = reason; apply(mp, top); };
   const S = {
     dt: 0, /** Çizilen iki kare arasındaki gerçek süre (sn). */ raw: 0, fps: 60, tally, get step() { return step; }, get mp() { return mp; }, get top() { return top; }, get every() { return step * P; }, get target() { return 1000 / (step * P); }, get detail() { return det; },
@@ -132,6 +133,7 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, ow
   function steer() {
     if (fixed) return; const t = now(), load = m / limit(); if (t - downAt < 130) return;
     if (load > 1) { const least = overrun() ? low : Math.max(low, (limit() / WORST - F) / B); if (mp <= least) return; downAt = upAt = t; safe = mp; set(Math.max(least, mp * 0.945, (0.95 * limit() * cost(mp) / m - F) / B), 'ağır yer'); }
+    else if (on === 'room' && load < 0.9 && mp < safe * 0.95 && t - upAt > 350) { upAt = t; set(mp * 1.12, 'oda netleşiyor'); } // duran odada bakılan şey modeldir: birkaç saniyede ekranın kendi piksellerine çıkar
     else if (load < 0.97 && t - upAt > (mp < safe * 0.9 ? 700 : mp < safe * 0.98 ? 2000 : 9000)) { upAt = t; if (mp > safe) safe = 9; set(mp * 1.03, 'yer açıldı'); }
   }
   /**
