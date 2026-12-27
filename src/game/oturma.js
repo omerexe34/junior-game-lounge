@@ -17,7 +17,7 @@ const SEE = 150, CROWD = 32, SUN = 5; // m: izlenecek sürücü, izlenecek kasab
 const LIFTS = [0.32, 0.85, 1.4], PITCH = -0.2, DIP = 0.26; // m, rad: kamera bankın arkasındaki çitin üstünden bakar; arkası insanla doluysa (tribün) daha yukarıdan, metre başına bu kadar aşağı eğik
 const ASIDE = 1.8, AHEAD = 5, NEARBY = 1.4; // m: kameranın yanında ve önünde açık olması istenen; bundan yakın yaprak ekranı kaplar
 const WIDER = 1.3, OWN = 1.6; // bundan çok yaklaştırılmış sayılır; bu yakınlıkta kamera oturanın gözündedir, arası parmağı izler
-const BINS = 72, BIN = Math.PI * 2 / BINS, SLOPE = 2.1; // çevrenin dilimleri; m/rad: kamera dönerken engele bu kadar yumuşak yaklaşır
+const BINS = 144, BIN = Math.PI * 2 / BINS, SLOPE = 2.1; // çevrenin dilimleri; m/rad: kamera dönerken engele bu kadar yumuşak yaklaşır
 const WINDOW = [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9], SHOW = 90, HID = 0.45; // rad: karenin eni; m: izlerken önünü kesenlerin arandığı çevre; sn: bu kadar kapalı kalan sürücü için göz yer değiştirir
 const PERCH = [[0, 0.55, 0], [0.75, 0.25, 0.1], [-0.75, 0.25, 0.1], [0, 1.1, 0.2], [0.6, 0.9, 0.6], [-0.6, 0.9, 0.6], [0, 1.7, 0.3]]; // m: yana, yukarı, öne; izlerken gözün kayabileceği yerler
 
@@ -63,7 +63,7 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
     if (dev && phase === 'seat') { if (dev.lookX || dev.lookY) turn(dev.lookX / 700, dev.lookY / 700); if (dev.zoom && dev.zoom !== 1) pinch(1 / dev.zoom); dev.lookX = dev.lookY = 0; dev.zoom = 1; } // fare ve oyun kolu
     if (P.mode !== 'walk') return off(); const p = P.pos, W = P.walk; tm += dt; const push = Math.hypot(inp.steer || 0, inp.moveY || 0) > 0.5 || inp.jump; held = push && !tel?.up ? held + dt : 0; W.grounded = P.grounded = true; W.vy = 0; W.run = false;
     if (phase === 'push') { if (held > 0.12 && tm > 0.35) return off(); shove(dt); } else if (phase === 'go') { // son adımlar; çubuğa dokunan vazgeçmiştir
-      if (held > 0.12 && tm > 0.35 || tm > late) return off(); if (leg < route.length) { if (pace(dt, route[leg][0], route[leg][1], PACE) < 0.16) leg++; } else { const d = pace(dt, q.sx, q.sz, clamp(Math.hypot(q.sx - p.x, q.sz - p.z) * 3.2, 0.4, PACE)); if (d < 0.05) { phase = 'turn'; tm = 0; } }
+      if (held > 0.12 && tm > 0.35 || tm > late) return off(); if (leg < route.length) { if (pace(dt, route[leg][0], route[leg][1], PACE) < 0.05) leg++; } else { const d = pace(dt, q.sx, q.sz, clamp(Math.hypot(q.sx - p.x, q.sz - p.z) * 3.2, 0.4, PACE)); if (d < 0.05) { phase = 'turn'; tm = 0; } }
     } else if (phase === 'turn') { const e = wrap(q.yaw - P.yaw), m = clamp(e * 7, -4.6, 4.6) * dt; P.yaw += Math.abs(m) > Math.abs(e) ? e : m; W.turn = dt > 0 ? m / dt : 0; W.speed = damp(W.speed, Math.abs(e) > 0.25 ? 0.5 : 0, 10, dt); p.x = damp(p.x, q.sx, 9, dt); p.z = damp(p.z, q.sz, 9, dt); if (Math.abs(e) < 0.06) { P.yaw = q.yaw; settle(); } }
     if (phase === 'seat' || phase === 'rise') {
       if (Math.hypot(p.x - q.x, p.z - q.z) > 1.2 || Math.abs(p.y - q.sy) > 0.4) return off(); // ışınlandı
@@ -109,7 +109,7 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
    * Bu yönde kameranın uzaklığı. Engel dönülen yönde beklenir: çevre BINS dilime bölünmüştür, her dilimin payı bir kez ölçülür (bakışın eğimi değişince karede birkaçı yenilenir) ve kamera engele varmadan radyan başına en çok SLOPE yaklaşır; hiçbir karede sıçramaz.
    */
   function ease(yaw, pitch) {
-    let d = back(yaw, pitch), left = 4; const m = Math.round(yaw / BIN); for (let n = 0; n < 27; n++) { const j = m + (n % 2 ? (n + 1) / 2 : -n / 2), i = (j % BINS + BINS) % BINS, w = Math.abs(j * BIN - yaw) * SLOPE; if (w >= d && n > 2) break; if (left && Math.abs(edgeP[i] - pitch) > 0.05) { left--; edge[i] = tidy(j * BIN, edgeP[i] = pitch); } if (edge[i] + w < d) d = edge[i] + w; } return d;
+    let d = back(yaw, pitch), left = 7; const m = Math.round(yaw / BIN); for (let n = 0; n < 55; n++) { const j = m + (n % 2 ? (n + 1) / 2 : -n / 2), i = (j % BINS + BINS) % BINS, w = Math.abs(j * BIN - yaw) * SLOPE; if (w >= d && n > 2) break; if (left && Math.abs(edgeP[i] - pitch) > 0.05) { left--; edge[i] = tidy(j * BIN, edgeP[i] = pitch); } if (edge[i] + w < d) d = edge[i] + w; } return d;
   }
   let soft = FAR; // geçen kasabalıya payı: sıçramadan
   /** cam.update'ten sonra, telefondan önce: kamerayı oturanın yanına alır. */
@@ -163,7 +163,7 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
 
   bus.on('respawn', () => off());
   return {
-    seats, sit, eye, target, prompt, begin, stand, off, step, look, turn, pinch, watch, next, tap, clap, ACTS,
+    seats, sit, eye, target, prompt, perches, begin, stand, off, step, look, turn, pinch, watch, next, tap, clap, ACTS,
     get phase() { return phase; }, get on() { return phase !== 'off'; }, /** Oturuyor: ekran sakinleşir. */ get seated() { return phase === 'seat'; }, get spot() { return q; }, get offer() { return offer; }, get following() { return following; }, /** İzlenebilecek kaç sürücü var. */ get many() { return cast().filter(o => o.k === 'rider').length; }, get post() { return post; }, perch, get waiting() { return want || show && !seen; }, get watching() { return following || want; }, get seen() { return seen; }, get code() { return code; }, set code(v) { code = v; codeT = 9; },
     /** Yakında oturulacak yer var mı: saniyede altı kez. Dönen: öneri. */
     scan(dt, free = true) { if (phase !== 'off') return null; if (!free) return offer = null; /* görevde ve yarışta sürerken önerilmez, inen oturabilir */ if ((scan -= dt) <= 0) { scan = 0.16; offer = able() && !tel?.up ? seats.near(P, busy, offer) : null; } return offer ? prompt : null; },

@@ -22,13 +22,15 @@ export function createSeats({ ground, world, sight }) {
   const open = (x, z, y, r = BODY, lo = 0.4) => { ground.collide(x, z, r, y + lo, y + 1.7, col); return !col.hit; };
   /** Seyirci listesindekilerden biri burada mı (oturan ya da ayağının bastığı yerde duran)? */
   function crowded(q) { for (const p of crowd) { const dx = p.x - q.x, dz = p.z - q.z; if (Math.abs(p.y - q.y + 0.455) > 0.25 || dx * dx + dz * dz > 2) continue; /* tribünde alt sıradaki ayak ucunda oturur, engel değildir */ const c = Math.cos(q.yaw), s = Math.sin(q.yaw), a = Math.abs(dx * c - dz * s), f = dx * s + dz * c; if (f > -0.45 && f < 0.95 && a < (f < 0.35 ? 0.5 : 0.35)) return true; } return false; }
+  /** Tribünde önünde ya da arkasında biri var mı: pisti o kapatır, kamera ona sığmaz. */
+  function hemmed(q) { const c = Math.cos(q.yaw), s = Math.sin(q.yaw); for (const p of crowd) { const dx = p.x - q.x, dz = p.z - q.z; if (Math.abs(dx * c - dz * s) < 0.45 && Math.abs(dx * s + dz * c) < 3 && Math.abs(p.y - q.y) < 2) return true; } return false; }
   /** Bedeni ya da bacağı begonvilin, çalının içinde mi? */
   const green = [], BODYPARTS = [[-0.02, 0, 0.3], [-0.02, 0, 0.7], [0, -0.2, 0.55], [0, 0.2, 0.55], [0.1, 0, 0.9], [0.32, 0.12, 0.1], [0.32, -0.12, 0.1], [0.5, 0.12, -0.2], [0.5, -0.12, -0.2]]; // öne, yana, yukarı (kalçanın değdiği yerden)
   function thorny(q) { sight.near(q.x, q.y, q.z, 1, green, 2); const s = Math.sin(q.yaw), c = Math.cos(q.yaw); for (const b of green) if (b.leaf) for (const [f, u, h] of BODYPARTS) { const x = q.x + s * f + c * u, z = q.z + c * f - s * u, y = q.y + h; if (y > b.y - 0.05 && y < b.y + b.h && Math.hypot(x - b.x, z - b.z) < b.r + 0.06) return true; } return false; }
   function check(q) {
     if (q.ok !== null) return q.ok; q.ok = false; const s = Math.sin(q.yaw), c = Math.cos(q.yaw), d = q.on + 0.33, floor = ground.height(q.x + s * d, q.z + c * d, q.y + 0.1), h = q.y - floor; if (h < LOW || h > HIGH || floor < 0.3) return false;
     const foot = ground.height(q.x + s * (q.on + 0.1), q.z + c * (q.on + 0.1), q.y - 0.1); if (Math.abs(foot - floor) > 0.07) return false; // ayak basılan yer düz
-    if (Math.abs(ground.height(q.x, q.z, q.y + 0.2) - q.y) > 0.06 || !open(q.x + s * 0.06, q.z + c * 0.06, q.y, 0.2, 0.46) || crowded(q) || thorny(q)) return false; q.h = h; q.fx = q.x + s * HIP; q.fz = q.z + c * HIP;
+    if (Math.abs(ground.height(q.x, q.z, q.y + 0.2) - q.y) > 0.06 || !open(q.x + s * 0.06, q.z + c * 0.06, q.y, 0.2, 0.46) || crowded(q) || thorny(q) || q.tip === 'tribun' && hemmed(q)) return false; q.h = h; q.fx = q.x + s * HIP; q.fz = q.z + c * HIP;
     for (const side of [0, 1, -1]) { // önü masayla kapalıysa yanından
       const x = side ? q.x + c * side * 0.62 + s * 0.1 : q.x + s * d, z = side ? q.z - s * side * 0.62 + c * 0.1 : q.z + c * d, y = ground.height(x, z, q.y + 0.05); if (side && q.tip !== 'masa' && q.tip !== 'sandalye' || Math.abs(y - floor) > 0.07 || !open(x, z, y)) continue;
       q.side = side; q.sx = x; q.sy = y; q.sz = z; return q.ok = true;
