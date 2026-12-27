@@ -196,6 +196,8 @@
 .ways .down { --yon: translate(0, var(--w)); }
 .ways .left { --yon: translate(calc(var(--w) * -1), 0); }
 .ways .right { --yon: translate(var(--w), 0); }
+.ways .downleft { --at: translate(calc(var(--w) * -.74), calc(var(--w) * .74)); }
+.ways .downright { --at: translate(calc(var(--w) * .74), calc(var(--w) * .74)); }
 .to-up .up, .to-down .down, .to-left .left, .to-right .right { color: var(--ink); background: #fff; }
 
 /* Yazısız ders: köşeden uzanan başparmak yapılacak şeyi yapar */

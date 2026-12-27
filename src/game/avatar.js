@@ -9,6 +9,7 @@ import { hold } from '../models/phone.js';
 import { createRider } from '../models/rider.js';
 import { B, SIDE_N } from '../models/rider-rig.js';
 import { layBar } from '../models/trick-shape.js';
+import { swingBar, swingCrank } from '../models/whip-shape.js';
 import { accent } from './stair-beat.js';
 import { createWheels } from './wheels.js';
 
@@ -75,7 +76,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     if (P.pos.distanceToSquared(was) > 9) { wheels.reset(); sway = 0; } was.copy(P.pos); // ışınlandı
     const w = wheels.update(dt, byId[worn.bike].geo, hs, Math.max(P.crouch, 0), bike.points.axleF, bike.points.axleR, rise); o.compF = w.compF; o.compR = w.compR; o.steer += w.bar;
     // Pedala asılınca bisiklet basan bacağın karşısına yatar; hızlandıkça azalır
-    const B = bike.points, push = pedal ? sat((8.5 - hs) / 6) * sat(0.35 + w.accel * 0.3) : 0; sway = damp(sway, push, 7, dt); const roll = w.roll + sway * 0.1 * clamp((B.pedalL.z - B.pedalR.z) / 0.34, -1, 1);
+    const B = bike.points, push = pedal ? sat((8.5 - hs) / 6) * sat(0.35 + w.accel * 0.3) : 0; sway = damp(sway, push, 7, dt); const poise = P.poise || 0, roll = w.roll - poise * 0.13 + sway * 0.1 * clamp((B.pedalL.z - B.pedalR.z) / 0.34, -1, 1); o.steer += poise * 0.09; // whip'ten önce dudakta kısa bir yatış: arka oradan savrulur
     const f = flair(dt), out = f * 0.2, yaw = f * 0.15; if (f) { vf.translateX(0.9 * Math.sin(out) - 0.3 * Math.sin(yaw)); vf.rotateY(yaw); o.steer -= yaw; } // bisiklet sürücünün kalçasından sallanır: tekerler yana açılır, ön teker gidilen yöne bakar
     vf.translateY(w.heave); vf.rotateX(-w.shake); const tw = P.wheelie; if (tw?.k > 0.02) { vf.rotateZ(tw.roll * 0.07); o.steer += tw.roll * 0.16; } vf.rotateZ(roll + out); rp.heave = w.fastH; rp.shake = w.fastS; rp.roll = roll + out; rp.hinge = f ? 0.9 : 0; rp.twist = yaw; rp.accel = w.accel; if (w.hit) cam.jolt?.(w.hit);
   }
@@ -137,7 +138,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       steerVis = P.mode === 'crash' ? damp(steerVis, clamp(P.lean / 1.2, -1, 1) * 0.45, 5, dt) : damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt); // devrilen bisikletin gidonu yere doğru döner
       level(dt, walk);
       if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); } vf.position.y += rise - SAG;
-      bp.dt = dt; bp.steer = steerVis - (riding ? P.slip * 0.9 - P.stoppie.bar : 0) + (T?.id === 'xup' ? T.k * 2.5 : 0) + layBar(P.table) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = crank;
+      bp.dt = dt; bp.steer = steerVis - (riding ? P.slip * 0.9 - P.stoppie.bar : 0) + (T?.id === 'xup' ? T.k * 2.5 : 0) + layBar(P.table) + swingBar(P.swing || 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; bp.swing = P.swing || 0; bp.flat = P.flat; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = swingCrank(crank, bp.swing);
       bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; if (riding) ride(dt, bp, hs, pedaling); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
       if (P.mode === 'crash') { settle(dt); return ragdoll(dt); }
       if (doll) { endCrash(); if (riding) wheels.reset(); }
