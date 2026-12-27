@@ -151,7 +151,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
   function wind(k, want = 0) { if (P.crouch > 0.4 || T1.on || T2.on) return hop(k, want); if (P.squat > 0) return; P.squat = PRE; wound = k; asked = want; }
 
   function trickStep(dt, input) {
-    const air = airborne, id = air ? input.trick : null, tr = P.trick, q = Math.min(1, stats().air / 100 + 0.05 * (P.rules.skill?.tricks || 0)), snap = P.rules.snap, most = snap > 1 ? 1.5 : 1.35, rest = 0.11; // most: turun en çok hızlanması
+    const air = airborne, id = air ? input.trick : null, tr = P.trick, q = Math.min(1, stats().air / 100 + 0.05 * (P.rules.skill?.tricks || 0)), snap = P.rules.snap, most = snap > 1 ? 1.65 : 1.4, rest = snap > 1 ? 0.085 : 0.1; // most: turun en çok hızlanması
     const spinny = id === 'barspin' || id === 'tailwhip', quick = spinny ? (id === 'barspin' ? lerp(0.52, 0.36, q) : lerp(0.72, 0.5, q)) / most + rest : snap > 1 ? 0.24 : 0.3; // tamamlanamayacak harekete hiç başlamaz
     if (id && timeLeft() > quick && (!tr || (tr.id !== id && tr.k < 0.15))) { const t = Math.max(0.3, timeLeft()), w = lerp(1, 0.86, q), far = id === 'superman' || id === 'cancan' ? 1.18 : 1; P.trick = { id, k: 0, hold: 0, turns: 0, fast: clamp(0.55 / t, 1, snap), size: spinny ? 1 : lerp(0.66, 1, smooth(0.36, 0.72, t + 0.12 * q)), in: clamp(t * 0.34, 0.15, 0.32) * w * far, out: clamp(t * 0.27, 0.13, 0.26) * w * far }; } // açılış, kapanış ve büyüklük uçuşun süresinden: kısa uçuşta hareket aceleye gelmez, küçük kalır
     const T = P.trick; if (!T) { barRate = whipRate = 0; return; }

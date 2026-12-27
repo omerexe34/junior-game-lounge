@@ -60,7 +60,7 @@ function decimals(o) { for (const k in o) if (typeof o[k] === 'number') { const 
 export class Pose {
   constructor(rig) {
     this.rig = rig; this.c = new Float32Array(NAMES.length); this.t = new Float32Array(NAMES.length); this.fresh = true; this.mode = '';
-    this.time = 0; this.phase = 0; this.imp = 0; this.impV = 0; this.sit = 0; this.idle = 0; this.air = 0; this.ped = 0; this.blinkT = 2; this.blink = 0; this.walkAir = 0; this.runK = 0; this.look = 0; this.since = 0; this.load = 0; this.pop = 0; this.flip = 0; this.lip = 0; this.hot = 0; this.fold = 0; this.chest = 1; this.act = null; this.actT = 0; this.top = 0;
+    this.time = 0; this.phase = 0; this.imp = 0; this.impV = 0; this.sit = 0; this.idle = 0; this.air = 0; this.ped = 0; this.blinkT = 2; this.blink = 0; this.walkAir = 0; this.runK = 0; this.look = 0; this.since = 0; this.load = 0; this.pop = 0; this.flip = 0; this.lip = 0; this.hot = 0; this.fold = 0; this.chest = 1; this.act = null; this.actT = 0; this.top = 0; this.seek = 0;
     this.G = [0, 0, 0]; this.S = [0, 0, 0]; this.M = { y: 0, z: 0, dy: 0, dz: 0, vy: 0, vz: 0, k: 156, quiet: 0 }; // istenen duruş, izlenen duruş, kütlenin gecikmesi (k: bacakların sertliği, quiet: çarpıştan sonra hızdaki sıçramanın sayılmadığı süre)
     this.slams = 0; this.gaze = -0.13; this.live = 0; this.lag = 0;
     this.bb = V().set(0, 0.34, -0.16); this.gr = V().set(0, 1.02, 0.36); this.seat = V().set(0, 0.7, -0.38);
@@ -147,7 +147,7 @@ export class Pose {
 
     // duruş: eğime, hıza ve ne yaptığına göre satırlardan karışır
     const pitch = wrap(p.pitch || 0), th = clamp(pitch, -0.8, 0.65) * smooth(1.5, 0.85, Math.abs(pitch)) * (1 - tuckF), steep = smooth(0.08, 0.46, -th) * (1 - 0.5 * air) * (1 - 0.7 * sat(p.nose || 0)), land = p.toLand ?? 9, G = this.G, S = this.S;
-    const up = air * smooth(0.06, 0.26, at) * smooth(0.18, 0.42, land), reach = air * smooth(0.42, 0.2, land); // havada bisiklet gövdeye çekilir, yere yaklaşınca bacak ve kollar yeri arar
+    const up = air * smooth(0.06, 0.26, at) * smooth(0.18, 0.42, land), seek = grounded ? 0 : smooth(0.42, 0.2, land), reach = air * (this.seek = seek > this.seek ? seek : to(this.seek, seek, 1 - Math.exp(-7 * dt))); // havada bisiklet gövdeye çekilir, yere yaklaşınca bacak ve kollar yeri arar
     // Merdiven: varmadan ağırlık geriye ve alçağa alınır (gözler basamaklara inmiştir), biterken bacaklar tabandaki basınca yer açar; arada beden dengesini arar, iki an birbirinin aynısı değildir
     const gz0 = p.gaze ?? -0.13 - 0.7 * Math.max(0, -th); this.gaze = to(this.gaze, gz0, 1); const pre = grounded ? smooth(0.2, 0.34, -gz0) * smooth(0.3, 0.06, -th) * sat(sp / 5) : 0, post = steep * smooth(0.42, 0.3, -gz0) * (1 - air); this.live = to(this.live, grounded ? sat(steep + 0.35 * pre) * sat(sp / 5) : 0.25 * sat(at * 2), 1 - Math.exp(-6 * dt)); const lv = this.live; stir(this.time);
     this.near(FLAT, 1); this.near(STEEP, steep); this.near(CLIMB, smooth(0.1, 0.4, th) * (1 - air) * smooth(7.5, 3.5, sp)); this.near(LOW, crouch * (1 - 0.35 * steep)); this.near(WHEELIE, sat((p.manual || 0) * 1.5)); this.near(STOPPIE, sat((p.nose || 0) * 1.2));
