@@ -273,8 +273,8 @@ export class Pose {
       const np = clamp(np0, cp - 1.24, cp + 0.75); this.q(this.qh, np, clamp(c[K.ny], c[K.cy] - 1.25, c[K.cy] + 1.25) - tw, c[K.nr] - tip);
       rig.torso(this.pel, this.qp, this.qc, this.qh, this.blink); if (n === 4 || !ride) break; let fix = 0;
       for (let s = 0; s < 2; s++) {
-        const o = s * SIDE, ga = c[K.ga0 + o], fa = c[K.fa0 + o]; // paylar iki yanla birlikte 1'i aşmaz: aşarsa kalça geri seker
-        if (ga > 0.01) { this.grip(s, P, p.bike); d.copy(this.gw[s]).sub(J.S[s]); const l = d.length(), hi = l - long, lo = short - l; if (hi > 0) { this.pel.addScaledVector(d, hi / l * ga * 0.25); cp += hi * ga * 0.5; pp += hi * ga * 0.14; fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * ga * 0.3); cp -= lo * ga * 0.4; fix = 1; } }
+        const o = s * SIDE, ga = c[K.ga0 + o], fa = c[K.fa0 + o]; // paylar iki yanla birlikte 1'i aşmaz: aşarsa kalça geri seker; tabletop'ta sınır yumuşak başlar (kol uzarken gövde sarsılmaz)
+        if (ga > 0.01) { this.grip(s, P, p.bike); d.copy(this.gw[s]).sub(J.S[s]); const l = d.length(), x = l - long, hi = this.flat ? (x + Math.sqrt(x * x + 9e-4 * this.flat * this.flat)) * 0.5 : x, lo = short - l; if (hi > 2e-4) { this.pel.addScaledVector(d, hi / l * ga * 0.25); cp += hi * ga * 0.5; pp += hi * ga * 0.14; fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * ga * 0.3); cp -= lo * ga * 0.4; fix = 1; } }
         if (fa > 0.01) { d.copy(this.A[s]).sub(J.H[s]); const l = d.length(), hi = l - 0.822, lo = 0.3 - l; if (hi > 0) { this.pel.addScaledVector(d, hi / l * fa * 0.6); fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * fa * 0.6); fix = 1; } }
       }
       // Yumuşak sınır: temasa yaklaşırken başlar; sakin çatkıda ölçülür (offY, offZ), yoksa titreyen lastik kalçayı da titretir. Sele payı bacağın boyuyla sınırlı, lastik payı değil.

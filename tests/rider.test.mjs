@@ -7,6 +7,7 @@ import { createRider } from '../src/models/rider.js';
 import { createBike } from '../src/models/bike.js';
 import { DEFAULT_LOADOUT, ITEMS, PRO_LOADOUT, SLOTS } from '../src/data/catalog.js';
 import { B, BONE_COUNT, L, SIDE_N } from '../src/models/rider-rig.js';
+import { SCALE } from '../src/models/rider-build.js';
 import { BIG } from '../src/models/rider-scale.js';
 import { pack } from '../src/models/packs.js';
 import { Ragdoll } from '../src/models/rider-ragdoll.js';
@@ -79,6 +80,24 @@ test('tabletop: bisiklet yan yatar, ön teker kask hizasında, ön kol düz, ark
     const low = Math.min(P.bb.y, P.axleF.y, P.pedalL.y, P.pedalR.y, P.head.y, r.rig.pos[B.pelvis].y); assert.ok(P.axleR.y < low - 0.15, `${n} arka teker en altta`); const rise = Math.atan2(P.head.y - P.axleR.y, Math.hypot(P.head.x - P.axleR.x, P.head.z - P.axleR.z)) * 57.3; assert.ok(rise > 32 && rise < 55, `${n} kadro ${rise.toFixed(0)}°`);
     assert.ok(arm(1) > 0.9, `${n} ön kol ${arm(1).toFixed(2)}`); assert.ok(arm(1) < 0.985, `${n} ön kol kilitli`); assert.ok(arm(0) < 0.7, `${n} arka kol kırık ${arm(0).toFixed(2)}`); const e = chest(J.E[0]), g = chest(P.gripL); assert.ok(e.z > 0.05 && g.z > 0.12, `${n} arka kol gövdenin önünde ${e.z.toFixed(2)} ${g.z.toFixed(2)}`); assert.ok(J.S[0].y < r.rig.pos[B.head].y - 0.02, `${n} arka omuz kulakta`);
     for (let s = 0; s < 2; s++) { assert.ok(J.W[s].distanceTo(s ? P.gripR : P.gripL) < 0.1, `${n} el ${s}`); assert.ok(J.A[s].distanceTo(s ? P.pedalR : P.pedalL) < 0.145, `${n} ayak ${s}`); assert.ok(J.H[s].distanceTo(J.A[s]) < (L.thigh + L.shin) * 0.9, `${n} diz ${s} kırık`); } knees(r); r.dispose(); b.dispose();
+  }
+});
+/** Noktaların gövde derisinin (leğen, bel, göğüs ve giyilen göğüslük) yüzünden göğsün baktığı yöndeki uzaklığı (m): artı önde, eksi içinde; nokta gövdenin izdüşümünde değilse 9. */
+function ahead(r, pts) {
+  const S = r.rig.skeleton.boneMatrices, inv = r.rig.quat[B.chest].clone().invert(), o = r.rig.pos[B.chest], v = new Vector3(), local = pts.map(p => p.clone().sub(o).applyQuaternion(inv)), out = pts.map(() => 9);
+  for (const { geometry: g } of r.group.children) {
+    if (!g?.attributes.skinIndex) continue; const { position: { array: p }, skinIndex: { array: b }, skinWeight: { array: w } } = g.attributes, I = g.index.array, seen = new Map(), main = i => { let m = i * 4; for (let j = i * 4; j < i * 4 + 4; j++) if (w[j] > w[m]) m = j; return b[m]; };
+    const at = i => { if (seen.has(i)) return seen.get(i); const q = [0, 0, 0], [x, y, z] = [0, 1, 2].map(j => p[i * 4 + j] * SCALE / 32767); for (let j = i * 4; j < i * 4 + 4; j++) for (let a = 0; a < 3; a++) { const m = b[j] * 16 + a; q[a] += w[j] / 255 * (S[m] * x + S[m + 4] * y + S[m + 8] * z + S[m + 12]); } const e = v.set(...q).sub(o).applyQuaternion(inv).clone(); seen.set(i, e); return e; };
+    for (let t = g.userData.eyes || 0, end = g.userData.main ?? I.length; t < end; t += 3) {
+      if (main(I[t]) > B.chest || main(I[t + 1]) > B.chest || main(I[t + 2]) > B.chest) continue; const A = at(I[t]), C = at(I[t + 1]), D = at(I[t + 2]), d = (C.x - A.x) * (D.y - A.y) - (D.x - A.x) * (C.y - A.y); if (Math.abs(d) < 1e-10) continue;
+      local.forEach((q, n) => { const u = ((q.x - A.x) * (D.y - A.y) - (D.x - A.x) * (q.y - A.y)) / d, k = ((C.x - A.x) * (q.y - A.y) - (q.x - A.x) * (C.y - A.y)) / d; if (u >= 0 && k >= 0 && u + k <= 1) out[n] = Math.min(out[n], q.z - A.z - u * (C.z - A.z) - k * (D.z - A.z)); });
+    }
+  }
+  return out;
+}
+test('tabletop: arkadaki önkol ve el açılırken de tutarken de karnın önünde, gövdenin içinden geçmez', () => {
+  for (const id of ['firtina', 'marti', 'kasirga', 'kackar', 'poyraz']) for (const lo of [{ armor: 'ar_zirh' }, { armor: 'ar_yok' }]) for (const k of [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]) {
+    const { r, b, P, J } = table(id, k, { lo }), along = (a, c, t) => a.clone().lerp(c, t), d = ahead(r, [0.4, 0.6, 0.8, 1].map(t => along(J.E[0], J.W[0], t)).concat(along(J.W[0], P.gripL, 0.5), P.gripL)); assert.ok(d.every(x => x > 0.018), `${id} ${lo.armor} k ${k}: ${d.map(x => (x * 1000).toFixed(0)).join(' ')} mm`); r.dispose(); b.dispose();
   }
 });
 test('tabletop: gidon dönüşü ve yatış birlikte artar, küçük uçuşta yarım kalır, yerde iz bırakmaz', () => {
