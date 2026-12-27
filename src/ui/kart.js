@@ -22,7 +22,7 @@ export function createCard(ctx) {
   let r = null, t0 = 0, told = true, hit = true, open = false, shown = -1;
   const go = fn => () => { if (performance.now() - t0 > GUARD) fn(); }, ready = () => !!ctx.missions?.nextBuy?.ok;
   /** Koşu yarım kaldı ya da madalya gelmedi: başparmağın altındaki iş 'Bir daha' olur, sıradaki hat küçük düğmeye geçer. */
-  const retry = () => !friends() && (!!r.fail || r.kind === 'race' && !r.medal);
+  const retry = () => !friends() && (!!r.fail || !r.up || r.kind === 'race' && !r.medal);
   const same = () => (friends() ? offer(r.id) : ctx.leave(() => ctx.act(r.kind === 'race' ? 'lift' : 'startMission', r.id))), up = () => (friends() ? offer(r.up?.id) : ctx.leave(() => ctx.act('lift', r.up?.id)));
   const again = ctx.btn('btn', '', go(() => (retry() ? up() : same()))), garage = ctx.btn('btn', t('Garage'), go(() => ctx.open(ready() ? 'shop' : 'garage'))), free = ctx.btn('btn', t('Free ride'), go(() => ctx.leave()));
   /** Odadaki yarışın kartından herkese yeni yarış önerilir: aynı hat ya da sıradaki. */
