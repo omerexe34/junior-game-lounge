@@ -9,7 +9,7 @@ for (const p of PARTS) { if (p.z1 < z0 - 12 || p.z0 > z1 + 12) continue; const n
 for (const [row, bas] of [[0, 'uzun'], [1, 'kisa']]) {
   const g = createGame(W, { level, lo }), P = g.P, A = createAvatar({ scene: new Scene(), ground: g.ground, quality: { level: 'low' }, player: P, loadout: lo, cam: { yaw: 0 }, fx: { scrape() {} }, isDemo: () => false }), mid = (z0 + z1) / 2, cam = [new Vector3(AXIS - 60, surfY(mid) + 1.7, mid), new Vector3(AXIS, surfY(mid) + 0.8, mid)];
   F.look([0, h * row, w, h], ...cam, Math.atan((z1 - z0) / 2 / 60 * h / w) * 2 * 180 / Math.PI); F.mesh(new Float32Array(kesit.p), kesit.I, () => [0.74, 0.4, 0.3]);
-  g.ph.place(AXIS, surfY(st.z - 36), st.z - 36, 0, +no ? 11 : 10.5); let next = z0 + 0.5, t = 0; for (; t < 9 && P.pos.z < z1 - 0.5; t += DT) {
+  g.ph.place(AXIS, surfY(st.z - 36), st.z - 36, 0, 11.6); let next = z0 + 0.5, t = 0; for (; t < 9 && P.pos.z < z1 - 0.5; t += DT) {
     const due = (st.z - P.pos.z) / Math.max(1, P.speed); g.frame({ pedal: true, moveY: 1, jump: due > 0 && due < BAS[bas], steer: Math.max(-1, Math.min(1, (AXIS - P.pos.x) * 0.35 - Math.sin(P.yaw) * 2.5)) }); A.pose(DT);
     if (P.pos.z < next) continue; next += 2.05; A.vf.updateMatrixWorld(true); F.mesh(...bikeMesh(A.bike, A.vf.matrixWorld)); for (const q of riderMesh(A.rider, A.rider.group.matrixWorld)) F.mesh(...q);
   }

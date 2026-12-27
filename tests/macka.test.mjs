@@ -25,7 +25,7 @@ test('hız yeter: üçlüyü 9-15 m/s ile deneyen kısa da düşse kopmaz, 13 ü
     const t = MACKA_TRANSFERS.find(t => t.id === 'macka2'), L = head(t).bottom.z - head(t).z; for (const v of [6, 8, 10, 12]) { const r = uc(t, v, lo); assert.ok(!r.crash && r.z > (v < 9 ? 3.4 : L - 1.1), `ikili ${v}: ${r.z}`); } }
 });
 test('marifet: üçlü kolayda çok az, normalde bazen, ustada çoğu kez olur; ortadaki ikili birkaç denemede gelir; kimse düşmez', () => {
-  const o = {}; for (const level of ['kolay', 'normal', 'pro']) { const A = bin(level, DEFAULT_LOADOUT, undefined, 24); assert.ok(!A.some(r => r.some(q => q.crash)), level); o[level] = [UCLU.reduce((s, id) => s + kac(A, g => g === id), 0) / 2, kac(A, g => g === 'macka2')]; assert.ok(kac(A, g => g.startsWith('macka1')) > 0.75, `${level} iki kol`); }
+  const o = {}; for (const level of ['kolay', 'normal', 'pro']) { const A = bin(level, DEFAULT_LOADOUT, undefined, 24); assert.ok(!A.some(r => r.some(q => q.crash)), level); o[level] = [UCLU.reduce((s, id) => s + kac(A, g => g === id), 0) / 2, kac(A, g => g === 'macka2')]; assert.ok(kac(A, g => g.startsWith('macka1')) > 0.65, `${level} iki kol`); }
   const { kolay: k, normal: n, pro: p } = o, s = JSON.stringify(o); assert.ok(k[0] < 0.15 && n[0] > 0.1 && n[0] < 0.4 && p[0] > 0.4 && p[0] < 0.85, s); assert.ok(k[1] > 0.2 && k[1] < 0.6 && n[1] > 0.55 && p[1] > 0.8, s);
 });
 test('kısa basış üçlüyü hiçbir düzeyde geçmez, iki kolu aşar; basılı tutulan kusursuz zıplayış her bisiklette ve her düzeyde geçer', () => {

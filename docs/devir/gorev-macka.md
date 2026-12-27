@@ -66,5 +66,5 @@ Proof: side view with measures, a flight strip of a hit and a missed triple, tab
 The player: first stair three flights, then two, then three; the triples hard and only with the button held; look at the street pictures again and match the count and the angle of the steps. This rules over rhythm and flight lengths above; bareness and long terraces stay.
 
 - Measured: riser 15 cm, tread 36 cm, 22.3 degrees; first group 7/10/10 steps, second 10/10, third 11/11/8; clear width 6 m, second group 7 m. Landings are 1 to 1.5 m in the place, 1.5 m here (2 m in the second group).
-- Triple: under 10 % on easy, 15 to 30 % on normal, 50 to 75 % on pro, never with a short tap, possible with every bike. The hop is only 0.35 to 0.75 m high since 27 December, so speed carries the triple: about 11.6 m/s at the first lip, 12 at the last. Double of the second group: 30 to 50, 60 to 80, over 90 %.
+- Triple: under 10 % on easy, 15 to 30 % on normal, 50 to 75 % on pro, never with a short tap, possible with every bike. The hop is only 0.35 to 0.75 m high since 27 December, so speed carries the triple: about 11.9 m/s at the first lip, 12.3 at the last, off a flat last 6 m of the terrace. Double of the second group: 30 to 50, 60 to 80, over 90 %.
 - The numbers and how to measure them: `docs/MIMARI.md`, paragraph `bare: true`.
