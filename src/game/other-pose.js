@@ -20,6 +20,7 @@ export function createOtherPose({ ground, deck }) {
   const Q = { pos: new Vector3(), vel: new Vector3(), yaw: 0.5, turn: 0, pitch: 0.5, speed: 0.5, lean: 0.5, grounded: true, airborne: false, mat: 'stone', stair: { on: false, k: 0.001 }, slam: { n: 0, v: 0.5, f: 0.5, air: true }, wheelie: { on: false, k: 0.001, slope: 0.001 }, stoppie: { k: 0.001, slope: 0.001 } }, wheels = createWheels({ ground, player: Q }), spin = new Vector3(), bikeAt = { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, on: false };
   let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, swing = 0.001, flat = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
 
+  let fellT = 0.01; // düşeli kaç sn oldu
   function undoll() { if (doll) pair.rider.stopRagdoll(); doll = false; }
   const A = {
     vf, body, rp, /** Yürüyenin bisikletinin yeri bilinmiyorsa çizilmez. */ get bikeless() { return rp.mode === 'walk' && !bikeAt.on; }, get doll() { return doll; }, get rag() { return A.at; }, at: new Vector3(),
@@ -62,8 +63,8 @@ export function createOtherPose({ ground, deck }) {
     },
     /** Düşüş: bedeni bu telefon kendisi savurur; her telefonda biraz başka yuvarlanır, bisikletin durduğu yer aynıdır. Yer kalmadıysa (dolls) beden bisikletle yatar. */
     fall(v, dt, dolls) {
-      const { bike, rider } = pair; if (!doll && !crashV && dolls && !fresh) { const s = Math.hypot(v.vx, v.vz); crashV = doll = true; rider.startRagdoll({ matrix: _m.copy(vf), vel: _v.set(v.vx, Math.max(v.vy, 0) + 1.2, v.vz).clone(), spin: spin.set(2.6 + 3.6 * smooth(1.5, 5, s), 0, v.lean >= 0 ? -1.1 : 1.1).applyQuaternion(o3.quaternion), vault: 0, bike }); body.identity(); }
-      crashV = true; if (!doll) { if (fresh) { rider.snap(); rp.mode = 'ride'; rp.bike = bike; rp.speed = 0; rider.update(rp); fresh = false; } return; } const r = rider.updateRagdoll(Math.min(dt, 0.05), deck, vf); if (r) A.at.set(r.x, r.y, r.z);
+      const { bike, rider } = pair; if (!doll && !crashV && dolls && !fresh) { const s = Math.hypot(v.vx, v.vz); crashV = doll = true; fellT = 0; rider.startRagdoll({ matrix: _m.copy(vf), vel: _v.set(v.vx, Math.max(v.vy, 0) + 1.2, v.vz).clone(), spin: spin.set(2.6 + 3.6 * smooth(1.5, 5, s), 0, v.lean >= 0 ? -1.1 : 1.1).applyQuaternion(o3.quaternion), vault: 0, bike }); body.identity(); }
+      crashV = true; if (!doll) { if (fresh) { rider.snap(); rp.mode = 'ride'; rp.bike = bike; rp.speed = 0; rider.update(rp); fresh = false; } return; } if ((fellT += dt) > 1.1) rider.getUp(1.5, 0.8); /* o da yerden kalkar; kendi oyunu bisiklete dönünce pozu değişir */ const r = rider.updateRagdoll(Math.min(dt, 0.05), deck, vf); if (r) A.at.set(r.x, r.y, r.z);
     },
   }; return A;
 }

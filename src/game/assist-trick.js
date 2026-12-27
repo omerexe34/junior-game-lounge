@@ -24,8 +24,10 @@ export function createTrickPicker({ player: P, bus }) {
       const v = t.size - (combo.has(t.id) ? 4 : 0) - (age < 2 ? 3 : age < 4 ? 1.2 : 0) + rnd() * 1.4; if (v > top) { top = v; best = t; }
     } if (best) used.set(best.id, ++turn); return best;
   }
-  /** want: basılı hareket ('oto', belirli bir hareket ya da null), keep: yetişmeyen istek için yardım yeniden zıplatsın (kolay). Fiziğe verilecek hareket kimliğini (ya da null) döner. */
-  function pick(dt, want, keep = false) {
+  /** Adıyla istenen hareket kalan süreye sığmıyorsa sığan bir küçüğü (less); hiçbiri sığmıyorsa istenenin kendisi. */
+  function fit(q) { const t = known(q); if (!t || needOf(t.id, P.deft) <= P.left - 0.015) return t; const s = choose(P.left, needOf(t.id, P.deft)); return s ? { ...s, less: true } : t; }
+  /** want: basılı hareket ('oto', belirli bir hareket ya da null), keep: yetişmeyen istek için yardım yeniden zıplatsın (kolay), raw: adıyla istenen harekete dokunma (pro): ne basıldıysa o, basıldığı an. Fiziğe verilecek hareket kimliğini (ya da null) döner. */
+  function pick(dt, want, keep = false, raw = false) {
     const fresh = want === 'oto' && was !== 'oto', touched = want && want !== was; was = want; if (fresh) wish = 0; else wish += dt;
     if (owed && (owedT += dt) > KEEP) owed = null;
     if (!P.airborne) {
@@ -33,9 +35,9 @@ export function createTrickPicker({ player: P, bus }) {
       if (keep && (touched || air && asked)) { owed = touched ? want : asked; owedT = 0; } // yerde basıldı ya da uçuşa yetişmedi
       air = false; asked = null; cur = null; queued = false; hold = 0; return want === 'oto' ? null : want;
     }
-    if (!air) { air = true; hold = 0; const q = owed || soon; if (q === 'oto') wish = 0; else if (q && !want) { cur = known(q); began = false; } owed = soon = null; }
+    const first = !air; if (first) { air = true; hold = 0; const q = owed || (raw && soon !== 'oto' ? null : soon); if (q === 'oto') wish = 0; else if (q && !want) { cur = fit(q); began = false; } owed = soon = null; }
     if (touched) asked = want; if (P.trick) asked = null;
-    if (want && want !== 'oto') { cur = null; return want; }
+    if (want && want !== 'oto') { if (!raw && (touched || first) && !P.trick) { cur = fit(want); began = false; hold = 0; } if (raw || !cur?.less) { cur = null; return want; } }
     if (cur && P.trick?.id === cur.id) began = true;
     if (cur && !began && !cur.ask && hold > 0.03) { cur = choose(P.left, needOf(cur.id, P.deft)); hold = 0; } // kestirim kısaldı, fizik başlatmadı: aynı anda bir küçüğü denenir
     if (cur && P.trick?.id !== cur.id && hold > 0.12) cur = null; // bitti (fizik topladı)
