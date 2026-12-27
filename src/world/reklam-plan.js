@@ -16,7 +16,7 @@ import { WALK_POINTS } from './town-walks.js';
 const PI = Math.PI;
 export const YERLER = [
   // Şehir: hatların baktığı köşeler (sokak eşyasından sonra konur, town-decor.js)
-  { id: 'tepe', tur: 'cit', bez: 'uzun2', bag: ['e10', 'bas', 5, -4], yon: -PI / 2 },
+  { id: 'tepe', tur: 'cit', bez: 'uzun2', bag: ['e10', 'bas', 12, -3], yon: -PI / 2 },
   { id: 'zipper', tur: 'cit', bez: 'uzun1', bag: ['z9a', 'bas', -7, -4], yon: 0.75 * PI },
   { id: 'fener', tur: 'cit', bez: 'uzun3', bag: ['c7', 'bas', 11, -2], yon: PI },
   { id: 'ust-gecit', tur: 'yelken', bez: 'yelken2', h: 4.2, bag: ['o8', 'bas', 5.5, -2.6], yon: PI },
@@ -30,7 +30,7 @@ export const YERLER = [
   { id: 'macka-teras', tur: 'cit', bez: 'uzun1', bag: { macka: 'teras', n: 0, u: 0.6, s: 0 }, aci: 0.5, dis: 1.7 },
   { id: 'macka-dip', tur: 'cit', bez: 'uzun3', bag: { macka: 'gezinti', n: 0, u: 0.5, s: 1 }, aci: 0.5, dis: 1.9 },
   // Taş ocağı parkı ve dağ
-  { id: 'park-inis', tur: 'cit', bez: 'uzun2', bag: { hat: 'buyuk', atla: 'devGap', son: 9, yan: -1 }, aci: 0.4, dis: 2.6 },
+  { id: 'park-inis', tur: 'cit', bez: 'uzun2', bag: { hat: 'buyuk', atla: 'devGap', son: 9, yan: -1 }, aci: 0.9, dis: 2.6 },
   { id: 'park-mega', tur: 'levha', bez: 'pano2', h: 1.9, bag: { hat: 'mega', atla: 'mega', son: 6, yan: -1 }, aci: 0.8, dis: 2.8 },
   { id: 'park-slalom', tur: 'cit', bez: 'uzun1', bag: { hat: 'kucuk', s: 92, yan: -1 }, aci: 0.7 },
   { id: 'dag-bitis', tur: 'cit', bez: 'uzun1', bag: { meydan: 'dag', dx: -9.5, dz: 13.5 }, yon: PI },
@@ -76,7 +76,7 @@ export function pankartlar({ ground, sec, uygun = () => true, al = () => {}, hat
     const boy = tur === 'cit' ? 1.1 : 2.6, arazi = !!(p.hat || p.dogal || q.bag.macka), yuk = (x, z) => ground.height(x, z, (arazi ? ground.terrainY(x, z) : p.y) + 1.6); p.y ??= ground.height(p.x, p.z, 60);
     for (const [a, b] of KAY) {
       const o = { ...q, x: p.x + a, z: p.z + b, yaw: p.yaw, L }, P = izi(o), Y = P.map(([x, z]) => yuk(x, z)), egim = !arazi ? 0.05 : tur === 'yelken' ? 0.9 : 0.32, dy = Y.at(-1) - Y[0];
-      if (!P.every(([x, z], i) => Math.abs(Y[i] - p.y) < (arazi ? 5 : 0.16) && Math.abs(Y[i] - Y[0] - dy * i / (P.length - 1)) < (arazi ? 0.26 : 0.1) && uygun(x, z, 0.3) && !yaya(x, z, 0.6) && (ground.collide(x, z, 0.32, Y[i] + 0.25, Y[i] + boy, hit), !hit.hit)) || Math.abs(dy) > L * egim) { if (globalThis.__rkd && a === 0 && b === 0) console.log(q.id, 'p', p.x.toFixed(1), p.z.toFixed(1), p.y.toFixed(1), Y.map(v => v.toFixed(1)).join(' '), P.map(([x, z]) => +!!uygun(x, z, 0.3)).join(''), P.map(([x, z], i) => +!(ground.collide(x, z, 0.32, Y[i] + 0.25, Y[i] + boy, hit), hit.hit)).join('')); continue; }
+      if (!P.every(([x, z], i) => Math.abs(Y[i] - p.y) < (arazi ? 5 : 0.16) && Math.abs(Y[i] - Y[0] - dy * i / (P.length - 1)) < (arazi ? 0.26 : 0.1) && uygun(x, z, 0.3) && !yaya(x, z, 0.6) && (ground.collide(x, z, 0.32, Y[i] + 0.25, Y[i] + boy, hit), !hit.hit)) || Math.abs(dy) > L * egim) continue;
       o.y = Y[Math.floor(Y.length / 2)]; o.uc = [Y[0], Y.at(-1)]; yerler.push(o); for (const [x, z] of P) al(x, z, 0.5); tur === 'yelken' ? put('yelken', { at: [o.x, o.y, o.z], yaw: o.yaw, c: bez(q.bez), h: q.h || BOY.yelken, far: FAR.yelken }) : gergi(o); break;
     }
   } return { bezler, yerler };
