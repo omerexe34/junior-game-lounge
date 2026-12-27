@@ -12,7 +12,7 @@ export const EVEN = 3;
 
 /** Basamağın payı, 0. basamaktan başlayarak. Garajda yazan sayı ile fiziğin kullandığı sayı aynı tablodur. */
 const GAIN = {
-  wheelie: [0, 0.09, 0.18, 0.27, 0.36, 0.45], // denge bölgesinin genişliği (wheelie.js learn)
+  wheelie: [0, 0.35, 0.85, 1.5, 2.5, 4], // kolların dayandığı süre (wheelie.js stay)
   stoppie: [0, 0.1, 0.25, 0.4, 0.6, 0.8], // gidilen yol (stoppie.js learn, ölçülmüş)
   hop: [0, 0.05, 0.1, 0.15, 0.2, 0.25], // tam zıplayışın boyu
   transfer: [0, 0.05, 0.1, 0.15, 0.2, 0.25], // hızlı girilen dudakta zıplayışın boyu (physics.js brink: 0,42 pay, basamakta %8 artar)
