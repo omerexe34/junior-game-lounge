@@ -13,8 +13,8 @@ export function createPurse({ store, bus }) {
   function add(money, xp, label, n = 0, most = false) { put(money, label, n, most); if (xp) store.xp(xp, true); while (level < D.level) put(levelGift(++level), t('Level {n}', { n: level }), 0); }
   return {
     add,
-    /** Yazılan ya da hâlâ açık olan kombo; fatigue: aynı köşede tekrarlananın payı. from: açıkken sayılmış puanı, o kadarı ödenmiştir. */
-    combo(score, fatigue = 1, from = 0) { if (score > best) best = score; const m = comboPay(score, fatigue) - comboPay(from, fatigue); if (m > comboPaid) { put(m - comboPaid, mark('Combo'), 0); comboPaid = m; } }, comboXp(score, fatigue) { add(0, comboXp(score, fatigue)); },
+    /** Yazılan ya da hâlâ açık olan kombo; fatigue: aynı köşede tekrarlananın payı. from: açıkken sayılmış puanı, onun parası (payı düşmeden) ödenmiştir. */
+    combo(score, fatigue = 1, from = 0) { if (score > best) best = score; const m = comboPay(score, fatigue) - comboPay(from); if (m > comboPaid) { put(m - comboPaid, mark('Combo'), 0); comboPaid = m; } }, comboXp(score, fatigue) { add(0, comboXp(score, fatigue)); },
     /** Kilometre taşı: birkaçı birden gelirse en değerlisinin adı söylenir, hepsi ödenir. */
     milestone(m) { add(m.money, m.xp, m.name); if (!stone || m.money > stone.money) stone = m; },
     /** Henüz söylenmemiş para; söylendikten sonra oyuncu yola çıkana dek son ödeme. */

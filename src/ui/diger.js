@@ -29,9 +29,10 @@ const CAMS = CAM_MODES.map((name, i) => [i, t(name)]), FPS = [['auto', t('Auto')
 function demos(s, L) {
   const tus = s.steerBy === 'tus', egim = s.steerBy === 'egim', at = { stick: !tus, bx: L.stick.x, by: L.stick.y, kx: 0, ky: 0 }, j = L.sets.air.find(p => p.id === 'jump');
   const turn = [t('Turn'), tus ? t('Press an arrow to turn that way') : egim ? t('Turn the phone like a handlebar') : s.hand === 'sol' ? t('Touch the right half, slide sideways') : t('Touch the left half, slide sideways'), 'ride', tus ? ['right'] : [], { ...at, kx: egim ? 0 : L.reach * 0.6, half: tus || egim ? '' : 'yon' }];
-  if (s.controls === 'klasik') return [turn, [t('On the ground'), t('Pedal, brake and hop have their own buttons'), 'ride', ['pedal'], {}], [t('In the air'), t('Press a trick, let go before you land'), 'air', ['superman'], {}]];
+  if (s.controls === 'klasik') return [turn, [t('Look around'), t('Slide a finger on the upper half, two fingers set the distance'), 'ride', [], {}], [t('On the ground'), t('Pedal, brake and hop have their own buttons'), 'ride', ['pedal'], {}], [t('In the air'), t('Press a trick, let go before you land'), 'air', ['superman'], {}]];
   const go = [t('Pedal'), tus ? t('Hold the button above the arrows') : t('Push the same finger up'), 'ride', tus ? ['pedal'] : [], { ...at, ky: -L.reach * 0.7, go: true, half: tus ? '' : 'yon' }];
   return [...(s.pedal === 'oto' ? [] : [go]), turn, [t('Brake'), tus ? t('Hold the red button') : t('Hold the red button or pull the same finger down'), 'ride', ['brake'], tus ? {} : { ...at, ky: L.reach * 0.75, slow: true }],
+    [t('Look around'), t('Slide a finger on the upper half, two fingers set the distance'), 'ride', [], {}],
     [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Wheelie'), t('Lift with the blue button, then keep pedalling'), 'ride', ['teker'], { ...at, ky: -L.reach * 0.7, go: !tus }], ...(tus ? [] : [[t('Stoppie'), t('Pull back twice and hold'), 'ride', [], { ...at, ky: L.reach * 0.75, slow: true, half: 'yon' }]]), [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
 }
 

@@ -4,6 +4,6 @@ test('her ürünün kart resmi dizgide var; boyanın kartı rengidir, fabrika pa
   const want = new Set(ITEMS.filter(i => !/^paint/.test(i.slot) && i.id !== FACTORY[i.slot] && (i.style !== 'none' || i.slot === 'helmet')).map(i => i.id)), ids = Object.values(DIZGI).flatMap(g => g.ids);
   for (const b of ITEMS) if (b.slot === 'bike') for (const s in FACTORY) if (!/^paint/.test(s) && choices(b, s).length > 1) want.add(pictureOf(byId[FACTORY[s]], b));
   for (const id of want) assert.ok(hasPicture(id), `resmi yok: ${id} (node tools/models/kart.mjs)`); assert.equal(new Set(ids).size, ids.length); for (const id of ids) assert.ok(want.has(id), `kimsenin göstermediği resim: ${id} (node tools/models/kart.mjs)`);
-  for (const g in DIZGI) { const { bytes: b, ids } = DIZGI[g]; assert.equal(String.fromCharCode(...b.slice(8, 12)), 'WEBP'); assert.ok(b.length > 1000 * ids.length, `${g} dizgisi boş görünüyor`); }
+  for (const g in DIZGI) { const { bytes: b, ids, len } = DIZGI[g]; let at = 0; assert.equal(len.length, ids.length); for (const n of len) { assert.equal(String.fromCharCode(...b.slice(at + 8, at + 12)), 'WEBP', `${g} ${at}`); at += +n; } assert.equal(at, b.length); assert.ok(b.length > 1000 * ids.length, `${g} dizgisi boş görünüyor`); }
 });
 test('simgeler eksiksiz çizilir', () => { for (const n of ICON_NAMES) assert.doesNotMatch(iconSVG(n), /undefined|NaN/, n); });

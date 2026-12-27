@@ -49,17 +49,18 @@ test('klasikte görünmez pay: düğmenin 12 px dışı ve ekranın kenarı da b
 /* ---- Parmaklar. t ms; F.tick oyunun bir karesidir ---- */
 const setup = (o = {}) => {
   const T = {}, log = { look: [0, 0], press: [], hops: 0 }, L = padLayout({ w: 844, h: 390, ...o }); let was = false;
-  const F = createFingers({ T, look: (x, y) => { log.look[0] += x; log.look[1] += y; }, press: id => log.press.push(id) }); F.layout(L, o.controls || 'basit', o.kur);
+  const eye = new Map(), look = { down: (id, x, y) => { eye.set(id, [x, y]); }, move: (id, x, y) => { const p = eye.get(id); if (!p) return; log.look[0] += x - p[0]; log.look[1] += y - p[1]; p[0] = x; p[1] = y; }, up: id => eye.delete(id), release: () => eye.clear() };
+  const F = createFingers({ T, look, press: id => log.press.push(id) }); F.layout(L, o.controls || 'basit', o.kur);
   /** ms kadar oynat: her karede önce girdi okunur (zıplama basış anında bir kez sayılır), sonra tick. */
   const play = (t0, ms) => { for (let t = t0; t < t0 + ms; t += 1000 / 60) { if (T.jump && !was) log.hops++; was = !!T.jump; F.tick(t, 1 / 60); } };
   return { T, F, L, log, play, pad: (id, m = 'ride') => L.sets[m].find(p => p.id === id) };
 };
-test('sağ yarının her yeri zıplatır, üst şerit zıplatmaz; sol yarının her yeri döndürür', () => {
+test('sağ yarının altı zıplatır, sol yarının altı döndürür, ekranın üstü bakıştır', () => {
   for (const hand of ['sag', 'sol']) {
     const X = x => (hand === 'sol' ? 844 - x : x);
-    for (const [x, y] of [[430, 200], [500, 60], [840, 385], [752, 302], [600, 120]]) { const { T, F } = setup({ hand }); F.down(1, X(x), y, 0); assert.ok(T.jump, `${hand} ${x},${y} zıplatmadı`); }
-    for (const [x, y] of [[430, 40], [800, 20]]) { const { T, F } = setup({ hand }); F.down(1, X(x), y, 0); assert.ok(!T.jump, `${hand} ${x},${y} göstergelerin üstü`); }
-    for (const [x, y] of [[10, 380], [410, 70], [200, 200]]) { const { T, F } = setup({ hand }); F.down(1, X(x), y, 0); F.move(1, X(x) + 60, y); assert.ok(T.steer > 0.9 && !T.jump, `${hand} ${x},${y} döndürmedi`); }
+    for (const [x, y] of [[430, 200], [500, 180], [840, 385], [752, 302], [600, 370]]) { const { F, log, play } = setup({ hand }); F.down(1, X(x), y, 0); play(0, 70); assert.equal(log.hops, 1, `${hand} ${x},${y} zıplatmadı`); F.up(1); play(70, 200); assert.equal(log.hops, 1); }
+    for (const [x, y] of [[430, 40], [800, 20], [600, 120], [60, 130], [300, 30]]) { const { T, F, log, play } = setup({ hand }); F.down(1, X(x), y, 0); play(0, 50); F.move(1, X(x) + 3, y + 1); assert.deepEqual(log.look, [3, 1], 'ilk pikselden döner'); F.move(1, X(x) + 60, y + 60); play(50, 300); assert.ok(!log.hops && !T.steer && !T.brake, `${hand} ${x},${y} bakış değil`); }
+    for (const [x, y] of [[10, 380], [410, 175], [200, 200]]) { const { T, F } = setup({ hand }); F.down(1, X(x), y, 0); F.move(1, X(x) + 60, y); assert.ok(T.steer > 0.9 && !T.jump, `${hand} ${x},${y} döndürmedi`); }
   }
 });
 test('basınca hemen zıplar, bir kez: tutmak da bırakmak da yeniden zıplatmaz', () => {
@@ -169,8 +170,8 @@ test('kaza: ekranın neresine dokunursa dokunsun kaldırır; kalkınca kendiliğ
   const { T, F } = setup(); F.down(1, 700, 300, 0); F.tick(100, 1 / 60); F.tick(120, 1 / 60); F.setMode('crash', false, 200); assert.ok(!T.jump, 'düşerken basılı olan parmak yeni dokunuş sayılmaz');
 });
 test('dururken: sağ yarıda sürüklemek kamerayı çevirir, dokunmak zıplatır, disk hep zıplatır', () => {
-  const { T, F, log, pad, play } = setup(), j = pad('jump'); F.still = true; F.down(1, 560, 160, 0); assert.ok(!T.jump, 'sürükleyecek mi belli değil'); F.move(1, 580, 150); F.move(1, 620, 140); assert.ok(log.look[0] > 30); F.up(1); play(0, 100); assert.equal(log.hops, 0);
-  F.down(2, 560, 160, 200); F.up(2); play(200, 100); assert.equal(log.hops, 1, 'dokunuş zıplatır'); F.down(3, j.x, j.y, 400); assert.ok(T.jump); F.still = false; F.release(); F.down(4, 560, 160, 600); assert.ok(T.jump, 'giderken her yer hemen zıplatır');
+  const { T, F, log, pad, play } = setup(), j = pad('jump'); F.still = true; F.down(1, 560, 200, 0); assert.ok(!T.jump, 'sürükleyecek mi belli değil'); F.move(1, 580, 190); F.move(1, 620, 180); assert.deepEqual(log.look, [60, -20], 'eşik yoldan düşülmez'); F.up(1); play(0, 100); assert.equal(log.hops, 0);
+  F.down(2, 560, 200, 200); F.up(2); play(200, 100); assert.equal(log.hops, 1, 'dokunuş zıplatır'); F.down(3, j.x, j.y, 400); assert.ok(T.jump); F.still = false; F.release(); F.down(4, 560, 200, 600); play(600, 90); assert.ok(log.hops > 1, 'giderken alt bölümün her yeri zıplatır');
 });
 test('yardımsız düzeyde Zıpla kurulur: basılı tut, bırak', () => {
   const { T, F } = setup({ kur: true }); F.down(1, 700, 300, 0); for (let i = 0; i < 30; i++) F.tick(i * 16, 0.016); assert.ok(T.jump, 'kurma sürmeli'); F.up(1); assert.ok(!T.jump);
@@ -226,4 +227,26 @@ test('freni görüp basan parmak: disk o anda harekete dönse de fren olur, inin
 });
 test('avuç içi sonradan değse de yuvarlansa da başparmak kıpırdayınca direksiyon ondadır, avuç kalkınca da', () => {
   const { T, F, play } = setup(); F.down(1, 150, 280, 0); play(0, 900); F.down(2, 30, 370, 900); F.move(2, 48, 370); F.move(1, 212, 280); assert.ok(T.steer > 0.9, 'başparmak geri aldı'); F.move(2, 70, 370); assert.ok(T.steer > 0.9, 'yuvarlanan avuç geri kapamaz'); F.up(2); assert.ok(T.steer > 0.9); F.up(1); assert.equal(T.steer, 0);
+});
+
+/* ---- Sürerken bakış ---- */
+test('sürerken bakış: Zıpla\'nın dışından sürüklenen parmak zıplatmaz; geç sürüklenen zıplamayı geri alır; diskten başlayan hep zıplamadır', () => {
+  const drag = (x, y, wait, o = {}) => { const s = setup(o), { F, T, play, log } = s; let undo = 0, t = 0; F.down(2, x, y, 0); const go = ms => { for (let e = t + ms; t < e; t += 1000 / 60) { play(t, 1); undo += T.undo ? 1 : 0; } }; go(wait); for (let i = 1; i <= 10; i++) { F.move(2, x - i * 9, y - i * 2); go(17); } F.up(2); go(300); return { hops: log.hops, look: log.look[0], undo, T }; };
+  let r = drag(560, 260, 0); assert.ok(!r.hops && r.look === -90 && !r.undo, JSON.stringify(r)); r = drag(560, 260, 120); assert.ok(r.hops === 1 && r.undo > 0 && r.undo < 4 && r.look < -60, 'zıplama başlamıştı: ' + JSON.stringify(r)); assert.ok(!r.T.jump && !r.T.undo && !r.T.hold);
+  r = drag(752, 302, 0); assert.ok(r.hops === 1 && !r.look && !r.undo, 'diskten kayan zıplar'); r = drag(560, 260, 200, { kur: true }); assert.ok(r.undo && !r.T.jump, 'kurulan zıplama boşa gider');
+  const { F, T, log, play } = setup(); F.down(1, 110, 300, 0); F.move(1, 110 + REACH, 300); F.down(2, 500, 90, 10); F.move(2, 440, 100); assert.ok(T.steer > 0.99 && log.look[0] === -60, 'bir el yön verirken öbürü bakar'); F.setMode('ride', true, 100); F.move(2, 400, 100); play(100, 200); assert.ok(!T.trick && log.look[0] === -100, 'basılı bakış havada da bakıştır'); F.down(3, 600, 90, 320); F.move(3, 560, 90); play(320, 60); assert.equal(T.trick, 'tailwhip', 'havada zıpla yarısının üstü de harekettir');
+});
+test('baş parmakların isabeti: yavaş, olağan ve aceleci elde Zıpla ve fren yüzde birden az, bakış zıplatması yüzde birden az şaşar', () => {
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, g = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd()), N = 2000, miss = {};
+  for (const [name, aim, roll, ms, speed] of [['yavaş', 7, 2, 190, 260], ['olağan', 11, 3, 110, 650], ['aceleci', 17, 5, 70, 1500]]) for (const what of ['zıpla', 'fren', 'boşluk', 'bakış']) for (const [w, h] of [[844, 390], [640, 320]]) {
+    const L = padLayout({ w, h }), pad = L.sets.ride.find(p => p.id === (what === 'fren' ? 'brake' : 'jump')); let bad = 0, late = 0;
+    for (let i = 0; i < N; i++) {
+      const { F, T, log } = setup({ w, h }); let x = pad.x + g() * aim, y = pad.y + g() * aim, was = false, undo = false, brake = false, t = 0; if (what === 'boşluk') { const q = L.sets.ride.find(p => p.id === 'teker'); x = (w / 2 + q.x - q.r) / 2 + g() * aim; y = h * 0.72 + g() * aim; } if (what === 'bakış') do { x = w * (0.52 + rnd() * 0.47); y = h * (0.05 + rnd() * 0.75); } while (L.sets.ride.some(p => Math.hypot(p.x - x, p.y - y) < p.r + (p.id === 'jump' ? 27 : 25)));
+      x = Math.min(w - 1, x); y = Math.min(h - 1, y); const long = what === 'bakış' ? 60 + rnd() * 160 : Math.abs(g()) * roll, a = what === 'bakış' ? (rnd() < 0.5 ? 0 : Math.PI) + g() * 0.35 : rnd() * 6.28, T1 = what === 'bakış' ? long / speed * 1000 : ms * (0.7 + rnd() * 0.6), start = rnd() * 16; F.down(1, x, y, 0);
+      for (t = start; t < T1 + 120; t += 1000 / 60) { if (t < T1) { const k = t / T1, q = what === 'bakış' ? k * k * (3 - 2 * k) : k; F.move(1, x + Math.cos(a) * long * q, y + Math.sin(a) * long * q); } else F.up(1); if (T.jump && !was) log.hops++; was = !!T.jump; undo ||= T.undo; brake ||= T.brake; F.tick(t, 1 / 60); }
+      late += undo; if (what === 'fren' ? !brake : what === 'bakış' ? log.hops && !undo : log.hops !== 1 || undo) bad++;
+    }
+    miss[`${name} ${what} ${w}`] = +(bad / N * 100).toFixed(2); if (what === 'bakış' && process.env.OLC) console.log(name, w, 'geri alınan zıplama yüzde', late / N * 100);
+  }
+  if (process.env.OLC) console.log(miss); for (const k in miss) assert.ok(miss[k] < 1, `${k} yüzde ${miss[k]}`);
 });

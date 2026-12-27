@@ -47,12 +47,12 @@ test('sohbet edenlerden biri kaçınca öteki boşluğa konuşmaz, yürümeye d�
 });
 test('sürücüden ayrılan bisikletin altında kendi lekesi, sürücünün altında kendininki olur', () => {
   const at = shadows => { // lekelerin yeri: oyuncununkiler listenin son dördüdür
-    const sc = new THREE.Scene(), L = createLife({ scene: sc, world, ground, quality: { level: 'low', shadows }, bus: null }), D = sc.getObjectByName('temas').instanceMatrix.array, n = D.length / 16;
+    const sc = new THREE.Scene(), L = createLife({ scene: sc, world, ground, quality: { level: 'low', lean: !shadows, shadows }, bus: null }), D = sc.getObjectByName('temas').instanceMatrix.array, n = D.length / 16;
     return { L, spots: () => [4, 3, 2, 1].map(k => D.subarray((n - k) * 16, (n - k + 1) * 16)).filter(m => m[15]).map(m => [m[12], m[14]]) };
   };
   const pose = (mode, body, bike) => ({ camera: cam, time: 0, fallen: new THREE.Vector3(body, 2, 168), player: { ...P, mode, pos: new THREE.Vector3(mode === 'walk' ? body : bike, 2, 168), bikePos: new THREE.Vector3(bike, 2, 168), bikeYaw: 1 } });
   const seen = (S, v) => { S.L.update(1 / 60, v); return S.spots().map(q => +q[0].toFixed(1)); }, off = at(false), on = at(true); cam.position.set(-10, 5, 160); cam.updateMatrixWorld();
-  for (const yaw of [0, 1.2]) { const v = pose('ride', -10, -10); v.player.yaw = yaw; assert.equal(seen(off, v).length, 3); const [w, f, r] = off.spots(); // binerken: yumuşak gölge güneşin tersinde, iki koyu leke tekerlerin altında
+  for (const yaw of [0, 1.2]) { const v = pose('ride', -10, -10); v.player.yaw = yaw; assert.equal(seen(off, v).length, 4); const [w, f, r] = off.spots(); // binerken: yumuşak gölge güneşin tersinde, iki koyu leke tekerlerin altında, bir yumuşak leke de bisikletin altında
     assert.ok(Math.hypot(w[0] + 10, w[1] - 168) < 1.3 && Math.abs(f[0] - r[0] - 1.15 * Math.sin(yaw)) < 0.01 && Math.abs(f[1] - r[1] - 1.15 * Math.cos(yaw)) < 0.01, 'koyu lekeler tekerlerin altında değil'); }
   assert.deepEqual(seen(on, pose('ride', -10, -10)), [-10, -10, -10], 'gölgeli ayarda da bisiklet yere oturur: duvarın gölgesinde kendi gölgesi yoktur');
   { const x = seen(off, pose('walk', -10, -14)); assert.ok(x[1] === -10 && x[3] === -14 && Math.abs(x[0] + 10) < 1.4 && Math.abs(x[2] + 14) < 1.4, `yürürken ${x}`); } assert.deepEqual(seen(on, pose('walk', -10, -14)), [-14, -14], 'gölgeli ayarda yalnız uzakta kalan bisiklet');

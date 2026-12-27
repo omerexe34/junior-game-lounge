@@ -96,6 +96,9 @@ export function drawMate(g, x, y, s, a, color) {
   g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.78); g.lineTo(0, s * 0.36); g.lineTo(-s * 0.72, s * 0.78); g.closePath(); g.lineJoin = 'round'; g.lineWidth = s * 0.55; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = color; g.fill(); g.restore();
 }
 
+/** Açık şehirde uzaktaki sürücü: adı da yönü de bilinmeyen küçük nokta. */
+export function drawDot(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, 7); g.lineWidth = r * 0.9; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = INK; g.fill(); }
+
 const HIGH = 110; // m: en uzun inişin yüksekliği; kesitlerin boyu buna göre kısalır
 /** Hattın yükseklik kesiti (svg yazısı): ince çizgi arazi, kalın kiremit parçalar merdiven. w x h: çizim alanı. */
 export function profile(id, w = 240, h = 48) {

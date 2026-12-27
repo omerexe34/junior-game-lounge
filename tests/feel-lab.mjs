@@ -18,8 +18,8 @@ export function createLab(W) {
   const starts = [world.spawn, ...world.shuttleStops.filter(s => s.z > -130)];
 
   /** Kasabada amaçsız gezinti. each(g): her kare. -> { sec, crash, splash, dist, stuck (sn), money, why, g } */
-  function roam(level, k, { seconds = 300, lo, auto, each } = {}) {
-    const g = createGame(W, { level, lo, auto }), P = g.P, s = starts[k % starts.length], why = {}; g.ph.place(s.x, s.y, s.z, s.yaw);
+  function roam(level, k, { seconds = 300, lo, auto, each, wet } = {}) {
+    const g = createGame(W, { level, lo, auto, wet }), P = g.P, s = starts[k % starts.length], why = {}; g.ph.place(s.x, s.y, s.z, s.yaw);
     const drive = novice(g, roamer(g, k + 1), { seed: 100 + k }); let still = 0, dist = 0, stuck = 0;
     for (let t = 0; t < seconds; t += DT) {
       const x = P.pos.x, z = P.pos.z; g.frame(drive()); const d = Math.hypot(P.pos.x - x, P.pos.z - z);
@@ -30,8 +30,8 @@ export function createLab(W) {
   }
 
   /** Bir hattı baştan sona iner. id: DESCENTS'ten. -> { done, crash, time, why, spots } */
-  function descend(level, id, k, { lo, auto } = {}) {
-    const T = trails.find(t => t.id === id) || LINES.find(l => 'hat' + l.id === id).pts, g = createGame(W, { level, lo, auto }), f = follower(T, T.path ? 8 : 6), why = {}; let a, y;
+  function descend(level, id, k, { lo, auto, wet } = {}) {
+    const T = trails.find(t => t.id === id) || LINES.find(l => 'hat' + l.id === id).pts, g = createGame(W, { level, lo, auto, wet }), f = follower(T, T.path ? 8 : 6), why = {}; let a, y;
     if (T.path) { a = T.point(1.5); y = a.y + 0.1; } else { a = { x: T[0][0], z: T[0][1], yaw: Math.atan2(T[1][0] - T[0][0], T[1][1] - T[0][1]) }; y = ground.height(a.x, a.z, 53); }
     g.ph.place(a.x, y, a.z, a.yaw, 2); const drive = novice(g, f, { seed: 500 + k * 17 }), limit = f.L / 3.2 + 60; let t = 0;
     for (; t < limit && f.s <= f.L - 7; t += DT) g.frame(drive());

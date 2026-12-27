@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createBus } from '../src/core/events.js';
 import { createCamera } from '../src/game/camera.js';
 import { createMissions } from '../src/game/missions.js';
-import { stairPay } from '../src/game/missions-econ.js';
+import { LINE_PAY, stairPay } from '../src/game/missions-econ.js';
 import { createStore } from '../src/game/store.js';
 import { LIFE, REACH, stairAt } from '../src/game/zincir.js';
 import { STAIRS } from '../src/world/town-plan.js';
@@ -43,7 +43,7 @@ test('uçuş süreden sayılmaz: süre dolmadan kalkan atlayış zinciri uzatır
   const g = setup(); g.fly(g.P.pos, on('c9', 5)); g.step(LIFE - 0.4); g.P.airborne = true; g.step(1.2); g.P.airborne = false; g.fly(g.P.pos, on('c8', 5)); assert.equal(g.n, 2);
 });
 test('ekran açmak zinciri bozmaz: o ana kadarki ödenir, sonra yalnız artanı; silinen kayda para düşmez', () => {
-  const g = setup(), was = g.store.data.money, fly = L => { for (const id of L) { g.fly(g.P.pos, on(id, 5)); g.step(0.2); } }, paid = () => g.store.data.money - was - (g.store.data.stats.stairRun >= 8 ? 500 : 0);
+  const g = setup(), was = g.store.data.money, fly = L => { for (const id of L) { g.fly(g.P.pos, on(id, 5)); g.step(0.2); } }, paid = () => g.store.data.money - was - (g.store.data.stats.stairRun >= 8 ? 5 : 0);
   fly(['c9', 'c8', 'c7']); g.mi.settle(); assert.equal(g.n, 3); assert.equal(paid(), stairPay(3)); g.mi.settle(); assert.equal(paid(), stairPay(3)); fly(['c6', 'c5']); assert.equal(g.n, 5); g.bus.emit('crash', { impact: 5 }); assert.equal(paid(), stairPay(3), 'ödenen geri alınmaz'); assert.equal(g.log.at(-1).money, 0);
   g.step(0.2, on('c10', 5)); fly(['c9', 'c8', 'c7', 'c6']); g.store.reset(); const fresh = g.store.data.money; g.step(LIFE + 1); assert.equal(g.n, 0); assert.equal(g.store.data.money, fresh); assert.equal(fresh, createStore(createBus(), { storage: null }).data.money);
 });
@@ -51,8 +51,8 @@ test('kaza zinciri bitirir, yardımın bıraktığı pay ödenir; başka yere ko
   for (const keep of [0, 0.5]) { const g = setup(keep); for (const id of ['c9', 'c8', 'c7']) { g.fly(g.P.pos, on(id, 5)); g.step(0.2); } const was = g.store.data.money; g.bus.emit('crash', { impact: 5 }); assert.equal(g.n, 0); assert.equal(g.store.data.money - was, Math.round(stairPay(3) * keep)); assert.equal(g.log.at(-1).fell, true); }
   const g = setup(); g.fly(g.P.pos, on('c9', 5)); g.bus.emit('respawn', { travel: true }); assert.equal(g.n, 0); g.fly(on('c9', 9), on('c8', 5)); assert.equal(g.n, 0);
 });
-test('ödül: tek halka ödenmez, uzadıkça hızlanır, bir hattın tekrarını geçmez', () => {
-  assert.equal(stairPay(1), 0); for (let n = 2; n < 9; n++) assert.ok(stairPay(n + 1) - stairPay(n) > stairPay(n) - stairPay(n - 1)); assert.equal(stairPay(40), 300);
+test('ödül: ilk iki halka ödenmez, uzayan zincir hiç azalmaz, bir hattın tekrarını geçmez', () => {
+  assert.equal(stairPay(1), 0); assert.equal(stairPay(2), 0); for (let n = 1; n < 40; n++) { assert.ok(Number.isInteger(stairPay(n)) && stairPay(n + 1) >= stairPay(n), n); if (n % 3 === 0 && n < 10) assert.ok(stairPay(n) > stairPay(n - 1), n + '. halka'); } assert.equal(stairPay(40), LINE_PAY.again);
 });
 test('üçüncü halkadan sonra inişte dünya kısacık ağırlaşır', () => {
   const g = setup(), slow = () => { let s = 0; for (let t = 0; t < 1; t += 1 / 60) s += (1 - g.mi.beat(1 / 60)) / 60; return s; }; g.fly(g.P.pos, on('c9', 5)); g.step(0.1); g.fly(g.P.pos, on('c8', 5)); assert.equal(slow(), 0); g.step(0.1); g.fly(g.P.pos, on('c7', 5)); const s = slow(); assert.ok(s > 0.07 && s < 0.15, `yitirilen süre ${s.toFixed(3)} sn`);

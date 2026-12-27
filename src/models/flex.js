@@ -12,11 +12,11 @@ export const CHAIN = 40; // zincir yolu uniformunun boyu: en çok beş çember, 
 /** Zincir yolu: yönlü çemberlerin (aynadişli, makaralar, ruble dişlisi, varsa ana mildeki avara dişli) ortak teğetleri. chain: vec4[10] = her çember için [y, z, r, yön], [giriş açısı, çıkış açısı, yay boyu, doğru boyu]. */
 export class ChainPath {
   constructor(o) {
-    this.o = o; this.c = [...(o.single ? [1, 1] : [1, 1, -1, 1]), ...(o.idler ? [1] : [])].map(s => ({ s, y: 0, z: 0, r: 0, din: 0, dout: 0, line: 0, arc: 0 })); this.data = new Float32Array(CHAIN); this.info = new Float32Array(4); // boy, adım, kayma, -
+    this.o = o; this.c = [...(o.single ? (o.tense ? [1, -1, 1] : [1, 1]) : [1, 1, -1, 1]), ...(o.idler ? [1] : [])].map(s => ({ s, y: 0, z: 0, r: 0, din: 0, dout: 0, line: 0, arc: 0 })); this.data = new Float32Array(CHAIN); this.info = new Float32Array(4); // boy, adım, kayma, -
     this.solve(o.axleR, o.jock0, o.jock1); this.N = Math.round(this.L / PITCH / 2) * 2; this.update(0, o.axleR, o.jock0, o.jock1);
   }
   solve(axle, J, K) {
-    const { o, c } = this, n = c.length, set = (k, p, r) => { c[k].y = p[0]; c[k].z = p[1]; c[k].r = r; }; set(0, o.bb, o.ringR); if (o.single) set(1, axle, o.cogR); else { set(1, K, o.jockR); set(2, J, o.jockR); set(3, axle, o.cogR); } if (o.idler) set(n - 1, o.idler.p, o.idler.r);
+    const { o, c } = this, n = c.length, set = (k, p, r) => { c[k].y = p[0]; c[k].z = p[1]; c[k].r = r; }; set(0, o.bb, o.ringR); if (o.single) { if (o.tense) set(1, o.tense.p, o.tense.r); set(o.tense ? 2 : 1, axle, o.cogR); } else { set(1, K, o.jockR); set(2, J, o.jockR); set(3, axle, o.cogR); } if (o.idler) set(n - 1, o.idler.p, o.idler.r);
     let L = 0;
     for (let k = 0; k < n; k++) { const A = c[k], B = c[(k + 1) % n], dz = B.z - A.z, dy = B.y - A.y, D = Math.hypot(dz, dy), q = A.s * A.r - B.s * B.r; A.dout = B.din = Math.atan2(dy, dz) - Math.asin(Math.max(-1, Math.min(1, q / D))); A.line = Math.sqrt(Math.max(0, D * D - q * q)); L += A.line; }
     for (const A of c) { const t = ((A.din - A.dout) * A.s % TAU + TAU) % TAU; A.arc = (t > TAU - 1e-3 ? 0 : t) * A.r; L += A.arc; } this.L = L;

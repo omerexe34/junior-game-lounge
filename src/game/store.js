@@ -1,4 +1,4 @@
-import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { GIFTS, PACKS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
 import { SESLI } from '../audio/dost.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
@@ -8,7 +8,7 @@ import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
  * loadout: şu an takılı olan her şey. builds[bisiklet]: o bisiklete takılmış, fabrikanınkinden farklı parçalar; binilen bisikletinkiler loadout'ta da durur, equip ikisini birlikte yazar.
  * `store.data` nesnesinin kimliği hiç değişmez (reset dahil); başka modüller referansını saklayabilir.
  */
-export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 3, START_MONEY = 500, MAX_LEVEL = 50;
+export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 4, START_MONEY = 5, MAX_LEVEL = 50;
 const AUTOSAVE_MS = 5000;
 
 /** Bir seviyeye ulaşmak için gereken TOPLAM deneyim: 2→500, 3→1500, 5→5000, 7→10500, 10→22500. */
@@ -24,11 +24,12 @@ const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo
  * assist: sürüş yardımı. controls: dokunmatik düzen. pedal: 'elle' (çubuğu ileri it) | 'oto' (bisiklet kendi pedallar). steerBy: 'cubuk' | 'tus' (sol/sağ düğmesi) | 'egim' (telefonu eğ). steerPower: yönün sertliği. own: kendi düzeni (ui/padlayout.js readOwn). hand: zıpla düğmesinin eli.
  * padScale / padAlpha: düğme boyu ve saydamlığı. buzz: titreşim. fps: kare hızı sınırı. autoLevel / autoKey: ölçülen görüntü kademesi ve ölçüldüğü ekran kartı.
  * dost: çeken arkadaş ne zaman konuşur; dostdil: hangi dilde (boşsa oyununki); friend: sesi (audio/dost.js).
+ * weather: 'auto' (arada sağanak) | 'sunny' | 'rain'. mud: bisiklet ve giysi çamurlanır.
  * lang: oyuncunun seçtiği dil; boşsa telefonunki. bol: sınırsız para ('acik' | 'kapali'); boşsa oyuncu seçmemiştir, createStore'un bol seçeneği karar verir.
  */
-const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, friend: 0.8, dost: 'acik', dostdil: '', talk: '', sens: 1, invert: false, cam: 0, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '' };
-const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], friend: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1], steerPower: [0.6, 1.5] };
-const CHOICES = { dost: ['acik', 'ders', 'kapali'], dostdil: ['', ...SESLI], kayit: ['gor', 'kask'], anlar: ['kapali', 'acik'], quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus', 'egim'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'], talk: ['', 'on', 'off'] };
+const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, friend: 0.8, dost: 'acik', dostdil: '', talk: '', sens: 1, invert: false, cam: 0, uzak: 1, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '', weather: 'auto', mud: true };
+const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], friend: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], uzak: [0.4, 3.5], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1], steerPower: [0.6, 1.5] };
+const CHOICES = { dost: ['acik', 'ders', 'kapali'], dostdil: ['', ...SESLI], kayit: ['gor', 'kask'], anlar: ['kapali', 'acik'], quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus', 'egim'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'], talk: ['', 'on', 'off'], weather: ['auto', 'sunny', 'rain'] };
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
@@ -43,7 +44,10 @@ function buildOf(raw, bike, owned) { const r = {}; if (isObj(raw)) for (const sl
 /** Baştan yapılan şehirde yolu değişen hatlar -> eski yolda kolay düzeyin altın, gümüş ve bronz süresi (sn). */
 const OLD_LINES = { tepedenLimana: [43, 59.4, 102], gecitler: [44, 61.6, 105], batiHatti: [56, 78.4, 133.5] };
 
-/** Eski sürüm kaydını bir sonrakine taşıyan adımlar: MIGRATE[n] n -> n+1. Alınmış hiçbir şey, para ve madalya eksilmez. */
+/** Dördüncü sürümden önceki paranın bugünkü karşılığı: yüzde biri, yukarı yuvarlanır. Sayı olmayana dokunmaz. */
+export const newCoins = v => (typeof v === 'number' && Number.isFinite(v) ? Math.ceil(v / 100) : v);
+
+/** Eski sürüm kaydını bir sonrakine taşıyan adımlar: MIGRATE[n] n -> n+1. Alınmış hiçbir şey, para ve madalya eksilmez. Hangi adımların işleneceğine yalnız kaydın içindeki sürüm karar verir: telefondaki, yedekteki, kayıt kodundaki ve buluttaki kopya aynı yoldan geçer, hiçbiri iki kez çevrilmez. */
 const MIGRATE = {
   /**
    * 3.0. Öğretici kalktı. "Tepeden Limana" artık denizde bitiyor: eski yoldan kalan derece ve hayalet yeni yolla yarışamaz, madalyası kalır.
@@ -58,13 +62,18 @@ const MIGRATE = {
   },
   /**
    * 3.0. Her bisiklet kendi parçalarını saklar. O güne dek boya, jant, fren ve lastik hangi bisiklete binilirse ona takılırdı: sahip olunan her bisiklette kalırlar (fren ve lastik
-   * fabrikanınkinden iyiyse), görünen hiçbir şey değişmez. Şehir baştan yapıldı: eski yolların derecesi ve hayaleti yenileriyle yarışamaz, madalyaları kalır.
+   * fabrikanınkinden kötü değilse), görünen hiçbir şey değişmez. Şehir baştan yapıldı: eski yolların derecesi ve hayaleti yenileriyle yarışamaz, madalyaları kalır.
    */
   2(raw) {
     const l = isObj(raw.loadout) ? raw.loadout : {}, builds = {}, done = isObj(raw.done) ? { ...raw.done } : raw.done, best = isObj(raw.best) ? { ...raw.best } : raw.best, ghosts = isObj(raw.ghosts) ? { ...raw.ghosts } : raw.ghosts;
-    for (const id of [...FREE, ...(Array.isArray(raw.owned) ? raw.owned : [])]) { const bike = known(id); if (bike?.slot !== 'bike') continue; const b = builds[id] = { paint: l.paint, rims: l.rims }; for (const s of ['brakes', 'tires']) if (id === l.bike || known(l[s])?.price > stock(bike, s).price) b[s] = l[s]; }
+    for (const id of [...FREE, ...(Array.isArray(raw.owned) ? raw.owned : [])]) { const bike = known(id); if (bike?.slot !== 'bike') continue; const b = builds[id] = { paint: l.paint, rims: l.rims }; for (const s of ['brakes', 'tires']) if (id === l.bike || known(l[s])?.price >= stock(bike, s).price) b[s] = l[s]; }
     for (const [id, times] of Object.entries(OLD_LINES)) { const t = isObj(best) && best[id], medal = t > 0 ? 3 - times.filter(s => t > s).length : 0; if (medal && isObj(done) && !done['md:' + id]) done['md:' + id] = medal; for (const o of [best, ghosts]) if (isObj(o)) delete o[id]; }
     return { ...raw, builds, done, best, ghosts };
+  },
+  /** Para birimi değişti: 1 Coin 1 dolar oldu, eski yüz Coin yeni bir Coin eder. Teslimatın rekoru ve bulut kaydının özetindeki ilk sayı da paradır; net.sent sunucudaki ham sayıyla karşılaştırılır, olduğu gibi kalır (net/cloud.js). */
+  3(raw) {
+    const at = (o, k) => (isObj(o) && k in o ? { ...o, [k]: newCoins(o[k]) } : o), { net } = raw;
+    return { ...raw, money: newCoins(raw.money), stats: at(at(raw.stats, 'earned'), 'spent'), best: at(raw.best, 'teslimat'), ...(isObj(net) && { net: Array.isArray(net.then) ? { ...net, then: [newCoins(net.then[0]), ...net.then.slice(1)] } : net }) };
   },
 };
 
@@ -118,8 +127,8 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   const owned = id => data.owned.includes(id);
   /** Sınırsız para: alışveriş kasadan bir şey eksiltmez, seviye kilidi de yoktur. Sürerken kazanılan yine birikir; kapatınca o para görünür, alınanlar dolapta kalır. */
   const rich = () => data.settings.bol === 'acik', /** Seviyesi yetiyor mu? */ open = it => rich() || (it.level || 1) <= data.level;
-  /** Bugünkü fiyatı. Satın alınmış bir parçanın başka rengi dörtte birine gelir: aynı çatala iki kez tam para verilmez. */
-  function cost(id) { const it = byId[id]; return FACTORY[it.slot] && data.owned.some(o => byId[o].price > 0 && sameModel(byId[o], it)) ? Math.round(it.price / 40) * 10 : it.slot === 'bike' ? dealPrice(it.price, saleAt(now())?.off(id)) : it.price; }
+  /** Bugünkü fiyatı. Satın alınmış bir parçanın başka rengi dörtte birine gelir: aynı çatala iki kez tam para verilmez. Rengi daha pahalıysa aradaki fark da ödenir, ucuzunu alıp pahalısına dörtte birle geçilmez. */
+  function cost(id) { const it = byId[id], had = FACTORY[it.slot] ? Math.max(0, ...data.owned.map(o => (sameModel(byId[o], it) ? byId[o].price : 0))) : 0; return had ? tidy(Math.max(it.price / 4, it.price - had)) : it.slot === 'bike' ? dealPrice(it.price, saleAt(now())?.off(id)) : it.price; }
   /** Alınabilir mi? { ok, code: 'ok' | 'unknown' | 'owned' | 'level' | 'money' } */
   function canBuy(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null;

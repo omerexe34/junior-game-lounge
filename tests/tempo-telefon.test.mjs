@@ -43,6 +43,12 @@ test('açılışta hızlı görünen işlemciyle de sürüş düzgün; ekran 90 
   const fast = drive(phone('Adreno 610 (600)', 60, { heat: heat35 }), 300, { boot: { F: 1.5, B: 9.4, cpu: { oyun: 2, cizim: 2, sayfa: 1 } } }), a = smooth('hızlı göründü', fast, { late: 0.006, over: 0.006 }); assert.equal(a.fps, 60);
   const hop = drive(phone('Adreno 610 (600)', s => (s < 20 ? 90 : 60)), 60).pacer; assert.deepEqual([hop.step, hop.state.spare, hop.queued], [1, true, true]);
 });
+test('dükkân: durgun oda birkaç saniyede ekranın kendi piksellerine çıkar, yavaş kartta yetiştiği kadarına; çıkınca sürüş aynı netlikle sürer', () => {
+  for (const [g, least] of [['Adreno 730', 2.55], ['Mali-G68 MC4', 2.5], ['Adreno 618', 2.5], ['Mali-G57 MC2', 2], ['Adreno 610 (600)', 1.3], ['Mali-G52 MC2', 1], ['Mali-G52 MC1', 0.6]]) {
+    const r = drive(phone(g), 60, { scene: s => (s > 20 && s < 40 ? { name: 'room', load: 0.5 } : { name: 'ride', load: 1 }) }), room = look(r.phone, { from: 26, to: 40 }), was = look(r.phone, { from: 15, to: 20 }), back = look(r.phone, { from: 41, to: 60 });
+    assert.ok(room.mp > least, say(g + ' oda', room, r)); assert.ok(room.mp > 1.25 * was.mp || was.mp > 2, say(g + ' oda', room, r)); assert.ok(room.over < 0.02, say(g + ' oda', room, r)); near(back.mp, was.mp, 0.12 * was.mp); assert.ok(back.over < 0.01, say(g + ' dönüş', back, r)); assert.equal(back.rates.length, 0);
+  }
+});
 test('zorla seçilen hızlar', () => { assert.equal(smooth('30', drive(phone('Adreno 730', 60), 60, { mode: '30' })).fps, 30); assert.equal(smooth('max', drive(phone('Adreno 730', 120), 60, { mode: 'max' })).fps, 120); assert.equal(smooth('60', drive(phone('Mali-G57 MC2', 120), 60, { mode: '60' })).fps, 60); });
 test('ikinci açılış: birinci açılışta yetişilemeyen hız denenmez, sürüş baştan düzgün', () => {
   const o = phone('Mali-G52 MC1', 60, { heat: () => 1.54 }), boot = { F: 0.5, B: 5, cpu: { oyun: 3, cizim: 3, sayfa: 1 } }, first = drive(o, 120, { boot }), { memo } = first.pacer; assert.equal(first.pacer.step, 2, 'sınama boşa çıktı: sıcak telefonda hız düşmedi'); assert.equal(look(first.phone).rates.length, 1); near(memo.E, 1000 / 60, 0.1); assert.equal(memo.wait, 3);
