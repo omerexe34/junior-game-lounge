@@ -6,7 +6,7 @@ import { lerp, sat, smooth } from '../core/math.js';
  */
 // need: başlaması için kalan en az süre (sn). way: tam boyda en hızlı el ya da ayağın aldığı yol (m, ölçülmüş): açılış ve kapanış hızı bununla SWIFT'te tutulur
 const MOVES = {
-  onehand: { need: 0.14, way: 1.15 }, nofoot: { need: 0.14, way: 1.1 }, xup: { need: 0.32, way: 0.9 }, tabletop: { need: 0.42, way: 1.1 }, nohander: { need: 0.42, way: 1.35 }, whip: { need: 0.3, way: 1 },
+  onehand: { need: 0.14, way: 1.15 }, nofoot: { need: 0.14, way: 1.1 }, xup: { need: 0.32, way: 0.9 }, tabletop: { need: 0.42, way: 1.1 }, nohander: { need: 0.42, way: 1.35 }, whip: { need: 0.26, way: 1 },
   cancan: { need: 0.62, way: 1.7 }, superman: { need: 0.66, way: 2.3 },
 };
 const SWIFT = 9.5; // m/s: el ve ayak bundan hızlı savrulmaz; vakit azsa hareket hızlanmaz, küçülür
