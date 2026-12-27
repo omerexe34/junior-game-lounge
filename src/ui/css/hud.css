@@ -141,7 +141,7 @@
 .stick i { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: calc(var(--k) * 2); height: calc(var(--k) * 2); margin: calc(var(--k) * -1) 0 0 calc(var(--k) * -1); border-radius: 50%; color: var(--ink); background: #fff; box-shadow: 0 0 0 1.5px #14202b80; will-change: transform; }
 .stick em { position: absolute; left: 50%; margin-left: calc(var(--r) * -.15); border: calc(var(--r) * .15) solid transparent; }
 .stick .ileri { top: calc(var(--r) * -.04); border-bottom-color: #fff; transform: scale(1.35); }
-.stick .geri { bottom: calc(var(--r) * -.02); border-top-color: #fff; }
+.stick .cekis { bottom: calc(var(--r) * -.02); border-top-color: #fff; }
 .stick i s { grid-area: 1 / 1; display: grid; place-items: center; width: 76%; height: 76%; opacity: 0; }
 .stick i .krank { opacity: 1; }
 .stick.on i .krank { opacity: 0; }
