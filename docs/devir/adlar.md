@@ -47,6 +47,8 @@ Protection: chest **Rox Raceplate**, **Lett 3.5**; knees **Rox Launchpad**, **CO
 
 New bikes from the player's photos (`gorev-birebir.md`): kasirga = Santa Luz V12, yaman = Commensal FRX, devran = Gigant Rein, ari = Dartmoon Wasp, kaya = Rockraider Street. Second set (`gorev-birebir2.md`): lodos = Skott Rambler, sis = Zerone G4. New parts: am_rox_hover = Rox Hover Factory, ma_zek_kirmizi = Rokko ZEK Ultimate (gloss red).
 
+Derailleurs (slot `mech`): Shimada Zeez, Saynt, Deora, SLK, XD, XDR; Stram GXE DH, XO DH, GXE / XO / XXO Eaglet, GXE / XXO Transmission; TRQ DH7 Evo; Boks Prime 9; Sunrise Shift 9; DMX Single Speed Kit, DMX Single 14T, Profila Elite 13T, Wolf Fang 11T; gearbox Pinyon C9. Chains (slot `chain`): KMX X, KMX SL, KMX Oil Slick, Shadow Street Link.
+
 Kask kameraları (yuva Camera, `gorev-kaskkam.md`): Goride Hero 13, Goride Hero 12 White, DGI Osmo Act 5, Instant 360 Ace, Instant 360 Mini; sonradan uydurulanlar: DGI Pebble, DGI Act 6, Instant 360 Puck, Instant 360 Twin (kaskın tepesinde), Goride Vision One. Logolar bizimdir.
 
 ## The phone in the game

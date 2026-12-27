@@ -5,7 +5,7 @@ import { TIP, TURN } from '../core/look.js';
 import { heft } from './impact.js';
 
 export const CAM_MODES = [mark('Chase'), mark('Close'), mark('Wide'), mark('Helmet|camera'), mark('Action|camera')];
-const HELMET = 3; export const ACTION = 4; // ACTION: takılı aksiyon kamerasının gördüğü (main.js cam.chin); kamera yoksa takip kamerası
+export const HELMET = 3; export const ACTION = 4; // ACTION: takılı aksiyon kamerasının gördüğü (main.js cam.chin); kamera yoksa takip kamerası
 /** Kadraj: [sürücüye uzaklık, yükseliş açısı, bakılan noktanın sürücünün önüne uzaklığı] */
 const FRAMES = [[3.3, 0.15, 2.4], [2.6, 0.12, 1.8], [5.2, 0.24, 3.2]], WALK = [3.6, 0.16, 1.2];
 /** Arkası kapalıyken denenecek [yana kayma, yükselme] çiftleri; ucuzdan pahalıya. */
@@ -246,7 +246,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     /** Kamera sürücünün gözünde mi: başı ve gövdesi çizilmez (rider-own.js). Çekim kamerası uzaktaysa değildir. */
     get inside() { return live && !(chin && goz.cubuk) && seat > 0.5 && camera.position.distanceToSquared(eyeP) < 0.5; },
     /** Ekran şu an takılı kameranın çektiği mi (mercek çizimi buna bakar)? 360 kamerasında sürücü de görünür: inside değildir. */
-    get film() { return live && chin && seat > 0.5 && camera.position.distanceToSquared(eyeP) < 0.5; }, get stick() { return C.film && !!goz.cubuk; },
+    get film() { return live && chin && seat > 0.5 && camera.position.distanceToSquared(eyeP) < 0.5; }, get stick() { return C.film && !!goz.cubuk; }, /** Takılı kamera sürücüyü dışarıdan çeker (360); kazada da değişmez. */ get pole() { return chin && !!goz.cubuk; },
     /** Kayıt sürerken görünüm kaskın çenesindeki kameradır (game/kask-kayit.js): geniş mercek, siperliksiz. */
     get chin() { return chin; }, /** Takılı kameranın gözü (aksiyon-goz.js) ya da null: olağanı. */ set goz(v) { v ||= CENE; if (chin && live && !!v.cubuk !== !!goz.cubuk) cut = true; goz = v; }, set chin(v) { if (v && !chin) cut = true; /* filmin ilk karesi de çenedendir */ chin = v; },
     /** Baş hareketi (0..100; 50: olağan, 0: görüntü sallanmaz, yatmaz). */

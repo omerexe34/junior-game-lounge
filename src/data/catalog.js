@@ -1,5 +1,6 @@
-import { FACTORY, PARTS, fits, stockHub } from './parts.js';
-export { FACTORY, fits, partClass, sameModel } from './parts.js';
+import { FACTORY, PARTS, fits, stockHub, stockMech } from './parts.js';
+import { EXTRA_DEFAULTS, EXTRA_SLOTS, EXTRAS } from './ek.js';
+export { FACTORY, fits, partClass, sameModel, stockMech, whyNot } from './parts.js';
 
 /**
  * Oyundaki tüm bisiklet, parça ve ekipmanlar (boya ve bisiklet parçaları parts.js'te). Marka ve ürün adları uydurmadır, her dilde aynıdır (çevrilmez). Öteki sözler İngilizcedir, ekrana basan t() ile çevirir.
@@ -16,19 +17,24 @@ export const SLOTS = [
   { id: 'tires', name: 'Tyres', group: 'parca' },
   { id: 'rims', name: 'Rims', group: 'parca' },
   { id: 'hub', name: 'Rear hub', group: 'parca' },
+  { id: 'mech', name: 'Derailleur', group: 'parca' },
+  { id: 'chain', name: 'Chain', group: 'parca' },
   { id: 'bar', name: 'Handlebar', group: 'parca' },
   { id: 'grips', name: 'Grips', group: 'parca' },
   { id: 'saddle', name: 'Saddle', group: 'parca' },
   { id: 'pedals', name: 'Pedals', group: 'parca' },
+  ...EXTRA_SLOTS.filter(s => s.group === 'ek'),
   { id: 'helmet', name: 'Helmet', group: 'koruma' },
   { id: 'goggles', name: 'Goggles', group: 'koruma' },
   { id: 'camera', name: 'Camera|on the helmet', group: 'koruma' },
   { id: 'armor', name: 'Chest guard', group: 'koruma' },
   { id: 'pads', name: 'Knee pads', group: 'koruma' },
+  ...EXTRA_SLOTS.filter(s => s.group === 'koruma'),
   { id: 'jersey', name: 'Jersey', group: 'kiyafet' },
   { id: 'pants', name: 'Trousers', group: 'kiyafet' },
   { id: 'gloves', name: 'Gloves', group: 'kiyafet' },
   { id: 'shoes', name: 'Shoes', group: 'kiyafet' },
+  ...EXTRA_SLOTS.filter(s => s.group === 'kiyafet'),
 ];
 
 // geo: wheelR / wheelRr ön ve arka teker yarıçapı (lastik dahil, m; wheelRr yoksa ikisi aynı), wheelbase dingil mesafesi, hta kafa açısı (derece),
@@ -86,6 +92,7 @@ export const ITEMS = [
     { speed: 90, accel: 76, jump: 80, air: 76, susp: 94, agility: 76 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#1557f2', accent: '#17181c', fork: '#c9a03c', text: '#ffffff' }),
 
   ...PARTS,
+  ...EXTRAS,
 
   // hat: 'cap' siperli şapka (yoksa bere). motif: kask deseni 'dalga' | 'simsek' | 'yaris' (yoksa düz kuşak); brand: yandaki yazı
   // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; model: kaskın kalıbı (gear/kask.js, kaskb.js, kaskc.js); tones: bölge renkleri; guard: düşme toleransı katkısı
@@ -138,12 +145,16 @@ export const ITEMS = [
   { slot: 'goggles', id: 'go_turuncu', name: '99% Racecrew, Tangerine', price: 900, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#f3f3f0', arm: '#ff5a12', accent: '#17181c', lens: ['#ff3d14', '#ffc21a'], strap: ['#f3f3f0', '#17181c', '#ff5a12'] },
   { slot: 'goggles', id: 'go_limon', name: '99% Racecrew, Acid', price: 1000, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#17181c', arm: '#d8f21c', accent: '#17181c', lens: ['#12a66a', '#d6ee2a'], strap: ['#d8f21c', '#17181c', '#17181c'] },
   { slot: 'goggles', id: 'go_begonvil', name: '99% Racecrew, Blossom', price: 1100, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#2a1b46', arm: '#ff3d94', accent: '#19d3c5', lens: ['#e02a8a', '#7a3cff'], strap: ['#2a1b46', '#ffffff', '#ff3d94'] },
+  { slot: 'goggles', id: 'go_kor', name: '99% Racecrew, Ember', price: 1100, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#17181c', arm: '#f2621a', accent: '#f2621a', lens: ['#f04a10', '#ffb03a'], strap: ['#f2621a', '#17181c', '#17181c'] },
   { slot: 'goggles', id: 'go_duman', name: 'Knott Outlook, Smoke', price: 1200, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#1b1d21', arm: '#1b1d21', accent: '#ffd400', lens: ['#5d6670', '#c4ccd4'], strap: ['#1b1d21', '#f4f4f2', '#ffd400'] },
+  { slot: 'goggles', id: 'go_kara', name: 'Knott Outlook, Blackout', price: 1300, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#17181b', arm: '#17181b', accent: '#2b2e33', lens: ['#2b2f36', '#6d7680'], strap: ['#17181b', '#8d939b', '#33363c'] },
   { slot: 'goggles', id: 'go_buzul', name: 'Knott Outlook, Glacier', price: 1400, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#f2f4f5', arm: '#f2f4f5', accent: '#0fb5c9', lens: ['#1c9fd8', '#7ff0dc'], strap: ['#f2f4f5', '#0d3a63', '#0fb5c9'] },
   { slot: 'goggles', id: 'go_yanardag', name: 'Knott Outlook, Volcano', price: 1500, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#c4161f', arm: '#17181c', accent: '#ffffff', lens: ['#d8241c', '#ff9a2a'], strap: ['#c4161f', '#ffffff', '#17181c'] },
   { slot: 'goggles', id: 'go_acik', name: '99% Armeda, Clear', price: 1600, desc: 'Frameless clear lens', style: 'goggle', model: 'armeda', clear: true, frame: '#eef0f1', arm: '#eef0f1', accent: '#1450c8', lens: ['#dcebf0', '#ffffff'], strap: ['#eef0f1', '#1450c8', '#ff3b22'] },
   { slot: 'goggles', id: 'go_mavi', name: '99% Armeda, Ocean', price: 1700, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#1f6fe5', lens: ['#1668e0', '#18d6c0'], strap: ['#17181c', '#ffffff', '#1f6fe5'] },
   { slot: 'goggles', id: 'go_altin', name: '99% Armeda, Gold', price: 1900, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#e0a526', lens: ['#d9951a', '#fff0a0'], strap: ['#f3f2ec', '#17181c', '#e0a526'] },
+  { slot: 'goggles', id: 'go_gumus', name: '99% Armeda, Silver', price: 1900, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#f1f1ee', arm: '#f1f1ee', accent: '#aeb4ba', lens: ['#a9b3bd', '#f2f6f9'], strap: ['#f1f1ee', '#17181c', '#aeb4ba'] },
+  { slot: 'goggles', id: 'go_mor', name: '99% Armeda, Violet', price: 1900, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#1d1b26', arm: '#6a35d0', accent: '#b48cff', lens: ['#6a2be0', '#ff5ad0'], strap: ['#6a35d0', '#ffffff', '#1d1b26'] },
   { slot: 'goggles', id: 'go_alev', name: '99% Armeda, Ember', price: 2100, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#ff4a1c', arm: '#ff4a1c', accent: '#17181c', lens: ['#e8301a', '#b03cff'], strap: ['#ff4a1c', '#ffffff', '#17181c'] },
 
   // Aksiyon kameraları: yalnız tam kaska takılır, sürüşü değiştirmez (models/gear/aksiyon.js, game/kask-kayit.js). price: örnek alınan cihazın gerçek dolar fiyatı. colors: [gövde, ön yüz, mercek çerçevesi]; yazi: öndeki ad, alt: [yazı, x, y, boy] mm, yan: yandaki iki satır, halka: merceğin çevresindeki iki yazı
@@ -168,10 +179,17 @@ export const ITEMS = [
   { slot: 'armor', id: 'ar_zirh', name: 'Tam zırh', price: 7800, desc: 'Göğüs, sırt, omuz, dirsek', style: 'suit', guard: 32, colors: ['#17181a', '#c9ccd0'], level: 6 },
   { slot: 'armor', id: 'ar_zirh_beyaz', name: 'Tam zırh beyaz', price: 8200, desc: 'Göğüs, sırt, omuz, dirsek', style: 'suit', guard: 32, colors: ['#efece3', '#c8502b'], level: 6 },
 
-  { slot: 'pads', id: 'pa_yok', name: 'Dizliksiz', price: 0, style: 'none', guard: 0 },
-  { slot: 'pads', id: 'pa_yumusak', name: 'Yumuşak dizlik', price: 650, desc: 'Köpük dolgu', style: 'soft', guard: 6, colors: ['#23262b', '#4d535a'] },
-  { slot: 'pads', id: 'pa_sert', name: 'Uzun dizlik', price: 1900, desc: 'Diz ve kaval kemiği', style: 'hard', guard: 12, colors: ['#1a1c1f', '#d9532c'] },
-  { slot: 'pads', id: 'pa_beyaz', name: 'Uzun dizlik beyaz', price: 2000, desc: 'Diz ve kaval kemiği', style: 'hard', guard: 12, colors: ['#efece3', '#1773b8'] },
+  { slot: 'pads', id: 'pa_yok', name: 'No knee pads', price: 0, style: 'none', guard: 0 },
+  { slot: 'pads', id: 'pa_yumusak', name: 'Vulpa Trail Sleeve', price: 650, desc: 'Soft foam, light', style: 'soft', guard: 6, colors: ['#23262b', '#4d535a'] },
+  { slot: 'pads', id: 'pa_sert', name: 'Vulpa Long Guard Black', price: 1900, desc: 'Knee and shin plates', style: 'hard', guard: 12, colors: ['#1a1c1f', '#d9532c'] },
+  { slot: 'pads', id: 'pa_beyaz', name: 'Vulpa Long Guard White', price: 2000, desc: 'Knee and shin plates', style: 'hard', guard: 12, colors: ['#efece3', '#1773b8'] },
+  // elbow: dirseklik de gelir, kolun üstüne takılır
+  { slot: 'pads', id: 'pa_vk_siyah', name: 'Vulpa Enduro Set Black', price: 2500, desc: 'Knees, shins and elbows', style: 'hard', elbow: true, guard: 14, colors: ['#17181b', '#3a3e45'] },
+  { slot: 'pads', id: 'pa_vk_gumus', name: 'Vulpa Enduro Set White Silver', price: 2500, desc: 'Knees, shins and elbows', style: 'hard', elbow: true, guard: 14, colors: ['#f1f1ee', '#aeb4ba'] },
+  { slot: 'pads', id: 'pa_vk_kor', name: 'Vulpa Enduro Set Orange', price: 2500, desc: 'Knees, shins and elbows', style: 'hard', elbow: true, guard: 14, colors: ['#f2621a', '#17181b'] },
+  { slot: 'pads', id: 'pa_vk_mavi', name: 'Vulpa Enduro Set Blue', price: 2500, desc: 'Knees, shins and elbows', style: 'hard', elbow: true, guard: 14, colors: ['#1f62d8', '#f1f1ee'] },
+  { slot: 'pads', id: 'pa_vk_limon', name: 'Vulpa Enduro Set Lime', price: 2500, desc: 'Knees, shins and elbows', style: 'hard', elbow: true, guard: 14, colors: ['#17181b', '#b4e61e'] },
+  { slot: 'pads', id: 'pa_vk_mor', name: 'Vulpa Enduro Set Violet', price: 2500, desc: 'Knees, shins and elbows', style: 'hard', elbow: true, guard: 14, colors: ['#6a35d0', '#17181b'] },
 
   // pattern: 'plain' | 'raglan' | 'stripe' | 'fade' | 'block' | 'logo'; sleeve 'short'|'long'; print: göğüs yazısı, no: sırt numarası (yoksa STEPDOWN / 34)
   // Oyuncu ekranda hep sırtından görünür: bedava forma da kasabanın taş ve sıva renklerinden (#b9b3a4 dolayı) uzak iki büyük renk taşır.
@@ -188,6 +206,14 @@ export const ITEMS = [
   { slot: 'jersey', id: 'je_emaye', name: 'Enamel jersey', price: 1500, sleeve: 'long', pattern: 'logo', print: 'COAST', no: '48', colors: ['#1747a6', '#fbf7ee'] },
   { slot: 'jersey', id: 'je_junior', name: 'Stepdown jersey', price: 2200, sleeve: 'long', pattern: 'logo', colors: ['#f2c230', '#17181a'], level: 3 },
   { slot: 'jersey', id: 'je_siyah', name: 'Midnight jersey', price: 1500, sleeve: 'long', pattern: 'logo', colors: ['#1a1c20', '#e9e2d0'] },
+  { slot: 'jersey', id: 'je_at_siyah', name: 'Rox Attack Blackout', price: 1700, sleeve: 'long', pattern: 'atak', no: '13', colors: ['#17181b', '#2b2e34'], accent: '#50555d' },
+  { slot: 'jersey', id: 'je_at_gumus', name: 'Rox Attack White Silver', price: 1700, sleeve: 'long', pattern: 'atak', no: '01', colors: ['#f1f1ee', '#b3b8bd'], accent: '#17181b' },
+  { slot: 'jersey', id: 'je_at_kor', name: 'Rox Attack Orange', price: 1700, sleeve: 'long', pattern: 'atak', no: '27', colors: ['#f2621a', '#17181b'], accent: '#f1f1ee' },
+  { slot: 'jersey', id: 'je_at_limon', name: 'Rox Attack Lime', price: 1700, sleeve: 'long', pattern: 'atak', no: '55', colors: ['#17181b', '#b4e61e'], accent: '#f1f1ee' },
+  { slot: 'jersey', id: 'je_co_mavi', name: '99% Core Blue', price: 1500, sleeve: 'long', pattern: 'cevron', no: '22', colors: ['#1f62d8', '#10203f'] },
+  { slot: 'jersey', id: 'je_co_mor', name: '99% Core Violet', price: 1500, sleeve: 'long', pattern: 'cevron', no: '88', colors: ['#6a35d0', '#1a1524'] },
+  { slot: 'jersey', id: 'je_co_kor', name: '99% Core Orange Tee', price: 900, sleeve: 'short', pattern: 'cevron', no: '27', colors: ['#f2621a', '#17181b'] },
+  { slot: 'jersey', id: 'je_co_siyah', name: '99% Core Black Tee', price: 900, sleeve: 'short', pattern: 'cevron', no: '13', colors: ['#17181b', '#3a3e45'] },
 
   { slot: 'pants', id: 'pt_junior', name: 'Striped shorts', price: 0, style: 'short', stripe: true, colors: ['#1c2a47', '#ff6a1f'] },
   { slot: 'pants', id: 'pt_kot', name: 'Jeans', price: 0, style: 'jean', colors: ['#4a648a', '#384d6c'] },
@@ -199,19 +225,50 @@ export const ITEMS = [
   { slot: 'pants', id: 'pt_beyaz', name: 'White DH trousers', price: 1700, style: 'dh', colors: ['#ece8dd', '#1773b8'] },
   { slot: 'pants', id: 'pt_mavi', name: 'Blue DH trousers', price: 1700, style: 'dh', colors: ['#1a4590', '#fbf7ee'] },
   { slot: 'pants', id: 'pt_gri', name: 'Grey DH trousers', price: 1700, style: 'dh', colors: ['#7b7f80', '#17181a'] },
+  // cut: aynı kalıbın öteki boyası (pantolon.js STYLE)
+  { slot: 'pants', id: 'pt_at_siyah', name: 'Rox Attack Pants Black', price: 1900, style: 'dh', cut: 'atak', colors: ['#17181b', '#2b2e34'], accent: '#50555d' },
+  { slot: 'pants', id: 'pt_at_gumus', name: 'Rox Attack Pants White Silver', price: 1900, style: 'dh', cut: 'atak', colors: ['#f1f1ee', '#b3b8bd'], accent: '#17181b' },
+  { slot: 'pants', id: 'pt_at_kor', name: 'Rox Attack Pants Orange', price: 1900, style: 'dh', cut: 'atak', colors: ['#f2621a', '#17181b'], accent: '#f1f1ee' },
+  { slot: 'pants', id: 'pt_at_limon', name: 'Rox Attack Pants Lime', price: 1900, style: 'dh', cut: 'atak', colors: ['#17181b', '#b4e61e'], accent: '#f1f1ee' },
+  { slot: 'pants', id: 'pt_at_mavi', name: '99% Core Pants Blue', price: 1900, style: 'dh', cut: 'atak', colors: ['#1f62d8', '#10203f'], accent: '#f1f1ee', print: ['99%', 'CORE'] },
+  { slot: 'pants', id: 'pt_at_mor', name: '99% Core Pants Violet', price: 1900, style: 'dh', cut: 'atak', colors: ['#6a35d0', '#1a1524'], accent: '#f1f1ee', print: ['99%', 'CORE'] },
 
   { slot: 'gloves', id: 'gl_yok', name: 'No gloves', price: 0, style: 'none' },
-  { slot: 'gloves', id: 'gl_siyah', name: 'Rox Warden Black', price: 250, style: 'glove', colors: ['#1c1e21', '#6a6f76'] },
-  { slot: 'gloves', id: 'gl_kor', name: 'Rox Warden Ember', price: 400, style: 'glove', colors: ['#d9532c', '#1c1e21'] },
-  { slot: 'gloves', id: 'gl_beyaz', name: 'ODE Palm White', price: 400, style: 'glove', colors: ['#f0ede4', '#1773b8'] },
-  { slot: 'gloves', id: 'gl_mavi', name: 'ODE Palm Teal', price: 400, style: 'glove', colors: ['#12a0a8', '#17181a'] },
+  // model: yapısı (src/models/gear/eldiven.js); colors [el sırtı, vurgu, plaka ya da lastik], ink yazının rengi, yazi: el sırtındaki iki söz, carbon: karbon plakalı
+  { slot: 'gloves', id: 'gl_siyah', name: 'Rox Warden Black', price: 250, desc: 'Knuckle pads, wide strap', style: 'glove', model: 'warden', colors: ['#1c1e21', '#6a6f76'] },
+  { slot: 'gloves', id: 'gl_kor', name: 'Rox Warden Ember', price: 400, desc: 'Knuckle pads, wide strap', style: 'glove', model: 'warden', colors: ['#d9532c', '#1c1e21'] },
+  { slot: 'gloves', id: 'gl_beyaz', name: 'ODE Palm White', price: 400, desc: 'Thin race glove, no strap', style: 'glove', model: 'ince', colors: ['#f0ede4', '#1773b8'], yazi: ['ODE', 'PALM'] },
+  { slot: 'gloves', id: 'gl_mavi', name: 'ODE Palm Teal', price: 400, desc: 'Thin race glove, no strap', style: 'glove', model: 'ince', colors: ['#12a0a8', '#17181a'], yazi: ['ODE', 'PALM'] },
+  { slot: 'gloves', id: 'gl_rl_siyah', name: '99% Ridelite Black', price: 430, desc: 'Thin race glove, no strap', style: 'glove', model: 'ince', colors: ['#17181b', '#2b2e33'], ink: '#f1f1ee' },
+  { slot: 'gloves', id: 'gl_rl_gumus', name: '99% Ridelite White Silver', price: 450, desc: 'Thin race glove, no strap', style: 'glove', model: 'ince', colors: ['#f1f1ee', '#aab0b6'], ink: '#17181b' },
+  { slot: 'gloves', id: 'gl_rl_mor', name: '99% Ridelite Violet', price: 450, desc: 'Thin race glove, no strap', style: 'glove', model: 'ince', colors: ['#6a35d0', '#1a1524'], ink: '#f1f1ee' },
+  { slot: 'gloves', id: 'gl_br_siyah', name: '99% Brisker Black', price: 560, desc: 'Warm, covers the wrist', style: 'glove', model: 'kis', colors: ['#1f2125', '#3a3e45', '#d6dadd'] },
+  { slot: 'gloves', id: 'gl_br_kor', name: '99% Brisker Orange', price: 580, desc: 'Warm, covers the wrist', style: 'glove', model: 'kis', colors: ['#f2621a', '#1b1c20', '#17181b'] },
+  { slot: 'gloves', id: 'gl_gp_mavi', name: 'Vulpa Gelpad Blue', price: 620, desc: 'Padded back, gel palm', style: 'glove', model: 'dolgu', colors: ['#1d5fd0', '#14213a', '#f1f1ee'] },
+  { slot: 'gloves', id: 'gl_gp_mor', name: 'Vulpa Gelpad Violet', price: 620, desc: 'Padded back, gel palm', style: 'glove', model: 'dolgu', colors: ['#1d1b26', '#6f3fd0', '#8a5cf0'] },
+  { slot: 'gloves', id: 'gl_am_mavi', name: 'LT Design Airmesh Blue', price: 680, desc: 'Mesh back, cool on climbs', style: 'glove', model: 'file', colors: ['#1f74e6', '#12151c', '#f1f1ee'] },
+  { slot: 'gloves', id: 'gl_am_gri', name: 'LT Design Airmesh Grey Red', price: 680, desc: 'Mesh back, cool on climbs', style: 'glove', model: 'file', colors: ['#8d9298', '#1a1b1f', '#e02424'] },
+  { slot: 'gloves', id: 'gl_am_limon', name: 'LT Design Airmesh Lime', price: 700, desc: 'Mesh back, cool on climbs', style: 'glove', model: 'file', colors: ['#1a1c1f', '#b4e61e', '#b4e61e'] },
+  { slot: 'gloves', id: 'gl_rt_sari', name: 'Knott Retro 83 Yellow', price: 720, desc: 'Rubber fins from the eighties', style: 'glove', model: 'retro', colors: ['#f4d21c', '#1c4fc4', '#17181b'] },
+  { slot: 'gloves', id: 'gl_rt_beyaz', name: 'Knott Retro 83 White Red', price: 720, desc: 'Rubber fins from the eighties', style: 'glove', model: 'retro', colors: ['#f1efe6', '#d02020', '#1b3f9c'] },
+  { slot: 'gloves', id: 'gl_df_siyah', name: 'Rox Defendor Black', price: 950, desc: 'Hard knuckles and fingers', style: 'glove', model: 'zirh', colors: ['#1b1c1f', '#33363c', '#26282c'] },
+  { slot: 'gloves', id: 'gl_df_kor', name: 'Rox Defendor Orange', price: 950, desc: 'Hard knuckles and fingers', style: 'glove', model: 'zirh', colors: ['#f2621a', '#17181b', '#17181b'] },
+  { slot: 'gloves', id: 'gl_df_beyaz', name: 'Rox Defendor White Silver', price: 980, desc: 'Hard knuckles and fingers', style: 'glove', model: 'zirh', colors: ['#f1f1ee', '#b3b8bd', '#c3c8cd'] },
+  { slot: 'gloves', id: 'gl_df_limon', name: 'Rox Defendor Lime', price: 980, desc: 'Hard knuckles and fingers', style: 'glove', model: 'zirh', colors: ['#b4e61e', '#17181b', '#17181b'] },
+  { slot: 'gloves', id: 'gl_df_karbon', name: 'Rox Defendor Carbon', price: 1300, desc: 'Hard knuckles and fingers', style: 'glove', model: 'zirh', colors: ['#1b1c1f', '#c9a227', '#17181a'], carbon: true },
 
-  { slot: 'shoes', id: 'sh_spor', name: 'Spor ayakkabı', price: 0, desc: 'Pedalda kayar', grip: 40, colors: ['#e2481f', '#fbf3e2'] },
-  { slot: 'shoes', id: 'sh_bez', name: 'Bez ayakkabı', price: 350, grip: 52, desc: 'Pedalda biraz kayar', colors: ['#c8502b', '#f4efe2'] },
-  { slot: 'shoes', id: 'sh_flat', name: 'Düz taban', price: 900, grip: 70, desc: 'Pedala yapışır', colors: ['#22252a', '#b98a55'] },
-  { slot: 'shoes', id: 'sh_flat_deniz', name: 'Düz taban mavi', price: 1000, grip: 71, desc: 'Pedala yapışır', colors: ['#1c6f8c', '#f0e6d0'] },
-  { slot: 'shoes', id: 'sh_dh', name: 'Bilekli siyah', price: 2100, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#17181a', '#d9532c'], level: 4 },
-  { slot: 'shoes', id: 'sh_dh_beyaz', name: 'Bilekli beyaz', price: 2300, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#ece8dd', '#1747a6'], level: 4 },
+  { slot: 'shoes', id: 'sh_spor', name: 'Street Sneakers', price: 0, desc: 'Slips on the pedal', grip: 40, colors: ['#e2481f', '#fbf3e2'] },
+  { slot: 'shoes', id: 'sh_bez', name: 'Canvas Sneakers', price: 350, grip: 52, desc: 'Slips a little', colors: ['#c8502b', '#f4efe2'] },
+  { slot: 'shoes', id: 'sh_flat', name: 'Nine Ten Sleuth Black', price: 900, grip: 70, desc: 'Sticks to the pedal', colors: ['#22252a', '#b98a55'] },
+  { slot: 'shoes', id: 'sh_flat_deniz', name: 'Nine Ten Sleuth Teal', price: 1000, grip: 71, desc: 'Sticks to the pedal', colors: ['#1c6f8c', '#f0e6d0'] },
+  { slot: 'shoes', id: 'sh_nt_mavi', name: 'Nine Ten Freeride Blue', price: 1050, grip: 72, desc: 'Sticks to the pedal', model: 'flat', colors: ['#1f62d8', '#f1f1ee'] },
+  { slot: 'shoes', id: 'sh_nt_limon', name: 'Nine Ten Freeride Lime', price: 1050, grip: 72, desc: 'Sticks to the pedal', model: 'flat', colors: ['#17181b', '#b4e61e'] },
+  { slot: 'shoes', id: 'sh_nt_mor', name: 'Nine Ten Freeride Violet', price: 1050, grip: 72, desc: 'Sticks to the pedal', model: 'flat', colors: ['#6a35d0', '#f1f1ee'] },
+  { slot: 'shoes', id: 'sh_dh', name: 'Nine Ten High Top Black', price: 2100, grip: 90, desc: 'High ankle, sticks to pedals', colors: ['#17181a', '#d9532c'], level: 4 },
+  { slot: 'shoes', id: 'sh_dh_beyaz', name: 'Nine Ten High Top White', price: 2300, grip: 90, desc: 'High ankle, sticks to pedals', colors: ['#ece8dd', '#1747a6'], level: 4 },
+  { slot: 'shoes', id: 'sh_im_siyah', name: 'Nine Ten Impactor Blackout', price: 2400, grip: 91, desc: 'High ankle, sticks to pedals', model: 'dh', colors: ['#17181b', '#3a3e45'] },
+  { slot: 'shoes', id: 'sh_im_gumus', name: 'Nine Ten Impactor White Silver', price: 2400, grip: 91, desc: 'High ankle, sticks to pedals', model: 'dh', colors: ['#f1f1ee', '#aeb4ba'] },
+  { slot: 'shoes', id: 'sh_im_kor', name: 'Nine Ten Impactor Orange', price: 2400, grip: 91, desc: 'High ankle, sticks to pedals', model: 'dh', colors: ['#17181b', '#f2621a'] },
 ];
 /** Okunaklı fiyat: 100'ün altında beşer, 1.000'in altında onar, yukarısında ellişer; hiçbir şey 5 Coin'den ucuz olmaz. */
 export const tidy = p => { const step = p < 100 ? 5 : p < 1000 ? 10 : 50; return Math.max(5, Math.round(p / step) * step); };
@@ -220,16 +277,16 @@ export const tidy = p => { const step = p < 100 ? 5 : p < 1000 ? 10 : 50; return
  * ucuzları bisikletler gibi bilerek gerçeğin altındadır. Seviye kilidi yalnız ustalık renklerinde kalır, gerisinde kilit fiyattır (docs/devir/gorev-ekonomi.md).
  */
 const SCALE = {
-  fork: [-15, 150], shock: [-95, 165], brakes: [-65, 83], rotor: [-8, 62], tires: [17, 37], rims: [-75, 200], hub: [2, 114], bar: [-9, 64], grips: [25, 0], saddle: [-5, 78], pedals: [3, 85], paint: [0, 50], paint2: [0, 40],
-  helmet: [10, 42], goggles: [-28, 70], camera: [0, 1000], armor: [0, 37], pads: [0, 40], jersey: [5, 28], pants: [0, 65], gloves: [0, 60], shoes: [12, 65],
+  fork: [-15, 150], shock: [-95, 165], brakes: [-65, 83], rotor: [-8, 62], tires: [17, 37], rims: [-75, 200], hub: [2, 114], bar: [-9, 64], grips: [25, 0], saddle: [-5, 78], pedals: [3, 85], mech: [0, 1000], chain: [0, 1000], paint: [0, 50], paint2: [0, 40],
+  helmet: [10, 42], goggles: [-28, 70], camera: [0, 1000], armor: [0, 37], pads: [0, 40], jersey: [5, 28], pants: [0, 65], gloves: [0, 60], shoes: [12, 65], ...Object.fromEntries(EXTRA_SLOTS.map(s => [s.id, [0, 1000]])),
 }, RANK = new Set(['paint', 'jersey']);
 for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot]; if (i.price) i.price = tidy(a + b * i.price / 1000); if (!RANK.has(i.slot)) delete i.level; }
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 /** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
-export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', camera: 'ca_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
+export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', camera: 'ca_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor', ...EXTRA_DEFAULTS };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
-export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', camera: 'ca_yok', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
+export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', camera: 'ca_yok', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz', ...EXTRA_DEFAULTS };
 
 /** Bisikletin fabrikadan gelen freni, lastiği ya da göbeği; öteki yuvalarda fabrika parçasının kendisi. */
 export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || (slot === 'hub' ? stockHub(bike) : FACTORY[slot])];
@@ -252,7 +309,7 @@ export function deriveStats(l) {
   const g = s => worn(l, s), b = g('bike').stats, t = g('tires'), r = {
     speed: b.speed * 0.85 + t.roll * 0.15, accel: b.accel, jump: b.jump, air: b.air, susp: b.susp, agility: b.agility,
     brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, wet: t.wet || 0, calm: 0,
-    guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0)) * 100 / 78,
+    guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0) + (g('neck').guard || 0)) * 100 / 78,
   };
-  for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } return r;
+  for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } if (g('mech').add) { const own = stockMech(g('bike')); for (const k in own) if (k in r) r[k] -= own[k]; } return r; // bisikletin sayılarında fabrika aktarıcısı zaten vardır
 }

@@ -69,11 +69,11 @@ export const buildWheel = (R, opt) => finish(wheelSteps(R, opt));
 /** Telin yarıçapı (m), 2. düzeyde. Ekranda pikselden dar kaldığı yerde lite-model.js onu kalınlaştırır. */
 export const SPOKE = 0.0011;
 /** Aynısı, üreteç olarak: diş dizilimi uzun sürer, arada durabilir. tire: { knob, tread? }. */
-export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0, bold = false, tag = false, tagLen = 0.017, label = false }) {
+export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0, bold = false, tag = false, tagLen = 0.017, label = false, deep = 0, decal = false }) {
   const s = new Soup(), kind = TREADS[treadOf(tire.tread || tire.knob)], half = HALF(kind), rim = R - TIRE_H, set = (m, ao = 1) => { s.mat = ids[m]; s.ao = ao; }, L = (...v) => v[level], blocks = level < 2 || (level === 2 && kind.depth > 0.003);
   tyre(s, set, { R, kind, half, blocks, seed, wall: level < 3 ? art.wall : null, N: L(112, 72, 48, 36), nB: L(7, 5, 3, 3), nW: L(8, 6, 3, 2), level, whole: tire.whole }); yield;
   if (blocks) yield* knobs(s, set, { R, kind, half, seed, level });
-  rimSpokes(s, set, { rim, hub, seed, art: level < 3 ? art.rim : null, level, L, bold, tag, tagLen, label: label && level < 3 && art.rim }); return s;
+  rimSpokes(s, set, { rim, hub, seed, art: level < 3 ? art.rim : null, level, L, bold, tag, tagLen, label: label && level < 3 && art.rim, deep, decal }); return s;
 }
 
 function tyre(s, set, { R, kind, half, blocks, seed, wall, N, nB, nW, level, whole }) {
@@ -121,11 +121,13 @@ function* knobs(s, set, { R, kind, half, seed, level }) {
   for (let i = 0; i < count; i++) { slice(i); if (i % 14 === 13) yield; }
 }
 
-function rimSpokes(s, set, { rim, hub, seed, art, level, L, bold, tag, tagLen, label }) {
-  const w = 0.0172, D = rim - 0.0205, seg = L(96, 60, 40, 24), prof = e => (level < 2
-    ? [[e * (w - 0.0030), rim + 0.0052, -e * 0.6, 0.8, 0.5], [e * (w - 0.0004), rim + 0.0056, e * 0.5, 0.86, 0.8], [e * w, rim + 0.0044, e * 0.97, 0.2, 0.9], [e * w, rim - 0.0042, e * 0.98, -0.18, 1], [e * (w - 0.0030), rim - 0.0110, e * 0.90, -0.43, 1], [e * 0.0085, D + 0.0014, e * 0.62, -0.78, 1], [e * 0.0052, D, e * 0.22, -0.975, 1], [0, D - 0.0002, 0, -1, 1]]
-    : [[e * (w - 0.0060), rim + 0.0054, e * 0.2, 0.98, 0.6], [e * w, rim + 0.002, e, 0, 0.95], [e * (w - 0.0016), rim - 0.0085, e * 0.93, -0.36, 1], [0, D, e * 0.1, -0.99, 1]]);
-  set('rim'); for (const e of [1, -1]) { const p = prof(e); if (art && !label) for (const h of [0, 1]) half2(s, p, seg / 2, seed - 0.8 * e + h * Math.PI, (k, a) => [art[0] + (art[2] - art[0]) * (e > 0 ? a : 1 - a), art[1] + (art[3] - art[1]) * Math.max(0, Math.min(1, (p[k][1] - (rim - 0.0118)) / 0.0105))]); else s.lathe(p, seg, { a0: seed }); }
+function rimSpokes(s, set, { rim, hub, seed, art, level, L, bold, tag, tagLen, label, deep, decal }) {
+  const w = 0.0172, D = rim - 0.0205 - deep, seg = L(96, 60, 40, 24), prof = e => (level < 2
+    ? [[e * (w - 0.0030), rim + 0.0052, -e * 0.6, 0.8, 0.5], [e * (w - 0.0004), rim + 0.0056, e * 0.5, 0.86, 0.8], [e * w, rim + 0.0044, e * 0.97, 0.2, 0.9], [e * w, rim - 0.0042, e * 0.98, -0.18, 1], [e * (w - 0.0030), rim - 0.0110 - deep * 0.55, e * (0.90 + deep * 5), -0.43 + deep * 14, 1], [e * 0.0085, D + 0.0014, e * 0.62, -0.78, 1], [e * 0.0052, D, e * 0.22, -0.975, 1], [0, D - 0.0002, 0, -1, 1]]
+    : [[e * (w - 0.0060), rim + 0.0054, e * 0.2, 0.98, 0.6], [e * w, rim + 0.002, e, 0, 0.95], [e * (w - 0.0016), rim - 0.0085 - deep * 0.55, e * 0.93, -0.36, 1], ...(deep ? [[e * 0.0085, D + 0.002, e * 0.7, -0.7, 1]] : []), [0, D, e * 0.1, -0.99, 1]]);
+  set('rim'); if (decal && art) for (const e of [1, -1]) { // dükkân jantı: yazı derin yanağın bütün boyuna yayılır, yarım turda bir okunur (livery.js rimDecal)
+    const p = prof(e), low = rim - 0.0118 - deep * 0.72, all = 0.0105 + deep * 0.72; for (const h of [0, 1]) half2(s, p, seg / 2, seed - 0.8 * e + h * Math.PI, (k, a) => [art[0] + (art[2] - art[0]) * (e > 0 ? a : 1 - a), art[1] + (art[3] - art[1]) * Math.max(0, Math.min(1, (p[k][1] - low) / all))]);
+  } else for (const e of [1, -1]) { const p = prof(e); if (art && !label) for (const h of [0, 1]) half2(s, p, seg / 2, seed - 0.8 * e + h * Math.PI, (k, a) => [art[0] + (art[2] - art[0]) * (e > 0 ? a : 1 - a), art[1] + (art[3] - art[1]) * Math.max(0, Math.min(1, (p[k][1] - (rim - 0.0118)) / 0.0105))]); else s.lathe(p, seg, { a0: seed }); }
   if (label) for (const e of [1, -1]) for (const [at, half, u0, u1] of [[0, tagLen / rim, 0.5, 1], [Math.PI, 0.155, 0, 0.5]]) { // baskılı iki yama: sibopta künye, tam karşısında jantın adı; ikisinin de başı göbeğe bakar
     const p = prof(e).slice(...(level < 2 ? [2, 6] : [1, 4])).map(([x, r, nx, nr]) => [x + e * (level < 2 ? 0.0004 : 0.0013), r - (level < 2 ? 0.0002 : 0.0009), nx, nr, 1]), y0 = p.at(-1)[1], y1 = p[0][1];
     half2(s, p, L(12, 8, 6), seed + VALVE + at - half, (k, a) => { const u = e > 0 ? a : 1 - a, v = (p[k][1] - y0) / (y1 - y0), U = art[0] + (art[2] - art[0]) * (u0 + (u1 - u0) * (1 - u)); return [U, art[1] + (art[3] - art[1]) * (1 - v)]; }, 2 * half);

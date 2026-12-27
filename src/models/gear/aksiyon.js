@@ -93,7 +93,7 @@ function kur(ad, level) {
     const yc = y0 + H * ct + d / 2 * st, zc = z0 - H * st + d / 2 * ct, yb = (by - yc) / ct + 2, a = yc + yb * ct - d / 2 * st, b = zc - yb * st - d / 2 * ct, boy = Math.max(6, (b - zy(0, Math.min(T.y1, a / 1000)) * 1000) / ct + 6); const govde = ard(yer(0, yc, zc), egX(-TILT));
     if (level < 3) k.ic(govde, () => miknatis(k, K, level, yb, boy)); k.ic(govde, () => cihaz(k, model, level)); return k.bitir();
   }
-  const O = oturus(T, tepe), c = Math.cos(O.eg), s = Math.sin(O.eg), bas = ard(YUZ, yer(0, O.yo, O.zo), egX(O.eg)); let MZ = MZ0, my, mz; const mentese = () => { my = O.yo + MY * c - MZ * s; mz = O.zo + MY * s + MZ * c; }; mentese();
+  const O = oturus(T, tepe), c = Math.cos(O.eg), s = Math.sin(O.eg), bas = ard(YUZ, yer(0, O.yo, O.zo), egX(O.eg)); let MZ = tepe ? MZ0 - 6 : MZ0, my, mz; /* tepedeki kısa durur: kask, ayak ve uzun cihaz köşe düzeninin 2 metresine rahat sığsın */ const mentese = () => { my = O.yo + MY * c - MZ * s; mz = O.zo + MY * s + MZ * c; }; mentese();
   if (!tepe) for (let n = 0; n < 40; n++) { // çenesi öne çıkan kaskta kol uzar: gövde kabuğa da tokaya da değmez
     const y0 = my + 9.5 * ct - (d / 2 - 1.5) * st, z0 = mz - 9.5 * st - (d / 2 - 1.5) * ct; let az = ara(y0, z0); for (const Y of [-TY, 0, TY]) { const y = O.yo + Y * c - 6.6 * s, z = O.zo + Y * s + 6.6 * c, v = (y - y0) / ct; if (v > -4 && v < h) az = Math.min(az, z0 - v * st - z + 2.5); } if (az >= 4) break; MZ += Math.max(0.5, 4 - az); mentese();
   }
