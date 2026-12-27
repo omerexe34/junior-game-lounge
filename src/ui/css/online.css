@@ -378,3 +378,16 @@
   .cbos { grid-template: repeat(4, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
   .ctek { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
 }
+
+/* Filmin hazırlanması ve ne ineceği (telefon-galeri.js) */
+.ctam { display: flex; flex-direction: column; gap: .2rem; padding: 0 1.25rem 1rem; font-size: var(--y2); line-height: 1.3; }
+.ctam b { font: 700 var(--d1)/1 var(--iri); color: var(--sari); }
+.ctam span { color: #b4c0ca; }
+.chazir { display: flex; flex-direction: column; gap: .7rem; margin-top: auto; padding: 0; }
+.chazir > b { padding: 0 1.25rem; font: 700 var(--d2)/1.05 var(--iri); }
+.csayi { display: flex; flex-direction: column; gap: .2rem; padding: 0 1.25rem .4rem; font: 700 var(--d3)/1 var(--iri); }
+.ckalan { font: 600 var(--y2)/1.3 var(--yazi); color: #b4c0ca; }
+.chazir .btn + .btn { margin-top: -.7rem; }
+.chazir .btn:last-child { padding-bottom: calc(.6rem + var(--sb)); }
+.cdolu { display: block; height: .6rem; background: #ffffff33; }
+.cdolu i { display: block; height: 100%; background: var(--sari); transform: scaleX(0); transform-origin: 0 50%; }

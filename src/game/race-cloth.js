@@ -23,7 +23,7 @@ export function raceCloth(list, art, mat, range) {
       const dx = Math.sin(yaw), dz = Math.cos(yaw); cloth(S, 9, 1, (s, t) => { const k = w * (1 - 0.55 * s); return [x + dx * l * s * (1 - 0.1 * s), y - l * 0.2 * s * s - (1 - t) * k - (w - k) / 2, z + dz * l * s * (1 - 0.1 * s), 0.05 + 0.75 * s ** 1.3]; }, () => [wu, wv], [-dz, dx], x + z, 0, color); return [x + dx * l / 2, y - 0.5, z + dz * l / 2, l / 2 + 0.8];
     },
   };
-  for (const o of list) { const a = S.i.length, [x, y, z, size] = DRAW[o.t](o); items.push({ x, y, z, size, a, b: S.i.length, far2: o.far ? o.far * o.far : 0 }); }
+  S.born = -9; for (const o of list) { const a = S.i.length, [x, y, z, size] = DRAW[o.t](o); items.push({ x, y, z, size, a, b: S.i.length, far2: o.far ? o.far * o.far : 0 }); } // born: kalıcıdır, oyun açılırken yerden dikilmez
   const mesh = new Mesh(S.geometry(), mat); mesh.name = 'yaris-bezleri'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; const near = new NearIndex(mesh, items, S.i, range);
   return { mesh, update: (x, z, sight, turned) => near.update(x, z, sight, turned) };
 }

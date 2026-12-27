@@ -263,7 +263,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     if (pmrem && (gap > 2.5 || (gap > 0.3 && shift > 0.02) || Math.abs(dull - envDull) > 0.24 || dull !== envDull && !(dull % 1))) { skyNow.forEach((q, i) => envSky[i].copy(q)); envDull = dull; bakeEnv(); }
   };
 
-  const X = new THREE.Vector3(), Y = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), c = new THREE.Vector3(), fwd = new THREE.Vector3();
+  const X = new THREE.Vector3(), Y = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), c = new THREE.Vector3(), fwd = new THREE.Vector3(), _at = new THREE.Vector3(), _dir = new THREE.Vector3();
   /** Gölge kamerasını hedefe oturtur; hedef, ışık düzleminde tam doku adımına yuvarlanır. */
   const aim = (l, d, at, half) => {
     X.crossVectors(UP, d).normalize(); Y.crossVectors(d, X); const tx = half * 2 / l.shadow.mapSize.x, a = Math.round(at.dot(X) / tx) * tx, b = Math.round(at.dot(Y) / tx) * tx, z = Math.round(at.dot(d));
@@ -306,6 +306,11 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     setWeather({ cloud, wet, rain }) {
       const c = cloud < 0.005 ? 0 : cloud > 0.995 ? 1 : Math.round(cloud * 100) / 100; if (c !== gloom) { gloom = c; U.uBulut.value = Math.max(puffs, c); applyHour(); }
       const W = S.uWet.value; W.x = wet; W.y = rain; PK[AT.wet * 4 + 3] = wet; PK[AT.rain * 4 + 3] = rain;
+    },
+    /** Filmin izi için (game/film-iz.js) hava ve far, f'nin i. yerinden: AIR sayı. Geri yazarken aynı sıra. */
+    air(f, i, back = false) {
+      const B = S.uBeam.value, D = S.uBeamD.value, W = S.uWet.value; if (!back) { f[i] = gloom; f[i + 1] = W.x; f[i + 2] = W.y; B.toArray(f, i + 3); D.toArray(f, i + 7); return; }
+      this.setWeather({ cloud: f[i], wet: f[i + 1], rain: f[i + 2] }); _at.fromArray(f, i + 3); _dir.fromArray(f, i + 7); if (_dir.lengthSq() > 0) _dir.normalize(); this.setBeam(_at, _dir, night > 0.01 ? f[i + 6] / night : 0);
     },
     update(dt, view) {
       S.uTime.value = (S.uTime.value + dt) % 7200; U.uCloudT.value += dt; lit?.update();

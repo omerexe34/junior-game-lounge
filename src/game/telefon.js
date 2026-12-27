@@ -23,17 +23,17 @@ export const READ = {
 /** Hızını söylemeyenin hızı yerinden çıkarılır. */
 function move(o, x, y, z, dt) { if (dt > 0) { const k = 1 - Math.exp(-8 * dt); o.vx += (clamp((x - o.x) / dt, -9, 9) - o.vx) * k; o.vy += (clamp((y - o.y) / dt, -9, 9) - o.vy) * k; o.vz += (clamp((z - o.z) / dt, -9, 9) - o.vz) * k; } else o.vx = o.vy = o.vz = 0; o.x = x; o.y = y; o.z = z; }
 
-export function createTelefon({ scene, camera, ground, world, sight, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, sound, draw, grain = () => 1, others, friends, moveTo, place }) {
+export function createTelefon({ scene, camera, ground, world, sight, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, sound, track = null, finish = null, draw, grain = () => 1, others, friends, moveTo, place }) {
   const eye = createEye(), look = createLook(), f = { k: 0.001, low: 0.001, self: 0.001, pitch: 0.001, in: 0 }, mesh = createPhone(avatar.bike.lite); avatar.rider.group.add(mesh); avatar.tel = { f, mesh };
   const stunt = createStunt({ ground, world, sight }), target = thing(), near = thing(), probe = thing(), at = new THREE.Vector3(), was = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), rect = {}, col = {};
   let phase = 'off', t = 0, following = false, seen = false, near0 = false, scan = 0, high = HIGH, reach = REACH, kind = 'photo', rode = false, wanted = false, fov0 = 60, shots = 0, busy = false, held = false, waiting = false, waited = 0, last = null;
-  const rec = createRecorder({ level: quality.level, sound, done: clip => { busy = false; if (clip) keep({ kind: 'video', type: clip.type, w: clip.w, h: clip.h, ms: clip.ms }, clip.blob, clip.poster); } });
+  const rec = createRecorder({ sound, track, done: clip => { busy = false; if (clip) keep({ kind: 'video', type: clip.type, w: clip.w, h: clip.h, ms: clip.ms }, clip.blob, clip.poster, clip.tape); } });
   const at0 = (o, k, ref) => { o.kind = k; o.ref = ref; return READ[k](0, o); }, who = () => (target.kind === 'rider' ? target.name : '');
   album.ready.then(() => { last = album.list[0] || null; });
 
-  async function keep(shot, blob, poster) {
-    const thumb = await new Promise(ok => poster.toBlob(ok, 'image/jpeg', 0.8)), s = await album.add({ ...shot, thumb, place: place(), who: following ? who() : '' }, blob); if (s) { last = s; shots++; }
-    bus.emit('phone', { what: s ? 'kept' : 'full', kind: shot.kind });
+  async function keep(shot, blob, poster, tape) {
+    const thumb = await new Promise(ok => poster.toBlob(ok, 'image/jpeg', 0.8)), s = await album.add({ ...shot, thumb, place: place(), who: following ? who() : '' }, blob); if (s) { last = s; shots++; finish?.keep(s.id, tape); } else tape?.drop();
+    bus.emit('phone', { what: s ? 'kept' : 'full', kind: shot.kind, id: s?.id, best: !!s && !!finish?.can(s.id) });
   }
 
   /* ---- İzlenenler ---- */
@@ -113,7 +113,7 @@ export function createTelefon({ scene, camera, ground, world, sight, life, quali
   }
 
   const tel = {
-    /** Dublör sürerken çizilecekler (others.js source), yoksa null. */ get cast() { return stunt.on ? both : null; }, eye, /** Camdaki parmaklar: down, move, up. */ look, target, near, rec, album, stunt, mesh, rect, longest: LONGEST, get phase() { return phase; }, get up() { return phase !== 'off'; }, get lens() { return phase === 'lens'; }, get following() { return following; }, get seen() { return seen; }, /** Dublörün modeli kuruluyor. */ get waiting() { return waiting; }, get nearby() { return near0; }, get kind() { return kind; }, get canVideo() { return !!rec.type; }, get last() { return last; }, get shots() { return shots; }, can, open, close, shutter, stop, ride, show, endStunt, update, follow,
+    /** Dublör sürerken çizilecekler (others.js source), yoksa null. */ get cast() { return stunt.on ? both : null; }, eye, /** Camdaki parmaklar: down, move, up. */ look, target, near, rec, album, /** Filmin telefondan çıkacak hâli (film-hazir.js). */ finish, stunt, mesh, rect, longest: LONGEST, get phase() { return phase; }, get up() { return phase !== 'off'; }, get lens() { return phase === 'lens'; }, get following() { return following; }, get seen() { return seen; }, /** Dublörün modeli kuruluyor. */ get waiting() { return waiting; }, get nearby() { return near0; }, get kind() { return kind; }, get canVideo() { return !!rec.type; }, get last() { return last; }, get shots() { return shots; }, can, open, close, shutter, stop, ride, show, endStunt, update, follow,
     toggle() { return phase === 'off' ? open() : (close(), true); }, set kind(v2) { if (!rec.on) kind = v2 === 'video' && rec.type ? 'video' : 'photo'; }, drop() { following = false; eye.lose(); }, turn() { if (rec.on) return; following = false; eye.turn(!eye.self); },
     /** Ekranda (x, y) noktasına dokunuldu (CSS pikseli): oradaki kimse izlenir. */
     tap(x, y, w, h) { const r = tel.at(x, y, w, h); return r ? follow(r.k, r.ref) : false; },
