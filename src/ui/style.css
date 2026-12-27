@@ -258,6 +258,8 @@ kbd {
 .ways .down { --at: translate(0, var(--w)); }
 .ways .left { --at: translate(calc(var(--w) * -1), 0); }
 .ways .right { --at: translate(var(--w), 0); }
+.ways .downleft { --at: translate(calc(var(--w) * -.74), calc(var(--w) * .74)); }
+.ways .downright { --at: translate(calc(var(--w) * .74), calc(var(--w) * .74)); }
 
 /* Yazısız ders: köşeden uzanan başparmak yapılacak şeyi yapar */
 .ghost { position: absolute; width: 0; height: 0; pointer-events: none; }

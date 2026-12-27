@@ -225,7 +225,7 @@ const q = smoothK(k), arc = Math.sin(Math.PI * q); m('hx', -0.17 - 0.06 * arc, q
    */
   whip(p, m) {
     const s = p.trick.swing || 0, g = Math.sign(s) || 1, u = clamp(Math.abs(s) / TURN, 0, 1.06), k = smoothK(u), arc = Math.sin(Math.PI * Math.min(1, u)), o = g > 0 ? 0 : 1, i = 1 - o, set = Math.sin(Math.PI * Math.min(1, this.actT / 0.22)) * (1 - k), q = Math.min(1, u * 5);
-    m('hx', g * (W.hx * k + W.ax * arc + 0.05 * set), q); m('hy', this.bb.y + W.hy * k + (1 - k) * 0.72 + W.ay * arc, q); m('hz', this.bb.z + W.hz * k - (1 - k) * 0.22 + W.az * arc, q);
+    m('hx', g * (W.hx * k + W.ax * arc + 0.05 * set), q); m('hy', this.bb.y + W.hy * k + (1 - k) * W.my + W.ay * arc, q); m('hz', this.bb.z + W.hz * k - (1 - k) * 0.22 + W.az * arc, q);
     m('pp', W.pp, k); m('pr', g * (W.pr * k - 0.1 * set), q); m('py', g * W.py * k, q); m('cp', W.cp, k); m('cr', g * (W.cr * k - 0.12 * set), q); m('cy', g * W.cy * k, q); m('np', W.np, k); m('nr', g * W.nr * k, q); m('ny', g * W.ny * k, q);
     this.elbow(o, ...W.eo, k); this.elbow(i, ...W.ei, k); this.knee(o, ...W.ko, k); this.knee(i, ...W.ki, k); this.blend(Q.fw, o, W.fo, k); this.blend(Q.fw, i, W.fi, k);
   }
