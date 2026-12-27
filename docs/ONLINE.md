@@ -4,7 +4,7 @@
 1. Başlıkta (ya da molada) **Çevrimiçi**'ye bas. Kurulacak bir şey yok, sunucuyu oyun kendisi bulur.
 2. **Birlikte sür**: açık şehre girersin, orada o an kim varsa birliktesiniz. Çevrendekileri görürsün, uzaktakiler haritada noktadır. **Arkadaşlara yeni oda**: yalnız kodu bilen gelir; **Arkadaş çağır** kodu ve bağlantıyı WhatsApp ya da başka bir uygulamayla yollar. Arkadaşın bağlantıya basar ya da beş harfi yazıp **Katıl** der.
 3. Odadaki resmine basınca adını değiştirirsin. Arkadaşının resmine basınca **Yanına git** dersin.
-4. **Yarışı başlat**: odadaki herkes yan yana dizilir, 3 2 1, aynı anda kalkılır. Başka hat için **Hat seç**. Katılmak istemeyen **Ben yokum** der. Sonuçta **Bir daha** ya da **Sırada bu olsun** yenisini başlatır. Yabancıların da olduğu açık odada herkese önce sorulur.
+4. **Yarışı başlat**: odadaki herkes yan yana dizilir, 3 2 1, aynı anda kalkılır. Başka hat için hattın yanındaki **Değiştir**. Katılmak istemeyen **Ben yokum** der. Sonuçta **Bir daha** ya da **Sırada bu olsun** yenisini başlatır. Yabancıların da olduğu açık odada herkese önce sorulur.
 5. Odayı kuran odanın sahibidir: günün saatini ve havayı yalnız o seçer (oda sayfasında **Saat ve hava**), herkes aynı göğü görür. O giderse sahiplik en eski sürücüye geçer. Açık şehirde kimse seçmez, saat da hava da akar.
 6. Sürerken duraklat düğmesinin yanındaki el resmi hazır sözleri açar.
 7. **Hesap** istersen: ad ve parola yeter, ilerlemen başka telefona gelir. Bir kez gösterilen kurtarma kodunu yaz.
@@ -209,8 +209,8 @@ Başlıkta ve molada **Online** hep vardır (`ctx.open('online')`). Ekranlar ağ
 
 | Ekran | Dosya | |
 |---|---|---|
-| `online` | `ui/online.js` | sunucu yokken `sunucu.js`'in gövdesi; girişte birlikte sür, oda kodu, yeni oda; odada herkes bisikletiyle dizili, mikrofon ve herkesin sesi (`ui/ses.js` `row`), birlikte yarış, davet. Sunucunun adresi altta küçük düğmedir |
-| `person` | `ui/kisi.js` | sürücü: yanına git, gizle, şikâyet et. `open('person', '')` kendisi: adını değiştirir, hesap gerekmez |
+| `online` | `ui/online.js` | sunucu yokken `sunucu.js`'in gövdesi; girişte birlikte sür, oda kodu, yeni oda; odada herkes yarış numarasının yerinde (numara herkeste aynıdır), konuşan levhasında belli olur, alt şeritte davet, sür, mikrofon (`ui/ses.js` `row`), sağ altta hat ve yarış. Zemin `ui/zemin.js` (`assets/oda.webp`). Sunucunun adresi alt şeritteki küçük düğmedir |
+| `person` | `ui/kisi.js` | sürücü: yanına git, sesini kıs, gizle, şikâyet et. `open('person', '')` kendisi: adını değiştirir, hesap gerekmez |
 | `racepick` | `ui/yarissec.js` | yarışılacak hattı fotoğrafından seç: `together.propose(hat)`. Yarış düğmesi de (`createRaceButton`) buradadır |
 | soru levhası | `ui/davet.js` | açık odada biri yarış önerince her ekranın üstünde: katıl, şimdi değil; öneren beklemeden başlatabilir. Arkadaş odasında sayım sürerken altta: ben yokum |
 | sonuç | `ui/kart.js` | tek başına yarışın kartı; `result.table.friends` ise sıra odanınki, düğmeler herkes için yeni yarış başlatır |
@@ -223,7 +223,7 @@ Sürücülerin resmi `game/portre.js`'ten gelir (`ctx.act('portrait', wear)`): u
 
 ### Odadaki yarış (`game/birlikte.js`, `game/race-room.js`)
 - Akış sunucunundur. `race-room.js` yarışı oyundaki yarışa bağlar: `count` gelince ekranlar kapanır, sürücü çizgide yerine konur, ışıklar ve 3 2 1 sunucunun saatiyle yanar, süre de o saatten okunur (molaya basan zamanı durduramaz). Sıra, kapı farkı ve sonuç listesi (`result.table`, bus `'table'`) oradan gelir.
-- Arkadaş odasında yarış sorulmaz: **Yarışı başlat** (oda sayfası, mola) son yarışılan ya da sıradaki hattı herkes için hemen sayıma alır, **Hat seç** başkasını başlatır. Sayım sürerken ötekilerde **Ben yokum** düğmesi durur (`together.quit()`). Açık odada levha sorar, katılmak isteyen katılır.
+- Arkadaş odasında yarış sorulmaz: **Yarışı başlat** (oda sayfası, mola) son yarışılan ya da sıradaki hattı herkes için hemen sayıma alır, hattın adına basmak (**Değiştir**) başkasını başlatır. Sayım sürerken ötekilerde **Ben yokum** düğmesi durur (`together.quit()`). Açık odada levha sorar, katılmak isteyen katılır.
 - `birlikte.js` (`ctx.together`): `propose(hat)`, `quit()`, `next`, `last`, `busy`, `still`, `points(kimlik)`, `visit(sürücü)`, `spot(yer)`. Puan 10 8 6 5 4 3 …, odadan çıkana dek toplanır, ikinci yarıştan sonra sonuçta yazılır; her telefon kendisi sayar, sonradan gelen yalnız gördüklerini bilir.
 - Yan yana yerler: yarışta `race-room.js`, öteki zamanlarda `game/apart.js` (odadaki yere göre). Aynı harita herkeste aynı yerleri verir, telefonlar konuşmaz. Odadayken bütün ışınlanmalar (`main.js` `beside`) buradan geçer.
 - Bırakan kimseyi bekletmez. Yarış sürerken gelen odada kalır, birinin yanına gidip onunla inebilir, sayılmaz.
@@ -256,7 +256,7 @@ Ekranların kullandığı:
 | `src/net/voice.js` | `net.voice`: mikrofon, Opus (WebCodecs), gönderme, çalma, yaşam döngüsü |
 | `src/net/speech.js` | konuşma var mı: gürültünün 10 dB üstü ve insan sesi gibi titreşen ses kapıyı açar, son 120 ms de gider, 360 ms susunca üçlünün sonunda kapanır |
 | `src/net/speaker.js`, `ses-ip.js` | ses ipinde arkadaş başına tampon: 120 ms payla başlar, 50-450 ms arasında uyar; titreşim atıp ekleyerek hızlanır, yavaşlar; boşluğu sönerek kapatır; herkesi aynı yüksekliğe getirir |
-| `src/ui/ses.js` | `ctx.voice` `{ btn, ask, row }`: sürüşteki düğme, ilk oda sorusu, oda sayfasındaki satır (mikrofon ve sürücü başına susturma). Soru yarış sürerken (`open`, `count`, `run`) bekler, yerini yarışın levhasına bırakır; o sırada satırdaki düğme sorar |
+| `src/ui/ses.js` | `ctx.voice` `{ btn, ask, row }`: sürüşteki düğme, ilk oda sorusu, oda sayfasının alt şeridindeki mikrofon (tek arkadaşı susturmak `ui/kisi.js`'te). Soru yarış sürerken (`open`, `count`, `run`) bekler, yerini yarışın levhasına bırakır; o sırada satırdaki düğme sorar |
 
 - `net.voice.state`: `none`, `ask` (daha sorulmadı), `off`, `wait`, `on`, `blocked` (`why`: `denied`, `none`, `busy`). `set(açık)`, `toggle()`, `mute(id, on)`; `speaking` kendi sesi gidiyor, `r.talks` arkadaş konuşuyor, `r.muted` susturuldu. Olaylar: `{ what: 'voice' }`, `{ what: 'talk', rider }`; konuşurken giden, susturulan ya da gizlenen için de `talk` gelir (oyunun sesi onunla geri açılır).
 - Mikrofon yalnız oyuncu evet dediyse, odada başka biri varken ve oyun öndeyken açıktır; öbür türlü bırakılır. Ayarlar: `talk` ('' sorulmadı, 'on', 'off'), `voices` 0..1. Susturulanlar `store.data.net.quiet`'tedir.
