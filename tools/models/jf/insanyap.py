@@ -30,6 +30,7 @@ def _kolla(a, f):
     return lambda w: np.eye(13)[1] * (1 - f) + np.eye(13)[a] * f
 def eksen(V, T): P = V[T].mean(1).copy(); P[:, 0] = 0; P[:, 2] = np.median(P[:, 2]) * .5; return P
 
+ACIK = -.38  # boş elin parmak büküklüğü: kalkan kolda pençe değil el görünür
 class Parca:
     """g: Izgara, kad: kademe başına (satırlar, sütunlar) ya da None; sis: ucuz kademede kaybolan hacim halka halka geri verilir; oku: karodaki yer dönüşümü uv -> uv."""
     def __init__(s, grup, g, kad, karo, yuva=0, parlak=.08, at=None, sis=True, oku=None, yon=None): s.ters = False; s.yon = yon; s.grup, s.g, s.kad, s.karo, s.yuva, s.parlak, s.at, s.sis, s.oku = grup, g, kad, karo, yuva, parlak, at or (lambda k: None), sis, oku
@@ -39,7 +40,8 @@ class Insan:
     def __init__(s, kim, aa=2):
         s.kim = kim; S = s.S = sablon(); S.sifirla(); s.karart = {}; s.P = []; s.karo = {}; s.bas(); s.ust(); s.alt(); s.ayak()
         for f in kim.get('ek', []): f(s)
-        s.O = Oturt(S, B_.Beden(**kim['beden'])); s.boy = float(s.O.X[S.T, 1].max()); s.kur()
+        tut = {getattr(f, 'el', None) for f in kim.get('ek', [])}; s.O = Oturt(S, B_.Beden(**{**kim['beden'], 'parmak': tuple(.45 if q in tut else ACIK for q in (0, 1))}))  # eşya tutan el kapalı, boş el açıktır
+        s.boy = float(s.O.X[S.T, 1].max()); s.kur()
     def ekle(s, *a, **k): s.P.append(Parca(*a, **k))
     def karoda(s, ad, x0, y0, x1, y1): return lambda uv: np.array([x0, y0]) + uv * [x1 - x0, y1 - y0]
 

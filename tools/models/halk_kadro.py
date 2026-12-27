@@ -11,7 +11,9 @@ def E_(boy, age=.5, weight=.45, muscle=.56, race=TR, **k): return _b(dict(sex=1,
 def K_(boy, age=.45, weight=.42, muscle=.5, race=TR, **k): return _b(dict(sex=0, age=age, muscle=muscle, weight=weight, height=.5, prop=.8, bas=1.05, parmak=.45, boy=boy, race=race), k, .55)
 def C_(boy, age, sex, race=TR, **k): return _b(dict(sex=sex, age=age, muscle=.45, weight=.46, height=.5, prop=.6, bas=1.12, parmak=.45, boy=boy, race=race), {**k, 'extra': {**COCUK, **k.get('extra', {})}}, .5)
 def cift(n, v): return {n.replace('*', 'l'): v, n.replace('*', 'r'): v}
-def f(g, *a, **k): return lambda I: g(I, *a, **k)
+TUTULAN = {E.telefon: 1, E.file_: 0, E.top_: 0, E.baston: 1, E.kova: 0, E.elcanta: 0, E.flama: 1, E.can: 1, E.telsiz: 0}
+def f(g, *a, **k):
+    h = lambda I: g(I, *a, **k); h.el = None if g not in TUTULAN else a[0] if a else TUTULAN[g]; return h  # el: eşyayı tutan el (0 sol, 1 sağ); öbürü açık durur
 YANAK = cift('cheek/*-cheek-volume-incr', .5)
 def yuz(**k): return {**dict(gulus=1.3, allik=.6, kirpik=.3, dudak='#b8786a'), **k}
 def yuzk(**k): return {**dict(gulus=1.3, allik=.75, kirpik=1., kaskal=.78, dudak='#c0605a', gozkat=1.05), **k}
