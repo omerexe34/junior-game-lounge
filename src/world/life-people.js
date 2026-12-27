@@ -67,7 +67,7 @@ const turn = (k, x, y, z) => { const j = k * 3; ANG[j] = x; ANG[j + 1] = y; ANG[
 function roll(k, a, b) { const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b); turn(k, Math.asin(sa * cb), Math.atan2(sb, ca * cb), Math.atan2(sa * sb, ca)); }
 /** Tek elle yapılan tavırlar: öteki kol yürüyüşünde kalır. */
 const ONE = { salla: 1, isaret: 1, yumruk: 1 };
-/** Kalçanın bir adımda inip kalktığı en çok yol (m, 1.75 m'lik kişide): gerçek yürüyüşte 4-5 cm'dir, basan diz hafif bükük kalır. */
+/** Kalçanın bir adımda inip kalktığı en çok yol (m, 1.75 m'lik kişide): gerçek yürüyüşte 4-5 cm'dir, basan diz hafif bükük kalır. Arkadaki topuk kalktığı için en alçak yer, düz tabanla hesaplanandan 2 cm yukarıdadır. */
 const RISE = 0.040;
 /**
  * Poz. P: { x,y,z,yaw, phase (yürüyüş evresi rad), walk 0..1 (adım genliği), run 0..1, hop 0..1 (sıçrama: kollar havada), arm (crowd-pose.js ACTS'tan el duruşu), armK 0..1 (payı), q (coşkusu),
@@ -85,7 +85,7 @@ export function posePerson(out, D, P) {
     z *= go; tip *= go * (1 - 0.35 * D.skirt); up *= go; const sn = Math.sin(tip); fz[i] = z + (tip > 0 ? BALL * (1 - Math.cos(tip)) * K : 0) + G.ankle[2] + calm * (i ? -0.02 : 0.03) * K; fy[i] = G.ankle[1] + up + (tip > 0 ? BALL * sn : -HEEL * sn) * K; fa[i] = tip; fx[i] = Math.abs(G.a[0]) * (0.9 - 0.16 * w) * D.wide + 0.028 * calm * K;
     const dz = fz[i] - G.a[2], reach = Math.sqrt(Math.max(0.1, LL - dz * dz)) + fy[i] - G.a[1]; if (reach < hip) hip = reach;
   }
-  const soft = Math.min(hip, low + RISE * K * (0.5 - 0.5 * Math.cos(2 * P.phase - 0.63))); hip += (soft - hip) * go * (1 - P.run) - crouch;
+  const soft = Math.min(hip, low + 0.022 * K + RISE * K * (0.5 - 0.5 * Math.cos(2 * P.phase - 0.63))); hip += (soft - hip) * go * (1 - P.run) - crouch;
   const cr = Math.cos(roll3), sr = Math.sin(roll3), hy = G0.a[1], sx = shift + sr * hy; hip += (1 - cr) * hy;
   for (let i = 0; i < 2; i++) {
     const sd = i ? -1 : 1, x = sd * fx[i] - sx, y = fy[i] - hip; turn(THIGH[i], -hop * (i ? 0.62 : 0.30), 0, sd * hop * 0.10); turn(SHIN[i], hop * (i ? 0.95 : 0.6), 0, 0); turn(FOOT[i], hop * 0.15, 0, 0); plant(ANG, F, i, x * cr + y * sr, y * cr - x * sr, fz[i], fa[i], sd * (0.10 + 0.08 * calm), turnY, hop);
