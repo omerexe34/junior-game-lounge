@@ -29,7 +29,7 @@ export const STYLE = {
   sis: { finish: 'metal', grip: '#5a4e49', tube: 'sari', lowers: '#1c1d20', lacquer: { rough: 0.5, metal: 0.3, coat: 0.1 }, ink: '#666b71', ink2: '#a98b55', spring: '#f0480a', trim: '#1b1c1f', pop: '#1b1c1f', ring: '#2a2b2e', cassette: '#6a6e73', spoke: '#54575b', rim: '#e6e7e8', sok: { dialB: '#17181a', dialR: '#17181a', label: '#4d5054' } },
   yaman: { tube: 'bakir', lowers: '#f65000', lacquer: { rough: 0.46, metal: 0.30, coat: 0.25 }, ink: '#17181a', spring: '#101113', trim: '#1b1c1f', pop: '#1b1c1f', spoke: '#3c3e41', chain: '#3d3f43', tag: '#c9a24a', tagLen: 0.040, rimText: 'DT SUISSE', rimTag: 'FR 540', rim: '#eceeee', ink2: '#7a6258' },
   kartal: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#ffffff', spring: '#f4f4f0', trim: '#c20f1c', pop: '#1b1c1f' },
-  sahin: { finish: 'satin', tube: 'siyah', lowers: '#141517', ink: '#d0ee00', spring: '#1c1d20', trim: '#1b1c1f', pop: '#1b1c1f' },
+  sahin: { tube: 'siyah', lowers: '#141517', lacquer: { rough: 0.15, metal: 0.9, coat: 0.25 }, ink: '#4a4d63', spring: '#101113', trim: '#1b1c1f', pop: '#1b1c1f', spoke: '#54575b', sok: { label: '#8b8f96' } },
   poyraz: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#f4f6fa', trim: '#8f939a', pop: '#1b1c1f' },
   kackar: { finish: 'flake', tube: 'altin', lowers: '#4d0a3a', ink: '#ff7a66', pop: '#c8ccd0' },
   devran: { finish: 'candy', tube: 'altin', lowers: '#131417', lacquer: { rough: 0.15, metal: 0.9, coat: 0.25 }, spoke: '#54575b', chain: '#bdb3a3', ink: '#2f3236', trim: '#c08a3c', pop: '#1b1c1f', crank: '#66717d', ring: '#626d79', cassette: '#dcd6c8' },
