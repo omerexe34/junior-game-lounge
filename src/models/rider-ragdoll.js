@@ -94,7 +94,7 @@ export class Ragdoll {
   }
   _rise(dt, ground) {
     const P = this.p, U = this.up, was = U.k01; if (was < 1) {
-      const w = U.step(dt, P, ground); this.floor = ground; this.dt = dt; for (let i = 0; i < COUNT; i++) this.ok[i].copy(P[i]); if (w < 1) for (let n = 0; n < 6; n++) { for (const c of this.links) this._pair(c[0], c[1], c[2], 0.9); for (let i = 0; i < COUNT; i++) { const p = P[i], h = ground.height(p.x, p.z, p.y + 0.3, this.g) + RADIUS[i] * 0.9; if (p.y < h && h - p.y < 0.4) p.y = h; } } const clean = smooth(0.6, 1, w); for (let i = 0; i < COUNT; i++) P[i].lerp(this.ok[i], clean); /* duruşa vardıkça düzeltme söner: bittiği karede sıçramasın */ this._reach(); for (let i = 0; i < COUNT; i++) this.o[i].copy(P[i]);
+      const w = U.step(dt, P, ground); this.floor = ground; this.dt = dt; for (let i = 0; i < COUNT; i++) this.ok[i].copy(P[i]); if (w < 1) for (let n = 0; n < 6; n++) { for (const c of this.links) this._pair(c[0], c[1], c[2], 0.9); for (let i = 0; i < COUNT; i++) { const p = P[i], h = ground.height(p.x, p.z, p.y + 0.3, this.g) + RADIUS[i] * 0.9; if (p.y < h && h - p.y < 0.4) p.y = h; } } const clean = smooth(0.6, 1, w); for (let i = 0; i < COUNT; i++) P[i].lerp(this.ok[i], clean); /* duruşa vardıkça düzeltme söner: bittiği karede sıçramasın */ this._reach(); const most = 5 * dt; for (let i = 0; i < COUNT; i++) { const o = this.o[i], d = scratch.d.copy(P[i]).sub(o), n = d.length(); if (n > most) P[i].copy(o).addScaledVector(d, most / n); o.copy(P[i]); } // büzülmüş beden açılırken bir karede ters dönmez
       const k = 1 - Math.exp(-9 * dt), one = this.offH0.identity(); this.offP.slerp(one, k); this.offC.slerp(one, k); this.offH.slerp(one, k); for (let s = 0; s < 2; s++) this.offHand[s].slerp(this.relax[s], k); this.turn = 0; this.write();
     } const o = this.out; o.up = U.k01; o.settled = this.done = o.up >= 1; o.x = this.pelvis.x; o.y = this.pelvis.y; o.z = this.pelvis.z; o.impact = 0; return o;
   }
@@ -105,7 +105,7 @@ export class Ragdoll {
   }
   /** Yere değen kalça geri sekmez: en alçak yerinden en çok bir karış (15 cm) yükselir, fazlası yukarı hızından silinir. */
   _sit(n) {
-    const a = this.p[H], b = this.p[H + 1], y = (a.y + b.y) / 2; if (!n && !this.touched) return; if (this.hit[H] || this.hit[H + 1]) this.low = Math.min(this.low, y); if (this.low > 1e8) return; const v = y - (this.o[H].y + this.o[H + 1].y) / 2, max = Math.max(0, 0.13 - (y - this.low)) * 9 * STEP; if (v > max) for (const i of [H, H + 1]) this.o[i].y += v - max;
+    const a = this.p[H], b = this.p[H + 1], y = (a.y + b.y) / 2; if (!n && !this.touched) return; this.low = Math.min(this.low, y); if (this.low > 1e8) return; const v = y - (this.o[H].y + this.o[H + 1].y) / 2, max = Math.max(0, 0.13 - (y - this.low)) * 9 * STEP; if (v > max) for (const i of [H, H + 1]) this.o[i].y += v - max;
   }
   _sub(ground) {
     const P = this.p, O = this.o, t = scratch, n = this.hit.reduce(sum, 0), late = this.t > 2.6 || (this.t > 1.3 && n > 2) ? clamp(1 - (this.t - 1.3) * 0.075, 0.86, 1) : 1; let max = 0;
