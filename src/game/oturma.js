@@ -97,8 +97,9 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
   function unwatch() { following = want = seen = false; eye.lose(); eye.pick(1); if (show) endShow(); view.star = null; }
   /** Yana kaydırınca sıradaki. */
   function next(way = 1) { if (!following) return watch(); const L = cast(), i = L.findIndex(o => o.ref === target.ref), n = L[(i + way + L.length) % L.length]; if (!n || n.ref === target.ref) return bus.emit('sit', { what: 'only' }); follow(n.k, n.ref); }
+  const here = r => { const L = others()?.list; if (L) for (let i = 0; i < L.length; i++) if (L[i].r === r) return true; return false; }; // odada mı
   function track(dt) {
-    if (!following) return; seen = READ[target.kind](dt, target); if (target.kind === 'rider' && target.ref !== tel?.stunt?.rider && !others()?.list.some(o => o.r === target.ref)) seen = false; if (seen && dist(target) > SEE * 1.2) seen = false; lostT = seen ? 0 : lostT + dt;
+    if (!following) return; seen = READ[target.kind](dt, target); if (target.kind === 'rider' && target.ref !== tel?.stunt?.rider && !here(target.ref)) seen = false; if (seen && dist(target) > SEE * 1.2) seen = false; lostT = seen ? 0 : lostT + dt;
     if (lostT > (show ? 14 : 2)) { const L = cast(), n = L.find(o => o.k === 'rider' && o.ref !== target.ref); if (n) follow(n.k, n.ref); else unwatch(); } // gitti: sıradaki geçen
   }
   /** Parmak: ekran yüksekliğinin payı. Dışarıdan bakarken bol, gözünden bakarken yakınlığa göre ince döner. */
