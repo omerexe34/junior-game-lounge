@@ -308,7 +308,7 @@ def kafes_shim(name):
 
 
 # Yazının yeri: ölçü çerçevesinde orta nokta, okuma yönü (derece, aşağı +), en çok boy ve en (birim)
-YER = {'deora': ((628, 226), 9, 116, 30), 'saynt': ((640, 236), 12, 130, 40), 'eagle': ((446, 338), 36, 104, 62), 'gxdh': ((474, 326), 33, 100, 40), 'trans': ((224, 232), 13, 86, 50)}
+YER = {'deora': ((628, 226), 9, 116, 30), 'saynt': ((631, 234), 12, 98, 34), 'eagle': ((452, 347), 36, 88, 52), 'gxdh': ((474, 326), 33, 100, 40), 'trans': ((224, 232), 13, 86, 50)}
 
 
 def yaz(name, text, font, freze):
