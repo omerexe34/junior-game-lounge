@@ -79,7 +79,7 @@ export function collect() {
     const list = literals(read(f)); files.set(f, list); if (waiting(f)) continue;
     for (const l of list) if (!l.tpl && (/^(t|tn|mark)$/.test(l.call) || (SHOWN.test(l.text) && !l.quiet && (DATA.test(f) || (WORLD.test(f) && PROP.test(l.prop)))))) add(l.text, `${f}:${l.line}`, l.call === 'tn');
   }
-  for (const s of SLOTS) add(s.name, 'src/data/catalog.js'); for (const i of ITEMS) if (!WAIT_SLOTS.includes(i.slot)) { add(i.name, 'src/data/catalog.js'); add(i.desc, 'src/data/catalog.js'); }
+  for (const s of SLOTS) add(s.name, 'src/data/catalog.js'); for (const i of ITEMS) if (!WAIT_SLOTS.includes(i.slot)) { add(i.name, 'src/data/catalog.js'); add(i.desc, 'src/data/catalog.js'); add(i.tone, 'src/data/catalog.js'); }
   for (const g of Object.values(LINES)) for (const l of Object.values(g)) for (const s of l) add(s, 'src/world/life-talk.js');
   return { keys, files };
 }

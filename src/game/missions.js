@@ -328,6 +328,8 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     keep: () => ({ id: run?.item.id || '', s: run?.keep?.(), purse: purse.keep() }),
     load(q) { purse.load(q.purse); if (q.id && start(q.id) && q.s) run.load?.(q.s); traveled = false; last.set = false; },
     result, settle, tell: r => purse.tell(r.bag), get due() { return due; }, get earned() { return purse.earned; }, get lift() { return lift(); },
+    /** Saat ya da rakipler sayıyor mu: ilk, sessiz inişler sayılmaz (dağılan bisiklette zamanın ağırlaşması buna bakar). */
+    get clocked() { return !!run && !run.free && run.phase !== 'goto' && (run.item.kind !== 'race' || ctx.rivals !== alone); },
     get active() { if (!run) return null; act.id = run.item.id; act.kind = run.item.kind; act.name = run.item.name; act.phase = run.phase; act.run = run; return act; },
     get nextGoal() { return goal; },
     get nextBuy() { return nextBuy(); }, get piggy() { return piggy(); },

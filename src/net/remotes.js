@@ -71,6 +71,6 @@ export class Track {
     const p = i + 1 < Math.min(this.n, KEEP) && !a.jump ? this.at(i + 1) : a, n = i > 1 && !this.at(i - 2).jump ? this.at(i - 2) : b, ta = b.t - p.t, tb = n.t - a.t;
     v.yaw = wrap(swing(a.yaw, b.yaw, wrap(b.yaw - p.yaw) / ta, wrap(n.yaw - a.yaw) / tb, s, hm)); v.pitch = wrap(swing(a.pitch, b.pitch, wrap(b.pitch - p.pitch) / ta, wrap(n.pitch - a.pitch) / tb, s, hm)); v.lean = swing(a.lean, b.lean, wrap(b.lean - p.lean) / ta, wrap(n.lean - a.lean) / tb, s, hm);
     v.steer = lerp(a.steer, b.steer, s); v.crouch = lerp(a.crouch, b.crouch, s); v.manual = lerp(a.manual, b.manual, s); v.compF = lerp(a.compF, b.compF, s); v.compR = lerp(a.compR, b.compR, s); v.spin = wrap(a.spin + wrap(b.spin - a.spin) * s);
-    marks(v, s < 0.5 ? a : b); v.t = T; const id = v.trick = b.trick || a.trick; v.k = id ? lerp(a.trick === id ? a.k : 0, b.trick === id ? b.k : 0, s) : 0;
+    marks(v, s < 0.5 ? a : b); v.t = T; const id = v.trick = b.trick || a.trick; v.k = id ? lerp(a.trick === id ? a.k : 0, b.trick === id ? b.k : 0, s) : 0; if (v.mode === 'crash') { const c = b.mode === 'crash' ? b : a; v.k = c.k; v.crouch = c.crouch; } // kazada ikisi sayı değil koddur (net/pose.js)
   }
 }
