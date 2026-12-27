@@ -27,7 +27,7 @@ const bus2 = createBus(), ph2 = createPhysics({ ground, bus: bus2, stats: () => 
 const views = [[5.4, 0.45, 0.25], [3.1, 1.3, 4.6], [0.2, 0.7, -5.6]].map(q => new Vector3(...q));
 for (t = 0; i < N && t < 4; t += dt) {
   const near = LIP > 0 ? Q.pos.z + V * 0.17 > 1.5 - 0.6 : t > 0.4, jump = near && (!off2 || id === 'zipla') && id !== 'duz', trick = off2 && t - off2 > 0.03 && t - off2 < HOLD && !tricks.has(id) ? id : null; ph2.step(dt, { ...IN, jump, hold: jump, trick, steer: off2 ? STEER : 0 }); Q.landInfo = Q.done = null; A2.pose(dt); if (Q.airborne && !off2) off2 = t; if (off2 && !Q.airborne && t - off2 < 0.2) off2 = 0; if (t < when[i]) continue;
-  A2.vf.updateMatrixWorld(true); const m = A2.vf.matrixWorld, b = bikeMesh(A2.bike, m), r = [...riderMesh(A2.rider, A2.rider.group.matrixWorld)], fl = floorMesh((x, z) => ground.height(x, z, 40), Q.pos.x, Q.pos.z, 3.5, 28); const at = new Vector3(0, 0.95, 0).add(Q.pos); if (a.includes('--sabit')) at.y = 11.35; // --sabit: kamera yükselmez, boy görünür
+  A2.vf.updateMatrixWorld(true); const m = A2.vf.matrixWorld, b = bikeMesh(A2.bike, m), r = [...riderMesh(A2.rider, A2.rider.group.matrixWorld)], fl = floorMesh((x, z) => ground.height(x, z, 40), Q.pos.x, Q.pos.z, 3.5, 28); const at = new Vector3(0, 0.95, 0).add(Q.pos); if (a.includes('--sabit')) at.y = +opt('sabit', 11.35) || 11.35; // --sabit: kamera yükselmez, boy görünür
   for (let k = 0; k < rows; k++) { F.look([w * i, h * k, w, h], views[k].clone().multiplyScalar(+opt('uzak', 1)).add(at), at, 26); F.mesh(...fl); F.mesh(...b); for (const q of r) F.mesh(...q); } i++;
 }
 F.save(out);
