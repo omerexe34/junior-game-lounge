@@ -1,4 +1,4 @@
-import { bareSet, extras, frameOf, missing as gaps, poolOf as pool, tune } from './kadro.js';
+import { bareSet, cheapest as low, extras, frameOf, missing as gaps, poolOf as pool, tune } from './kadro.js';
 import { FACTORY, PARTS, fits, stockHub, stockMech } from './parts.js';
 import { EXTRA_DEFAULTS, EXTRA_SLOTS, EXTRAS } from './ek.js';
 export { NEED, fits as suits, needOf, factoryId, frameOf, plainOf } from './kadro.js';
@@ -284,8 +284,8 @@ const SCALE = {
 }, RANK = new Set(['paint', 'jersey']);
 for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot]; if (i.price) i.price = tidy(a + b * i.price / 1000); if (!RANK.has(i.slot)) delete i.level; }
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i])); for (const i of extras(ITEMS.filter(i => i.slot === 'bike'), byId, tidy)) byId[i.id] = i;
-/** Binmek için eksik yuvalar ve dolaptakilerle takılabilecek parçalar (kadro.js). */
-export const missing = l => gaps(l, byId), poolOf = owned => pool(owned, byId);
+/** Binmek için eksik yuvalar, dolaptakilerle takılabilecek parçalar, yuvayı dolduran en ucuz dükkân parçası (kadro.js). */
+export const missing = l => gaps(l, byId), poolOf = owned => pool(owned, byId), cheapest = (bike, slot) => low(bike, slot, byId);
 /** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
 export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', camera: 'ca_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor', ...EXTRA_DEFAULTS };

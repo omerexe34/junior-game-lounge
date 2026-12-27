@@ -23,6 +23,8 @@ export const PEDAL = { x: 0.1405, top: 0.0125 };
 export const ownParts = (item, set) => { const F = pack(item.id); return (F.has('sele') && !set.saddle?.color ? 's' : '') + (F.has('gidonYazi') && !set.bar?.color ? 'g' : ''); };
 /** Tezgâhtaki kadroda eksik yuvanın götürdükleri: çatal gelmeden gidon ve ön teker, teker gelmeden aktarma ve diskler takılmaz. Ekler (ek-kit.js) biten bisiklete takılır. */
 const GONE = { fork: ['fork', 'bar', 'grips', 'lever', 'kokpit', 'saddle', 'diskF', 'kalF', 'tekerF', 'hortum', 'telF'], shock: ['shock'], rims: ['rims', 'diskF', 'diskR', 'tekerF', 'tekerR', 'drive', 'mech', 'pedals', 'telF', 'telR'], brakes: ['lever', 'kalF', 'kalR', 'hortum', 'hortumR'] };
+/** Arka kaliperin bağlandığı ayak: bu kadrolarda gövdeye değil kaliperin arkasına dayanır, fren takılmadan havada kalır. [y, y, z, z, x] kutusundaki üçgenler frenle gelir. */
+const FOOT = { poyraz: [0.400, 0.439, -0.611, -0.576, 0.058], boran: [0.419, 0.457, -0.623, -0.588, 0.058], kasirga: [0.406, 0.447, -0.668, -0.641, 0.063] };
 /** Naylon pedalın gövdesi pedalın rengini alır (pakette siyah plastik yazılıdır). */
 const NYLON = { plastic: 'pedal' }, SHELL = { ano: 'gobek' };
 const V = (...p) => new THREE.Vector3(...p), M4 = () => new THREE.Matrix4(), at = (x, y, z) => M4().makeTranslation(x, y, z), MIRROR = M4().makeScale(-1, 1, 1), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -70,7 +72,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
 
   function* parts(lv) {
     const put = (p, name, opt) => p.has(name) ? b.part(p, name, lv, opt) : miss(name);
-    b.of('frame'); const taco = kit.taco && b.hide?.has('drive') ? (y, z) => { const v = y - o.bb[0], u = z - o.bb[1], r = Math.hypot(u, v); return r > 0.044 && r < 0.08 && v < 0 && u > -0.03; } : null; /* kadronun ağındaki darbe siperi aynayla gelir */ for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) { put(F, n, { bone: BONE[n], ...side, ...(n === 'frame' && taco && { but: taco }) }); yield; } b.sub('drive'); if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
+    b.of('frame'); const taco = kit.taco && b.hide?.has('drive') ? (y, z) => { const v = y - o.bb[0], u = z - o.bb[1], r = Math.hypot(u, v); return r > 0.044 && r < 0.08 && v < 0 && u > -0.03; } : null; /* kadronun ağındaki darbe siperi aynayla gelir */ const f = b.hide?.has('kalR') && FOOT[item.id], foot = f && ((y, z, x) => x > f[4] && y > f[0] && y < f[1] && z > f[2] && z < f[3]); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) { put(F, n, { bone: BONE[n], ...side, ...(n === 'frame' && taco ? { but: taco } : n === 'stay' && foot && { but: foot }) }); yield; } b.sub('drive'); if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
     b.of('fork');
     // Çatal; kadronun kendi tamponu ile çamurluğu yalnız fabrika çatalına oturur
     if (F.has('fender') && o.fork === FORKS[forkBody(o.id)] && !set.fender?.model) { if (F.has('bumper')) put(F, 'bumper', { bone: BONE.steer }); put(F, 'fender', { bone: BONE.lowers }); }

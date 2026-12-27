@@ -38,6 +38,7 @@ const VIEW = {
   neck: { at: 1.44, w: 0.6, h: 0.56, yaw: 2.6, pitch: 0.16 }, bag: { at: 1.2, w: 0.8, h: 0.8, yaw: 2.5, pitch: 0.1 }, socks: { at: 0.24, w: 0.6, h: 0.52, yaw: 0.9, pitch: 0.12 },
   jersey: { at: 1.2, w: 0.92, h: 0.95, yaw: 0.35, pitch: 0.06 }, pants: { at: 0.62, w: 1, h: 1.3, yaw: 0.45, pitch: 0.08 }, gloves: { at: 'el', w: 0.5, h: 0.44, yaw: 1.2, pitch: 0.14 }, shoes: { at: 0.12, w: 0.6, h: 0.42, yaw: 0.6, pitch: 0.24 },
 };
+const REAR = new Set(['rims', 'tires', 'rotor', 'brakes']);
 const MID = 0.24; // yakındaki yarı büyük görünür: çapraz duran bisiklet kadrajda bu kadar kaydırılıp ortalanır
 const BENCH = 0.3, LIFT = 0.17; // tezgâhın direği bisikletin düzleminden bu kadar solda durur; takılan bisikletin yerden yüksekliği
 const DECK = 0.14, ASIDE = { x: -2.05, z: -0.3, yaw: 0.75 }; // sürücünün bisiklet bölümünde beklediği yer: kadrajın dışı, yarısı kesik durmasın
@@ -110,7 +111,7 @@ export function createShowroom({ renderer, quality = {} }) {
   /** Tezgâhtayken yerde lastik izi, arkada dingil sehpası yoktur. */
   const ground = () => { if (show) return; const up = lift > 0.01; bench.visible = up && held; stand.visible = !up; for (const m of tread) m.visible = !up; };
   function* dressing(l) {
-    yield* bike.dressing(l); bs.dt = 0; settle(l); bs.compF = bs.compR = SAG; bike.update(bs); spots = places(bike); for (const k in VIEW) if (typeof VIEW[k].at === 'function') home[k] = VIEW[k].at(home[k] || new THREE.Vector3(), bike.points, bike.spec); const a = bike.points.axleR, f = bike.points.axleF; stand.position.set(0, 0, a.z); stand.scale.set(1, axleY = a.y, 1); noseAt.copy(f); tread[0].position.z = a.z; tread[1].position.z = f.z; bikeShade.position.z = (a.z + f.z) / 2; if (ready && !still) pop = 1;
+    yield* bike.dressing(l); bs.dt = 0; settle(l); bs.compF = bs.compR = SAG; bike.update(bs); spots = places(bike); const rear = missing(l).includes('fork') && { ...bike.points, axleF: bike.points.axleR }; for (const k in VIEW) if (typeof VIEW[k].at === 'function') home[k] = VIEW[k].at(home[k] || new THREE.Vector3(), rear && REAR.has(k) ? rear : bike.points, bike.spec); /* çatalsız kadroda ön teker yoktur: tekere bakan kamera arkadakine gider */ const a = bike.points.axleR, f = bike.points.axleF; stand.position.set(0, 0, a.z); stand.scale.set(1, axleY = a.y, 1); noseAt.copy(f); tread[0].position.z = a.z; tread[1].position.z = f.z; bikeShade.position.z = (a.z + f.z) / 2; if (ready && !still) pop = 1;
     yield* rider.dressing(l);
   }
   /** Odayı kurar: dekor, yansıma, (boş) gölge haritası — o olmadan hazırlık çizimleri geçersiz sayılır —, bisiklet, sürücü, gölgelendiriciler, dokular. now() doğruysa ekran kartı beklenmez, hazırlık çizimleri atlanır (araçlar). */

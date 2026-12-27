@@ -22,10 +22,20 @@ const gives = (b, slot) => (slot !== 'shock' || b.geo.shock) && (!b.geo.brakeles
 /** dhz2'nin kutusu bu kadrolara girmez (data/parts.js skip). */
 const DHZ2 = ['firtina', 'ida', 'lodos', 'sis'], TIGHT = ['sahin', 'devran'], LONG = ['dh', 'enduro'];
 
-/** Fabrika parçasının dükkândaki karşılığı (Coin): sınıfının en iyisinin, bisikletin kendi fiyatına göre bir payı. Başlangıç bisikletininki en sadesidir. */
-const TOP = { fork: { dh: 1215, enduro: 840, trail: 585, dirt: 540 }, shock: { dh: 930, enduro: 930, dirt: 380 }, rims: { dh: 440, enduro: 440, trail: 400, dirt: 400 } };
-const grade = bike => (bike.price ? Math.min(0.9, 0.3 + bike.price / 15000) : 0.12);
-export const worthOf = (bike, slot) => (slot === 'shock' && !bike.geo.shock ? 0 : Math.round((TOP[slot]?.[partClass(bike)] || 0) * grade(bike)));
+/**
+ * Fabrika parçasının dükkândaki karşılığı (Coin): sınıfının en iyisinin (EDGE katı), bisikletin kendi fiyatına göre bir payı. Başlangıç bisikletininki en sadesidir.
+ * Fiyatlar dükkânın kendi listesinden okunur (extras): raflar değişince bunlar da değişir. Teker rafının en iyisi sürüşü değiştirmeyen alüminyum janttır.
+ */
+const EDGE = { fork: { dh: 1.01, enduro: 1.235, trail: 1, dirt: 1.125 }, shock: { dh: 1, enduro: 1, dirt: 1.19 }, rims: { dh: 1.33, enduro: 1.33, trail: 1.21, dirt: 1.21 } }, SHELF = {}, MODEL = new Map(); let dearest = 1;
+/** Rafı okur: SHELF[yuva][sınıf] = [en ucuzu, en iyisi, fabrika parçasının üst değeri]; MODEL: parçanın en ucuz renginin fiyatı, renk sürüşü değiştirmez. */
+function readShelf(bikes, byId) {
+  const all = Object.values(byId).filter(i => i.price > 0), low = l => Math.min(...l.map(i => i.price)), top = l => Math.max(...l.map(i => i.price)); dearest = top(bikes);
+  for (const slot in EDGE) { const own = all.filter(i => i.slot === slot); for (const i of own) MODEL.set(i.id, low(own.filter(q => q.name === i.name))); SHELF[slot] = {}; for (const c in EDGE[slot]) { const l = own.filter(i => !i.fits || i.fits.includes(c)), plain = l.filter(i => slot !== 'rims' || !i.add); SHELF[slot][c] = [low(l), Math.max(...l.map(i => MODEL.get(i.id))), top(plain) * EDGE[slot][c]]; } }
+}
+const grade = bike => (bike.price ? Math.min(0.9, 0.3 + 0.633 * bike.price / dearest) : 0.12);
+export const worthOf = (bike, slot) => (slot === 'shock' && !bike.geo.shock ? 0 : Math.round((SHELF[slot]?.[partClass(bike)]?.[2] || 0) * grade(bike)));
+/** Kadroya takılan dükkân parçasının kendi katkısından (add) ne kadarı geçer: rafın en ucuzu ve bisikletin fabrika parçasından değerlisi olmayan hiç katmaz, rafın en iyisi hepsini. */
+function lift(it, bike, slot) { const [low, top] = SHELF[slot][partClass(bike)], p = MODEL.get(it.id), base = Math.max(low, worthOf(bike, slot)); return top > low && p >= top ? 1 : top > base ? Math.max(0, (p - base) / (top - base)) : 0; }
 /** Yarı değerindeki parça bunun yarısını, çok kötüsü tamamına yakınını götürür. */
 const GAP = {
   fork: { dh: { susp: 16, jump: 6, speed: 6 }, enduro: { susp: 16, jump: 6, agility: 6 }, trail: { susp: 14, jump: 5 }, dirt: { jump: 14, air: 4, susp: 4 } },
@@ -41,7 +51,7 @@ const SIMPLE = { bar: { agility: -3 }, grips: { agility: -1 }, saddle: { air: -2
  */
 export function tune(r, slot, it, bike, frame, plain, gone) {
   const g = GAP[slot]?.[partClass(bike)]; let v = plain ? SIMPLE[slot] : null, k = 1;
-  if (g && (gone || (frame ? !plain : it.from))) { const own = worthOf(bike, slot), w = gone ? 0 : it.worth ?? it.price; v = g; k = own ? (w - own) / Math.max(w, own) : 0; if (k > 0) k *= it.from ? UP : 0; }
+  if (g && (gone || (frame ? !plain : it.from))) { const own = worthOf(bike, slot), w = gone ? 0 : it.worth ?? MODEL.get(it.id); v = g; k = own ? (w - own) / Math.max(w, own) : 0; if (k > 0) k *= it.from ? UP : 0; if (!gone && it.add) { const f = lift(it, bike, slot) - 1; for (const s in it.add) r[s] += it.add[s] * f; } }
   for (const s in v) r[s] += v[s] * k; if (gone && slot === 'brakes') r.brake = 0;
 }
 
@@ -62,13 +72,24 @@ export function poolOf(owned, byId) { const s = new Set(owned); for (const id of
 /** Aktarıcı kime uyar: dükkândaki kardeşleriyle aynı kurallar (data/parts.js). Yedi vites inişe ve enduroya, geniş rubleli olan enduroya ve patikaya, tek dişli dirt bisikletine gider; kaya'nın gergisi vitesli her kadroya olur. */
 function gear(b) { const c = partClass(b), wide = c === 'trail' || c === 'enduro' && b.id !== 'sahin', radio = ['poyraz', 'kackar', 'devran'].includes(b.id), { hush, ...add } = stockMech(b); return { hush, add, ...(b.id === 'kaya' ? { fits: ['dh', 'enduro', 'trail'], skip: ['sis'] } : c === 'dirt' || c === 'bmx' ? { fits: [c] } : wide ? { fits: ['enduro', 'trail'], skip: radio ? ['sahin', 'marti', 'kaya'] : ['sahin'] } : { fits: LONG, skip: ['sis'] }) }; }
 
+/** Kadroyu binilir yapan en ucuz dükkân parçası. */
+export const cheapest = (bike, slot, byId) => Object.values(byId).filter(i => i.slot === slot && i.price > 0 && fits(i, bike)).reduce((a, i) => (a && a.price <= i.price ? a : i), null);
+/**
+ * Yalnız kadronun fiyatı: komplesinden fabrika parçalarının değeri düşülür, %40 ile %60 arasında tutulur. En ucuz zorunlu parçalarla tamamlanmışı komplenin %90'ını geçmez;
+ * en ucuz hâli bile kompleye varan bisikletin kadrosu satılmaz (0): tuzak olurdu.
+ */
+export function framePrice(b, byId, tidy) {
+  const kit = needOf(b).reduce((n, s) => n + cheapest(b, s, byId).price, 0); if (0.4 * b.price + kit > 0.95 * b.price) return 0;
+  const parts = needOf(b).concat('tires', 'hub').reduce((n, s) => n + (SHELF[s] ? worthOf(b, s) : byId[factoryId(b, s)].price), 0), raw = b.price * Math.min(0.6, Math.max(0.4, Math.min(1 - parts / b.price, 0.9 - kit / b.price)));
+  const step = raw < 100 ? 5 : raw < 1000 ? 10 : 50, low = Math.ceil(b.price * 0.4 / step) * step, high = Math.floor(b.price * 0.6 / step) * step; return Math.min(high, Math.max(low, tidy(raw))); // yuvarlayınca da %40 ile %60 arasındadır
+}
+
 /** Katalogun sonuna eklenenler: her bisikletin fabrika parçaları ve ücretli bisikletlerin kadroları. */
 export function extras(bikes, byId, tidy) {
-  const out = []; for (const b of bikes) {
+  readShelf(bikes, byId); const out = []; for (const b of bikes) {
     const c = partClass(b), only = { fork: [c], shock: c === 'dirt' ? [c] : LONG, saddle: c === 'trail' || c === 'enduro' && b.id !== 'sahin' ? ['enduro', 'trail', 'dirt'] : null };
     for (const slot of TAKEN) { if (!gives(b, slot)) continue; const own = byId[FACTORY[slot]]; out.push({ slot, id: `${own.id}.${b.id}`, name: own.name, price: 0, from: b.id, worth: worthOf(b, slot), ...(only[slot] && { fits: only[slot] }), ...(slot === 'shock' && DHZ2.includes(b.id) && { skip: TIGHT }), ...(slot === 'rims' && { wheels: wheelKey(b) }), ...(slot === 'mech' && gear(b)) }); }
-    if (!b.price) continue; const parts = needOf(b).concat('tires', 'hub').reduce((n, s) => n + (TOP[s] ? worthOf(b, s) : byId[factoryId(b, s)].price), 0), share = Math.min(0.6, Math.max(0.4, 1 - parts / b.price)), raw = b.price * share, step = raw < 100 ? 5 : raw < 1000 ? 10 : 50, low = Math.ceil(b.price * 0.4 / step) * step, high = Math.floor(b.price * 0.6 / step) * step;
-    out.push({ slot: 'frame', id: frameOf(b.id), name: b.name, bike: b.id, price: Math.min(high, Math.max(low, tidy(raw))) }); // yuvarlayınca da %40 ile %60 arasındadır
+    const price = b.price && framePrice(b, byId, tidy); if (price) out.push({ slot: 'frame', id: frameOf(b.id), name: b.name, bike: b.id, price });
   }
   return out;
 }
