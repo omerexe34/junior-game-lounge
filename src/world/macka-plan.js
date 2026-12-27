@@ -5,11 +5,11 @@ import { clamp, lerp, smooth } from '../core/math.js';
  *
  *   sokak 38 · kapı ve rampa · yuvarlak meydan · ÜÇ kol · banklı teras · İKİ kol · banklı teras · ÜÇ kol · gezinti yolu · sahil yolu
  *
- * Ritim 3-2-3'tür; basamak sayısı, basamak ölçüsü, eğim, sahanlık ve en gerçek merdivenin fotoğraflarından ölçülmüştür: 14,5 / 35 cm, 22,5 derece, iki duvarın arası 6 m (ortadaki ikili 7 m).
+ * Ritim 3-2-3'tür; basamak sayısı, ölçüsü, eğim, sahanlık ve en gerçek merdivenin fotoğraflarından ölçülmüştür: 7/10/10, 10/10 ve 11/11/8 basamak, 15 / 36 cm, eğim 22,5 derece, iki duvarın arası 6 m (ortadaki ikili 7 m).
  * Teraslar oyunda gerçeğinden uzundur: toparlan, çizgini seç, yeniden kalk. Üçlüyü zorlaştıran boyu değil hızdır: kaba tuğla (physics.js SURF.brick) dudakta her bisikleti yaklaşık aynı hıza getirir;
  * o hızla kısa basan üçüncü kola iner, tam kurulmuş zıplayış son basamağı aşar. Sayılar AYAR satırında, ölçen dev/harita/macka.mjs insan.
  */
-export const M_RISE = 0.145, M_RUN = 0.35;
+export const M_RISE = 0.15, M_RUN = 0.36;
 /** Sürüş ekseni; UST, KAPI: arazinin tuğlaya bıraktığı şerit (düğüme otursun diye çift sayı). KENAR: iki yandaki duvarın eni. RAMPA: kapıdaki rampanın kenarları, gerisi (doğusu) eski basamak. */
 export const AXIS = 139, UST = [AXIS - 5, AXIS + 5], KAPI = [AXIS - 3, AXIS + 7], KENAR = 0.45, RAMPA = [KAPI[0] + KENAR, AXIS + 3.2];
 /** Sürülen tuğlanın yarım eni [batı, doğu]: merdivenlerde iki duvarın, teraslarda iki bordürün arası. Teras merdivene doğru GIR metrede daralır, dibinden CIK metrede açılır. */
@@ -18,7 +18,7 @@ const EN = { m1: [3, 3], m2: [3, 4], m3: [3, 3] }, GIR = 5.5, CIK = 2.4;
  * AYAR: atlayışların bütün ölçüleri buradadır; fizik değişince yalnız bu satırlar oynar, sonra dev/harita/macka.mjs insan.
  * m1, m2, m3: kollardaki basamak sayıları, ara: üçlülerin, ara2: ikilinin sahanlığı, ötekiler de öyle: [boy, iniş] (m), son: her topluluğun dibindeki iniş yokuşu.
  */
-export const AYAR = { m1: [10, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.9, 0.05], ara2: [2.3, 0.05], kapi: [24, 5], meydan: [38, 5.1], son: [7, 1.4], son2: [7, 2.2], teras1: [29, 0.9], teras2: [35, 3.95], yol: 35 };
+export const AYAR = { m1: [7, 10, 10], m2: [10, 10], m3: [11, 11, 8], ara: [1.5, 0.04], ara2: [2, 0.05], kapi: [24, 5], meydan: [38, 5.1], son: [7, 1.4], son2: [7, 2.2], teras1: [29, 0.9], teras2: [35, 3.95], yol: 35 };
 const STREET_Y = 38, YOL_Y = 4.2;
 /** Kapının önünden geçen sokak, şehrin bulvarının taş ocağına giden ucudur (layout.js GATES.parkRoad). */
 export const STREET = { x0: 119, x1: 149, z0: -51, z1: -40, y: STREET_Y, axis: -45 };
