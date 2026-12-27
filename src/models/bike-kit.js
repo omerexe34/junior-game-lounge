@@ -6,7 +6,7 @@ const DH = { stem: 'stem_dm', grip: 'grip_lock', saddle: 'saddle_dh', tilt: 0.21
 const TRAIL = { stem: 'stem_trail', grip: 'grip_lock', saddle: 'saddle_trail', tilt: 0.03, crank: 'crank_trail', ring: 'ring_32', guide: 'guide_trail', cass: 'cass_12', mech: 'mech_12', pedal: 'pedal_alloy', hubR: 'hubR_148' };
 const DIRT = { stem: 'stem_dj', grip: 'grip_dj', saddle: 'saddle_dj', tilt: 0.24, crank: 'crank_dj', pedal: 'pedal_comp', hubR: 'hubR_135' };
 export const KIT = {
-  firtina: DH, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.17 }, kasirga: { ...DH, tilt: 0.25, short: 0.92, crank: 'crank_dolu', ring: 'ring_dolu', guide: 'guide_dolu' },
+  firtina: DH, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.08 }, kasirga: { ...DH, tilt: 0.25, short: 0.92, crank: 'crank_dolu', ring: 'ring_dolu', guide: 'guide_dolu' },
   sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: TRAIL, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   lodos: { ...DH, tilt: 0.24 },
   sis: { ...DH, tilt: 0.32, guide: null, mech: null, ring: 'ring_sis', cass: 'cog_sis' }, // aynası ve tek arka dişlisi kendi paketindedir; vites göbekteki kutunun içinde, aktarıcı yoktur

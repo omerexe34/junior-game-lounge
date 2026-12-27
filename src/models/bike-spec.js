@@ -5,7 +5,7 @@
  * Arka süspansiyon genel bir dört çubuk mekanizmasıdır:
  *   P1 kadro - alt kol, P2 alt kol - üst parça, P3 üst parça - salıncak, P4 salıncak - kadro, P5 amortisörün hareketli ucu, P6 kadro ucu.
  *   axleOn 'stay': dingil üst parçada (Horst mafsalı ya da çift kısa kollu VPP), 'arm': dingil alt kolda (tek mil).
- *   shockOn 'rock': amortisörü salıncak iter, 'arm': alt kol iter.
+ *   shockOn 'rock': amortisörü salıncak iter, 'arm': alt kol, 'stay': üst maşa iter.
  * Python tarafı (tools/models) aynı noktaları tools/models/spec.mjs üzerinden okur; modeller bu yüzden eklemlere tam oturur.
  */
 import { clamp } from '../core/math.js';
@@ -22,8 +22,9 @@ const S = {
     P1: [0.0447, 0.0161], P2d: [-0.0066, 0.0802], P3: [0.1495, 0.0581], P4: [0.1510, 0.1766], P5: [0.0780, 0.0616], P6: [0.2851, 0.2023] },
   ida: { cs: 0.438, bb: 0.350, head: 0.105, fork: 'dh40', shock: 'dhz2', carbon: true, axleOn: 'arm', idler: 15, st: [[0.05, -0.030], [0.235, -0.024], [0.374, -0.044]], seat: [0.552, -0.120], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.1780, -0.0340], P2: [0.0561, -0.0451], P3: [0.0621, 0.0713], P4: [0.1077, 0.0560], P5: [0.1274, -0.0027], P6: [0.2667, 0.2007] },
-  kartal: { cs: 0.438, bb: 0.348, head: 0.108, fork: 'dh38', shock: 'vvc', st: [[0.05, -0.012], [0.27, -0.037], [0.395, -0.082]], seat: [0.540, -0.134], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
-    P1: [0.050, 0.016], P2d: [-0.012, 0.048], P3: [0.222, -0.092], P4: [0.225, 0.084], P5: [0.262, -0.003], P6: [0.371, 0.211] },
+  // Newton: üst maşa sele borusunun iki yanından geçip hava amortisörünü iter, salıncak yalnız bağdır. Ölçüler aslının yandan fotoğrafından.
+  kartal: { cs: 0.438, bb: 0.348, head: 0.108, fork: 'dh38', shock: 'vva', dropper: true, up: 0.125, shockOn: 'stay', st: [[0.050, 0.0150], [0.160, 0.0180], [0.226, -0.0120], [0.402, -0.0620]], seat: [0.540, -0.134], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+    P1: [0.050, 0.016], P2: [-0.005, -0.365], P3: [0.185, -0.040], P4: [0.183, 0.047], P5: [0.231, 0.045], P6: [0.340, 0.265] },
   // Recess: aslının yandan fotoğrafından ölçüldü. Ana mil yüksekte, yay sele borusunun önünde dik durur.
   sahin: { cs: 0.440, bb: 0.347, head: 0.110, fork: 'en38', shock: 'sdc', axleOn: 'arm', idler: 16, st: [[0.120, -0.009], [0.262, 0.026], [0.315, 0.014], [0.429, -0.043]], seat: [0.540, -0.130], up: 0.055, hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.093, -0.043], P2d: [0, 0], P3: [0.262, -0.056], P4: [0.2550, 0.0355], P5: [0.298, 0.096], P6: [0.0610, 0.0485] },
@@ -89,7 +90,7 @@ const STEPS = 32;
 function linkConst(o) {
   const { P1, P2, P3, P4, P5, P6 } = o, c = { L12: dist(P1, P2), a12: ang(P1, P2), L23: dist(P2, P3), a23: ang(P2, P3), r3: dist(P4, P3), a43: ang(P4, P3), S: dist(P5, P6), a65: ang(P6, P5), side: 1, arm: new Float64Array(STEPS + 1) };
   c.side = Math.sign((P4[1] - P2[1]) * (P3[0] - P2[0]) - (P4[0] - P2[0]) * (P3[1] - P2[1]));
-  const body = o.axleOn === 'arm' ? [P1, c.a12] : [P2, c.a23], sh = o.shockOn === 'arm' ? P1 : P4; c.rA = dist(body[0], o.axleR); c.aA = ang(body[0], o.axleR); c.r5 = dist(sh, P5); c.a5 = ang(sh, P5);
+  const body = o.axleOn === 'arm' ? [P1, c.a12] : [P2, c.a23], sh = o.shockOn === 'arm' ? P1 : o.shockOn === 'stay' ? P2 : P4; c.rA = dist(body[0], o.axleR); c.aA = ang(body[0], o.axleR); c.r5 = dist(sh, P5); c.a5 = ang(sh, P5);
   // Teker yolu -> kol açısı tablosu: dingil yükselişi her adımda tam oturur
   const r = makeLinkState(); solveArm(o, c, 0.01, r); const dir = r.axle[0] > o.axleR[0] ? 1 : -1; let d = 0;
   for (let i = 1; i <= STEPS; i++) {
@@ -105,7 +106,7 @@ function solveArm(o, c, d, r) {
   at(r.P2, o.P1, c.L12, c.a12 + d); const dy = o.P4[0] - r.P2[0], dz = o.P4[1] - r.P2[1], D = Math.hypot(dy, dz), q = (c.L23 ** 2 - c.r3 ** 2 + D * D) / (2 * D), h2 = c.L23 ** 2 - q * q, h = Math.sqrt(Math.max(0, h2)) * c.side;
   r.ok = h2 > 0; r.P3[0] = r.P2[0] + (dy * q + dz * h) / D; r.P3[1] = r.P2[1] + (dz * q - dy * h) / D; const stay = wrap(ang(r.P2, r.P3) - c.a23), rock = wrap(ang(o.P4, r.P3) - c.a43);
   if (o.axleOn === 'arm') at(r.axle, o.P1, c.rA, c.aA + d); else at(r.axle, r.P2, c.rA, c.aA + stay);
-  if (o.shockOn === 'arm') at(r.P5, o.P1, c.r5, c.a5 + d); else at(r.P5, o.P4, c.r5, c.a5 + rock);
+  if (o.shockOn === 'arm') at(r.P5, o.P1, c.r5, c.a5 + d); else if (o.shockOn === 'stay') at(r.P5, r.P2, c.r5, c.a5 + stay); else at(r.P5, o.P4, c.r5, c.a5 + rock);
   r.arm = -d; r.stay = -stay; r.rock = -rock; r.shock = -wrap(ang(o.P6, r.P5) - c.a65); r.len = dist(r.P5, o.P6); return r;
 }
 /**

@@ -50,7 +50,7 @@ def skid(f):
 
 
 HOSE = .0026
-def _alt(z, d): """Üst borunun karnında, z'deki hortum noktası (fotoğraftaki gibi borunun altından gider)."""; i = np.abs(TT.C[:, 2] - p(z, 0)[2]).argmin(); t = i / (TT.n - 1); return TT.surf(t, np.radians(-90), .0040) + V(d, 0, 0), TT.at(t)[1]
+def _alt(z, d): """Üst borunun karnında, z'deki hortum noktası (fotoğraftaki gibi borunun altından gider)."""; i = np.abs(TT.C[:, 2] - p(z, 0)[2]).argmin(); t = i / (TT.n - 1); return TT.surf(t, np.radians(-90), .0016) + V(d, 0, 0), TT.at(t)[1]
 
 
 def frame():
@@ -63,7 +63,7 @@ def frame():
         f.add(M.bolt(X(P6, e * .0218), (e, 0, 0), .0086, h=.0026, kind='dome', seg=18), 'steel', 3); f.add(M.bolt(X(p(66, 44), e * .0200), (e, 0, 0), .0052, h=.0024, kind='dome', seg=16), 'steel', 1)
     Q.clamp(f, TOP - SDIR * .0125, TOP + SDIR * .001, .0182, .0032, side=-1)
     for d in (-.0045, .0045):   # iki hortum üst borunun karnından gider, perdenin altından salıncağın arkasına iner
-        q = [_alt(z, d)[0] for z in (360, 300, 220, 140)] + [p(104, 340, d * 1e3), p(66, 317, d * 1.6e3), p(48, 306, 21.5 * np.sign(d))]; U.hortum(f, q, .0024, keep=1)
+        q = [_alt(z, d)[0] for z in (395, 360, 325, 290, 255, 220, 185, 150, 115)] + [p(84, 326, d * 1.3e3), p(66, 317, d * 1.6e3), p(48, 306, 21.5 * np.sign(d))]; U.hortum(f, q, .0024, keep=1)
     for z in (330, 235, 145): c, T = _alt(z, 0); U.koy(f, S.union(S.box(c + V(0, .0006, 0), (.0092, .0022, .0050), np.stack([V(1, 0, 0), np.cross(V(1, 0, 0), T), T]), .0012)), 'ano', .0012, keep=1)
     for e in (1, -1): PORT[e] = U.agiz(f, S.union(TT, GUS, DT, k=.004), 424, 566, o.bb, (-.9, -.4), e)
     Q.badge(f, o, S.cyl(h(0), h(L), .0252), L * .52, shapely.Polygon([(0, .024), (.0125, .010), (.0125, -.010), (0, -.024), (-.0125, -.010), (-.0125, .010)]).buffer(.0015), shapely.Polygon([(-.0095, .0125), (.0095, .0125), (.0065, .0065), (.0024, .0065), (.0024, -.0130), (-.0024, -.0130), (-.0024, .0065), (-.0065, .0065)]).buffer(.0003), 'ano', 'alloy')
