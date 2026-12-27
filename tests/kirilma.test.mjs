@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import { globSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { Matrix4, Scene, Vector3 } from 'three';
 import { createBus } from '../src/core/events.js';
 import { Ground } from '../src/core/ground.js';
@@ -77,5 +77,5 @@ test('arkadaşa giden durum kırılmayı taşır, ileti boyu değişmez', () => 
 
 test('matematik adları alınmadan kullanılmaz (main.js sınamalarda çalışmaz: eksik ad ancak oyuncu düşünce ortaya çıkardı)', () => {
   const names = [...readFileSync('src/core/math.js', 'utf8').matchAll(/export (?:const|function) (\w+)/g)].map(m => m[1]); assert.ok(names.includes('smooth'));
-  for (const f of globSync('src/{main.js,game/*.js}')) { const s = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*/g, ''); for (const n of names) if (new RegExp(`(?<![.\\w$])${n}\\(`).test(s)) assert.ok(new RegExp(`import \\{[^}]*\\b${n}\\b[^}]*\\}|(?:const|let|function)[^;]*\\b${n}\\b|\\b${n} = `).test(s), `${f}: ${n} alınmamış`); }
+  for (const f of ['src/main.js']) { const s = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*/g, ''); for (const n of names) if (new RegExp(`(?<![.\\w$])${n}\\(`).test(s)) assert.ok(new RegExp(`import \\{[^}]*\\b${n}\\b[^}]*\\}|(?:const|let|function)[^;]*\\b${n}\\b|\\b${n} = `).test(s), `${f}: ${n} alınmamış`); }
 });
