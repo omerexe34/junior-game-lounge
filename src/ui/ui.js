@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.js';
+import { sigdir } from './oge.js';
 import { h, replay, toggler } from './dom.js';
 import { createTitle, createPause } from './menus.js';
 import { createLanguages } from './settings.js';
@@ -10,6 +11,7 @@ import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
 import { createVoiceUI } from './ses.js';
+import { createRoomSize } from './odayeri.js';
 import { createSky } from './gok.js';
 import { createOnline } from './online.js';
 import { createPerson } from './kisi.js';
@@ -63,7 +65,7 @@ export function createUI(opts) {
     btn(sel, label, fn, props = {}) {
       return h('button.' + sel, { type: 'button', ...props, onclick: e => { if (heard !== e.currentTarget) sfx(props['data-sfx'] || 'click'); heard = null; fn(e); } }, ...[].concat(label));
     },
-    /** Kâğıt ekran: solda geriye bakan ok tabela (ekranın adı), yanında extra, altında gövde. */
+    /** Beyaz sayfa: üst şeritte geri ve ekranın adı, yanında extra, altında gövde. */
     page(name, title, body, extra) {
       return h('section.screen.sayfa.' + name, { role: 'dialog', 'aria-label': title }, h('header.ust', null, ctx.btn('geri', h('span', null, title), () => back(), { 'aria-label': t('Back'), 'data-sfx': 'close' }), extra), body);
     },
@@ -74,11 +76,11 @@ export function createUI(opts) {
   /** Ekran açıkken göstergeler gizlidir: bildirim o zaman ekranın üstünde, altta ortada çıkar. */
   const note = h('div.note', { 'aria-live': 'polite' }); let noteT = 0;
   function tell({ text, sub, kind = 'info' }) {
-    clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
+    clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), Math.max(3200, (text.length + (sub?.length || 0)) * 55)); // uzun söz okunana dek durur
   }
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), coins: createCoins(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), arrange: createArrange(ctx),
-    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), sky: createSky(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), sky: createSky(ctx), roomsize: createRoomSize(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
   }, lens = createPhoneView(ctx), filming = toggler(host, 'telefonda');
   hudEl.append(touch.el, hud.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
@@ -92,8 +94,9 @@ export function createUI(opts) {
   function paint() {
     const now = top(); host.dataset.screen = now || ''; setOpen(!!now); if (now) big.textContent = ''; hudEl.inert = !!now;
     for (const k in S) S[k].el.hidden = k !== now;
-    if (now) touch.release(); else { touch.level(); note.replaceChildren(); }
+    fitTitle(); if (now) touch.release(); else { touch.level(); note.replaceChildren(); }
   }
+  const fitTitle = () => { const span = S[top()]?.el.querySelector('.geri span'); if (span) sigdir(span); }; // uzun dilde ekranın adı sütunundan taşmasın
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */
   function open(name, arg) {
@@ -172,13 +175,13 @@ export function createUI(opts) {
 
   const coarse = matchMedia('(hover: none) and (pointer: coarse)');
   let forced = null; addEventListener('touchstart', () => { forced = true; if (input) input.lastDevice = 'touch'; }, { passive: true });
-  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); hud.resize(); touch.resize(); lens.resize(); }
+  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); fitTitle(); hud.resize(); touch.resize(); lens.resize(); }
   addEventListener('resize', resize);
   addEventListener('orientationchange', () => { resize(); setTimeout(resize, 350); }); // yan yatıştan öbür yana: ölçü aynı kalır, çentik payı geç gelir
   Object.defineProperty(api, 'screen', { get: top }); paint();
 
   return Object.assign(api, {
-    el: host, open, close, back: backKey, ride: ctx.ride,
+    el: host, open, close, tell, back: backKey, ride: ctx.ride,
     /** Showroom sonradan kurulduysa odak ve boşluk bilgisini yeniden yollar. */
     showroomReady() { if (top() === 'garage') S.garage.sync(); },
     /** Oda kuruluyor: ne kadarı bitti (0..1). */
