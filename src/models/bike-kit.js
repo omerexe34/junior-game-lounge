@@ -1,7 +1,7 @@
 import { FACTORY, stock } from '../data/catalog.js';
 import { makeSpec } from './bike-spec.js';
 
-/** Hangi bisiklette hangi parça var: katalog bisikleti -> paketlerdeki parça adları. silver: rublenin büyük dişlisi de çelik rengindedir. */
+/** Hangi bisiklette hangi parça var: katalog bisikleti -> paketlerdeki parça adları. silver: rublenin büyük dişlisi de çelik rengindedir. sung: fabrika selesinin köpüğü bu kat kalındır. */
 const DH = { stem: 'stem_dm', grip: 'grip_lock', saddle: 'saddle_dh', tilt: 0.21, crank: 'crank_dh', ring: 'ring_34', guide: 'guide_dh', cass: 'cass_dh7', mech: 'mech_dh', pedal: 'pedal_alloy', hubR: 'hubR_157' };
 const TRAIL = { stem: 'stem_trail', grip: 'grip_lock', saddle: 'saddle_trail', tilt: 0.03, crank: 'crank_trail', ring: 'ring_32', guide: 'guide_trail', cass: 'cass_12', mech: 'mech_12', pedal: 'pedal_alloy', hubR: 'hubR_148' };
 const DIRT = { stem: 'stem_dj', grip: 'grip_dj', saddle: 'saddle_dj', tilt: 0.24, crank: 'crank_dj', pedal: 'pedal_comp', hubR: 'hubR_135' };
@@ -9,7 +9,7 @@ export const KIT = {
   firtina: { ...DH, tilt: 0.32 }, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.17 }, kasirga: { ...DH, tilt: 0.25, short: 0.92, crank: 'crank_dolu', ring: 'ring_dolu', guide: 'guide_dolu' },
   sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: { ...TRAIL, spacer: 0.010, silver: { ano: 'cassette' } }, boran: { ...TRAIL, spacer: 0.010, crank: 'crank_dolu' }, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   yaman: { ...DH, tilt: 0.28, crank: 'crank_dolu' },
-  taklaci: { ...DIRT, tilt: 0.36, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, tilt: 0.19, short: 0.84, ring: 'ring_25', cass: 'cog_11' },
+  taklaci: { ...DIRT, tilt: 0.36, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, sung: 1.45, crank: 'crank_trail', ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, sung: 1.45, crank: 'crank_trail', tilt: 0.24, short: 0.84, ring: 'ring_25', cass: 'cog_11' },
   marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
   ari: { ...TRAIL, tilt: 0.33, guide: null, cass: 'cass_dh7', mech: 'mech_ari', ring: 'ring_ari', eye: { anoC: 'dark' }, roll: -1 }, // aynası ve aktarıcısı kendi paketindedir; eye: krank milinin ağzı siyah, roll: lastik yazısı fotoğraftaki yerinde
   kaya: { ...TRAIL, tilt: 0.19, guide: null, cass: 'cog_14', mech: 'mech_dh', pedal: 'pedal_comp', hubC: true }, // vitesi yoktur, aktarıcı yalnız zinciri gerer; arka göbek renkli

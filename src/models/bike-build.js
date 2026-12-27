@@ -18,7 +18,7 @@ import { wheelSteps } from './wheel.js';
 
 export const PEDAL = { x: 0.1405, top: 0.0125 };
 /** Kadro paketinden gelen fabrika parçaları (kendi selesi, gidon yazısı): dükkândan renklisi alınınca ağ yeniden kurulur. */
-export const ownParts = (item, set) => { const F = pack(item.id); return (F.has('sele') && !set.saddle?.color ? 's' : '') + (F.has('gidonYazi') && !set.bar?.color ? 'g' : ''); };
+export const ownParts = (item, set) => { const F = pack(item.id); return ((F.has('sele') || kitOf(item).sung) && !set.saddle?.color ? 's' : '') + (F.has('gidonYazi') && !set.bar?.color ? 'g' : ''); };
 /** Naylon pedalın gövdesi pedalın rengini alır (pakette siyah plastik yazılıdır). */
 const NYLON = { plastic: 'pedal' }, SHELL = { ano: 'gobek' };
 const V = (...p) => new THREE.Vector3(...p), M4 = () => new THREE.Matrix4(), at = (x, y, z) => M4().makeTranslation(x, y, z), MIRROR = M4().makeScale(-1, 1, 1), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -88,7 +88,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     yield;
     // Kokpit
     b.of('bar'); put(P.cock, kit.stem, { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); if (F.has('far')) put(F, 'far', { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); if (F.has('gidonYazi') && !set.bar?.color) put(F, 'gidonYazi', { m: FM, bone: BONE.steer });
-    b.of('saddle'); const mine = F.has('sele') && !set.saddle?.color; put(mine ? F : P.cock, mine ? 'sele' : kit.saddle, { m: seatM, bone: BONE.frame });
+    b.of('saddle'); const mine = F.has('sele') && !set.saddle?.color; put(mine ? F : P.cock, mine ? 'sele' : kit.saddle, { m: kit.sung && !set.saddle?.color ? seatM.clone().scale(V(1, kit.sung, 1)) : seatM, bone: BONE.frame });
     const G = gripFrame(BC, 0.134), C = leverFrame(o, BC, 0.134 + 0.030), X = leverFrame(o, BC, 0.134 + 0.058), both = (p, l, r, m, bones, swap) => { put(p, l, { m: inFork(m), bone: bones[0], swap }); put(p, r, { m: inFork(MIRROR.clone().multiply(m)), bone: bones[1], swap }); }, fix = [BONE.steer, BONE.steer];
     b.of('grips'); const elim = F.has('elcik') && !set.grips?.color; both(elim ? F : P.cock, ...Array(2).fill(elim ? 'elcik' : kit.grip), G, fix); b.of('brakes'); both(stop.L, stop.body, stop.body, C, fix, stop.swap); if (stop.print) both(stop.L, ...stop.print, C, fix); both(stop.L, stop.blade, stop.blade, C, [BONE.leverL, BONE.leverR], stop.swap); b.of('drive'); if (!o.bare) put(P.cock, 'shifter', { m: inFork(MIRROR.clone().multiply(X)), bone: BONE.steer }); if (o.dropper) put(P.cock, 'dropper', { m: inFork(X), bone: BONE.steer });
     yield;
@@ -98,7 +98,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     disc(rf, o.axleF, BONE.wheelF); disc(rr, o.axleR, BONE.wheelR);
     b.of('brakes'); const cf = inFork(caliperAt([0, o.rake], rf, fm.caliper ?? 2.39, rc)), cr = caliperAt(o.axleR, rr, fm0.caliper, rc); put(stop.K, stop.cal, { m: cf, bone: BONE.lowers, swap: stop.calSwap || stop.swap }); put(stop.K, stop.cal, { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame, swap: stop.calSwap || stop.swap });
     if (rotorR > NATIVE_DISC + 0.001) { put(P.brake, 'adapter_220', { m: cf, bone: BONE.lowers }); put(P.brake, 'adapter_220', { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame }); }
-    b.of('rims'); put(P.brake, 'hubF_' + (o.fork.hub > 0.052 ? 110 : 100), { m: at(0, ...o.axleF), bone: BONE.wheelF, swap: SHELL }); put(P.brake, kit.hubR, { m: at(0, ...o.axleR), bone: BONE.wheelR, swap: kit.hubC && !set.hub?.color ? { ano: 'hubC' } : SHELL }); const af = 'axleF_' + (o.fork.hub > 0.052 ? 110 : 100); if (P.brake.has(af)) b.of('fork') && put(P.brake, af, { m: at(0, ...o.axleF), bone: BONE.lowers });
+    b.of('rims'); put(P.brake, 'hubF_' + (o.fork.hub > 0.052 ? 110 : 100), { m: at(0, ...o.axleF), bone: BONE.wheelF, swap: SHELL }); put(P.brake, kit.hubR, { m: at(0, ...o.axleR), bone: BONE.wheelR, swap: kit.hubC ? { ano: 'hubC' } : SHELL }); const af = 'axleF_' + (o.fork.hub > 0.052 ? 110 : 100); if (P.brake.has(af)) b.of('fork') && put(P.brake, af, { m: at(0, ...o.axleF), bone: BONE.lowers });
     return { C, X, cf, cr, face };
   }
   const R = yield* parts(level); yield;

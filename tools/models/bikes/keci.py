@@ -26,7 +26,7 @@ VC = M.unit(np.array([-.0560, .998]))  # alt maşa doğrultusu
 A, B = (lambda r, x=0.0: dr(*(VS * r), x)), (lambda r, x=0.0: dr(*(VC * r), x))
 _n = np.array([0, VS[1], -VS[0]])  # üst maşanın üst normali
 _SSP = bukum([A(RJ + .012, .0170), A(.2960, .0470), A(.0760, XM)], [.13], 200)  # düz iner, yalnız lastiğin tepesinde sele borusuna doğru kırılır
-SS = boru(_SSP, [(0, .0150), (.55, .0150), (.90, .0125), (.968, .0122), (.982, .0106), (.993, .0070), (1, .0024)], n=260, flat=False, up=_n)
+SS = boru(_SSP, [(0, .0165), (.55, .0165), (.90, .0132), (.968, .0122), (.982, .0106), (.993, .0070), (1, .0024)], n=260, flat=False, up=_n)
 _CS = [b(-.0010, -.004, .0245), b(.0002, -.028, .0332), b(.0014, -.0475, .0392), b(.0022, -.0585, .0412), b(.0028, -.0665, .0437), b(.0042, -.086, .0470),
     b(.0065, -.125, .0485), b(.0095, -.180, .0494), b(.0125, -.235, .0560), dr(-.0062, .112, .0668), dr(-.0044, .078, XM)]
 _CK = ([(0, .0222), (.08, .0170), (.145, .0108), (.19, .0110), (.33, .0188), (.60, .0205), (.92, .0180), (.97, .0150), (1, .0105)],
@@ -41,7 +41,7 @@ def bogaz():
     lev = a.buffer(.0090).intersection(q).intersection(shapely.Polygon([h(-.02, -.010)[1:], h(L + .02, -.010)[1:], h(L + .02, -.4)[1:], h(-.02, -.4)[1:]])); hol = []
     for f_ in (-.0430, -.0620, -.0840):  # delik ekseni: iki borunun ortası, çapı levhanın o yerdeki enine göre
         s_ = np.array([h(d, f_)[1:] for d in np.linspace(-.03, L, 160)]); ic = shapely.contains(a.buffer(.0003), shapely.points(s_))
-        if ic.any(): r = np.linalg.norm(s_[ic][-1] - s_[ic][0]) / 2 - .0052; hol += [shapely.Point(s_[ic].mean(0)).buffer(min(r, .0105), quad_segs=12)] if r > .0025 else []
+        if ic.any(): r = np.linalg.norm(s_[ic][-1] - s_[ic][0]) / 2 - .0052; hol += [shapely.Point(s_[ic].mean(0)).buffer(min(r * .86, .0088), quad_segs=12)] if r > .0025 else []
     return lev.buffer(-.0008).buffer(.0008), hol
 
 
@@ -107,7 +107,7 @@ def dikisler(f):
     dik(f, [(HT, DT, dict(lod=1)), (HT, TT, dict(lod=1)), (ST, TT, dict(lod=1)), (SHELL, DT, dict(keep=lambda c: c[2] > o.bb[2] - .003)),
         (SHELL, ST, dict(keep=arka)), (SHELL, CS, dict(ayna=1)), (ST, SS, dict(ayna=1, r=.0018, minlen=.012)), (HT, LV, dict(ayna=1, r=.0014, minlen=.01, keep=yan)),
         (SS, D, dict(ayna=1, r=.0018)), (CS, D, dict(ayna=1, r=.0018)), (DT, LV, dict(ayna=1, r=.0014, keep=yan)), (TT, LV, dict(ayna=1, r=.0014, keep=yan)),
-        (SS, K, dict(r=.0017, keep=lambda c: c[0] < .0685))], r=.0021, pitch=.0023)
+        (SS, K, dict(r=.0017, keep=lambda c: c[0] < .0685))], r=.0025, pitch=.0027)
 
 
 _daire = lambda P: F.chain2([(np.array([0, *p[:2]]), p[2]) for p in P], 6)
@@ -116,7 +116,7 @@ KECI = shapely.unary_union([shapely.Polygon([(-2.9, 2.0), (2.9, 2.0), (2.3, -2.2
     shapely.Polygon([(-1.1, -6.2), (1.1, -6.2), (0, -10.4)])] + [g for e in (1, -1)
     for g in (_daire([(e * 1.5, 2.0, 1.25), (e * 2.3, 5.2, 1.1), (e * 4.2, 7.7, .95), (e * 6.6, 8.3, .8), (e * 8.3, 7.0, .6)]),
     _daire([(e * 2.6, 1.2, .9), (e * 4.6, .2, .85), (e * 6.2, -1.3, .45)]))])
-_i0, _i1 = [int(np.argmax((_SSP - ax) @ np.array([0, *VS]) < q)) for q in (.335, .150)]
+_i0, _i1 = [int(np.argmax((_SSP - ax) @ np.array([0, *VS]) < q)) for q in (.335, .200)]
 # üst borunun sol altından, sele borusunun yanından üst maşanın sırtına
 FREN = S.curve([TT.surf(.050, np.radians(2), .0070)] + hat(TT, [(.095, -2), (.20, 14), (.40, 30), (.80, 30), (.93, 6)], .0027) + [st(SJ + .004, .004, .0205)]
     + list(_SSP[_i0:_i1:10] + _n * .0104), 130)
