@@ -1,6 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { hourAt } from '../src/net/clock.js';
 import { PROTOCOL, RATE, SEATS } from '../src/net/codec.js';
+import { FREE } from '../server/src/passes.js';
 import { readWear } from '../server/src/rooms.js';
 import { PASS, online, sleep, until } from './online-yardim.mjs';
 
@@ -33,7 +34,7 @@ online('kopan sürücünün yeri durur; dönünce aynı odada aynı yerdedir', a
   const a = await s.phone(), b = await s.phone(), { code } = await a.create(); await b.join(code); a.pose({ x: 3 }); await until(() => b.seats.get(0)); a.drop(); assert.equal((await b.next('in', m => m.r.s === 0)).r.lost, true); const again = await s.phone({ user: a.user, back: true }); const room = await again.next('room'); assert.deepEqual([room.code, room.seat, room.back], [code, 0, true]); assert.equal((await b.next('in', m => m.r.s === 0)).r.lost, false);
   b.pose({ x: 8 }); assert.equal((await until(() => again.seats.get(1))).x, 8); again.drop(); await b.next('in', m => m.r.lost); const fresh = await s.phone({ user: a.user }); assert.equal((await b.next('out')).s, 0, 'yeni açılan oyun eski yerinden kalkar'); await sleep(50); assert.ok(!fresh.got.some(m => m.t === 'room'));
 });
-online('dolu odada yeri tutulan kopmuş oyuncu yeni gelene yer verir', async s => { const all = []; for (let i = 0; i < SEATS + 1; i++) all.push(await s.phone()); const { code } = await all[0].create(); for (let i = 1; i < SEATS; i++) await all[i].join(code); all[5].drop(); await all[0].next('in', m => m.r.lost); assert.equal((await all[SEATS].join(code)).seat, 5); assert.equal((await all[0].next('out')).why, 'lost'); });
+online('dolu odada yeri tutulan kopmuş oyuncu yeni gelene yer verir', async s => { const all = []; for (let i = 0; i < FREE + 1; i++) all.push(await s.phone()); const { code } = await all[0].create(); for (let i = 1; i < FREE; i++) await all[i].join(code); all[3].drop(); await all[0].next('in', m => m.r.lost); assert.equal((await all[FREE].join(code)).seat, 3); assert.equal((await all[0].next('out')).why, 'lost'); });
 online('aynı hesap ikinci telefonda açılınca birincisi kapanır', async s => { const a = await s.phone(), { code } = await a.create(), b = await s.phone({ user: a.user, back: true }); assert.equal((await a.next('bye')).why, 'elsewhere'); await until(() => a.closed); assert.equal(a.closed[1], 'elsewhere'); assert.equal((await b.next('room')).code, code); assert.equal((await s.app.rooms.live()), 1); });
 online('sunucu yeniden başlayınca oda aynı kodla yeniden kurulur', async s => {
   const a = await s.phone(), b = await s.phone(); a.send({ t: 'join', code: 'KARTE', again: true, open: true, hour: 12 }); const room = await a.next('room'); assert.deepEqual([room.code, room.open, room.hour], ['KARTE', true, 12]); assert.equal((await b.join('KARTE', { again: true })).seat, 1); b.send({ t: 'join', code: 'FFAGS', again: true }); await b.next('room'); b.send({ t: 'join', code: 'PENES1', again: true }); assert.equal((await b.next('no')).why, 'no_room');

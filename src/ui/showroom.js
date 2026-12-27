@@ -10,9 +10,11 @@ import { createBike } from '../models/bike.js';
 import { isLite } from '../models/lite-model.js';
 import { CLEAN, MUD } from '../models/mud-map.js';
 import { createRider } from '../models/rider.js';
+import { layBar } from '../models/trick-shape.js';
 import { B, SIDE_N } from '../models/rider-rig.js';
 import { bakeRoom, COOL, createShade, KEY, MIRROR, PANELS, RIMS, roomLight, SKY, SUN } from './showroom-light.js';
 import { buildSet, shine, surface, tint } from './showroom-set.js';
+import { SHOWN, skillShow } from './beceri-poz.js';
 import { reduced } from './dom.js';
 
 const FOV = 30, TURN = 0.0085, TIP = 0.0052, PITCH = [-0.02, 1.2], ZOOM = [0.45, 1.5]; // rad/px: parmağın yolundan platformun dönüşü ve kameranın eğimi; eğimin ve yakınlığın sınırları
@@ -52,6 +54,8 @@ function wearPlaces({ pos: p }) {
   return [at('helmet', B.head, 0, 0.16), at('helmet', B.head, 0, 0.02, -0.06), at('goggles', B.head, 0, 0.07, 0.1), at('camera', B.head, 0, 0.01, 0.27), at('armor', B.chest, 0, 0.02, 0.1), at('jersey', B.spine), ...both('jersey', 'arm'), ...both('gloves', 'hand'), at('pants', B.pelvis), ...both('pants', 'thigh'), ...both('pads', 'knee'), ...both('shoes', 'foot'), ...both('shoes', 'toe')];
 }
 
+for (const id of SHOWN) VIEW['beceri-' + id] = { at: id === 'stoppie' ? 0.82 : id === 'wheelie' ? 0.92 : 1.05, w: 2.35, h: id === 'wheelie' || id === 'stoppie' ? 2.1 : 2.5, yaw: id === 'tricks' ? 0.62 : 1.24, pitch: 0.1 };
+
 /**
  * Dükkân ve garajın arka planı: usta dükkânı, döner platform, bisiklet ve sürücü. Kendi sahnesini kendi çizer.
  * Oda kurulu gelmez: boot() üreteci (core/slice.js) bitince çizilebilir. Donanım değişince yeni model karelere yayılarak kurulur, o sırada eskisi döner.
@@ -65,7 +69,7 @@ export function createShowroom({ renderer, quality = {} }) {
 
   // --- Döner platform ---
   const table = new THREE.Group(); scene.add(table);
-  const base = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.26, 1.3, 0.1, 64)), surface({ color: '#1f2326', roughness: 0.42 })), ring = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.24, 1.24, 0.04, 64, 1, true)), surface({ color: '#c79a35', roughness: 0.35 }));
+  const base = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.26, 1.3, 0.1, 64)), surface({ color: '#1f2326', roughness: 0.42 })), ring = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.24, 1.24, 0.04, 64, 1, true)), surface({ color: '#b4c0ca', roughness: 0.35 }));
   const deck = new THREE.Mesh(tint(new THREE.RingGeometry(0, 1.24, 64, 6).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2)), surface({ map: deckTexture(), roughness: 0.55 })); (lite ? scene : table).add(deck); // telefonda ışığı köşelerindedir: kendisi durur, dokusu döner
   base.position.y = 0.05; ring.position.y = DECK - 0.02; deck.position.y = DECK; base.receiveShadow = ring.receiveShadow = deck.receiveShadow = base.castShadow = true; scene.add(base, ring);
   const bikeSlot = new THREE.Group(); table.add(bikeSlot); bikeSlot.position.y = DECK;
@@ -82,6 +86,7 @@ export function createShowroom({ renderer, quality = {} }) {
   let hold = HOLD; const cur = { yaw: 0.4, pitch: 0.12, y: 0.6, x: 0, z: 0, w: 2.6, h: 1.6, zoom: 1, ox: 0, oy: 0 }; const look = createLook(); let yawGoal = V.yaw, since = 0, pitchOff = 0, zoomGoal = 1, idle = 0, aside = 1, asideGoal = 1, t = 0, pop = 0, wheel = 0;
   const bs = { dt: 0, steer: 0.16, barspin: 0, whip: 0, table: 0, crank: 0.35, wheelF: 0, wheelR: 0, compF: SAG, compR: SAG, brakeF: 0, brakeR: 0 }; let spots = []; const home = {}; // duruştaki yerler: parça çalışırken kamera sallanmasın
   const rs = { dt: 0, mode: 'walk', walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, speed: 0, look: 0, grounded: true, trick: null, crouch: 0, fore: 0, lean: 0, steer: 0, impact: 0, idle: true };
+  const act = {}, ride = { dt: 0, mode: 'ride', bike: null, vel: new THREE.Vector3(), yaw: 0, pitch: 0, lean: 0, steer: 0, speed: 6, grounded: true, airTime: 0, toLand: 9, lip: 9, crouch: 0, fore: 0, manual: 0, nose: 0, trick: null, impact: 0, flipRate: 0, slams: 0, slamV: 0, lift: 9, turn: 0, stairs: 0, gaze: -0.12, pedaling: false, sprint: false, brake: 0, look: 0, idle: false }, table1 = { id: 'tabletop', k: 0, size: 1 }; let show = '', showT = 0; // beceri gözü: sürücü bisikletin üstünde, seçilen işi yapar (beceri-poz.js)
   const tgt = new THREE.Vector3(), pt = new THREE.Vector3(), still = reduced();
   const dark = low ? 0 : quality.level === 'mid' ? 2 : 1; // gölgeyi sade kopya düşürür: ayrıntılı ağ iki kez çizilmez
   const bike = createBike(loadout, { quality, shade: dark, lazy: true, light, planted: true }), rider = createRider(loadout, { quality, shade: dark, lazy: true, light }); bikeSlot.add(bike.group); scene.add(rider.group); rider.group.add(...sole);
@@ -102,7 +107,19 @@ export function createShowroom({ renderer, quality = {} }) {
   }
   /** Bölüm değişince platform o parçayı gösteren açıya döner, kamera yaklaşır. */
   function focus(s) {
-    slot = s; V = VIEW[s] || VIEW.parca; asideGoal = RIDER_VIEWS.has(s) ? 0 : 1; since = t; if (!aside) cur.yaw = hold + wrap(cur.yaw - hold); yawGoal = cur.yaw + wrap(V.yaw - cur.yaw); pitchOff = 0; zoomGoal = 1; idle = 0;
+    slot = s; V = VIEW[s] || VIEW.parca; asideGoal = RIDER_VIEWS.has(s) ? 0 : 1; since = t; mount(s.startsWith('beceri-') ? s.slice(7) : ''); if (!aside) cur.yaw = hold + wrap(cur.yaw - hold); yawGoal = cur.yaw + wrap(V.yaw - cur.yaw); pitchOff = 0; zoomGoal = 1; idle = 0;
+  }
+  /** Sürücü bisiklete biner ya da iner: yürüyüşü beklenmez, kamera kayarken yerindedir. */
+  function mount(id) {
+    if (id) showT = 0; if (!!id === !!show) return void (show = id); show = id; stand.visible = !id; manShade.visible = !id; for (const m of sole) m.visible = !id; const g = rider.group, b = bike.group;
+    if (id) { aside = 1; hubT = -1; bikeSlot.add(g); } else { scene.add(g); aside = 1; g.position.set(ASIDE.x, 0, ASIDE.z); g.rotation.set(0, ASIDE.yaw, 0); b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); for (const m of tread) m.visible = true; }
+  }
+  function perform(dt) {
+    const o = skillShow(show, showT += dt, still, act), g = bike.group, q = o.nose ? bike.points.axleF : bike.points.axleR, up = -o.a, turned = !o.air && (o.nose || o.manual), y = turned ? q.y : 0.6, z = turned ? q.z : 0, T = o.k > 0 ? table1 : null; table1.k = o.k;
+    bs.table = o.k * 1.25; bs.steer = layBar(bs.table) + (o.manual ? o.roll * 2 : 0); bs.compF = o.nose ? 0.7 : o.manual ? 0 : o.comp; bs.compR = o.nose ? 0 : o.manual ? 0.5 : o.comp; bs.wheelF = wheel; bs.wheelR = wheel; if (!still) wheel += dt * 9; bs.brakeF = 0; bs.dt = dt; bike.update(bs);
+    g.rotation.set(up, 0, o.roll); g.position.set(0, o.y + y * (1 - Math.cos(up)) + z * Math.sin(up), z * (1 - Math.cos(up)) - y * Math.sin(up)); rider.group.position.copy(g.position); rider.group.quaternion.copy(g.quaternion);
+    ride.dt = dt; ride.bike = bike; ride.vel.set(0, o.vy, 0); ride.pitch = o.a; ride.grounded = !o.air; ride.airTime = o.airT; ride.toLand = o.left; ride.lift = o.lift; ride.crouch = o.crouch; ride.manual = o.manual; ride.nose = o.nose; ride.trick = T; ride.slams = o.hits; ride.slamV = show === 'landing' ? 5.5 : 3.2; ride.steer = bs.steer; rider.update(ride);
+    tread[0].visible = !o.air && !o.nose; tread[1].visible = !o.air && !o.manual;
   }
   /** Yarım kalan kurulum bırakılır: hızlı hızlı dokununca yalnız sonuncusu kurulur. */
   function setLoadout(l) { const n = { ...DEFAULT_LOADOUT, ...l }; for (const k in n) if (!byId[n[k]]) n[k] = DEFAULT_LOADOUT[k]; if (!Object.keys(n).some(k => n[k] !== loadout[k])) return; loadout = n; work = dressing(n); }
@@ -119,14 +136,14 @@ export function createShowroom({ renderer, quality = {} }) {
     aside += clamp(asideGoal - aside, -dt / 1.1, dt / 1.1); const k = aside * aside * (3 - 2 * aside), moving = Math.abs(asideGoal - aside) > 0.01; table.rotation.y = lerp(hold, cur.yaw, k); turn.set(Math.cos(table.rotation.y), -Math.sin(table.rotation.y));
     // bisiklet: sürücü platformdayken arkasında yan durur
     bikeSlot.position.z = lerp(-0.62, 0, k); bikeSlot.rotation.y = lerp(1.62, 0, k); pop = Math.max(0, pop - dt * 3.5); bikeSlot.scale.setScalar(1 + Math.sin(pop * Math.PI) * 0.012);
-    if (slot === 'tires' || slot === 'rims' || slot === 'brakes' || slot === 'rotor') wheel += dt * 1.1; bs.dt = dt; bs.wheelF = wheel; bs.wheelR = wheel * 0.3 + hubTurn; if (hubT >= 0) { // göbek dinlenirken arka teker sehpada kalkar, boşta dönüp yavaşlar
+    if (slot === 'tires' || slot === 'rims' || slot === 'brakes' || slot === 'rotor') wheel += dt * 1.1; bs.dt = dt; bs.table = 0; if (show) perform(dt); else { bs.wheelF = wheel; bs.wheelR = wheel * 0.3 + hubTurn; if (hubT >= 0) { // göbek dinlenirken arka teker sehpada kalkar, boşta dönüp yavaşlar
       hubT += dt; hubTurn = (hubTurn + demoSpeed(hubT) / bike.spec.Rr * dt) % (Math.PI * 2); const up = still ? 0 : 0.085 * smooth(0, 0.22, hubT) * (1 - smooth(2.7, 3.2, hubT)); bike.group.rotation.x = up; bike.group.position.set(0, noseAt.y * (1 - Math.cos(up)) + noseAt.z * Math.sin(up), noseAt.z * (1 - Math.cos(up)) - noseAt.y * Math.sin(up)); stand.scale.y = axleY + (noseAt.z - stand.position.z) * Math.sin(up); if (hubT > 3.3) hubT = -1;
-    } bs.steer = 0.16 + Math.sin(t * 0.5) * 0.02; bs.brakeF = slot === 'brakes' ? Math.max(0, Math.sin(t * 1.4)) : 0; bs.compF = SAG + (slot === 'fork' ? 0.5 * push() : 0); bs.compR = SAG + (slot === 'shock' ? 0.62 * push() : 0); bike.update(bs);
+    } bs.steer = 0.16 + Math.sin(t * 0.5) * 0.02; bs.brakeF = slot === 'brakes' ? Math.max(0, Math.sin(t * 1.4)) : 0; bs.compF = SAG + (slot === 'fork' ? 0.5 * push() : 0); bs.compR = SAG + (slot === 'shock' ? 0.62 * push() : 0); bike.update(bs); }
     // sürücü: bisikletin önünden dolaşıp platforma yürür, orada kendi çevresinde döner
-    const c = Math.cos(table.rotation.y), s = Math.sin(table.rotation.y), px = 0.3 * s, pz = 0.3 * c, step = k > 0.02 && k < 0.98 && moving; pt.set(lerp(px, ASIDE.x, k), 0, lerp(pz, ASIDE.z, k) + Math.sin(k * Math.PI) * 0.6); pt.y = DECK * (1 - clamp((Math.hypot(pt.x, pt.z) - 1.18) / 0.16, 0, 1));
-    const path = Math.atan2(asideGoal ? ASIDE.x - px : px - ASIDE.x, asideGoal ? ASIDE.z - pz : pz - ASIDE.z), rest = asideGoal ? ASIDE.yaw : cur.yaw, want = step ? path : rest, g = rider.group; if (!asideGoal && !step) g.rotation.y += by;
+    const c = Math.cos(table.rotation.y), s = Math.sin(table.rotation.y), px = 0.3 * s, pz = 0.3 * c, g = rider.group, step = k > 0.02 && k < 0.98 && moving; pt.set(lerp(px, ASIDE.x, k), 0, lerp(pz, ASIDE.z, k) + Math.sin(k * Math.PI) * 0.6); pt.y = DECK * (1 - clamp((Math.hypot(pt.x, pt.z) - 1.18) / 0.16, 0, 1));
+    if (!show) { const path = Math.atan2(asideGoal ? ASIDE.x - px : px - ASIDE.x, asideGoal ? ASIDE.z - pz : pz - ASIDE.z), rest = asideGoal ? ASIDE.yaw : cur.yaw, want = step ? path : rest; if (!asideGoal && !step) g.rotation.y += by;
     g.position.copy(pt); g.rotation.y = g.rotation.y + wrap(want - g.rotation.y) * (1 - Math.exp(-(step ? 8 : 6) * dt)); if (aside === 0 && Math.abs(wrap(rest - g.rotation.y)) < 0.3) g.rotation.y += wrap(rest - g.rotation.y) * Math.min(1, dt * 14);
-    rs.dt = dt; rs.walk.speed = rs.speed = damp(rs.speed, step ? 1.7 : 0, 8, dt); rs.look = clamp(wrap(-g.rotation.y) * 0.5, -0.6, 0.6); rider.update(rs); manShade.position.set(pt.x, pt.y + 0.005, pt.z); for (const [i, m] of sole.entries()) { const a = rider.rig.pos[B.foot + i * SIDE_N], b = rider.rig.pos[B.toe + i * SIDE_N], h = Math.max(0, a.y - 0.095); m.position.x = (a.x + b.x) / 2; m.position.z = (a.z + b.z) / 2 + 0.02; m.rotation.z = Math.atan2(b.x - a.x, b.z - a.z); const o = 0.85 * Math.max(0, 1 - h * 9); if (lite) m.material.uniforms.uInk.value.w = o; else m.material.opacity = o; }
+    rs.dt = dt; rs.walk.speed = rs.speed = damp(rs.speed, step ? 1.7 : 0, 8, dt); rs.look = clamp(wrap(-g.rotation.y) * 0.5, -0.6, 0.6); rider.update(rs); manShade.position.set(pt.x, pt.y + 0.005, pt.z); for (const [i, m] of sole.entries()) { const a = rider.rig.pos[B.foot + i * SIDE_N], b = rider.rig.pos[B.toe + i * SIDE_N], h = Math.max(0, a.y - 0.095); m.position.x = (a.x + b.x) / 2; m.position.z = (a.z + b.z) / 2 + 0.02; m.rotation.z = Math.atan2(b.x - a.x, b.z - a.z); const o = 0.85 * Math.max(0, 1 - h * 9); if (lite) m.material.uniforms.uInk.value.w = o; else m.material.opacity = o; } }
     // kamera: sürücü yürürken onu geniş kadrajla izler, yerine varınca yaklaşır
     if (home[slot]) { bikeSlot.updateMatrix(); tgt.copy(home[slot]).applyMatrix4(bikeSlot.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, table.rotation.y); } else if (V.at === 'el') tgt.copy(rider.rig.pos[B.hand + SIDE_N]).applyAxisAngle(THREE.Object3D.DEFAULT_UP, g.rotation.y).add(g.position); else tgt.set(asideGoal ? MID * s * c : pt.x, V.at + DECK, asideGoal ? 0 : pt.z);
     const q = E.busy ? 14 : 5.5, wide = asideGoal ? 1 : 1 + 0.8 * k; cur.x = damp(cur.x, tgt.x, q, dt); cur.y = damp(cur.y, tgt.y, q, dt); cur.z = damp(cur.z, tgt.z, q, dt); cur.w = damp(cur.w, V.w * wide, q, dt); cur.h = damp(cur.h, V.h * wide, q, dt); cur.zoom = damp(cur.zoom, zoomGoal, 9, dt); cur.pitch = damp(cur.pitch, clamp(V.pitch + pitchOff, ...PITCH), 8, dt);
@@ -143,7 +160,7 @@ export function createShowroom({ renderer, quality = {} }) {
     zoom(d) { zoomGoal = clamp(zoomGoal * Math.exp(-d * 0.14), ...ZOOM); idle = 0; },
     /** Ekranın bu noktasında (px) hangi parça var: yuvanın adı, boş yerde null. */
     pick(x, y) {
-      const man = !asideGoal, M = (man ? rider.group : bikeSlot).matrixWorld; let near = REACH, hit = null;
+      if (show) return null; const man = !asideGoal, M = (man ? rider.group : bikeSlot).matrixWorld; let near = REACH, hit = null;
       for (const [s, p] of man ? wearPlaces(rider.rig) : spots) { pt.copy(p).applyMatrix4(M).project(camera); const d = Math.hypot((pt.x + 1) / 2 * W - x, (1 - pt.y) / 2 * H - y) - (SMALL[s] || 0); if (d < near) { near = d; hit = s; } } return hit;
     },
     render() { dusk?.draw(bike.group, rider.group); renderer.render(scene, camera); },
@@ -166,12 +183,12 @@ function envMap(renderer) {
 const make = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /** Yer gölgesi: [yarıçap payı, koyuluk] durakları. */
 const blobTexture = stops => make(64, (g, n) => { const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); for (const [k, a] of stops) r.addColorStop(k, `rgba(255,255,255,${a})`); g.fillStyle = r; g.fillRect(0, 0, n, n); });
-/** Platform üstü: açık kontrplak (lastik, ayakkabı ve gölgeleri üstünde seçilir), kenarda ince emaye halka ve açı çentikleri. */
+/** Platform üstü: açık kontrplak (lastik, ayakkabı ve gölgeleri üstünde seçilir), kenarda mürekkep halka ve beyaz açı çentikleri. */
 function deckTexture() {
   return make(512, (g, n) => {
     const h = n / 2; for (let i = 0; i < 12; i++) { g.fillStyle = ['#7b7468', '#837b6e', '#776f63', '#7f776b'][i * 7 % 4]; g.fillRect(0, i * n / 12, n, n / 12); g.fillStyle = '#5d554a'; g.fillRect(0, i * n / 12, n, 1.5); }
     g.globalAlpha = 0.12; g.strokeStyle = '#4c4438'; for (let i = 0; i < 90; i++) { const y = (i + 0.5) * n / 90, s = Math.sin(i * 12.9) * 5; g.lineWidth = 0.6 + (i % 3) * 0.4; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(n * 0.3, y + s, n * 0.6, y - s, n, y); g.stroke(); } g.globalAlpha = 1;
-    g.translate(h, h); g.lineWidth = 18; g.strokeStyle = '#173a7c'; g.beginPath(); g.arc(0, 0, h - 14, 0, 7); g.stroke(); g.strokeStyle = '#e9e2d2'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, h - 25, 0, 7); g.stroke();
-    for (let i = 0; i < 48; i++) { g.save(); g.rotate(i * Math.PI / 24); g.fillStyle = '#e9e2d2'; g.fillRect(h - 19, -1, i % 4 ? 5 : 11, 2); g.restore(); }
+    g.translate(h, h); g.lineWidth = 18; g.strokeStyle = '#14202b'; g.beginPath(); g.arc(0, 0, h - 14, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, h - 25, 0, 7); g.stroke();
+    for (let i = 0; i < 48; i++) { g.save(); g.rotate(i * Math.PI / 24); g.fillStyle = '#fff'; g.fillRect(h - 19, -1, i % 4 ? 5 : 11, 2); g.restore(); }
   });
 }

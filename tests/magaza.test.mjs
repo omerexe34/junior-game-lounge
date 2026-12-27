@@ -22,7 +22,7 @@ test('sınırsız paralı oyun mağazaya paketlenemez', () => {
   assert.match(run('--aab'), /--magaza ver/); assert.match(run('--magaza', '--yanina'), /mağazaya gitmez/); assert.match(run('--magaza', '--debug'), /incelenebilir olamaz/);
 });
 test('mağaza klasörü: gizlilik metni sunucununkiyle, ürünler ve fiyatlar oyununkiyle aynı; eski ad ve boş yer yok', async () => {
-  const { PAGES } = await import('../tools/android/gizlilik.mjs'), { PACKS, STARTER } = await import('../src/data/market.js'), at = f => readFileSync(join(ROOT, 'magaza', f), 'utf8'); for (const [f, text] of Object.entries(PAGES)) assert.equal(at(f).trim(), text.trim(), f + ': node tools/android/gizlilik.mjs');
-  const rows = new Map(at('URUNLER.md').split('\n').filter(l => l.startsWith('| `')).map(l => l.split('|').map(c => c.trim())).map(c => [c[1].slice(1, -1), c.slice(6, 8)])); assert.deepEqual([...rows].sort(), [...PACKS, STARTER].map(p => [p.id, [p.usd, p.tl].map((n, i) => n.toFixed(2).replace('.', ',') + (i ? ' TL' : ' $'))]).sort());
+  const { PAGES } = await import('../tools/android/gizlilik.mjs'), { PACKS, ROOMS, STARTER } = await import('../src/data/market.js'), at = f => readFileSync(join(ROOT, 'magaza', f), 'utf8'); for (const [f, text] of Object.entries(PAGES)) assert.equal(at(f).trim(), text.trim(), f + ': node tools/android/gizlilik.mjs');
+  const rows = new Map(at('URUNLER.md').split('\n').filter(l => l.startsWith('| `')).map(l => l.split('|').map(c => c.trim())).map(c => [c[1].slice(1, -1), c.slice(6, 8)])); assert.deepEqual([...rows].sort(), [...PACKS, STARTER, ...ROOMS].map(p => [p.id, [p.usd, p.tl].map((n, i) => n.toFixed(2).replace('.', ',') + (i ? ' TL' : ' $'))]).sort());
   for (const f of readdirSync(join(ROOT, 'magaza')).filter(f => /txt|md|html/.test(f))) assert.doesNotMatch(at(f), /Junior Freeride|DEVELOPER NAME|workers\.dev/, f);
 });

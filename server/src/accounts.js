@@ -75,10 +75,10 @@ export function createAccounts({ db, now = () => Math.floor(Date.now() / 1000), 
       db.run('UPDATE user SET steps = steps + (SELECT steps FROM user WHERE id = ?), wheelie = MAX(wheelie, (SELECT wheelie FROM user WHERE id = ?)) WHERE id = ?', guest, guest, id); db.run('UPDATE receipt SET user = ? WHERE user = ?', id, guest); db.run('DELETE FROM user WHERE id = ? AND pass IS NULL', guest);
     });
   }
-  /** Parolasını unutan, hesabı açarken verilen kodla yenisini koyar. Kod tek kullanımlıktır, yenisi verilir; açık bütün oturumlar kapanır. */
-  async function recover(raw, code, password, address) {
+  /** Parolasını unutan, hesabı açarken verilen kodla yenisini koyar. Kod tek kullanımlıktır, yenisi verilir; açık bütün oturumlar kapanır. from: girişteki gibi, bu telefonun misafiri hesaba katılır. */
+  async function recover(raw, code, password, address, from = null) {
     const u = guess(raw, address), c = bare(code); if (!u || c.length !== 16 || !same(sha(c), u.rescue)) refuse('wrong', 401); const p = readPassword(password, u.name), pass = await seal(p), r = fresh();
-    if (!db.run('UPDATE user SET pass = ?, rescue = ? WHERE id = ? AND rescue = ?', pass, r.hash, u.id, u.rescue)) refuse('wrong', 401); db.run('DELETE FROM token WHERE user = ?', u.id); return { token: issue(u.id), ...card(u), code: r.code };
+    if (!db.run('UPDATE user SET pass = ?, rescue = ? WHERE id = ? AND rescue = ?', pass, r.hash, u.id, u.rescue)) refuse('wrong', 401); db.run('DELETE FROM token WHERE user = ?', u.id); if (from && !from.pass && from.id !== u.id) absorb(from.id, u.id); return { token: issue(u.id), ...card(u), code: r.code };
   }
   async function verify(u, password) { const wait = tries.take(u.id); if (wait) refuse('slow', 429, { wait }); if (typeof password !== 'string' || password.length > 200 || !await opens(password, u.pass)) refuse('wrong', 401); }
   async function changePassword(u, old, next, token) {

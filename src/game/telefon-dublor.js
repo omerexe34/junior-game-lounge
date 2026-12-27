@@ -11,7 +11,7 @@ import { RULES, createPhysics } from './physics.js';
 const FEEL = { ...RULES.kolay, low: 0, lift: 1, snap: 1 }, STATS = deriveStats({ ...FACTORY, bike: 'kartal' });
 /** Kai'nin takımı: karede ilk o görünsün diye doygun ve açık. */
 const KIT = { bike: 'firtina', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_yok', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
-const TRICKS = [null, { trick: 'superman', need: 0.95 }, { trick: 'tabletop', need: 0.6 }, { pitch: 1, need: 1.15 }, { trick: 'nohander', need: 0.7 }, { trick: 'tailwhip', need: 0.8 }, { steer: 1, need: 0.95 }, { trick: 'cancan', need: 0.65 }, { trick: 'barspin', need: 0.7 }];
+const TRICKS = [null, { trick: 'superman', need: 0.95 }, { trick: 'tabletop', need: 0.6 }, { pitch: 1, need: 1.15 }, { trick: 'nohander', need: 0.7 }, { trick: 'tailwhip', need: 0.8 }, { steer: 1, need: 0.95 }, { trick: 'cancan', need: 0.65 }, { trick: 'barspin', need: 0.7 }, { trick: 'whip', need: 0.8 }];
 const IDLE = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false };
 const MID = { x: 0.5, y: 0.5, z: 0.5 };
 export const SIGHT = 70, CLOSE = 42; // m: filmci transfere bu kadar yakınsa yerinde kalır

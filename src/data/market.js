@@ -10,6 +10,12 @@ export const PACKS = [
   { id: 'coins_s', coins: 400, usd: 0.99, tl: 29.99 }, { id: 'coins_m', coins: 1000, usd: 1.99, tl: 59.99 },
   { id: 'coins_l', coins: 3000, usd: 4.99, tl: 129.99 }, { id: 'coins_xl', coins: 7500, usd: 9.99, tl: 249.99 },
 ];
+/**
+ * Oda geçişleri: arkadaş odası sahibiyle birlikte ROOM_FREE kişiliktir; daha büyüğünü yalnız odanın sahibi alır, gelenler ödemez. days gün sürer, kendiliğinden yenilenmez; yeniden alınınca günler eklenir.
+ * Geçişi oyun değil sunucu verir (server/src/passes.js): kimde ne kadar kaldığı net.account.pass'tedir. Açık şehir bununla ilgisizdir, hep bedavadır.
+ */
+export const ROOM_FREE = 5;
+export const ROOMS = [{ id: 'room_m', seats: 12, days: 30, usd: 0.99, tl: 29.99 }, { id: 'room_l', seats: 30, days: 30, usd: 1.99, tl: 59.99 }, { id: 'room_xl', seats: 100, days: 30, usd: 4.99, tl: 129.99 }];
 /** Bir kez alınır, bir saat sürmüş oyuncuya görünür. */
 export const STARTER = { id: 'starter', coins: 400, items: ['taklaci', 'he_ff'], usd: 0.99, tl: 19.99, after: 3600 };
 
