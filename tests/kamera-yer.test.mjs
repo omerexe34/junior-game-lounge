@@ -16,3 +16,10 @@ test('denize savrulan sürücüyü izleyen kaza kamerası suyun üstünde kalır
   const doll = Object.create(g.P, { mode: { value: 'crash' }, pos: { value: g.P.pos.clone() }, vel: { value: g.P.vel.clone().set(0, 0, 5) } }); // avatar.js crashView: kamera bisikleti değil bebeği izler
   for (let t = 0; t < 4; t += DT) { doll.pos.z = 171 + Math.min(13, t * 7); doll.pos.y = t < 0.6 ? 3 : Math.max(-4, 3 - (t - 0.6) * 5); cam.update(DT, doll); low = Math.min(low, camera.position.y); } assert.ok(low >= 0.39, `kamera ${low.toFixed(2)} m`);
 });
+test('duvar dibine düşeni izleyen kamera duvarın içine girmez', () => {
+  const g = createGame(W, { level: 'kolay' }), bad = [];
+  for (const [x, y, z, yaw] of [[-105.29, 46.15, -8.64, 4.34], [228, 38.01, -62.15, 4.34], [228, 38.01, -62.15, 5.54], [228, 38.03, -62.35, 4.34], [228, 38.03, -62.35, 5.54]]) {
+    const camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), cam = createCamera({ camera, ground: W.ground, input: { lookX: 0, lookY: 0, zoom: 1 } }); g.ph.place(x, y, z, yaw, 0.1); cam.snap(g.P);
+    const doll = { ...g.P, mode: 'crash', pos: g.P.pos.clone().set(x, y + 0.3, z), vel: g.P.vel.clone().set(Math.sin(yaw) * 3, 0, Math.cos(yaw) * 3) }; let deep = 0; for (let t = 0; t < 0.8; t += DT * 2) { cam.update(DT * 2, doll); const e = camera.position; if (W.ground.inside(e.x, e.y, e.z)) deep++; } if (deep > 3) bad.push(`${[x, y, z, yaw].join()}: ${deep} kare`);
+  } assert.deepEqual(bad, []);
+});
