@@ -16,6 +16,7 @@ import { createLoop, createPacer } from './core/tempo.js';
 import { advance } from './core/slice.js';
 import { TOUCH, judge, leastPixels, mostPixels, pickQuality, ridePixels, roomPixels } from './core/quality.js';
 import { byId, deriveStats, withBike, worn, PRO_LOADOUT } from './data/catalog.js';
+import { driveSound } from './models/drive-kit.js';
 import { lang, t, tn } from './i18n/index.js';
 import { createWorld } from './world/index.js';
 import { prepareTextures } from './world/materials.js';
@@ -80,7 +81,7 @@ async function boot() {
   stage.fit(innerWidth, innerHeight, 0.5);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 2600), ground = new Ground();
   const input = createInput(canvas, a => onAction(a)); input.enabled = false;
-  const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level, bike: () => byId[wear().bike], hub: () => worn(wear(), 'hub'), seen: { has: k => !!store.data.done['dost:' + k], add: k => { store.data.done['dost:' + k] = 1; store.touch(); } } }); // sesler dünya kurulurken ayrı bir işçide üretilir
+  const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level, bike: () => byId[wear().bike], hub: () => worn(wear(), 'hub'), drive: () => driveSound(byId[wear().bike], worn(wear(), 'mech')), seen: { has: k => !!store.data.done['dost:' + k], add: k => { store.data.done['dost:' + k] = 1; store.touch(); } } }); // sesler dünya kurulurken ayrı bir işçide üretilir
   let ui = null, net = null; const bar = createLoadBar({ bar: $('#load-bar'), text: $('#load-text') }), early = (p, s) => { performance.mark('jf:yukle ' + p); bar(p, s); };
   const step = async (p, s) => { early(p, s); await new Promise(r => setTimeout(r)); };
   await stocked; const world = await createWorld({ scene, renderer, ground, quality, textures, baked, progress: early });

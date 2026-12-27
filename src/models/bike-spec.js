@@ -9,6 +9,7 @@
  * Python tarafı (tools/models) aynı noktaları tools/models/spec.mjs üzerinden okur; modeller bu yüzden eklemlere tam oturur.
  */
 import { clamp } from '../core/math.js';
+import { DRIVES, STOCK_DRIVE } from './drive-kit.js';
 import { FORKS, MOUNT, forkBody } from './fork-kit.js';
 const D2R = Math.PI / 180;
 export const PITCH = 0.0127; // zincir baklası
@@ -29,7 +30,7 @@ const S = {
   poyraz: { cs: 0.4436, bb: 0.3439, head: 0.116, tall: 0.013, fork: 'en38', shock: 'hx2', dropper: true, up: 0.096, ring1: true, st: [[0.053, 0.0060], [0.127, 0.0055], [0.200, -0.0010], [0.310, -0.0364], [0.4190, -0.0716]], seat: [0.505, -0.1000], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6, shockOn: 'stay',
     P1: [0.0600, 0.0100], P2: [-0.0085, -0.3850], P3: [0.1728, -0.0333], P4: [0.1575, 0.0400], P5: [0.2117, -0.0282], P6: [0.3332, 0.2493] },
   // Ölçüler oyuncunun fotoğrafından (yandan, 1.6 mm bir piksel): amortisör göz göze 230, strok 65 mm çıkar
-  boran: { cs: 0.4432, bb: 0.3468, head: 0.122, tall: 0.013, fork: 'en38', shock: 'sda', carbon: true, dropper: true, up: 0.196, jock: [[-0.0930, -0.0060], [-0.1790, -0.0450]], st: [[0.060, 0.0060], [0.136, 0.0256], [0.200, 0.0190], [0.272, -0.0120], [0.352, -0.0410], [0.4540, -0.0785]], seat: [0.5250, -0.0920], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6,
+  boran: { cs: 0.4432, bb: 0.3468, head: 0.122, tall: 0.013, fork: 'en38', shock: 'sda', carbon: true, dropper: true, up: 0.196, st: [[0.060, 0.0060], [0.136, 0.0256], [0.200, 0.0190], [0.272, -0.0120], [0.352, -0.0410], [0.4540, -0.0785]], seat: [0.5250, -0.0920], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6,
     P1: [0.0540, 0.0100], P2d: [-0.0304, 0.0504], P3: [0.2320, 0.0560], P4: [0.2056, 0.1536], P5: [0.2445, 0.0760], P6: [0.3504, 0.2800] },
   kackar: { cs: 0.440, bb: 0.346, head: 0.112, fork: 'en38', shock: 'hx2', carbon: true, dropper: true, st: [[0.176, -0.0140], [0.30, -0.0460], [0.402, -0.0723]], seat: [0.515, -0.133], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6, shockOn: 'arm',
     P1: [0.0707, 0.0118], P2: [0.0240, -0.0580], P3: [0.2700, -0.1380], P4: [0.2815, -0.0390], P5: [0.0733, -0.0591], P6: [0.1875, 0.1405] },
@@ -49,7 +50,7 @@ const S = {
   taklaci: { cs: 0.395, bb: 0.326, head: 0.112, fork: 'dj34', shock: 'hsl', axleOn: 'arm', st: [[0, 0.005], [0.316, -0.074]], seat: [0.425, -0.11], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
     P1: [0.044, 0.032], P2d: [0.034, 0.030], P3: [0.228, -0.015], P4: [0.2808, -0.0206], P5: [0.228, -0.015], P6: [0.3094, 0.1534] },
   // gap: 29'luk çatal 26'lık tekerin üstünde durur, köprüyle lastiğin arası açıktır (oyuncunun fotoğrafı). Tek dişli, zinciri kısa bir aktarıcı gerer.
-  kaya: { bare: true, cs: 0.431, bb: 0.333, head: 0.116, gap: 0.079, fork: 'tr36', st: [[0, 0.004], [0.362, -0.1425]], seat: [0.441, -0.176], hub: 0.074, chainX: 0.052, crank: 0.17, ring: 32, cogs: [25, 22, 19, 17, 14, 13, 11], gear: 4 },
+  kaya: { bare: true, jock: [[-0.07258, 0.014], [-0.13458, 0.042]], cs: 0.431, bb: 0.333, head: 0.116, gap: 0.079, fork: 'tr36', st: [[0, 0.004], [0.362, -0.1425]], seat: [0.441, -0.176], hub: 0.074, chainX: 0.052, crank: 0.17, ring: 32, cogs: [25, 22, 19, 17, 14, 13, 11], gear: 4 },
   // Kadrosu alçak, çatalı uzundur: 29'luk bacaklar 27.5'lik tekerin üstünde durur. Sele borusu göbeğin üstünde dik çıkıp geriye kırılır.
   ari: { cs: 0.423, bb: 0.3348, head: 0.117, gap: 0.052, low: -0.018, tall: 0.014, loop: 0.045, fork: 'en38', st: [[0, 0.004], [0.105, 0.003], [0.391, -0.116]], seat: [0.516, -0.129], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 1 },
   marti: { cs: 0.425, bb: 0.312, head: 0.115, fork: 'tr36', dropper: true, st: [[0, 0], [0.324, -0.0808]], seat: [0.485, -0.128], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6 },
@@ -67,12 +68,13 @@ export const BONE = { frame: 0, steer: 1, lowers: 2, wheelF: 3, wheelR: 4, arm: 
  * Katalog bisikletinden ölçü seti. fork, shock, bar: takılan parçalar (data/parts.js; yoksa bisikletin kendininki). Çatal değişince furş yerinden oynamaz, teker yerde kalır:
  * dingil, dirsek ofseti farkı kadar ileri geri kayar, taç ile teker arasındaki boy ona göre bulunur. Yol hep bisikletindir.
  */
-export function makeSpec(item, { fork, shock, bar, show = false } = {}) {
-  const g = item.geo, s = S[item.id] || S[g.shock ? 'kartal' : 'marti'], [rake0, gapF] = MOUNT[s.fork], gap0 = s.gap ?? gapF, forkId = forkBody(item.id, s.fork, fork), F = FORKS[forkId], R = g.wheelR, Rr = g.wheelRr || R, a = g.hta * D2R;
+export function makeSpec(item, { fork, shock, bar, mech, show = false } = {}) {
+  const g = item.geo, s0 = S[item.id] || S[g.shock ? 'kartal' : 'marti'], drive = DRIVES[mech?.model], s = drive ? { ...s0, ...drive, bare: !!drive.bare, tense: null } : { teeth: DRIVES[STOCK_DRIVE[item.id]]?.teeth, ...s0 }, // drive: dükkândan takılan aktarıcı kendi rublesi ve makaralarıyla gelir
+    [rake0, gapF] = MOUNT[s.fork], gap0 = s.gap ?? gapF, forkId = forkBody(item.id, s.fork, fork), F = FORKS[forkId], R = g.wheelR, Rr = g.wheelRr || R, a = g.hta * D2R;
   const bb = [s.bb, -g.wheelbase / 2 + Math.sqrt(s.cs ** 2 - (Rr - s.bb) ** 2)], axleR = [Rr, -g.wheelbase / 2];
   const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], more = F.rake - rake0, grow = more * fwd[0] / up[0], a2c = R + g.travelF + gap0 + grow + (s.tall || 0), axleF = [R, g.wheelbase / 2 + more * fwd[1] - grow * up[1]], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake]; // S0: direksiyon ekseninin dingil hizası
   const along = (d, f = 0) => [S0[0] + up[0] * d + fwd[0] * f, S0[1] + up[1] * d + fwd[1] * f];
-  const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.model || s.shock : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1, bare: s.bare ?? s.cogs.length === 1,
+  const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.model || s.shock : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1 && !(drive && drive.jock), bare: s.bare ?? s.cogs.length === 1,
     loop: s.loop, head0: along(a2c), head1: along(a2c + s.head), st: s.st.map(p => add(bb, p)), seat: add(bb, show && s.up ? [s.seat[0] + s.up, s.seat[1]] : s.seat), ringR: toothR(s.ring), cogR: toothR(s.cogs[s.gear]), axleOn: s.axleOn || 'stay', shockOn: s.shockOn || 'rock' };
   // Alt bacak: dipte tacın altına değmeyecek kadar kısalır, tekere değmeyecek kadar uzar; ikisi çatışırsa taç kazanır
   const most = a2c - g.travelF - F.seal - F.gap; o.legs = Math.min(most, s.low ?? Math.max(0, R + gap0 - gapF - F.arch - 0.002)); o.leg = y => y + o.legs * clamp((y - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1);
@@ -83,7 +85,7 @@ export function makeSpec(item, { fork, shock, bar, show = false } = {}) {
   if (s.idler) { const [t, y, z] = [s.idler].flat(); o.idler = { p: z === undefined ? o.P1 : add(bb, [y, z]), r: toothR(t) }; }
   if (s.tense) o.tense = { p: add(bb, s.tense), r: s.tense[2] }; // zincirin boş kolunu yukarı kaldıran kılavuz makara: [y, z, r], zincir üstünden geçer
   // Arka aktarıcı makaraları (arka dingile göre)
-  if (!o.single) { const big = toothR(s.cogs[0]), long = s.cogs.length > 9; o.jockR = toothR(long ? 13 : 12); o.jock0 = [axleR[0] - Math.max(big * 0.72, o.cogR) - 0.034, axleR[1] + 0.014]; o.jock1 = [o.jock0[0] - (long ? 0.09 : 0.062), o.jock0[1] + 0.028]; if (s.jock) { o.jock0 = add(axleR, s.jock[0]); o.jock1 = add(axleR, s.jock[1]); } }
+  if (!o.single) { const big = toothR(s.cogs[0]), long = s.cogs.length > 9; o.jockR = toothR(s.teeth?.[0] || (long ? 13 : 12)); o.jockR1 = toothR(s.teeth?.[1] || (long ? 13 : 12)); o.jock0 = [axleR[0] - Math.max(big * 0.72, o.cogR) - 0.034, axleR[1] + 0.014]; o.jock1 = [o.jock0[0] - (long ? 0.09 : 0.062), o.jock0[1] + 0.028]; if (s.jock) { o.jock0 = add(axleR, s.jock[0]); o.jock1 = add(axleR, s.jock[1]); } }
   return o;
 }
 

@@ -16,7 +16,7 @@ export class ChainPath {
     this.solve(o.axleR, o.jock0, o.jock1); this.N = Math.round(this.L / PITCH / 2) * 2; this.update(0, o.axleR, o.jock0, o.jock1);
   }
   solve(axle, J, K) {
-    const { o, c } = this, n = c.length, set = (k, p, r) => { c[k].y = p[0]; c[k].z = p[1]; c[k].r = r; }; set(0, o.bb, o.ringR); if (o.single) { if (o.tense) set(1, o.tense.p, o.tense.r); set(o.tense ? 2 : 1, axle, o.cogR); } else { set(1, K, o.jockR); set(2, J, o.jockR); set(3, axle, o.cogR); } if (o.idler) set(n - 1, o.idler.p, o.idler.r);
+    const { o, c } = this, n = c.length, set = (k, p, r) => { c[k].y = p[0]; c[k].z = p[1]; c[k].r = r; }; set(0, o.bb, o.ringR); if (o.single) { if (o.tense) set(1, o.tense.p, o.tense.r); set(o.tense ? 2 : 1, axle, o.cogR); } else { set(1, K, o.jockR1); set(2, J, o.jockR); set(3, axle, o.cogR); } if (o.idler) set(n - 1, o.idler.p, o.idler.r);
     let L = 0;
     for (let k = 0; k < n; k++) { const A = c[k], B = c[(k + 1) % n], dz = B.z - A.z, dy = B.y - A.y, D = Math.hypot(dz, dy), q = A.s * A.r - B.s * B.r; A.dout = B.din = Math.atan2(dy, dz) - Math.asin(Math.max(-1, Math.min(1, q / D))); A.line = Math.sqrt(Math.max(0, D * D - q * q)); L += A.line; }
     for (const A of c) { const t = ((A.din - A.dout) * A.s % TAU + TAU) % TAU; A.arc = (t > TAU - 1e-3 ? 0 : t) * A.r; L += A.arc; } this.L = L;
@@ -36,10 +36,10 @@ export function chainSoup(N, level, ids) {
   };
   const hop = level > 2 ? 2 : 1, H = h * hop;
   for (let i = 0; i < N; i += hop) {
-    const u = (i + 0.5) / 65535 * 256, out = i % 2 === 0, x = out ? 0.0032 : 0.0021; s.mat = ids.chain; s.ao = hop > 1 ? 0.8 : out ? 1 : 0.62;
+    const u = (i + 0.5) / 65535 * 256, out = i % 2 === 0, x = out ? 0.0032 : 0.0021; s.mat = out ? ids.chain : ids.chainI ?? ids.chain; s.ao = hop > 1 ? 0.8 : out ? 1 : 0.62;
     if (level < 2) for (const e of [1, -1]) plate(e > 0 ? x - 0.0010 : -x, e > 0 ? x : -x + 0.0010, 0.0041, 0.62, u);
     else { const r = 0.0040, q = [[r * 0.75, -H - r * 0.6], [r * 0.75, H + r * 0.6], [-r * 0.75, H + r * 0.6], [-r * 0.75, -H - r * 0.6]]; for (const e of [1, -1]) { const k = q.map(p => s.v(e * x, p[0], p[1], e, 0, 0, 1, u)); if (e > 0) s.quad(k[0], k[1], k[2], k[3]); else s.quad(k[3], k[2], k[1], k[0]); } for (const e of [1, -1]) s.face(s.v(-x, e * r * 0.75, -H, 0, e, 0, 0.7, u), s.v(-x, e * r * 0.75, H, 0, e, 0, 0.7, u), s.v(x, e * r * 0.75, H, 0, e, 0, 0.7, u), s.v(x, e * r * 0.75, -H, 0, e, 0, 0.7, u)); }
-    if (level < 2) { s.mat = ids.steel; s.ao = 0.75; const n = level === 0 ? 8 : 5; for (let j = 0; j < n; j++) { const a = j / n * TAU, b = (j + 1) / n * TAU, P = (w, q) => s.v(w, Math.sin(q) * 0.0038, -h + Math.cos(q) * 0.0038, 0, Math.sin(q), Math.cos(q), 1, u); s.face(P(-0.0022, a), P(-0.0022, b), P(0.0022, b), P(0.0022, a)); }
+    if (level < 2) { s.mat = ids.chainI ?? ids.steel; s.ao = 0.75; const n = level === 0 ? 8 : 5; for (let j = 0; j < n; j++) { const a = j / n * TAU, b = (j + 1) / n * TAU, P = (w, q) => s.v(w, Math.sin(q) * 0.0038, -h + Math.cos(q) * 0.0038, 0, Math.sin(q), Math.cos(q), 1, u); s.face(P(-0.0022, a), P(-0.0022, b), P(0.0022, b), P(0.0022, a)); }
       if (level === 0) for (const e of [1, -1]) { const c = s.v(e * 0.0037, 0, -h, e, 0, 0, 1, u), k = Array.from({ length: 6 }, (_, j) => s.v(e * 0.0036, Math.sin(j / 6 * TAU) * 0.0017, -h + Math.cos(j / 6 * TAU) * 0.0017, e, 0, 0, 1, u)); for (let j = 0; j < 6; j++) e > 0 ? s.tri(c, k[(j + 1) % 6], k[j]) : s.tri(c, k[j], k[(j + 1) % 6]); } }
   }
   return s;

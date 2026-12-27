@@ -24,7 +24,7 @@ export const looseness = b => (b ? 1 - sat((b.price || 0) / 350) : 0.3);
 
 /** Göbeğin düzeyi: havada en önde, yerde lastiğin üstünde, basamakta vuruşların arasında. */
 const HUB = { air: 0.8, roll: 0.62, crash: 0.62, steps: 0.3, clack: 0.55 }, GEAR = 1.1; // m: kol bir radyan dönünce tekerin aldığı yol
-export function createRide(M, bike, { hub: hubOf = null, hubVol = () => 1 } = {}) {
+export function createRide(M, bike, { hub: hubOf = null, drive = null, hubVol = () => 1 } = {}) {
   const { ctx } = M, L = (n, o) => M.loop(n, 'ride', o), tires = {};
   const tire = (n, two) => tires[n] || (tires[n] = two ? { a: L(n + '.a', { type: 'lowpass', f: 1500 }), b: L(n + '.b', { type: 'lowpass', f: 1500 }) } : { a: L(n, { type: 'lowpass', f: 1200, q: 0.5 }), b: null });
   const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; return o; }, filt = (type, f, q, to) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; if (q) n.Q.value = q; n.connect(to); return n; };
@@ -37,15 +37,19 @@ export function createRide(M, bike, { hub: hubOf = null, hubVol = () => 1 } = {}
   const chain = L('drive', { type: 'bandpass', f: 2200, q: 0.5 }), wind = L('wind', { type: 'bandpass', f: 400, q: 0.45 }), gust = L('hiss', { type: 'bandpass', f: 1800, q: 0.5 }), disc = L('disk', { type: 'lowpass', f: 5000 }), skid = L('hiss', { type: 'bandpass', f: 900, q: 1.1 }), slide = L('scrape', { type: 'lowpass', f: 3500 }), squeak = L('ciyak', { type: 'lowpass', f: 3200 }), dig = L('kazi', { type: 'lowpass', f: 3600 }), spray = L('islak', { type: 'lowpass', f: 5000 });
   // Tek tekerin dengesi: yumuşak, tek perdeli ses; bölgede fısıltı, arkaya kaçtıkça incelir ve belirir
   let den; const denT = M.tone(out => { const f = filt('lowpass', 900, 0, out); den = osc('triangle', 196); den.connect(f); return [den, f]; }, 'ride');
+  /** Vites sesi: tetiğin tıkı, ardından zincirin yeni dişliye oturması. Dişliler 1,5 - 14 m/s'ye yayılır; eşikte gidip gelmesin diye yarım basamak pay vardır. */
+  function shift(dt, v, gears) { shiftT -= dt; const f = clamp((v - 1.5) / 12.5, 0, 0.999) * gears; if (gear < 0) { gear = Math.floor(f); return; } if (Math.abs(f - gear - 0.5) < 0.85 || shiftT > 0) return; gear = Math.floor(f); shiftT = 0.7; M.hit('ride', 'tik', 0.09, 1.5); M.hit('ride', 'chain', 0.07 / (1 - 0.8 * M.hush), 1.5, 0.05); }
   const go = (p, v, tau = 0.04) => p.setTargetAtTime(v, ctx.currentTime, tau);
 
   const hub = createHub(ctx, M.bus.ride); let coast = 9, level = 0; if (hubOf) hub.use(hubOf()); // döngüler ses ağıyla birlikte kurulur, sürerken değil
   const steps = createStairs(M), moves = createMoves(M);
+  let gear = -1, shiftT = 0; // vites: hız eşiği geçince pedal çevrilirken zincir atlar
   let bite = 0, wheel = 0, slap = 0.3, compF = 0.2, compR = 0.2, pssT = 0, outT = 0, deep = 0, squeal = 0, braking = false, sqBase = 2100, stride = 0, scuff = 0, cur = SURF.asphalt;
   return {
     /** wall: yanlardaki duvarın yakınlığı 0..1 (world/life-pass.js); dar sokakta ses geri döner. wet: yolun ıslaklığı 0..1. */
     update(dt, P, on, wall = 0, ear = 1, wet = 0) {
       const ride = on && P.mode === 'ride', walk = on && P.mode === 'walk', crash = on && P.mode === 'crash', v = Math.abs(P.speed) || 0, touch = ride && !P.airborne && P.grounded, air = ride && P.airborne, vel = P.vel ? Math.hypot(P.vel.x, P.vel.y, P.vel.z) : v, stiff = hardness(bike?.()), stepping = touch && P.onStairs, mat = floorOf(P);
+      const D = drive?.(); M.hush = D?.hush || 0;
       // Lastik
       const S = SURF[mat] || SURF.stone; if (touch) cur = S; const k = Math.pow(sat(v / 12), 0.8), stairK = P.onStairs ? 0.16 : 1; tire(cur[0], cur[1]); // basamakta lastik susar: vuruşlar arasında boşluk kalmalı
       bite += ((touch ? sat((Math.abs(P.lean || 0) - 0.3) / 0.45) * sat(v / 6) : 0) - bite) * Math.min(1, dt * 9); // virajda lastik yere basar: diş uğultusu ve hışırtı kalınlaşır
@@ -61,7 +65,7 @@ export function createRide(M, bike, { hub: hubOf = null, hubVol = () => 1 } = {}
       // Tuşa basılı olsa da bacaklar basamakta, dik inişte, tek tekerde ve havada durur (game/avatar.js cranks): göbek o zaman da boştadır. Durunca kollar yere paralele geri çevrilir, dişler bir an daha hızlı geçer.
       if (hubOf) hub.use(hubOf()); const back = ride && coast > 0.1 ? Math.max(0, level) * 9 * Math.exp(-9 * (coast - 0.1)) * GEAR : 0;
       const free = spin + back, gH = free > 0.12 ? hubVol() * hubGain(free) * (air ? HUB.air : crash ? HUB.crash : stepping ? HUB.steps : HUB.roll) * ear : 0; hub.set(free, gH);
-      if (legs) { if (coast > 0.15) hub.clack(hubVol() * HUB.clack * smooth(0, 1, coast) * (0.6 + 0.4 * sat(v / 8))); coast = 0; level = P.crank - Math.round(P.crank / Math.PI) * Math.PI || 0; } else coast += dt; // tırnaklar dişe oturdu: kısa bir duraklamadan sonra vuruş hafiftir
+      if (legs) { if (coast > 0.15) hub.clack(hubVol() * HUB.clack * smooth(0, 1, coast) * (0.6 + 0.4 * sat(v / 8))); coast = 0; if (D?.gears > 1) shift(dt, v, D.gears); level = P.crank - Math.round(P.crank / Math.PI) * Math.PI || 0; } else coast += dt; // tırnaklar dişe oturdu: kısa bir duraklamadan sonra vuruş hafiftir
       chain.set(legs ? 0.15 * ear * (0.12 + 0.88 * Math.cos(P.crank || 0) ** 2) * sat(0.35 + v / 9) : 0, clamp(0.6 + v * 0.06, 0.6, 1.4), 1700 + v * 90, 0.02);
       // Zincir vurması: bozuk zeminde ara sıra
       if (touch && v > 3 && !P.onStairs && /cobble|rock|gravel|dirt|trail|stone/.test(P.mat) && (slap -= dt * v * (0.5 + (P.compF || 0))) < 0) { slap = 2.2 + Math.random() * 6; M.hit('ride', 'chain', (0.05 + 0.13 * k * Math.random()) * (0.45 + 0.7 * stiff), 0.85 + Math.random() * 0.35); }
