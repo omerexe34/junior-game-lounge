@@ -303,12 +303,12 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       if (P.stoppie?.on) { out.steer = clamp(input.steer, -1, 1); out.pivot = 0; } if (out.nose && missions?.pace && missions.pace(P) < 0.1) out.nose = 0; // ön tekerin üstünde yön oyuncunundur; kapıda kalkılmaz
       return out;
     },
-    /** Kazada: yeni bir dokunuş hemen, yoksa süre dolunca (kolayda 0,9 sn) true döner. settled: kaza bebeğinin durduğu süre. */
-    recover(input, settled) {
+    /** Kazada: yeni bir dokunuş hemen, yoksa süre dolunca (kolayda 0,9 sn) true döner. settled: kaza bebeğinin durduğu süre, risen: ne kadar doğrulduğu (0..1): kendiliğinden dönüş ayağa kalkmasını bekler, dokunan beklemez. */
+    recover(input, settled, risen = 1) {
       const k = bits(input), t = P.crashT; if (k & ~keys) tapped = true; keys = k; if (tapped && t > L.tap) return true;
-      if (level !== 'pro') return t > L.up;
+      const up = risen >= 1; if (level !== 'pro') return t > L.up && (up || t > L.up + (risen > 0 ? 1.1 : 0.6));
       const key = input.jump || input.pedal; if (!key) held = false;
-      return (key && !held && t > 0.45) || (key && t > 1) || (settled > 0.3 && t > 1.2) || t > 3;
+      return (key && !held && t > 0.45) || (key && t > 1) || (settled > 0.3 && up && t > 1.2) || t > (up ? 3 : 3.6);
     },
   };
   return A;
