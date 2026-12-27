@@ -50,6 +50,8 @@ export class Soup {
   }
 }
 
+/** Telefondaki paletin yeri (lite-model.js MATS). Ekleri çok olan bisiklet sığmazsa göze aynı görünen iki malzeme sırayla birleşir: [düşen, yerine geçen]. */
+export const ROOM = 46, LIKE = [['pad', 'plastic'], ['rubber', 'dark'], ['post', 'ano'], ['alloy', 'steel'], ['cassette', 'chain'], ['plate', 'steel'], ['label', 'printO']];
 export class Builder {
   /** mats: malzeme adları (paket sırası); pour()'dan sonra yalnız kullanılanlar kalır. */
   constructor(mats) { this.mats = [...mats]; this.id = Object.fromEntries(mats.map((m, i) => [m, i])); this.list = []; this.parts = []; this.nv = 0; this.ni = 0; this.dark = -1; }
@@ -70,7 +72,8 @@ export class Builder {
   squeeze() {
     const used = new Uint8Array(256), scan = (n, at) => { const u = new Uint8Array(256); for (let k = 0; k < n; k++) u[at(k)] = 1; return [...u.keys()].filter(i => u[i]); };
     for (const { g, s, map } of this.list) { if (s) for (const i of scan(s.nv, k => s.m[k])) used[i] = 1; else for (const i of g.used ||= scan(g.nv, k => g.raw[k * 12 + 6])) used[map[i]] = 1; }
-    const all = this.mats; this.at = new Uint8Array(256); this.mats = all.filter((n, i) => used[i]); this.mats.forEach((n, i) => { this.at[all.indexOf(n)] = i; });
+    const all = this.mats, to = {}; let n = used.reduce((a, b) => a + b, 0); for (const [a, b] of LIKE) { const i = this.id[a], j = this.id[b]; if (n > ROOM && used[i] && used[j]) { used[i] = 0; to[i] = j; n--; } }
+    this.at = new Uint8Array(256); this.mats = all.filter((n, i) => used[i]); this.mats.forEach((n, i) => { this.at[all.indexOf(n)] = i; }); for (const i in to) this.at[i] = this.at[to[i]];
   }
   get tris() { return this.ni / 3; }
   /** Bir girdinin [k0, k1) köşelerini base'ten başlayarak dizilere yazar. */

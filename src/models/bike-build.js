@@ -14,6 +14,7 @@ import { sideMap } from './livery.js';
 import { pack } from './packs.js';
 import { frames, tube } from './tubes.js';
 import { finish } from '../core/slice.js';
+import { extras } from './ek-kit.js';
 import { wheelSteps } from './wheel.js';
 
 export const PEDAL = { x: 0.1405, top: 0.0125 };
@@ -69,7 +70,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     b.of('frame'); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
     b.of('fork');
     // Çatal; kadronun kendi tamponu ile çamurluğu yalnız fabrika çatalına oturur
-    if (F.has('fender') && o.fork === FORKS[forkBody(o.id)]) { if (F.has('bumper')) put(F, 'bumper', { bone: BONE.steer }); put(F, 'fender', { bone: BONE.lowers }); }
+    if (F.has('fender') && o.fork === FORKS[forkBody(o.id)] && !set.fender?.model) { if (F.has('bumper')) put(F, 'bumper', { bone: BONE.steer }); put(F, 'fender', { bone: BONE.lowers }); }
     // Çatal
     const swap = forkSwap(o.fork), legs = (x, y, z, nx, mat) => mat === 'lowers' ? print(x, y, z, nx) : mat === 'leg' ? S.blank : null; const kendi = F.has('masa') && !set.fork?.body; if (kendi) put(F, 'halka', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); put(kendi ? F : P.fork, kendi ? 'masa' : o.forkId + '.lowers', { m: FM, bone: BONE.lowers, swap, warp: o.legs ? o.leg : null, uv: legs }); put(kendi && F.has('tac') ? F : P.fork, kendi && F.has('tac') ? 'tac' : o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer, swap, uv: legs }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer, swap, uv: legs }); if (P.fork.has(o.forkId + '.yazi') && (set.fork?.line || o.fork.print[1]) === 'ultimate') { const u = S.legInk; put(P.fork, o.forkId + '.yazi', { m: FM, bone: BONE.lowers, swap, warp: o.legs ? o.leg : null, uv: () => u }); } yield;
     b.of('shock');
@@ -99,7 +100,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     b.of('brakes'); const cf = inFork(caliperAt([0, o.rake], rf, fm.caliper ?? 2.39, rc)), cr = caliperAt(o.axleR, rr, fm0.caliper, rc); put(stop.K, stop.cal, { m: cf, bone: BONE.lowers, swap: stop.calSwap || stop.swap }); put(stop.K, stop.cal, { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame, swap: stop.calSwap || stop.swap });
     if (rotorR > NATIVE_DISC + 0.001) { put(P.brake, 'adapter_220', { m: cf, bone: BONE.lowers }); put(P.brake, 'adapter_220', { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame }); }
     b.of('rims'); put(P.brake, 'hubF_' + (o.fork.hub > 0.052 ? 110 : 100), { m: at(0, ...o.axleF), bone: BONE.wheelF, swap: SHELL }); put(P.brake, kit.hubR, { m: at(0, ...o.axleR), bone: BONE.wheelR, swap: kit.hubC && !set.hub?.color ? { ano: 'hubC' } : SHELL }); const af = 'axleF_' + (o.fork.hub > 0.052 ? 110 : 100); if (P.brake.has(af)) b.of('fork') && put(P.brake, af, { m: at(0, ...o.axleF), bone: BONE.lowers });
-    return { C, X, cf, cr, face };
+    extras(b, { o, set, F, BC, FM, seatM, stemY }, lv); return { C, X, cf, cr, face };
   }
   const R = yield* parts(level); yield;
 

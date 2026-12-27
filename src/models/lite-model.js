@@ -8,7 +8,7 @@
  */
 import { Color, DataArrayTexture, DataTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, OneFactor, RawShaderMaterial, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4 } from 'three';
 import { GLSL_OCT, GLSL_OUT } from '../world/lite-glsl.js';
-import { SCALE as BIKE_SCALE } from './builder.js';
+import { ROOM, SCALE as BIKE_SCALE } from './builder.js';
 import { F, F_ROWS, noShade, V, V_ROWS } from './lite-light.js';
 import { GLSL_BRUSH, GLSL_CILA, GLSL_FLEX, GLSL_KROM, GLSL_TURNED, GLSL_YAG } from './model-material.js';
 import { DUR, SCALE } from './rider-build.js';
@@ -113,7 +113,7 @@ void main() {
 }`;
 
 // ---------------------------------------------------------------- bisiklet
-export const MATS = 46; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
+export const MATS = ROOM; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
 const BONES = 17;
 const BIKE_V = `${HEAD}${PLACE}${SURFACE}
 in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}

@@ -1,4 +1,5 @@
 import { FACTORY, PARTS, fits, stockHub } from './parts.js';
+import { EXTRA_DEFAULTS, EXTRA_SLOTS, EXTRAS } from './ek.js';
 export { FACTORY, fits, partClass, sameModel } from './parts.js';
 
 /**
@@ -20,6 +21,7 @@ export const SLOTS = [
   { id: 'grips', name: 'Grips', group: 'parca' },
   { id: 'saddle', name: 'Saddle', group: 'parca' },
   { id: 'pedals', name: 'Pedals', group: 'parca' },
+  ...EXTRA_SLOTS.filter(s => s.group === 'ek'),
   { id: 'helmet', name: 'Helmet', group: 'koruma' },
   { id: 'goggles', name: 'Goggles', group: 'koruma' },
   { id: 'camera', name: 'Camera|on the helmet', group: 'koruma' },
@@ -86,6 +88,7 @@ export const ITEMS = [
     { speed: 90, accel: 76, jump: 80, air: 76, susp: 94, agility: 76 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#1557f2', accent: '#17181c', fork: '#c9a03c', text: '#ffffff' }),
 
   ...PARTS,
+  ...EXTRAS,
 
   // hat: 'cap' siperli şapka (yoksa bere). motif: kask deseni 'dalga' | 'simsek' | 'yaris' (yoksa düz kuşak); brand: yandaki yazı
   // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; model: kaskın kalıbı (gear/kask.js, kaskb.js, kaskc.js); tones: bölge renkleri; guard: düşme toleransı katkısı
@@ -266,15 +269,15 @@ export const tidy = p => { const step = p < 100 ? 5 : p < 1000 ? 10 : 50; return
  */
 const SCALE = {
   fork: [-15, 150], shock: [-95, 165], brakes: [-65, 83], rotor: [-8, 62], tires: [17, 37], rims: [-75, 200], hub: [2, 114], bar: [-9, 64], grips: [25, 0], saddle: [-5, 78], pedals: [3, 85], paint: [0, 50], paint2: [0, 40],
-  helmet: [10, 42], goggles: [-28, 70], camera: [-10, 165], armor: [0, 37], pads: [0, 40], jersey: [5, 28], pants: [0, 65], gloves: [0, 60], shoes: [12, 65],
+  helmet: [10, 42], goggles: [-28, 70], camera: [-10, 165], armor: [0, 37], pads: [0, 40], jersey: [5, 28], pants: [0, 65], gloves: [0, 60], shoes: [12, 65], ...Object.fromEntries(EXTRA_SLOTS.map(s => [s.id, [0, 1000]])),
 }, RANK = new Set(['paint', 'jersey']);
 for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot]; if (i.price) i.price = tidy(a + b * i.price / 1000); if (!RANK.has(i.slot)) delete i.level; }
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 /** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
-export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', camera: 'ca_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
+export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', camera: 'ca_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor', ...EXTRA_DEFAULTS };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
-export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', camera: 'ca_yok', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
+export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', camera: 'ca_yok', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz', ...EXTRA_DEFAULTS };
 
 /** Bisikletin fabrikadan gelen freni, lastiği ya da göbeği; öteki yuvalarda fabrika parçasının kendisi. */
 export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || (slot === 'hub' ? stockHub(bike) : FACTORY[slot])];
