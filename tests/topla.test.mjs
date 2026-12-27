@@ -14,7 +14,7 @@ import { driveSound } from '../src/models/drive-kit.js';
 import { FLEX } from '../src/models/model-material.js';
 import { materials } from '../src/models/paint.js';
 
-const bikes = ITEMS.filter(i => i.slot === 'bike'), paid = bikes.filter(b => b.price), sold = paid.filter(b => byId[frameOf(b.id)]), copy = o => JSON.parse(JSON.stringify(o));
+const bikes = ITEMS.filter(i => i.slot === 'bike'), paid = bikes.filter(b => b.price), copy = o => JSON.parse(JSON.stringify(o));
 const mk = (o = {}) => { const bus = createBus(), ev = [], s = createStore(bus, { storage: null, autosave: 0, now: () => 1e12, ...o }); for (const k of ['equip', 'fit', 'buy', 'gift']) bus.on(k, d => ev.push([k, d.id])); return { s, ev, d: s.data }; };
 const needs = needOf, cheap = (b, slot) => ITEMS.filter(i => i.slot === slot && i.price > 0 && fits(i, b)).sort((x, y) => x.price - y.price)[0];
 const six = ['speed', 'accel', 'jump', 'air', 'susp', 'agility'], power = l => { const s = deriveStats(l); return six.reduce((a, k) => a + s[k], 0) / 6; }, full = b => withBike(DEFAULT_LOADOUT, b.id), frame = (b, set) => withBike(DEFAULT_LOADOUT, b.id, set, true);
@@ -22,9 +22,9 @@ const six = ['speed', 'accel', 'jump', 'air', 'susp', 'agility'], power = l => {
 const cheapSet = b => Object.fromEntries(needs(b).map(s => [s, cheap(b, s).id]));
 
 test('iki fiyat: kadro kompleden %40 ile %60 arasında, okunaklı; bedava bisikletin kadrosu satılmaz', () => {
-  for (const b of sold) { const k = byId[frameOf(b.id)], q = k.price / b.price; assert.ok(q >= 0.4 && q <= 0.6, `${b.id} ${k.price}`); assert.equal(k.price % (k.price < 100 ? 5 : k.price < 1000 ? 10 : 50), 0, b.id); assert.ok(!ITEMS.includes(k)); }
-  assert.equal(byId[frameOf('marti')], undefined); assert.ok(sold.length >= paid.length - 4, 'kadrosu satılan ' + sold.length);
-  for (const b of paid) { const kit = needs(b).reduce((n, s) => n + cheapest(b, s).price, 0), k = byId[frameOf(b.id)]; if (k) assert.ok(k.price + kit <= b.price * 0.95 + 25, `${b.id} tuzak: ${k.price} + ${kit} / ${b.price}`); else assert.ok(b.price * 0.4 + kit > b.price * 0.95, b.id + ' kadrosu satılabilirdi'); } const order = sold.slice().sort((a, b) => a.price - b.price); assert.ok(byId[frameOf(order.at(-1).id)].price > byId[frameOf(order[0].id)].price);
+  for (const b of paid) { const k = byId[frameOf(b.id)], q = k.price / b.price; assert.ok(q >= 0.4 && q <= 0.6, `${b.id} ${k.price}`); assert.equal(k.price % (k.price < 100 ? 5 : k.price < 1000 ? 10 : 50), 0, b.id); assert.ok(!ITEMS.includes(k)); }
+  assert.equal(byId[frameOf('marti')], undefined);
+  const { s: shop } = mk(); let good = 0; for (const b of paid) { const kit = needs(b).filter(k => !shop.spares(b.id, k).length).reduce((n, s) => n + cheapest(b, s).price, 0), q = shop.bill(b.id); assert.equal(q.total, byId[frameOf(b.id)].price + kit, b.id); assert.equal(q.dear, q.total >= b.price, b.id + ' tuzaksa söylenir'); good += !q.dear; if (b.price > 2000) assert.ok(q.total <= b.price * 0.98, b.id); } assert.ok(good >= 13, 'parçasız oyuncuya da değen kadro: ' + good);
 });
 
 test('komple bisiklet eskisi gibi sürülür: hiçbir değeri oynamaz, alınmış parça yalnız kendi katkısını verir', () => {
@@ -36,13 +36,13 @@ test('komple bisiklet eskisi gibi sürülür: hiçbir değeri oynamaz, alınmı�
 });
 
 test('kadro: parçası zayıfsa zayıf, iyiyse iyi sürülür; en ucuz takım komplesinden iyi değildir, ucuza komplesi kurulmaz', () => {
-  for (const b of sold) {
+  for (const b of paid) {
     const set = cheapSet(b), l = frame(b, set), own = deriveStats(full(b)), now = deriveStats(l); for (const k of [...six, 'brake']) assert.ok(now[k] <= own[k] + 1e-9, `${b.id} en ucuz parçalarla ${k} komplesini geçti: ${now[k]} ${own[k]}`); assert.deepEqual(missing(l), []); const cost = byId[frameOf(b.id)].price + Object.values(set).reduce((n, i) => n + byId[i].price, 0); assert.ok(power(l) < power(full(b)) - 1, `${b.id} ${power(l)} ${power(full(b))}`); assert.ok(deriveStats(l).brake < deriveStats(full(b)).brake, b.id);
     if (cost < b.price * 0.75) assert.ok(power(l) < power(full(b)) - 3, `${b.id} çok ucuza: ${cost} ${power(l).toFixed(1)}`);
     for (const slot of needs(b)) { const all = ITEMS.filter(i => i.slot === slot && i.price > 0 && fits(i, b)), dear = all.reduce((x, y) => (y.price > x.price ? y : x)); if (slot !== 'brakes' && dear !== byId[set[slot]]) assert.ok(power(frame(b, { ...set, [slot]: dear.id })) > power(l), `${b.id} ${slot}`); }
     const best = { ...set }; for (const slot in FACTORY) if (!/^paint/.test(slot)) { const t = ITEMS.filter(i => i.slot === slot && i.price > 0 && fits(i, b)).sort((x, y) => power(frame(b, { ...set, [slot]: y.id })) - power(frame(b, { ...set, [slot]: x.id })))[0]; if (t) best[slot] = t.id; } assert.ok(power(frame(b, best)) > power(full(b)), b.id + ' en iyi parçalarla komplesini geçer');
   }
-  const dearer = sold.slice().sort((a, b) => a.price - b.price); for (const b of dearer) { const l = frame(b, cheapSet(b)), cost = byId[frameOf(b.id)].price + Object.values(cheapSet(b)).reduce((n, i) => n + byId[i].price, 0), rival = Math.max(...bikes.filter(q => q.price <= cost * 1.15).map(q => power(full(q)))); assert.ok(power(l) < rival + 4, `${b.id} yakın paraya alınan komple bisikletten çok iyi: ${power(l).toFixed(1)} ${rival.toFixed(1)}`); }
+  const dearer = paid.slice().sort((a, b) => a.price - b.price); for (const b of dearer) { const l = frame(b, cheapSet(b)), cost = byId[frameOf(b.id)].price + Object.values(cheapSet(b)).reduce((n, i) => n + byId[i].price, 0), rival = Math.max(...bikes.filter(q => q.price <= cost * 1.15).map(q => power(full(q)))); assert.ok(power(l) < rival + 4, `${b.id} yakın paraya alınan komple bisikletten çok iyi: ${power(l).toFixed(1)} ${rival.toFixed(1)}`); }
 });
 
 test('fabrika parçası da takılır: ucuz çatal pahalı kadroyu düşürür, pahalısı ucuzunu biraz kaldırır; kendi bisikletinde fabrika parçasının kendisidir', () => {
@@ -67,7 +67,7 @@ test('elindekilerle tek dokunuş: her boşluğa uyan en iyisi gider, ikinci doku
 
 test('kompleye çevirme: toplam hiçbir gün komplesinden pahalı, tek seferden ucuz değildir; takılanlar kalır, boş yuvalar fabrikanınki olur', () => {
   const D = 864e5, week = Array.from({ length: 400 }, (_, i) => SALES_FROM + i * D + 3600e3 * 12), offs = [...new Set(week.map(ms => { const q = saleAt(ms); return q ? q.off('kasirga') : 0; }))]; assert.ok(offs.length >= 3);
-  for (const b of sold) {
+  for (const b of paid) {
     const days = [1e12, ...offs.concat(0.4, 0.3, 0.25).map(o => week.find(ms => saleAt(ms)?.off(b.id) === o)).filter(Boolean)], once = days.map(ms => mk({ now: () => ms }).s.cost(b.id)), least = Math.min(...once);
     for (const x of days) for (const y of days) { let now = x; const { s, d } = mk({ now: () => now }); s.money(1e6); const from = d.money; assert.ok(s.buy(frameOf(b.id)).ok); now = y; assert.ok(s.buy(b.id).ok); const sum = from - d.money; assert.ok(sum <= b.price && sum >= least, `${b.id} ${sum} ${once}`); if (x === y) assert.equal(sum, once[days.indexOf(x)]); assert.deepEqual([s.owned(b.id), s.frame(b.id)], [true, false]); assert.equal(s.canBuy(b.id).code, 'owned'); assert.equal(s.canBuy(frameOf(b.id)).code, 'owned'); }
   }
@@ -88,7 +88,7 @@ test('hediye ve başlangıç paketi komple bisiklet verir, kadrosu olan kaybetme
 test('kayıt: kadro ve ödünç parçalar gider gelir; bozuk, olmayan ve eksik olan onarılır; eski kayıt değişmez', () => {
   const { s, d } = mk(); s.money(1e5); for (const id of ['kartal', 'kadro.kasirga', 'kadro.kackar']) s.buy(id); s.fitBest('kasirga'); s.equip('kasirga'); assert.deepEqual(repairSave(copy(d)), d); const code = packSave(d); assert.match(code, /^JF3\./); const back = readSave(code); for (const k of ['owned', 'builds', 'loadout', 'money']) assert.deepEqual(back[k], d[k], k); const o = mk(); o.s.adopt(back); assert.equal(o.d.loadout.frame, 'kadro.kasirga'); o.s.reset(); assert.ok(!('frame' in o.d.loadout));
   const bad = repairSave({ v: 6, owned: ['kadro.kasirga', 'ma_orj.ida', 'kadro.yok'], loadout: { bike: 'kasirga', fork: 'ma_orj.ida' }, builds: { kasirga: { fork: 'ma_orj.ida', brakes: 'br_tel', rims: 'ri_orj.marti', grips: 'el_orj.marti', shock: 7 } } }); assert.equal(bad.loadout.bike, 'marti'); assert.ok(!bad.owned.includes('ma_orj.ida')); assert.deepEqual(bad.builds, { kasirga: { grips: 'el_orj.marti' } }); assert.deepEqual(repairSave({ v: 6, owned: ['kasirga', 'kadro.kasirga'] }).owned.filter(i => /kasirga/.test(i)), ['kasirga']);
-  const old = { v: 4, owned: ['kartal', 'ma_nordin'], loadout: { ...DEFAULT_LOADOUT, bike: 'kartal', fork: 'ma_nordin' }, builds: { kartal: { fork: 'ma_nordin' } }, money: 77 }, n = repairSave(old); assert.deepEqual([n.money, n.loadout, n.builds], [77, { ...old.loadout }, old.builds]); assert.match(packSave(n), /^JF2\./); assert.deepEqual(readSave(packSave(n)).builds, old.builds);
+  const old = { v: 4, owned: ['kartal', 'ma_nordin'], loadout: { ...DEFAULT_LOADOUT, bike: 'kartal', fork: 'ma_nordin' }, builds: { kartal: { fork: 'ma_nordin' } }, money: 77, market: { era: 2 } }, n = repairSave(old); assert.deepEqual([n.money, n.loadout, n.builds], [77, { ...old.loadout }, old.builds]); assert.match(packSave(n), /^JF2\./); assert.deepEqual(readSave(packSave(n)).builds, old.builds);
 });
 
 test('odada arkadaş toplanan bisikleti görür; eski sürüm tanımadığını kadronun kendi parçası sayar', () => {
@@ -120,7 +120,7 @@ test('rasgele oyuncu: ne sırayla alırsa alsın para doğmaz, komplesinden çok
 const bonesOf = b => { const g = b.group.children[0].geometry, m = g.attributes.aMix.array, s = new Set(); for (let i = 0; i < g.userData.main; i++) s.add(m[g.index.array[i] * 4 + 2]); return s; };
 test('tezgâh: çıplak kadroda takılmayan hiçbir şey çizilmez, her adımda yalnız takılan gelir; tamamlanan bisiklet eksiksizdir', () => {
   const quality = { level: 'mid' }, off = { fork: ['steer', 'lowers', 'wheelF', 'leverL', 'leverR'], rims: ['wheelF', 'wheelR', 'crank', 'pedalL', 'pedalR'], shock: ['shockA', 'shockB'] };
-  for (const b of sold) {
+  for (const b of paid) {
     const set = cheapSet(b), order = needs(b), put = {}, bike = createBike(frame(b, {}), { quality }), bare = bonesOf(bike); for (const k in off) for (const n of off[k]) assert.ok(!bare.has(BONE[n]), `${b.id} çıplakken ${n}`); assert.ok(![FLEX.chain, FLEX.slide, FLEX.wrap].some(k => bare.has(k)), b.id + ' havada kablo'); assert.ok(bare.has(BONE.frame));
     let tris = bike.tris; for (const slot of order) { put[slot] = set[slot]; bike.apply(frame(b, put)); assert.ok(bike.tris > tris, `${b.id} ${slot} gelmedi`); tris = bike.tris; } bike.dispose();
     const done = createBike(frame(b, set), { quality }), twin = createBike(withBike(DEFAULT_LOADOUT, b.id, { ...set, tires: 'ti_std', hub: 'hu_18' }), { quality }); assert.deepEqual([...bonesOf(done)].sort(), [...bonesOf(twin)].sort(), b.id); assert.equal(done.tris, twin.tris, b.id); done.dispose(); twin.dispose();
