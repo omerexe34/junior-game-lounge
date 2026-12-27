@@ -12,7 +12,7 @@ const open = (storage, o = {}) => createStore(createBus(), { storage, ...o }), o
 
 test('birinci, ikinci ve üçüncü sürümün kaydı: para yüze bölünür, alınanlar, dereceler ve deneyim kalır; ikinci okuyuş değiştirmez', () => {
   assert.equal(SAVE_VERSION, 5); for (const v of [1, 2, 3]) {
-    const raw = old(v), d = repairSave(raw); assert.deepEqual([d.v, d.money, d.xp, d.stats.earned, d.stats.spent, d.best.teslimat], [4, 1235, 30000, 4568, 3334, 19], 'sürüm ' + v); assert.equal(raw.money, 123450, 'gelen nesneye dokunulmaz');
+    const raw = old(v), d = repairSave(raw); assert.deepEqual([d.v, d.money, d.xp, d.stats.earned, d.stats.spent, d.best.teslimat], [5, 1235, 30000, 4568, 3334, 19], 'sürüm ' + v); assert.equal(raw.money, 123450, 'gelen nesneye dokunulmaz');
     assert.deepEqual([d.stats.dist, d.stats.combo, d.stats.deliveries, d.best.slalom, d.found, d.done['transfer:imam']], [9000, 8450, 4, 18.2, [1, 5], 1], 'para olmayan sayı çevrilmez'); for (const id of raw.owned) assert.ok(d.owned.includes(id), id); assert.deepEqual([d.loadout.bike, d.loadout.helmet, d.loadout.paint], ['kartal', 'he_ff', 'p_mat']);
     assert.deepEqual(repairSave(copy(d)), d); assert.deepEqual([d.market.starter, d.market.bought, d.market.seen], [true, 1, ['fis-1']]);
   }
