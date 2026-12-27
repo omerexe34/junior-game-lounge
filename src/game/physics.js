@@ -18,7 +18,7 @@ const COM = 0.92, STEP = 0.28, DEG = Math.PI / 180, LIE = 1.25, CLIMB = 7, STEEP
 const POP = 0.15; // sn: tekerler yerden bu kadar önce kesildiyse ya da bu kadar sonra değecekse Zıpla yine geçerlidir
 const FULL = 0.86, HELD = 0.1; // havada tur isteyen çubuk: bu kadar itilmiş, bu kadar tutulmuş (sn)
 const TAPPED = 0.76, LONG = [0.03, 0.1]; // kısa dokunuşun kalkış hızı (tam boyun payı; boyu yarısı eder), basışın tam boya vardığı süre (sn). Karar tekerler yerdeyken verilir: havada kaldıran bir şey yoktur, uçuş hep yer çekiminindir
-const PRE = 0.06, HEAVE = 0.09, NOSE = 0.42; // zıplayış: PRE sn çömelir (yaylar kurulur), ön teker kalkar, arka teker HEAVE sn daha yerde iter (en çok NOSE rad şahlanır), sonra o da ayrılır
+const PRE = 0.045, HEAVE = 0.09, NOSE = 0.42; // zıplayış: PRE sn çömelir (yaylar kurulur), ön teker kalkar, arka teker HEAVE sn daha yerde iter (en çok NOSE rad şahlanır), sonra o da ayrılır
 /** Bisikletin yaklaşık ağırlığı (kg): süspansiyon yolu, çift taç ve teker boyu ağırlaştırır. */
 export const weightOf = g => 11.2 + 14 * (g.travelF + (g.travelR || 0)) + (g.fork === 'dual' ? 1 : 0) + (g.wheelR - 0.31) * 14;
 /** Düz yolda tam basılan zıplayışın boyu (m): ilk bisiklette 0,35, en iyisinde 0,73; ağır ve uzun yaylı bisiklet zor kalkar, sürücünün ustalığı (0..5) dörtte bire dek ekler. Düzey (kolay, normal, pro) değiştirmez. */
@@ -149,19 +149,19 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
   function wind(k, want = 0) { if (P.crouch > 0.4 || T1.on || T2.on) return hop(k, want); if (P.squat > 0) return; P.squat = PRE; wound = k; asked = want; }
 
   function trickStep(dt, input) {
-    const air = airborne, id = air ? input.trick : null, tr = P.trick, q = stats().air / 100, snap = P.rules.snap, most = 1.6 * Math.min(snap, 1.35), rest = snap > 1 ? 0.06 : 0.09; // most: turun en çok hızlanması
+    const air = airborne, id = air ? input.trick : null, tr = P.trick, q = Math.min(1, stats().air / 100 + 0.05 * (P.rules.skill?.tricks || 0)), snap = P.rules.snap, most = 1.6 * Math.min(snap, 1.35), rest = snap > 1 ? 0.06 : 0.09; // most: turun en çok hızlanması
     const spinny = id === 'barspin' || id === 'tailwhip', quick = spinny ? (id === 'barspin' ? lerp(0.52, 0.36, q) : lerp(0.72, 0.5, q)) / most + rest : snap > 1 ? 0.24 : 0.3; // tamamlanamayacak harekete hiç başlamaz
-    if (id && timeLeft() > quick && (!tr || (tr.id !== id && tr.k < 0.15))) P.trick = { id, k: 0, hold: 0, turns: 0, fast: clamp(0.55 / timeLeft(), 1, snap) };
+    if (id && timeLeft() > quick && (!tr || (tr.id !== id && tr.k < 0.15))) { const t = Math.max(0.3, timeLeft()), w = lerp(1, 0.86, q), far = id === 'superman' || id === 'cancan' ? 1.18 : 1; P.trick = { id, k: 0, hold: 0, turns: 0, fast: clamp(0.55 / t, 1, snap), size: spinny ? 1 : lerp(0.66, 1, smooth(0.36, 0.72, t + 0.12 * q)), in: clamp(t * 0.34, 0.15, 0.32) * w * far, out: clamp(t * 0.27, 0.13, 0.26) * w * far }; } // açılış, kapanış ve büyüklük uçuşun süresinden: kısa uçuşta hareket aceleye gelmez, küçük kalır
     const T = P.trick; if (!T) { barRate = whipRate = 0; return; }
-    const left = timeLeft(), F = T.fast || 1, held = id === T.id && left > 0.2 / F; // inişten önce kendiliğinden toplanır
-    if (T.id === 'barspin' || T.id === 'tailwhip') { // tam tur tamamlanana kadar döner
+    const left = timeLeft(), F = T.fast || 1, spins = T.id === 'barspin' || T.id === 'tailwhip', held = id === T.id && left > (spins ? 0.2 / F : T.out * T.k / T.size + 0.04); // inişten önce kendiliğinden toplanır
+    if (spins) { // tam tur tamamlanana kadar döner
       const a = T.id === 'barspin' ? 'barspin' : 'whip', rate = TAU / (T.id === 'barspin' ? lerp(0.52, 0.36, q) : lerp(0.72, 0.5, q));
       const next = Math.floor(P[a] / TAU + 1e-6) + 1, need = next * TAU - P[a], fresh = P[a] % TAU <= 0.02;
       if (snap < 2 && !T.done && !fresh && id !== T.id && left > 0.25 && next * TAU - P[a] > TAU * 0.67) { P[a] = Math.max((next - 1) * TAU, P[a] - rate * most * dt); T.done = P[a] <= (next - 1) * TAU + 1e-4; if (T.done && next > 1) T.turns = next - 1; } // ilk üçte birinde bırakılan tur geri sarar; kolayda yardım başlanan turu bitirir
       else if (fresh ? held && !T.done && need / rate / most < left - rest : true) { P[a] += clamp(need / Math.max(0.05, left - 0.05), rate, rate * most) * dt; T.k = Math.min(1, T.k + dt * 7); if (P[a] >= next * TAU) { T.turns = next; P[a] = next * TAU; if (!held) T.done = true; } } else T.done = true;
       if (T.done) { T.k -= dt * 7; if (T.k <= 0) { P[a] = 0; if (T.turns) P.done = { id: T.id, turns: T.turns, hold: 0 }; P.trick = null; } }
     } else {
-      if (held && !T.done) { T.k = Math.min(1, T.k + dt * lerp(4.2, 6, q) * F); if (T.k > 0.75) T.hold += dt * F; } else { T.done = T.k > 0.4 || T.done; T.k -= dt * lerp(7, 9, q) * F; if (T.k <= 0) { if (T.hold > 0.05) P.done = { id: T.id, turns: 0, hold: T.hold }; P.trick = null; } }
+      const Z = T.size; if (held && !T.done) { T.k = Math.min(Z, T.k + dt * Z / T.in); if (T.k > 0.6 * Z) T.hold += dt * F; } else { T.done = T.k > 0.4 * Z || T.done; T.k -= dt * Z / Math.min(T.out, Math.max(0.09, left - 0.02)); if (T.k <= 0) { if (T.hold > 0.05) P.done = { id: T.id, turns: 0, hold: T.hold }; P.trick = null; } }
       if (T.id === 'tabletop') P.table = sat(T.k) * 1.25;
     }
     if (!P.trick) P.table = 0;
