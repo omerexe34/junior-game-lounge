@@ -27,7 +27,7 @@ online('aynı anda dört kişi konuşur, susanın sırası boşalır; hızını 
   for (let i = 0; i < 4; i++) L[i].raw(say(0, START)); await until(() => L[5].heard.length === 4); L[4].raw(say(0, START)); await sleep(80); assert.equal(L[5].heard.length, 4, 'beşinci duyulmaz'); L[0].raw(say(3, END)); await until(() => L[5].heard.length === 5); L[4].raw(say(3)); await until(() => L[5].heard.length === 6, 'boşalan sıra');
   L[5].heard.length = 0; for (let i = 0; i < 200; i++) L[1].raw(say(i * 3, 0, 320)); await sleep(200); assert.ok(L[5].heard.length >= 3 && L[5].heard.length < 14, 'taşkından geçen: ' + L[5].heard.length); assert.equal(L[1].closed, null);
   for (let i = 0; i < 30; i++) L[2].raw(Uint8Array.of(VOICE, 3, 0, 0, 200, 0, 1)); await until(() => L[2].closed); assert.equal(L[2].closed[1], 'bad'); L[3].raw(new Uint8Array(1400).fill(VOICE)); await sleep(50); assert.equal(L[3].closed, null);
-});
+}, { room: 12 });
 
 online('sesi olmayan motorda oyun eskisi gibi: arkadaş odası bilinir, hiçbir şey sorulmaz, ses iletisi gelse de düşmez; susturulan saklanır', async s => {
   const a = await game(s.port), b = await game(s.port); try {
