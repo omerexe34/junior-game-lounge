@@ -5,6 +5,7 @@ import { ACTS, N, figure } from '../src/world/crowd-pose.js';
 import { LOOKS, OLCU, OWN_DYE, PARK, PHOTO, POSES, SEATED, STANDING, dyeOf, held } from '../src/world/crowd-looks.js';
 import { parkPerson } from '../src/world/park-people.js';
 import { Sculpt } from '../src/world/kit-sculpt.js';
+import { FORM, rigMesh } from '../src/world/life-rig.js';
 
 const b = readFileSync(new URL('../assets/halk.bin', import.meta.url)), M = Object.fromEntries(JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()).kisi.map(k => [k.ad, k]));
 
@@ -20,4 +21,8 @@ test('kişiler: eşyanın ölçüsü bedenin ölçüsüdür, eşya eldedir', () 
 test('kişiler: donmuşa verilen kendi rengi modelin rengidir, yarışta ikiz dört ayrı renk giyer', () => {
   for (const { body, renk } of [...LOOKS, PHOTO]) if (!renk?.[1]) assert.equal(OWN_DYE[body] || '#ffffff', M[body].renk[1] || '#ffffff', body); // tutmazsa canlısı yerini alırken gömleği renk değiştirir
   for (const tip of STANDING) assert.ok(new Set(Array.from({ length: 40 }, (_, i) => dyeOf({ x: i * 1.7, z: i * 2.3, tip }))).size >= 3, `${tip}`);
+});
+test('kişiler: köşeler karta gittikten sonra da canlının giysisi boyanır', () => {
+  const points = Object.fromEntries(Object.entries(FORM).map(([k, [n]]) => [k, k === 'color' ? new Uint8Array(3 * n) : new Float32Array(3 * n)])), ix = Uint16Array.of(0, 1, 2), m = rigMesh({ bones: 1, points, levels: [[ix, ix, ix, ix]], dyes: { 0: { v: Uint32Array.of(1), shade: Uint8Array.of(200, 100, 50) } } }, 'sınav', null);
+  for (const a of Object.values(m.geometry.attributes)) a.onUploadCallback(); m.dye(0, [1, 0.5, 1]); assert.deepEqual([...m.geometry.attributes.color.array.slice(4, 7)], [200, 50, 50]); assert.equal(m.geometry.attributes.position.array.length, 0);
 });

@@ -71,10 +71,11 @@ export class Rig {
 }
 
 /** Köşe verisinin biçimi: ad → [köşe başına sayı, birim mi]. */
-const FORM = { position: [3, false], normal: [4, true], color: [4, true], aFx: [4, true], uv: [2, true], skinIndex: [4, false], skinWeight: [4, true] };
+export const FORM = { position: [3, false], normal: [4, true], color: [4, true], aFx: [4, true], uv: [2, true], skinIndex: [4, false], skinWeight: [4, true] };
 /** Rig.cook'un ağacından ağ. at: 2., 3. ve 4. kademenin başladığı uzaklıklar (m). shade: gölge haritasına girer mi. */
 export function rigMesh({ bones, points, levels, dyes = {} }, name, material, { at = [16, 34, 75], shade = true } = {}) {
   const g = new THREE.BufferGeometry(); for (const k in FORM) g.setAttribute(k, new THREE.BufferAttribute(points[k], ...FORM[k]));
+  if (Object.keys(dyes).length) g.attributes.color.setUsage(THREE.DynamicDrawUsage); // giysi sonradan boyanır (dye): karta gidince bellekten bırakılmaz (once)
   const size = Math.max(4, Math.ceil(Math.sqrt(bones * 4) / 4) * 4), m = new Float32Array(size * size * 4), tex = new THREE.DataTexture(m, size, size, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
   const sk = new THREE.Skeleton([]); sk.boneMatrices = m; sk.boneTexture = tex; sk.update = () => {};
   const mesh = new THREE.SkinnedMesh(g, material); mesh.name = name; mesh.bind(sk, I); mesh.bindMode = 'detached'; mesh.frustumCulled = false; mesh.castShadow = shade; mesh.receiveShadow = true;
