@@ -172,7 +172,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
       const a = T.id === 'barspin' ? 'barspin' : 'whip', best = turnOf(T.id, q) / able, rate = TAU / best, slow = rate / 1.35, grab = T.out + SPARE;
       const next = Math.floor(P[a] / TAU + 1e-6) + 1, need = next * TAU - P[a], fresh = P[a] % TAU <= 0.02;
       if (snap < 2 && !T.done && !fresh && id !== T.id && left > 0.25 && need > TAU * 0.67) { P[a] = Math.max((next - 1) * TAU, P[a] - rate * dt); T.done = P[a] <= (next - 1) * TAU + 1e-4; if (T.done && next > 1) T.turns = next - 1; } // ilk üçte birinde bırakılan tur geri sarar; kolayda yardım başlanan turu bitirir
-      else if (fresh ? held && !T.done && need / (T.turns ? slow : rate) < left - grab + 0.02 : true) { P[a] += clamp(need / Math.max(0.05, left - grab), slow, rate) * dt; T.k = Math.min(1, T.k + dt / T.in); if (P[a] >= next * TAU) { T.turns = next; P[a] = next * TAU; if (!held) T.done = true; } } else T.done = true;
+      else if (fresh ? held && !T.done && need / (T.turns ? slow : rate) < left - grab + 0.02 : true) { P[a] += clamp(need * able / Math.max(0.05, left - grab), slow, rate) * dt; T.k = Math.min(1, T.k + dt / T.in); if (P[a] >= next * TAU) { T.turns = next; P[a] = next * TAU; if (!held) T.done = true; } } else T.done = true;
       if (T.done) { T.k -= dt / T.out; if (T.k <= 0) { P[a] = 0; if (T.turns) P.done = { id: T.id, turns: T.turns, hold: 0 }; P.trick = null; } }
     } else {
       const Z = T.size; if (held && !T.done) { T.k = Math.min(Z, T.k + dt * Z / T.in); if (T.k > 0.6 * Z) T.hold += dt * T.fast; } else { T.done = T.k > 0.4 * Z || T.done; T.k -= dt * Z / T.out; if (T.k <= 0) { if (T.hold > 0.03) P.done = { id: T.id, turns: 0, hold: T.hold }; P.trick = null; } }

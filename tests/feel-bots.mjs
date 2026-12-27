@@ -25,9 +25,9 @@ const DEG = Math.PI / 180, BUTTONS = ['tailwhip', 'barspin', 'superman', 'tablet
  * teach: yazısız dersler açık (lessons.js). wet: yolun ıslaklığı 0..1.
  */
 const CARD = 2.5;
-export function createGame({ ground, world }, { level = 'kolay', auto: self, lo = DEFAULT_LOADOUT, obstacles = null, guide = false, stay = false, teach = false, wet = 0 } = {}) {
+export function createGame({ ground, world }, { level = 'kolay', auto: self, lo = DEFAULT_LOADOUT, obstacles = null, guide = false, stay = false, teach = false, wet = 0, skill = null } = {}) {
   const bus = createBus(), store = createStore(bus, { storage: null }), log = [], count = {}, auto = !!self, push = self === undefined && level === 'kolay'; let st = deriveStats(lo);
-  store.data.settings.assist = level; store.data.settings.pedal = auto ? 'oto' : 'elle'; store.data.settings.controls = auto || push ? 'basit' : 'klasik'; store.data.loadout = { ...lo };
+  store.data.settings.assist = level; store.data.settings.pedal = auto ? 'oto' : 'elle'; store.data.settings.controls = auto || push ? 'basit' : 'klasik'; store.data.loadout = { ...lo }; Object.assign(store.data.skills, skill);
   const ph = createPhysics({ ground, bus, stats: () => st, geo: () => byId[store.data.loadout.bike].geo, obstacles, wet: wet ? () => wet : null }), P = ph.player;
   bus.on('equip', () => { st = deriveStats(store.data.loadout); });
   for (const k of ['takeoff', 'land', 'crash', 'bump', 'respawn', 'splash', 'jump', 'transfer', 'combo', 'mission', 'money', 'trick', 'toast', 'dive', 'result', 'chain']) {

@@ -67,8 +67,8 @@ export function createLab(W) {
    * Bir transfer denemesi: L m geriden, da kadar eğri, off kadar yana kaçık, v hızıyla. perfect: düzgün sürücü (hop: dudakta zıplar).
    * job: oyuncu bu transferi görev edinmiş. Yalnız ilk deneme sayılır. -> { ok, why, g }
    */
-  function attempt(t, level, { lo = DEFAULT_LOADOUT, L = 7, v = t.minSpeed, da = 0, off = 0, seed = 1, hop = false, perfect = false, tricks = true, jumps = true, job = false } = {}) {
-    const g = createGame(W, { level, lo }), P = g.P, s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), A = approach(t, L), as = Math.sin(A.yaw), ac = Math.cos(A.yaw), col = {}; let k = A.line?.side ? 0.5 : 1, x, y, z; // merdivenin başındaki kapı dar: oraya bakan oyuncu daha az kaçırır
+  function attempt(t, level, { lo = DEFAULT_LOADOUT, L = 7, v = t.minSpeed, da = 0, off = 0, seed = 1, hop = false, perfect = false, tricks = true, jumps = true, job = false, skill = null } = {}) {
+    const g = createGame(W, { level, lo, skill }), P = g.P, s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), A = approach(t, L), as = Math.sin(A.yaw), ac = Math.cos(A.yaw), col = {}; let k = A.line?.side ? 0.5 : 1, x, y, z; // merdivenin başındaki kapı dar: oraya bakan oyuncu daha az kaçırır
     for (;; k -= 0.2) { // yana kaçık başlangıç duvara denk geliyorsa kaçıklık azaltılır
       x = A.x + ac * off * k; z = A.z - as * off * k; y = ground.height(x, z, A.y + 0.5); ground.collide(x, z, 0.45, y + 0.35, y + 1.4, col);
       if (k <= 0 || !col.hit && Math.abs(y - A.y) < 0.6 && (A.line || rideable(x, y, z, t.from.x, t.from.z))) break;
