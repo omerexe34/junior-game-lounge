@@ -1,0 +1,11 @@
+// Bir ekran ilk açılırken en uzun kare ve o karede ne koşuyor (çizim komutları yutulur, kart sayılmaz). Kareleri oyunun kendi döngüsü atar: elle adımda oda tek seferde kurulur.  EKRAN=garage node tools/play.mjs dev/ekran-acilis.mjs --size 844x390 --touch --q mid --url uzun.html
+export default async h => {
+  await h.start(); await h.eval(async () => { const g = __game, gl = g.renderer.getContext(); g.missions?.skipTutorial?.(); for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) gl[n] = () => {}; const e = gl.getExtension('WEBGL_multi_draw'); if (e) for (const n of ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL']) e[n] = () => {}; for (let i = 0; i < 60; i++) { g.frame(1 / 60); await new Promise(r => setTimeout(r, 5)); } });
+  for (const ad of (process.env.EKRAN || 'garage,shop').split(',')) for (const tur of [1, 2]) {
+    const c = await h.page.context().newCDPSession(h.page); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 500 }); await c.send('Profiler.start');
+    const L = await h.eval(async ad => { const g = __game, L = []; g.manual(false); const seen = new PerformanceObserver(l => { for (const e of l.getEntries()) L.push(e.duration); }); seen.observe({ entryTypes: ['longtask'] }); const a = performance.now(); g.ui.open(ad); L.push(performance.now() - a); for (let i = 0; i < 260; i++) await new Promise(r => requestAnimationFrame(r)); seen.disconnect(); g.manual(true); g.ui.close(); return [L.shift(), ...L]; }, ad);
+    const { profile: p } = await c.send('Profiler.stop'), by = new Map(p.nodes.map(n => [n.id, n])), up = new Map(); for (const n of p.nodes) for (const k of n.children || []) up.set(k, n.id); const all = new Map();
+    p.samples.forEach((id, i) => { const seen = new Set(); for (let q = id; q; q = up.get(q)) { const f = by.get(q).callFrame, k = `${f.functionName || 'adsız'}:${f.lineNumber + 1}`; if (!seen.has(k)) { seen.add(k); all.set(k, (all.get(k) || 0) + p.timeDeltas[i] / 1000); } } });
+    h.log(`== ${ad} ${tur}. açılış: açma ${L[0].toFixed(0)} ms, 50 ms'yi aşan işler: ${L.slice(1).map(v => v.toFixed(0)).join(' ') || 'yok'}`); for (const [k, v] of [...all].sort((a, b) => b[1] - a[1]).slice(0, +process.env.COK || 26)) h.log(v.toFixed(0).padStart(6), k); await c.detach();
+  }
+};
