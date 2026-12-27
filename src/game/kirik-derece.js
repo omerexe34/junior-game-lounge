@@ -2,7 +2,7 @@
  * Kaza bisiklete ne yapar? Tek yer: fizik kaza anında sorar (physics.js crash), cevap P.hurt'te durur; görüntü (kirik.js), ses, kamera ve arkadaşın telefonu (net/pose.js) onu okur.
  * grade 0 hiçbir şey kırılmaz · 1 bir parça gider (teker ortasından katlanır ya da lastik janttan sarkar) · 2 bisiklet dağılır.
  * part nereden vurduysa: 0 ön, 1 arka, 2 yan, 3 düz. seed 0-15: aynı kazada hangi parçanın gideceği; iki telefonda aynı çıksın diye yerden hesaplanır.
- * İkisi de seyrektir, yoksa anlamı kalmaz: yarım düzine düşüşten biri bir parça, on beşte biri bütün bisiklet. Düşüren en küçük darbe hiçbir şey kırmaz; kırılmanın ardından bir süre ancak belirgin daha sert vuran kırar. Kolayda düşmek zaten çok zordur (sınır 14 m/s): SURE ve BENT bu yüzden var, orada düşenin bisikleti hep bir şey yaşar, yoksa yeni oyuncu kırılmayı hiç görmezdi.
+ * İkisi de seyrektir, yoksa anlamı kalmaz: gözü kara robotun normalde 26 düşüşünden 7'sinde bir parça, 3'ünde bütün bisiklet, profesyonelde 193 düşüşünden 16'sında ve 15'inde. Düşüren en küçük darbe hiçbir şey kırmaz; kırılmanın ardından bir süre ancak belirgin daha sert vuran kırar. Kolayda düşmek zaten çok zordur (sınır 14 m/s): SURE ve BENT bu yüzden var, orada düşenin bisikleti hep bir şey yaşar, yoksa yeni oyuncu kırılmayı hiç görmezdi.
  */
 export const PART = { front: 0, tail: 1, side: 2, flat: 3 }, HARD = 9.5, APART = 12; // m/s
 const BREAK = 1.2, OVER = 1.4, BENT = 12, SURE = 16, REST = [0, 2, 4], AGAIN = 1.3; // sınırın kaç katında bir parça gider, dağılır; bu hızlarda (m/s) sınır ne olursa olsun; o dereceden sonra kaç kaza boyunca kaç kat daha sert vurmak gerekir
