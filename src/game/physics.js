@@ -102,16 +102,25 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     P.airborne = false; P.stuck = false; bus.emit('crash', { pos: P.pos.clone(), impact, reason }); fwd(); P.vel.set(P.vel.x * 0.55 + f.z * side, P.vel.y + 1.3 * k, P.vel.z * 0.55 - f.x * side);
   }
 
+  /** T sn sonra bitecek uçuşta tekerlerden birinin yere ya da inişin ön kenarına ilk değeceği an (sn). Burun önce uçuş çizgisini izler, inişe doğru zemine paralel döner. */
+  function strike(T, g1) {
+    if (Math.abs(P.spin) > 0.5 || Math.abs(P.flip) > 1) return 9; const hs = Math.max(4, Math.hypot(P.vel.x, P.vel.z)), hb = geo().wheelbase / 2, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sl = clamp(slopeAlong(v3, P.yaw), -0.8, 0.8), h = 0.05; let pf = -1, pr = -1;
+    for (let t = Math.max(h, 0.16 - P.airTime), was = 0; t < T + h; was = t, t += h) {
+      const x = P.pos.x + P.vel.x * t, z = P.pos.z + P.vel.z * t, vy = P.vel.y - g1 * t, y = P.pos.y + (P.vel.y - g1 * t / 2) * t, a = lerp(lerp(P.pitch, clamp(Math.atan2(vy, hs) * 0.8, -0.62, 0.6), Math.min(1, t / 0.25)), sl, smooth(0.45, 0.12, T - t)), c = hb * Math.cos(a), sn = hb * Math.sin(a);
+      const qf = ground.height(x + sy * c, z + cy * c, y + sn + 0.4) - y - sn, qr = ground.height(x - sy * c, z - cy * c, y - sn + 0.4) - y + sn, q = qf > 0 && pf <= 0 ? pf / (pf - qf) : qr > 0 && pr <= 0 ? pr / (pr - qr) : -1; pf = qf; pr = qr; if (q >= 0) return was + (t - was) * q;
+    }
+    return 9;
+  }
+
   /** Uçuşun nereye ineceğini kestirir (otomatik denge, kamera ve ses için). touch: iki tekerden birinin yere ilk değeceği an; inişin ön kenarına takılan teker ortadan önce değer. */
   function predict() {
-    let x = P.pos.x, y = P.pos.y, z = P.pos.z, vy = P.vel.y, touch = 9, pf = -1, pr = -1; const h = 0.05, hs = Math.max(4, Math.hypot(P.vel.x, P.vel.z)), hb = geo().wheelbase / 2, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sent = Math.abs(P.spin) > 0.5 || Math.abs(P.flip) > 1;
+    let x = P.pos.x, y = P.pos.y, z = P.pos.z, vy = P.vel.y; const h = 0.05, g1 = G * P.aim.g;
     for (let i = 1; i <= 60; i++) {
-      const y0 = y; x += P.vel.x * h; z += P.vel.z * h; vy -= G * P.aim.g * h; y += vy * h; const g = ground.height(x, z, y0 + 0.35), end = g >= y - 0.02;
-      if (touch > 8 && !sent && P.airTime + i * h > 0.16) { // burun uçuş çizgisini izler
-        const a = lerp(P.pitch, clamp(Math.atan2(vy, hs) * 0.8, -0.62, 0.6), Math.min(1, i * h / 0.25)), c = hb * Math.cos(a), sn = hb * Math.sin(a), qf = ground.height(x + sy * c, z + cy * c, y0 + sn + 0.35) - y - sn, qr = ground.height(x - sy * c, z - cy * c, y0 - sn + 0.35) - y + sn, q = qf > 0 && pf <= 0 ? pf / (pf - qf) : qr > 0 && pr <= 0 ? pr / (pr - qr) : -1; pf = qf; pr = qr;
-        if (q >= 0) touch = (i - 1 + q) * h;
+      const y0 = y; x += P.vel.x * h; z += P.vel.z * h; vy -= g1 * h; y += vy * h; const g = ground.height(x, z, y0 + 0.35);
+      if (g >= y - 0.02) {
+        if (P.aim.on) v3.set(P.aim.nx, P.aim.ny, P.aim.nz); else ground.deck(x, z, g + 0.4, v3, 0.6); landInfo.t = i * h - h * clamp((g - y) / Math.max(0.05, y0 - y), 0, 0.98); landInfo.x = x; landInfo.y = g; landInfo.z = z; landInfo.nx = v3.x; landInfo.ny = v3.y; landInfo.nz = v3.z;
+        landInfo.touch = Math.min(landInfo.t, strike(landInfo.t, g1)); return P.landing = landInfo;
       }
-      if (end) { if (P.aim.on) v3.set(P.aim.nx, P.aim.ny, P.aim.nz); else ground.deck(x, z, g + 0.4, v3, 0.6); landInfo.t = i * h; landInfo.touch = Math.min(touch, i * h); landInfo.x = x; landInfo.y = g; landInfo.z = z; landInfo.nx = v3.x; landInfo.ny = v3.y; landInfo.nz = v3.z; return P.landing = landInfo; }
     }
     return P.landing = null;
   }
