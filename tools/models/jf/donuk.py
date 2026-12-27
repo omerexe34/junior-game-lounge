@@ -38,7 +38,8 @@ def tarif(I, k, otur=False):
         elif p.grup in ('bp', 'kulak', 'corap', 'kupe', 'yaka') or k == 4 and p.grup == 'sac' and I.kim.get('baslik'): t = None
         elif k == 3 and otur and p.grup == 'ayak': t = _uzak(I, p)
         elif k in (3, 4) and otur and p.g.id.shape == (10, 9) and p.grup == 'alt': t = halka(p, p.g.id, [0, 4, 8], [1, 4, 7])
-        elif k == 4 and p.grup in ('ayak', 'kol') or k == 4 and p.grup == 'ust' and p.g.id.shape[1] != 13: t = _uzak(I, p)
+        elif k == 4 and p.grup == 'kol': t = halka(p, p.g.id, [0, len(p.g.id) - 2], [0, 3, 5])  # kol ucuna dek dolu kalır: kalkan el diken gibi görünmez
+        elif k == 4 and p.grup == 'ayak' or k == 4 and p.grup == 'ust' and p.g.id.shape[1] != 13: t = _uzak(I, p)
         else: t = ucgen(I, p, p.kad[2] if p.grup == 'esya' and k > 1 else p.kad[min(k, 3)], min(k, 3))
         if t is not None and len(t) and p.grup == 'ust' and p.g.id.shape[1] == 13 and k in (3, 4): t = np.concatenate([t, _kapak(I, p.g.id)])
         out.append(np.zeros((0, 3), int) if t is None else t)
