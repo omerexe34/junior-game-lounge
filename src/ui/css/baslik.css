@@ -173,7 +173,7 @@
 .firsat .oran { grid-area: 1 / 3; align-self: end; justify-self: end; padding: .2rem .5rem .1rem; font: 700 var(--d2)/1 var(--iri); color: var(--ak); background: var(--ink); }
 .firsat strong { grid-area: 2 / 3; align-self: start; font: 700 var(--d2)/1 var(--iri); text-align: right; white-space: nowrap; }
 .firsat s { margin-right: .4rem; font: 600 var(--y1)/1 var(--yazi); color: var(--hafif); }
-.paketler { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.paketler { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
 .paket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; gap: .15rem .6rem; min-height: max(56px, 4.25rem); padding: .5rem 1rem .5rem 1.25rem; text-align: left; border-top: 1px solid var(--cizgi); background: var(--zemin); }
 .paket + .paket { border-left: 1px solid var(--cizgi); }
 .paket.ilk { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; padding: .4rem var(--sag) .4rem .75rem; }
@@ -184,9 +184,10 @@
 .paket.ilk .ikili { grid-row: 1 / 3; align-items: center; }
 .paket.ilk .thumb:first-child { width: 6rem; }
 .paket.ilk .thumb { width: 3.5rem; }
-.paket.ilk small { grid-column: 2; }
-.paket.ilk strong { grid-area: 1 / 3; justify-self: end; }
-.paket.ilk i { grid-area: 2 / 3; font: 600 var(--y1)/1 var(--yazi); color: var(--hafif); }
+.paket.ilk b { align-self: end; }
+.paket.ilk small { grid-column: 2; align-self: start; }
+.paket.ilk strong { grid-area: 1 / 3; align-self: end; justify-self: end; }
+.paket.ilk i { grid-area: 2 / 3; align-self: start; justify-self: end; font: 600 var(--y1)/1 var(--yazi); color: var(--hafif); }
 .simge.coin { position: relative; font-size: 1.625rem; }
 .simge.coin em { position: absolute; right: .3rem; top: .3rem; min-width: 1.1rem; padding: .1rem .25rem; font: 800 var(--y1)/1 var(--yazi); color: var(--ink); background: var(--ak); }
 
@@ -222,7 +223,9 @@
   .kyer, .kbas { height: 8.6rem; min-height: 0; }
   .yersiz .kbas { height: auto; padding-top: 1rem; padding-bottom: .75rem; }
   .kyer b { font-size: 8.75rem; }
-  .kbas { padding-top: 1.8rem; }
+  .kbas { padding-top: 1.6rem; }
+  .fis:not(.yersiz) .ksoz { flex-wrap: nowrap; margin-top: .5rem; }
+  .fis:not(.yersiz) .ksoz p + p { display: none; }
   .kkumbara { display: none; }
   .mola .ok { min-height: calc(5.5rem + var(--sb)); }
 }

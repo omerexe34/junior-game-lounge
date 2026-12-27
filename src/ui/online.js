@@ -30,6 +30,7 @@ export function createOnline(ctx) {
   // Oda: yerler basamak basamak iner; sağda hattın adı, bandı ve yarış. Tek başınayken asıl iş çağırmaktır, yarış sürerken sürmek
   const row = h('div.sira.scroll'), alone = h('p.durumu', null, t('Nobody else is here yet. Send the code to a friend.')), state = h('p.durumu', { 'aria-live': 'polite' }), go = createRaceButton(ctx, { 'data-focus': true }, true), race = go.btn, line = h('b'), pick = ctx.btn('hatsec', [line, h('span', null, t('Change|line'))], () => ctx.open('racepick')), tape = bant();
   const call = small(t('Invite a friend'), () => invite()), callBig = big(t('Invite a friend'), () => invite()), ride = small(t('Ride'), () => ctx.ride()), rideBig = big(t('Ride'), () => ctx.ride());
+  gok.classList.add('dar'); gok.setAttribute('aria-label', gok.textContent); gok.replaceChildren(icon('hava'), h('span', null, t('Time and weather')));
   const room = h('div.salon', null, row, h('div.oalt', null, call, ride, ctx.voice.row), h('div.sagalt', null, alone, state, pick, tape, race, callBig, rideBig)), figures = new Map();
   // Tek soruluk hâller: solda levha, sağda işi
   const slab = (title, more, main) => h('div.salon', null, h('div.levhada.koyu.basamak', null, h('h3', null, title), ...more), main && h('div.sagalt', null, main));

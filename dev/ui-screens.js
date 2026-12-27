@@ -42,7 +42,7 @@ export const VIEWS = {
   walk: e => stand(e, { mode: 'walk', canDismount: true }),
   crash: e => { e.set('assist', 'normal'); e.hud.mode = 'crash'; e.bus.emit('crash', { reason: t('Front wheel dug in') }); return e.run(28); },
   yaris: e => race(e), kapi: async e => { race(e); await e.run(3); e.bus.emit('checkpoint', { rival: { s: 0.42, name: 'Moss' } }); }, zincir: e => { race(e, AIR); e.bus.emit('transfer', { size: 3 }); e.bus.emit('chain', { phase: 'link', n: 3 }); }, tekteker: e => { e.hud.wheelie = teker(0.8, 1, 0); }, geriye: e => { e.set('hand', 'sol'); e.hud.wheelie = teker(1.15, 0, 0.8); },
-  basla: async e => { race(e, { speed: 0 }); e.bus.emit('countdown', { n: 1 }); await e.run(4); e.bus.emit('countdown', { n: 0 }); await e.run(1); }, sozler: e => { document.querySelector('.sozler').hidden = false; document.querySelector('.mini-btn.soz').hidden = false; }, duzen: e => e.ui.open('arrange'),
+  basla: async e => { race(e, { speed: 0 }); e.bus.emit('countdown', { n: 1 }); await e.run(4); e.bus.emit('countdown', { n: 0 }); await e.run(1); }, sozler: e => { document.querySelector('.sozler').hidden = false; document.querySelector('.mini-btn.cagir').hidden = false; }, duzen: e => e.ui.open('arrange'),
   count: e => e.bus.emit('countdown', { n: 3 }),
   pause: e => { e.hud.marker = { x: 30, z: 0 }; e.ui.open('pause'); },
   quick: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.ui.open('quick'); },
