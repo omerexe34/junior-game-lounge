@@ -1,5 +1,6 @@
 import { rng, wrap } from '../core/math.js';
-import { LOOKS, POSES } from './crowd-looks.js';
+import { Color } from 'three';
+import { LOOKS, POSES, dyeOf } from './crowd-looks.js';
 import { poseFan } from './crowd-pose.js';
 /**
  * Yarış seyircisinin canlı kadrosu. Hatların yanında duran donmuş kişiler (kit.fan) kameraya yaklaşınca yerlerini aynı kılıktaki canlısına bırakır: önce donmuş pozunda belirir, oradan harekete geçer; gözden çıkınca ya da
@@ -17,6 +18,7 @@ const BEAT = [0.03, 0.013, 0.03, 0.045, 0.09]; // sn: kademeye göre en sık ad�
 const REACH = { low: { near: 13, far: 19, at: [4.5, 14] }, mid: { near: 17, far: 24, at: [9, 18] }, high: { near: 24, far: 34, at: [16, 30] } };
 
 /** D: kadro (life-people.js buildFan), crowd: world.seyirci, show(i, on): donmuş kişiyi gizler ya da gösterir. */
+const _c = new Color(), _h = [0, 0, 0], half = hex => { _c.set(hex); _h[0] = Math.sqrt(_c.r); _h[1] = Math.sqrt(_c.g); _h[2] = Math.sqrt(_c.b); return _h; };
 export function createFans({ D, crowd = [], show, mesh, discs, disc0, sight, say, sound, level }) {
   const r = rng(31), V = REACH[level] || REACH.mid, flat = Math.hypot, sat = x => Math.max(0, Math.min(1, x)), at = LOOKS.map((_, l) => crowd.filter(c => POSES[c.tip][0] === l));
   const W = D.map((d, n) => ({ d, n, l: d.look, c: null, lod: 0, x: 0, y: 0, z: 0, yaw: 0, a: 'rahat', b: 'rahat', mix: 1, t: 0, q: 0, look: 0, nod: 0, cheer: 0, power: 0, fear: 0, whim: 0, on: false, wait: 0, base: '', kid: d.kid ? { x: 0, y: 0, z: 0, yaw: 0, a: 'omuz', b: 'omuz', mix: 1, t: 0, q: 0, look: 0, nod: 0 } : null, seat: d.kid ? { data: mesh.boneData, base: d.base, D: d.fig } : null })); let turn = 0;
@@ -25,10 +27,12 @@ export function createFans({ D, crowd = [], show, mesh, discs, disc0, sight, say
   function level1(w, lod) { if (lod === w.lod) return; w.lod = lod; mesh.show(w.d.id, lod); if (w.kid) mesh.show(w.d.kid.id, lod); }
   function leave(w) { if (!w.c) return; show(w.c.i, true); w.c = null; level1(w, 0); discs.drop(disc0 + w.n); }
   /** Donmuş pozla aynı yerde, aynı anda (tools/models/poz.mjs t ve q) başlar: yer değiştirdikleri görülmez. */
-  function take(w, c) { leave(w); const act = POSES[c.tip][1]; w.c = c; show(c.i, false); w.x = c.x; w.y = c.y; w.z = c.z; w.yaw = c.yaw; w.base = act; w.a = w.b = act; w.mix = 1; w.t = 1.3 + c.tip * 2.17; w.q = 0.75; w.look = w.nod = 0; w.cheer = w.fear = 0; w.whim = r.range(1, 4); w.on = true; w.wait = 1; }
+  function take(w, c) { leave(w); const act = POSES[c.tip][1]; w.c = c; show(c.i, false); mesh.dye(w.d.id, half(dyeOf(c))); w.x = c.x; w.y = c.y; w.z = c.z; w.yaw = c.yaw; w.base = act; w.a = w.b = act; w.mix = 1; w.t = 1.3 + c.tip * 2.17; w.q = 0.75; w.look = w.nod = 0; w.cheer = w.fear = 0; w.whim = r.range(1, 4); w.on = true; w.wait = 1; }
+  /** Canlının kime verileceği: uzaklık, resmin ortasından saptıkça artar. Ekranın ortasındaki, kenardaki yakından önce canlanır. */
+  const far = (c, cam) => { const dx = c.x - cam.x, dz = c.z - cam.z, d = flat(dx, dz); return d + Math.abs(c.y - cam.y) * 0.5 + (d > 2.5 ? Math.max(0, 0.75 - (dx * api.fx + dz * api.fz) / d) * 9 : 0); };
   function pick(w, cam, cut) {
-    let best = null, m = V.near; for (const c of at[w.l]) { const d = flat(c.x - cam.x, c.z - cam.z) + Math.abs(c.y - cam.y) * 0.5; if (d < m) { m = d; best = c; } }
-    if (w.c) { const d = flat(w.x - cam.x, w.z - cam.z) + Math.abs(w.y - cam.y) * 0.5, seen = sight.sees(w.x, w.y + 1, w.z, 1.4); if (cut || idle(w) || (seen ? d > V.far : d > 5 && (d > V.near || (best && best !== w.c && m < d - 3)))) leave(w); }
+    let best = null, m = V.near; for (const c of at[w.l]) { const d = far(c, cam); if (d < m) { m = d; best = c; } }
+    if (w.c) { const d = flat(w.x - cam.x, w.z - cam.z) + Math.abs(w.y - cam.y) * 0.5, seen = sight.sees(w.x, w.y + 1, w.z, 1.4); if (cut || idle(w) || (seen ? d > V.far : d > 5 && (d > V.near || (best && best !== w.c && m < far(w.c, cam) - 3)))) leave(w); }
     if (!w.c && best && !idle(w)) take(w, best);
   }
   /** Ne yapmak istediği: korku, sevinç, sürücü geçerken kendi tavrı, yoksa sakin duruşu. */
@@ -46,7 +50,7 @@ export function createFans({ D, crowd = [], show, mesh, discs, disc0, sight, say
   }
   const each = (P, far, high, f) => { let best = null, m = 1e9; for (const w of W) { if (!w.c || Math.abs(w.y - P.pos.y) > high) continue; const d = flat(w.x - P.pos.x, w.z - P.pos.z); if (d > far) continue; f(w, d); if (d < m) { m = d; best = w; } } return best; };
   const api = {
-    list: W, limit: W.length,
+    list: W, limit: W.length, fx: 0, fz: 1, // f: bakışın yatay yönü
     /** Sürücü havada: nefesler tutulur, kollar kalkmaya başlar. */
     gaze(P) { return !!each(P, 24, 14, w => { w.cheer = 0.9 + r() * 0.5; w.power = r.chance(0.4) ? 0.6 : 0.2; }); },
     /** İniş ya da numara: power 0..1. Ses, yanda kasabalı yoksa buradan çıkar (alone). */

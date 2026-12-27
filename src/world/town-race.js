@@ -1,7 +1,7 @@
 import { rng } from '../core/math.js';
 import { LEVEL, STAIRS, layoutStair, roadDist } from './town-plan.js';
 import { FINALE } from './town-data.js';
-import { LEANS, LOOKS, POSES, SEATED, STANDING } from './crowd-looks.js';
+import { GOREVLI, LEANS, LOOKS, POSES, SEATED, STANDING } from './crowd-looks.js';
 import { baslangicKusagi, bitisKusagi } from './reklam-plan.js';
 /**
  * Kasabanın yarışı, SCALARA DOWNHILL: Skygate'te başlangıç takı, limanda bitiş, arada hattın iki yanında şerit, pano, balya, bayrak ve seyirci.
@@ -37,7 +37,7 @@ export function race({ ground, kit, quality }, { near, take, free }, houses = []
   const vitrin = (x, z, Y, r) => houses.some(h => { if (!h.shop || Math.abs(h.y - Y) > 1.5) return false; const s = Math.sin(h.yaw), yan = Math.abs(s) > 0.5, dx = x - h.x, dz = z - h.z, on = dx * s + dz * Math.cos(h.yaw) - (yan ? h.w : h.d) / 2; return on > -0.3 && on < 2.7 + r && Math.abs(yan ? dz : dx) < (yan ? h.d : h.w) * 0.4 + r; });
   /** Yakınında aynı görünümden (LOOKS) kimse olmayan biri seçilir: ikizler yan yana durmaz, canlı kadro (life-fans.js) her görünümden bir kişiyle bütün öbeği canlandırır. on: şeridin dibinde, yaslanabilir. */
   const sec = (x, z, list, on) => { let best = list[0], top = -1; for (const q of list) { if (LEANS(POSES[q][1]) && !on) continue; const l = LOOKS[POSES[q][0]]; let d = 34; for (const p of seyirci) { const u = LOOKS[POSES[p.tip][0]]; if (u.body === l.body) d = Math.min(d, Math.hypot(p.x - x, p.z - z) * (u === l ? 1 : 2.2)); } d += R.range(0, 7) + (LEANS(POSES[q][1]) ? 9 : 0); if (d > top) { top = d; best = q; } } return best; };
-  const kisi = (x, z, Y, look, o = {}) => { const tip = sec(x, z, o.list || STANDING, o.on), yaw = Math.atan2(look[0] - x, look[1] - z) + R.range(-0.3, 0.3), s = R.range(0.95, 1.05), y = o.y ?? y0(x, z, Y); seyirci.push({ x, y, z, yaw, s, tip, i: kit.fan({ x, y, z, yaw, s, tip }) }); };
+  const kisi = (x, z, Y, look, o = {}) => { let tip = sec(x, z, o.list || STANDING, o.on); if (!o.list && !o.on && seyirci.length % 11 === 5) tip = GOREVLI[(seyirci.length / 11 | 0) % GOREVLI.length]; /* on bir kişiden biri görevlidir */ const yaw = Math.atan2(look[0] - x, look[1] - z) + R.range(-0.3, 0.3), s = R.range(0.95, 1.05), y = o.y ?? y0(x, z, Y); seyirci.push({ x, y, z, yaw, s, tip, i: kit.fan({ x, y, z, yaw, s, tip }) }); };
   /** x0..x1, z0..z1 içinde n kişi, ikişer üçer yan yana: önce (px) kenarına yakın sıra dolar. Kimse kimsenin içinde durmaz. */
   const kume = (n, x0, x1, z0, z1, Y, look, px = null, o = {}) => {
     const P = []; n = Math.round(n * few);

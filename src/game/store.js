@@ -9,7 +9,7 @@ import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
  * loadout: şu an takılı olan her şey. builds[bisiklet]: o bisiklete takılmış, fabrikanınkinden farklı parçalar; binilen bisikletinkiler loadout'ta da durur, equip ikisini birlikte yazar.
  * `store.data` nesnesinin kimliği hiç değişmez (reset dahil); başka modüller referansını saklayabilir.
  */
-export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 4, START_MONEY = 5, MAX_LEVEL = 50;
+export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 5, START_MONEY = 5, MAX_LEVEL = 50;
 const AUTOSAVE_MS = 5000;
 
 /** Bir seviyeye ulaşmak için gereken TOPLAM deneyim: 2→500, 3→1500, 5→5000, 7→10500, 10→22500. */
@@ -48,6 +48,12 @@ const OLD_LINES = { tepedenLimana: [43, 59.4, 102], gecitler: [44, 61.6, 105], b
 /** Dördüncü sürümden önceki paranın bugünkü karşılığı: yüzde biri, yukarı yuvarlanır. Sayı olmayana dokunmaz. */
 export const newCoins = v => (typeof v === 'number' && Number.isFinite(v) ? Math.ceil(v / 100) : v);
 
+/** Maçka 3-1-3'ten 3-2-3'e geçti: eski tekli (macka2) artık macka2b'dir, ortadaki ikili ilk ödülünü yeniden verir. Zemin de değişti: eski yolun derecesi ve hayaleti silinir, madalyası kalır. */
+function yeniMacka(raw) {
+  const less = (o, k) => { if (!isObj(o) || !(k in o)) return o; const r = { ...o }; delete r[k]; return r; }, d = isObj(raw.done) ? { ...less(raw.done, 'macka2') } : raw.done, n = isObj(raw.done) && +raw.done.macka2; if (n > 0) d.macka2b = (+d.macka2b || 0) + n;
+  return { ...raw, done: d, best: less(raw.best, 'macka'), ghosts: less(raw.ghosts, 'macka') };
+}
+
 /** Eski sürüm kaydını bir sonrakine taşıyan adımlar: MIGRATE[n] n -> n+1. Alınmış hiçbir şey, para ve madalya eksilmez. Hangi adımların işleneceğine yalnız kaydın içindeki sürüm karar verir: telefondaki, yedekteki, kayıt kodundaki ve buluttaki kopya aynı yoldan geçer, hiçbiri iki kez çevrilmez. */
 const MIGRATE = {
   /**
@@ -76,6 +82,7 @@ const MIGRATE = {
     const at = (o, k) => (isObj(o) && k in o ? { ...o, [k]: newCoins(o[k]) } : o), { net } = raw;
     return { ...raw, money: newCoins(raw.money), stats: at(at(raw.stats, 'earned'), 'spent'), best: at(raw.best, 'teslimat'), ...(isObj(net) && { net: Array.isArray(net.then) ? { ...net, then: [newCoins(net.then[0]), ...net.then.slice(1)] } : net }) };
   },
+  4: yeniMacka,
 };
 
 /** Ne gelirse gelsin geçerli bir kayıt döndürür; tanınmayan ve bozuk alanlar varsayılana düşer. */

@@ -44,4 +44,6 @@ export function saleAt(ms) {
   return { star, big, end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + (dow ? 2 : 1)).getTime(), off: id => (id === star ? (big ? BIG.star : DEAL) : big && BIKES.has(id) ? BIG.all : 0) };
 }
 const BIKES = new Set(ITEMS.filter(i => i.slot === 'bike' && i.price).map(i => i.id));
+/** Sınırsız para açıkken cüzdanda sayının yerinde duran söz (i18n coins). */
+export const ENDLESS = mark('Unlimited');
 export const dealPrice = (price, off) => (off ? tidy(price * (1 - off)) : price);

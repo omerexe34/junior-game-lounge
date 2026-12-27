@@ -15,7 +15,7 @@ export const EYE = 0.42;    // ekranın üstten bu payı bakışındır: oraya i
 
 const STICK = [112, 104, 46], KNOB = 20; // el rahat dururken başparmağın değdiği yer
 const ARROWS = { outer: [64, 72, 46], inner: [168, 72, 46] }, PEDAL = [116, 158, 36]; // pedal: okların üstünde, aynı başparmak iter
-const DISC = [92, 88, 44, 'xy'], TEKER = [188, 58, 36, 'y'], BRAKE = [80, 188, 32, 'x'], WHIP = [178, 152, 32, ''], TEKER2 = [240, 112, 34, '']; // tek teker diski aynı başparmağın yayında, zıpla diskine kayarak geçilecek kadar yakın; havada da yerindedir. Frenin yerine havada Superman gelir (yukarı kaydırmanın hareketi), boş kalan köşeye Tailwhip
+const DISC = [92, 88, 44, 'xy'], TEKER = [188, 58, 36, 'y'], BRAKE = [80, 188, 32, 'x'], WHIP = [178, 152, 32, ''], TEKER2 = [246, 120, 34, '']; // tek teker diski aynı başparmağın yayında, zıpla diskine kayarak geçilecek kadar yakın; havada da yerindedir. Frenin yerine havada Superman gelir (yukarı kaydırmanın hareketi), boş kalan köşeye Tailwhip
 const PADS = {
   basit: { ride: { jump: DISC, teker: TEKER, brake: BRAKE }, air: { jump: DISC, teker: TEKER, superman: BRAKE, tailwhip: WHIP }, walk: { jump: DISC, mount: [198, 56, 37, 'y'] }, crash: { jump: DISC } },
   klasik: {

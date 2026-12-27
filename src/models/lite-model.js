@@ -120,7 +120,7 @@ void main() {
 export const MATS = ROOM; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
 const BONES = 18; // bike-spec.js BONE
 const BIKE_V = `${HEAD}${PLACE}${SURFACE}
-in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}
+in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; ${GLSL_FLEX}
 ${GLSL_BRUSH}
 ${GLSL_YAG}
 out vec4 vUv; flat out mediump vec4 vC, vC2; flat out mediump vec3 vC3; out mediump vec4 vT; out mediump vec2 vD;
@@ -130,7 +130,7 @@ void main() {
   if (kind == .5) P += N * max(.4 * uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) - ${SPOKE}, 0.); // tel pikselden ince çizilirse kopuk noktalara döner, sürerken pırıldar
   vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind == 3.25 ? 4. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. && aUv.y > ${STRIP} ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
   vUv.zw = mudSpot(rest.xyz, 2.4); mud = mudBike(rest.xyz, n, kind > 3.5 && kind < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uL[${V.lift}].yzw); vUv.xy = vec2(kind > 4.5 ? rest.zy : kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? (aUv.y < ${STRIP} ? 1. : smoothstep(.1, .28, abs(side))) : min(uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) * 1000., 4.);
-  vec3 L = uL[${V.sun}].xyz, l = L.x * bm[0].xyz + L.y * bm[1].xyz + L.z * bm[2].xyz, t = vec3(0., n.z, -n.y); float w = max(length(t.yz), .2); t /= w; vec3 b = vec3(w, -n.x * n.yz / w); vT = kind > 3.5 ? vec4(dot(t, l), dot(b, l), dot(t, bm[1].xyz) * .5, dot(b, bm[1].xyz) * .5) * vec4(uSpin.yzyz) : vec4(0.);
+  vec3 L = uL[${V.sun}].xyz, l = L.x * bm[0].xyz + L.y * bm[1].xyz + L.z * bm[2].xyz, t = vec3(0., n.z, -n.y); float w = max(length(t.yz), .2); t /= w; vec3 b = vec3(w, -n.x * n.yz / w); vT = kind > 3.5 ? vec4(dot(t, l), dot(b, l), dot(t, bm[1].xyz) * .5, dot(b, bm[1].xyz) * .5) : vec4(0.);
   if (kind > 4.5) N = brushed(n, mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz), normalize(L + normalize(uL[${V.eye}].xyz - P)));
   if (kind == 3.25) vT = vec4(yag(rest.xyz, abs(dot(N, normalize(uL[${V.eye}].xyz - P)))), aUv.y > .001 ? 1. : 0.);
   float k = crease(aMix.y / 255.); place(P, N, k, blur(p0.a, metal, coat), .02); surface(p0.a, metal, coat, k); vD.y = clamp(.0023 / (uL[${V.eye}].w * length(uL[${V.eye}].xyz - P)), 1., 9.);
@@ -143,7 +143,7 @@ void main() {
   vec3 base = vC.rgb; float bump = 0., gl = 1.; // gl: boyanın fırça gölgesi (livery.js shade), vernikle parıltıyı da söndürür
   if (vC.a > 3.5) base = mix(vT.rgb, vC3, clamp((texture(uLiv, vUv.xy).g - .5) * vD.y + .5, 0., 1.) * vT.a);
   else if (vC.a > 2.5) base *= mix(1., turned(vUv.xy, vD.x), vM.x * vM.x);
-  else if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv.xy, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = t.rg * 2. - 1.; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
+  else if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv.xy, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = (t.rg * 2. - 1.) * uSpin.yz; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
   else if (vC.a > .5) { vec4 L = texture(uLiv, vec2(vUv.x + vC2.a, vUv.y)); vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x) * L.a; gl = L.a; }
   if (uF[${F.shine}].w > 0.) { float k = muddy(base, texture(uMud, vUv.zw), vO.w); dull -= k; gl = mix(gl, 1., k); }
   o = vec4(pkOut(lit(base, normalize(vN), bump) * (.4 + .6 * gl)), 1.);

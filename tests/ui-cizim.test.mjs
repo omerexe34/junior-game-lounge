@@ -30,6 +30,9 @@ test('bir sınıfın yeri ve boyu tek dosyada yazılıdır: ekran dosyaları bir
 });
 /** Kaynaktaki yazılar: yorumlar atılır, içinde Türkçe harf ya da iki sözcük olan dizgiler kalır. */
 const words = file => [...transformSync(read(file), { charset: 'utf8', minifyWhitespace: true, legalComments: 'none' }).code.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map(m => (m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, '0')).filter(s => /[çğışöüÇĞİŞÖÜ]/.test(s) && !/[<>{}]|^\W*$/.test(s));
+test('sayfa hiçbir ekranda yerinden kaymaz: #app kırpar ama kaydırılamaz, sayfanın içinde duran şeritler kendini kaydırır', () => { // dersin parmağı ekranın altına taşarken açılan görevler bütün oyunu 8 px yukarı itiyordu
+  assert.match(css, /#app \{[^}]*overflow: clip/); assert.doesNotMatch(read('src/ui/tasks.js'), /scrollIntoView/);
+});
 test('sözler sade: noktalı virgül, uzun çizgi, üç nokta, emoji yok', () => {
   const files = [...ui.map(f => 'src/ui/' + f), 'src/game/missions.js', 'src/game/missions-data.js', 'src/game/missions-modes.js', 'src/game/store.js', 'src/game/assist.js', 'src/game/assist-hint.js', 'src/game/tricks.js', 'src/main.js'], bad = [];
   for (const f of files) for (const s of words(f)) if (/[;–—…]|\.\.\.|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(s)) bad.push(`${f}: ${s}`); assert.deepEqual(bad, []);

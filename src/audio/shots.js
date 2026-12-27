@@ -1,7 +1,7 @@
 import { sat, clamp } from '../core/math.js';
 import { CIN } from './bank.js';
 import { hardness, looseness, stepSound } from './ride.js';
-import { floorOf, kitOf } from './stairs.js';
+import { kitOf } from './stairs.js';
 import { heft } from '../game/impact.js';
 /**
  * Olay sesleri. Her biri tek başına çağrılabilir (play(ad)); olay bağları en altta.
@@ -35,7 +35,7 @@ export function createShots(M, bus, state) {
   const cin = (deg, g, at = 0, wet = 0.3, oct = 2) => M.hit('ui', 'cin', g, note(deg, oct) / CIN, at + off, 0, wet);
   /** Aynı karede gelen notalar üst üste binmez, sıraya dizilir: üç hareketlik iniş üç basamak çıkar. İlk nota inişin vuruşuna yer bırakır. */
   let rowT = 0; const row = gap => { const t = M.ctx.currentTime, at = Math.max(0.085, rowT - t); rowT = t + at + gap; return at; };
-  const hard = () => hardness(state.bike?.()), loose = () => looseness(state.bike?.()), kit = () => kitOf(floorOf(state.player || {})), lag = v => (state.bike?.()?.geo.wheelbase || 1.15) / Math.max(1.5, v); // arka teker aynı yere bu kadar sonra varır (sn)
+  const hard = () => hardness(state.bike?.()), loose = () => looseness(state.bike?.()), kit = () => kitOf(state.player?.mat), lag = v => (state.bike?.()?.geo.wheelbase || 1.15) / Math.max(1.5, v); // arka teker aynı yere bu kadar sonra varır (sn)
   let tune = 0, coinT = 0; const last = {}, once = (k, gap) => { const t = M.ctx.currentTime; if (t - (last[k] ?? -9) < gap) return false; last[k] = t; return true; };
   const S = {
     // ---- ara yüz

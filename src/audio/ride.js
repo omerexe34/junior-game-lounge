@@ -1,6 +1,6 @@
 import { clamp, sat, smooth } from '../core/math.js';
 import { createHub, hubGain } from './hub.js';
-import { createStairs, floorOf } from './stairs.js';
+import { createStairs } from './stairs.js';
 import { createMoves } from './moves.js';
 /**
  * Sürüş boyunca süren sesler. Hepsi oyuncu durumundan okunur: lastik, cırcır, zincir, rüzgâr, fren, kayma, sürtünme, adım; basamaklar stairs.js'te, havadaki hareketler moves.js'te.
@@ -55,7 +55,7 @@ export function createRide(M, bike, { hub: hubOf = null, drive = null, hubVol = 
   return {
     /** wall: yanlardaki duvarın yakınlığı 0..1 (world/life-pass.js); dar sokakta ses geri döner. wet: yolun ıslaklığı 0..1. roof: üstü kapalı mı 0..1 (köprü altı). */
     update(dt, P, on, wall = 0, ear = 1, wet = 0, roof = 0) {
-      const ride = on && P.mode === 'ride', walk = on && P.mode === 'walk', crash = on && P.mode === 'crash', v = Math.abs(P.speed) || 0, touch = ride && !P.airborne && P.grounded, air = ride && P.airborne, vel = P.vel ? Math.hypot(P.vel.x, P.vel.y, P.vel.z) : v, stiff = hardness(bike?.()), stepping = touch && P.onStairs, mat = floorOf(P);
+      const ride = on && P.mode === 'ride', walk = on && P.mode === 'walk', crash = on && P.mode === 'crash', v = Math.abs(P.speed) || 0, touch = ride && !P.airborne && P.grounded, air = ride && P.airborne, vel = P.vel ? Math.hypot(P.vel.x, P.vel.y, P.vel.z) : v, stiff = hardness(bike?.()), stepping = touch && P.onStairs, mat = P.mat;
       const D = drive?.(); M.hush = D?.hush || 0;
       // Lastik
       const S = SURF[mat] || SURF.stone; if (touch) cur = S; const k = Math.pow(sat(v / 12), 0.8), stairK = P.onStairs ? 0.16 : 1; tire(cur[0], cur[1]); // basamakta lastik susar: vuruşlar arasında boşluk kalmalı
