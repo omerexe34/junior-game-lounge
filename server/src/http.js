@@ -29,7 +29,7 @@ export function createApi({ accounts: A, saves, scores, purchases, rooms, mail =
   const ROUTES = {
     'GET /health': { run: () => ({ ok: true, ...(day && { used: Math.round(day.used() * 100) }), game: 'junior-freeride', protocol: PROTOCOL, version, up: up(), ...rooms.stats(), lag: lag() }) }, // used: günün bedava hakkının yüzde kaçı harcandı, lag: son dakikanın en kötü yüzde birinde sunucunun geç kaldığı süre (ms)
     'POST /api/guest': { run: c => { const full = day?.newcomer(); if (full) refuse('day', 503, full); pass(guests, c.address); pass(blocks, block(c.address)); return A.guest(); } },
-    'POST /api/login': { run: async c => { const r = await A.login(c.body.name, c.body.password, c.address, c.user); if (c.user && c.user.pub !== r.id) rooms.gone(c.user.id, 'account'); return r; } }, // telefon yeni kimliğiyle yeniden bağlanır
+    'POST /api/login': { run: async c => { const r = await A.login(c.body.name, c.body.password, c.address, c.user); if (c.user && c.user.pub !== r.id) { rooms.inherit(c.user.id, A.who(r.token).id); rooms.gone(c.user.id, 'account'); } return r; } }, // telefon yeni kimliğiyle yeniden bağlanır
     'POST /api/recover': { run: c => A.recover(c.body.name, c.body.code, c.body.password, c.address) },
     'GET /api/me': { user: true, run: c => ({ ...A.card(c.user), steps: c.user.steps, locked: c.user.renamed, save: saves.head(c.user.id) }) },
     'POST /api/name': { user: true, run: c => told(c.user, A.rename(c.user, c.body.name)) },

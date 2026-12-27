@@ -1,5 +1,5 @@
 import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, tidy, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
-import { GIFTS, PACKS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
+import { GIFTS, PACKS, ROOMS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
 import { SESLI } from '../audio/dost.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
 
@@ -162,9 +162,9 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   /** Alınmayı bekleyen hediye ve görev sayısı. */
   const waiting = () => +daily().ready + tasks().filter(q => q.done && !q.paid).length;
   const starter = () => !M().starter && data.stats.time >= STARTER.after && !owned(STARTER.items[0]);
-  /** Mağazanın onayladığı satın alma. receipt: mağazanın fişi; aynı fiş bir kez işlenir. İlk Coin paketi iki kat gelir. Verilen Coin'i döndürür, tanınmayan ya da işlenmiş fişte 0. */
+  /** Mağazanın onayladığı satın alma. receipt: mağazanın fişi; aynı fiş bir kez işlenir. İlk Coin paketi iki kat gelir. Verilen Coin'i döndürür, tanınmayan ya da işlenmiş fişte 0. Oda geçişinin (ROOMS) yalnız fişi yazılır: Coin değildir, ilk paketin iki katını da harcamaz; geçişi sunucu verir. */
   function grant(id, receipt) {
-    const p = PACKS.find(q => q.id === id) || (id === STARTER.id && STARTER), m = M(); if (!p || !receipt || m.seen.includes(receipt)) return 0; const pack = p !== STARTER, n = p.coins * (pack && !m.bought ? 2 : 1); m.seen.push(receipt);
+    const p = PACKS.find(q => q.id === id) || (id === STARTER.id && STARTER), m = M(); if (receipt && !m.seen.includes(receipt) && ROOMS.some(q => q.id === id)) { m.seen.push(receipt); save(); return 0; } if (!p || !receipt || m.seen.includes(receipt)) return 0; const pack = p !== STARTER, n = p.coins * (pack && !m.bought ? 2 : 1); m.seen.push(receipt);
     if (pack) m.bought++; else { m.starter = true; for (const it of p.items) gift(it); } money(n, 'shop'); save(); return n;
   }
   /** quiet: olay yayılmaz; sürerken kazanılan kesede birikir, toplamı sonra bir kez duyurulur (missions-purse.js). */

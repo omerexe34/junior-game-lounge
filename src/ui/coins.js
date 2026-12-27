@@ -5,7 +5,7 @@ import { h, text } from './dom.js';
 import { thumb } from './thumbs.js';
 
 /** Paketin fiyatı: mağaza bağlıysa onun söylediği (ülkenin parası), değilse bizim listemiz. */
-const price = (ctx, p) => ctx.till?.prices[p.id] || new Intl.NumberFormat(lang(), { style: 'currency', currency: lang() === 'tr' ? 'TRY' : 'USD' }).format(lang() === 'tr' ? p.tl : p.usd);
+export const price = (ctx, p) => ctx.till?.prices[p.id] || new Intl.NumberFormat(lang(), { style: 'currency', currency: lang() === 'tr' ? 'TRY' : 'USD' }).format(lang() === 'tr' ? p.tl : p.usd);
 
 /** Coin sayfası: solda bugünün hediyesi ve görevleri (sürerek kazanmak), sağda indirim ve paketler. Satış hiçbir zaman kendiliğinden açılmaz, oyuncu gelir. */
 export function createCoins(ctx) {

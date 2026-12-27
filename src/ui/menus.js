@@ -16,7 +16,7 @@ const plate = (ctx, label, fn, sub) => ctx.btn('levha', [h('b', null, label), su
 const corner = (ctx, name, label, fn) => ctx.btn('simge', icon(name), fn, { 'aria-label': label });
 
 /** Odadaysa kaç kişi, değilse boş. */
-const crowd = ctx => (ctx.net?.room ? tn('{n} rider here|{n} riders here', ctx.net.count) : '');
+const crowd = ctx => { const n = ctx.net, r = n?.room; return !r ? '' : !r.open && n.count <= r.size ? t('{n} of {m} riders', { n: n.count, m: r.size }) : tn('{n} rider here|{n} riders here', n.count); };
 
 /** Başlık: oyunun adı yükleme ekranındaki yerinde (index.html), altta dört yol; ortası sürücünün ve merdivenindir. */
 export function createTitle(ctx) {
@@ -35,9 +35,9 @@ const NEAR = 1.45; // px/m: moladaki harita parçasının ölçeği
 
 /** Mola: solda oyuncunun çevresinden kesilmiş harita, altında o an anlamı olan bir iki küçük iş; sağda yollar, en altta başlıktaki yerinde sarı ok. */
 export function createPause(ctx) {
-  const task = h('small'), line = h('small'), purse = h('small'), level = h('small'), few = h('div.sadece'), piece = createPiece(), go = createRaceButton(ctx), race = go.btn, tasks = plate(ctx, t('Challenges'), () => ctx.open('missions'), level), map = ctx.btn('kesik', [piece.el, h('span.plaka', null, t('Map'))], () => ctx.open('map'));
+  const task = h('small'), inside = h('small'), line = h('small'), purse = h('small'), level = h('small'), few = h('div.sadece'), piece = createPiece(), go = createRaceButton(ctx), race = go.btn, tasks = plate(ctx, t('Challenges'), () => ctx.open('missions'), level), map = ctx.btn('kesik', [piece.el, h('span.plaka', null, t('Map'))], () => ctx.open('map'));
   const el = h('section.screen.mola', { role: 'dialog', 'aria-label': t('Paused') }, map, few, h('div.kose', null, corner(ctx, 'ev', t('Main menu'), () => ctx.act('title')), corner(ctx, 'ayar', t('Settings'), () => ctx.open('settings'))),
-    h('div.yollar', null, plate(ctx, t('To the top'), () => ctx.act('liftList'), line), plate(ctx, t('Garage'), () => ctx.act('garage'), purse), race, tasks, plate(ctx, t('Online'), () => ctx.open('online'))), main(ctx, t('Ride on'), () => ctx.leave(), task));
+    h('div.yollar', null, plate(ctx, t('To the top'), () => ctx.act('liftList'), line), plate(ctx, t('Garage'), () => ctx.act('garage'), purse), race, tasks, plate(ctx, t('Online'), () => ctx.open('online'), inside)), main(ctx, t('Ride on'), () => ctx.leave(), task));
   /** Cepteki para ve sıradaki bisiklet. */
   const pocket = (money, p) => [coins(money), wish(p)].filter(Boolean).join(', ');
   function draw() {
@@ -46,7 +46,7 @@ export function createPause(ctx) {
   }
   function open() {
     const d = ctx.store.data, M = ctx.missions, s = ctx.hud || {}, on = !!(M?.active && s.objective), l = M?.nextLine?.(), ride = fn => () => ctx.leave(() => { fn(); ctx.act('resume'); }), small = (label, fn) => ctx.btn('btn.bos', label, fn);
-    text(task, on ? s.objective.title : ''); text(line, l ? t('{name}, {m} m down', { name: t(l.name), m: l.drop }) : ''); text(purse, pocket(ctx.store.purse, M?.piggy)); text(level, t('Level {n}', { n: num(d.level) })); go.draw(); race.hidden = !(ctx.net?.phase === 'in' && ctx.net.riders.size) || !!ctx.together?.busy; tasks.hidden = !race.hidden; // arkadaşlar buradaysa görevlerin yerinde onlarla yarış durur
+    text(task, on ? s.objective.title : ''); text(line, l ? t('{name}, {m} m down', { name: t(l.name), m: l.drop }) : ''); text(purse, pocket(ctx.store.purse, M?.piggy)); text(level, t('Level {n}', { n: num(d.level) })); text(inside, ctx.net?.room?.knock ? t('The room is full') : ''); go.draw(); race.hidden = !(ctx.net?.phase === 'in' && ctx.net.riders.size) || !!ctx.together?.busy; tasks.hidden = !race.hidden; // arkadaşlar buradaysa görevlerin yerinde onlarla yarış durur
     few.replaceChildren(...(on ? [small(t('Give up'), ride(() => ctx.act('abortMission'))), small(t('Back on track'), ride(() => ctx.act('respawn')))]
       : [s.mode === 'walk' ? small(t('Get on'), ride(() => setTimeout(() => ctx.input?.press?.('dismount')))) : s.stuck ? small(t('Back on track'), ride(() => ctx.act('respawn'))) : ctx.trial ? small(t('End test ride'), ride(() => ctx.act('endTry'))) : ctx.marker ? small(t('Back to my flag'), ride(() => ctx.act('gotoMarker'))) : small(t('Walk'), ride(() => ctx.getOff())), ctx.tel?.can() ? small(t('Phone'), ride(() => ctx.tel.open())) : null].filter(Boolean)));
     piece.el.classList.remove('cizildi'); requestAnimationFrame(() => requestAnimationFrame(draw)); // önce levhalar görünür, harita bir kare sonra çizilir
