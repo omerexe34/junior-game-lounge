@@ -26,3 +26,11 @@ test('işçi hiç açılamazsa hemen null döner', async () => {
   globalThis.Worker = class { constructor() { throw new Error('engelli'); } }; assert.equal(await openWorker('kod').run('x', 1), null);
   delete globalThis.Worker; assert.equal(await openWorker('kod').run('x', 1), null); assert.equal(await openWorker('').run('x', 1), null);
 });
+test('uygulamada işçi kendi dosyasından açılır: dosya gelene dek işler bekler, dosya yoksa null döner', async () => {
+  const was = globalThis.fetch; let asked = 0; globalThis.fetch = async name => { asked++; await new Promise(r => setTimeout(r, 15)); return { ok: name !== 'veri/isci-yok.js', text: async () => 'kod' }; };
+  try {
+    fake((n, m, w) => soon(w, m.name + m.job)); const w = openWorker('veri/isci-dene.js'), z = openWorker('veri/isci-dene.js'); assert.deepEqual(await Promise.all([w.run('a', 1), w.run('b', 2), z.run('c', 3)]), ['a1', 'b2', 'c3']); assert.equal(asked, 1, 'aynı dosya bir kez okunur');
+    const c = openWorker('veri/isci-kapanan.js'), late = c.run('a', 1); c.close(); assert.equal(await late, null); await new Promise(r => setTimeout(r, 30)); assert.equal(await c.run('a', 2), null, 'kapatılan işçi dosyası gelince açılmaz');
+    assert.equal(await openWorker('veri/isci-yok.js').run('a', 1), null);
+  } finally { globalThis.fetch = was; }
+});

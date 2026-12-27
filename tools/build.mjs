@@ -36,14 +36,17 @@ function warnGlyphs(js, rest) {
 }
 
 /**
- * `import kod from './x.js?isci'`: x.js bağımlılıklarıyla paketlenir ve yazı olarak gelir; işçi (Worker) bundan kurulur, ayrı dosya gerekmez.
+ * `import kod from './x.js?isci'`: x.js bağımlılıklarıyla paketlenir. Tek dosyalı sayfada yazı olarak gelir, ayrı dosya gerekmez; uygulamada (into verilince) adı -worker.js ile biten kendi dosyasında durur
+ * (veri/isci-x.js) ve adı gelir: ana betik onu taşımaz. İşçiyi ikisinde de core/worker.js kurar. Ses ipi (net/ses-ip.js) hep yazıdır.
  * İşçide 'three' yalnız matematik sınıflarıdır (src/core/three-math.js); arşivler pakete girmez, işle birlikte gönderilir.
  */
 const TABLE = /src[\\/]i18n[\\/][a-z]{2}(-\w+)?\.js$/; // dil tabloları: tr.js, pt-BR.js; index.js değil
 const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg|ses)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); b.onLoad({ filter: TABLE }, () => ({ loader: 'js', contents: 'export default {};' })); } };
-export const workers = minify => ({ name: 'isci', setup(b) {
+export const workers = (minify, into = null) => ({ name: 'isci', setup(b) {
   b.onResolve({ filter: /\?isci$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -5)), namespace: 'isci' }));
-  b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, alias: { three: join(ROOT, 'src/core/three-math.js') }, plugins: [bare], target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
+  b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => { const code = (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, alias: { three: join(ROOT, 'src/core/three-math.js') }, plugins: [bare], target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text;
+    if (!into || !a.path.endsWith('-worker.js')) return { loader: 'text', contents: code }; const id = `veri/isci-${a.path.replace(/^.*[\\/]|\.js$/g, '')}.js`; into.set(id, Buffer.from(code)); return { loader: 'text', contents: id };
+  });
 } });
 
 /**
@@ -94,7 +97,7 @@ export const openings = () => JSON.parse(read('assets/acilis/on.json')).map((q, 
 export const opening = (html, apart = false) => html.replace('/*ACILIS*/[]', () => JSON.stringify((apart ? openings() : openings().slice(0, 1)).map(({ file, ...q }, i) => ({ ...q, src: apart ? `veri/acilis-${i + 1}.webp` : 'data:image/webp;base64,' + read(file).toString('base64') })))).replace('<!--LOGO-->', () => /'(<svg.*<\/svg>)'/.exec(read('src/ui/logo.js'))[1]);
 /** Dönen: js; page: betiği konmamış sayfa, dil tablolarıyla; boxes: [ad, baytlar] (yalnız betiğin okudukları). */
 async function compile({ minify, apart = false, magaza = false }) {
-  const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify), crates(boxes, apart)] }, magaza);
+  const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify, apart ? boxes : null), crates(boxes, apart)] }, magaza);
   let css = stil();
   if (minify) css = (await transform(css, { loader: 'css', minify: true, charset: 'utf8', target: 'chrome85' })).code.trim();
   const raw = readFileSync(join(ROOT, 'src/index.html'), 'utf8'), used = [...boxes].filter(([id]) => js.includes(id)).sort(), words = used.filter(([, b]) => typeof b === 'string'), page = opening(raw, apart).replace('/*DIL*/{}', () => pageWords(raw)).replace('<!--JS-->', () => words.map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + '<!--JS-->');
@@ -110,7 +113,7 @@ export async function bundle({ minify = true } = {}) {
  * Paketleri sayfanın başı ister, betik daha inerken gelirler (src/core/crate.js). Hazır dünyayı da sayfanın içindeki küçük betik (src/erken.js) istemeye ve açmaya başlar.
  */
 export async function bundleApp({ minify = true, magaza = false } = {}) {
-  const { js, page, boxes } = await compile({ minify, apart: true, magaza }), early = await script('src/erken.js', { format: 'iife', minify, plugins: [workers(minify)] }), packs = boxes.map(([name]) => name).filter(name => name.endsWith('.bin'));
+  const { js, page, boxes } = await compile({ minify, apart: true, magaza }), early = await script('src/erken.js', { format: 'iife', minify, plugins: [workers(minify, new Map())] }), packs = boxes.map(([name]) => name).filter(name => name.endsWith('.bin'));
   const ask = `<script>window.__veri={};${JSON.stringify(packs)}.forEach(function(f){__veri[f]=fetch(f).then(function(r){if(!r.ok)throw new Error(f+' yok');return r.arrayBuffer()});__veri[f]['catch'](function(){})})</script>`;
   return { 'index.html': Buffer.from(page.replace('<link rel="icon"', () => ask + '\n<link rel="icon"').replace('<!--JS-->', () => `<script>\n${early}\n</script>\n<script type="module" src="oyun.js"></script>`)), 'oyun.js': Buffer.from(js), ...Object.fromEntries(openings().map((q, i) => [`veri/acilis-${i + 1}.webp`, read(q.file)])), ...Object.fromEntries(boxes) };
 }
