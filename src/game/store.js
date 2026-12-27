@@ -127,8 +127,8 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   const owned = id => data.owned.includes(id);
   /** Sınırsız para: alışveriş kasadan bir şey eksiltmez, seviye kilidi de yoktur. Sürerken kazanılan yine birikir; kapatınca o para görünür, alınanlar dolapta kalır. */
   const rich = () => data.settings.bol === 'acik', /** Seviyesi yetiyor mu? */ open = it => rich() || (it.level || 1) <= data.level;
-  /** Bugünkü fiyatı. Satın alınmış bir parçanın başka rengi dörtte birine gelir: aynı çatala iki kez tam para verilmez. */
-  function cost(id) { const it = byId[id]; return FACTORY[it.slot] && data.owned.some(o => byId[o].price > 0 && sameModel(byId[o], it)) ? tidy(it.price / 4) : it.slot === 'bike' ? dealPrice(it.price, saleAt(now())?.off(id)) : it.price; }
+  /** Bugünkü fiyatı. Satın alınmış bir parçanın başka rengi dörtte birine gelir: aynı çatala iki kez tam para verilmez. Rengi daha pahalıysa aradaki fark da ödenir, ucuzunu alıp pahalısına dörtte birle geçilmez. */
+  function cost(id) { const it = byId[id], had = FACTORY[it.slot] ? Math.max(0, ...data.owned.map(o => (sameModel(byId[o], it) ? byId[o].price : 0))) : 0; return had ? tidy(Math.max(it.price / 4, it.price - had)) : it.slot === 'bike' ? dealPrice(it.price, saleAt(now())?.off(id)) : it.price; }
   /** Alınabilir mi? { ok, code: 'ok' | 'unknown' | 'owned' | 'level' | 'money' } */
   function canBuy(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null;

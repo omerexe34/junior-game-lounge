@@ -12,7 +12,7 @@ test('takvim: her dilimde bir sağanak, iki ile dört dakika; ilk altı dakika k
   assert.ok(wetS / (17 * 60 * 20) > 0.2 && wetS / (17 * 60 * 20) < 0.4, `zamanın %${(wetS / 204).toFixed(0)} kadarı ıslak`);
 });
 test('odadaki iki telefon aynı havayı görür; oda ayarı dinlemez, tek başına ayar geçerlidir', () => {
-  const now = 1.79e12 + 7.7 * MIN, make = (mode, off, shared = true) => { const w = createWeather({ mode: () => mode, clock: () => now + off, shared: () => shared }); for (let i = 0; i < 3000; i++) w.update(1 / 30); return w; };
+  const now = 1.79e12 + 7.7 * MIN, make = (mode, off, shared = "auto") => { const w = createWeather({ mode: () => mode, clock: () => now + off, shared: () => shared }); for (let i = 0; i < 3000; i++) w.update(1 / 30); return w; };
   const a = make('sunny', 0), b = make('rain', 40); for (const k of ['cloud', 'rain', 'wet']) assert.ok(Math.abs(a[k] - b[k]) < 0.01, k);
   const dry = make('sunny', 0, false), rain = make('rain', 0, false); assert.equal(dry.rain + dry.wet, 0); assert.ok(rain.rain > 0.8 && rain.wet === 1);
   const w = createWeather({ mode: () => 'rain', clock: () => 0 }); w.update(0.02, true); assert.equal(w.wet, 0, 'başlık filmi kurudur');

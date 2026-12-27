@@ -28,7 +28,7 @@ const DAY = 864e5;
 /** Telefonun kendi takviminde kaçıncı gün. */
 export const dayOf = ms => Math.floor((ms - new Date(ms).getTimezoneOffset() * 60000) / DAY);
 /** İndirimin gezdiği bisikletler: sıra hep aynıdır, her hafta sonu birine gelir. En ucuz üçü indirimsiz de çabuk alınır. */
-export const ROTA = ['kartal', 'taklaci', 'devran', 'poyraz', 'kasirga', 'cakal', 'yaman', 'boran', 'firtina', 'keci', 'ida', 'sahin', 'kackar'];
+export const ROTA = ['kartal', 'sis', 'taklaci', 'devran', 'poyraz', 'kasirga', 'cakal', 'yaman', 'boran', 'firtina', 'keci', 'ida', 'sahin', 'kackar', 'lodos'];
 /** İlk indirim bundan sonradır: fiyatlar yeni kuruldu, eskisi hiç geçmemiş bir fiyatın üstüne indirim yazılmaz. Telefonun yerel saatiyle 1 Şubat 2027. */
 export const SALES_FROM = new Date(2027, 1, 1).getTime();
 const DEAL = 0.3, BIG = { star: 0.4, all: 0.25 };

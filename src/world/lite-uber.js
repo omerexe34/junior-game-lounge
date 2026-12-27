@@ -36,7 +36,7 @@ vec3 rich( vec3 c ) { return c + ( c - dot( c, vec3( .3, .59, .11 ) ) ) * ${((GR
 void main() {
   int l = int( color.a * 255. + .5 ); vec4 lp = uLayP[ l ], lt = uLayT[ l ]; vec3 N = normalize( normal.xyz ), T, B, C = color.rgb * 1.2247449, d = position - cameraPosition; pkFrame( N, normal.y, normal.w, T, B );
   gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) );
-  vUv = vec4( uv * lp.xw, 2.2 * smoothstep( .13, .3, length( d ) * uPk[ ${AT.lift} ].z * lt.z ), float( l ) ); // z: basamak çizgileri ekranda birkaç piksele inince doku bulanıklaşır, yoksa merdiven kaynaşır; w: katman
+  float dist = length( d ); vUv = vec4( uv * lp.xw, 2.2 * smoothstep( .13, .3, dist * uPk[ ${AT.lift} ].z * lt.z ) - ( lt.w > 1.5 ? 1. - smoothstep( 3., 9., dist ) : 0. ), float( l ) ); // z: eksi ise yakın ayrıntının payı (toprak parkur: dokusu iridir, tekerin dibinde bulanırdı); artı ise basamak çizgileri ekranda birkaç piksele inince doku bulanıklaşır, yoksa merdiven kaynaşır; w: katman
   highp vec2 at = ( position.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw; float up = 1. - abs( N.y ), hb = position.y - textureLod( uHeight, at, 0. ).r;
   #ifdef OWN
     highp vec4 q = vec4( position + N * uPk[ ${AT.lift} ].x, 1. ), n = vec4( dot( uPk[ ${AT.near} ], q ), dot( uPk[ ${AT.near + 1} ], q ), dot( uPk[ ${AT.near + 2} ], q ), 1. );
@@ -74,7 +74,11 @@ ${GLSL_LIT}
 ${GLSL_NIGHT_F}
 ${GLSL_WET_F}
 void main() {
-  vec4 t = texture( uDet, vUv.xyw, vUv.z ); vec2 n = t.ba - .5; vec3 g = t.r * ( vC0 + vC1 * t.g ); float s = pkSun2( vSunN.xyz, vSunF.xyz ), pool = .25;
+  vec4 t = texture( uDet, vUv.xyw, max( vUv.z, 0. ) ); vec2 n = t.ba - .5;
+  #ifdef MID
+    if ( vUv.z < - .02 ) { vec4 f = texture( uDet, vec3( vUv.xy * vec2( 3.4, 6.8 ), 1. ) ); t.r *= 1. - ( f.r - .68 ) * vUv.z * .55; n -= ( f.ba - .5 ) * vUv.z * .5; } // 1: toprak katmanı
+  #endif
+  vec3 g = t.r * ( vC0 + vC1 * t.g ); float s = pkSun2( vSunN.xyz, vSunF.xyz ), pool = .25;
   #ifdef OWN
     highp vec2 r = abs( vSunR.xy - .5 ); if ( max( r.x, r.y ) < .49 ) s = min( s, textureLod( uSunT[ 2 ], vSunR, 0. ) );
   #endif

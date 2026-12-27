@@ -10,6 +10,7 @@ import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
 import { createVoiceUI } from './ses.js';
+import { createSky } from './gok.js';
 import { createOnline } from './online.js';
 import { createPerson } from './kisi.js';
 import { createRacePick } from './yarissec.js';
@@ -77,7 +78,7 @@ export function createUI(opts) {
   }
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), coins: createCoins(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), arrange: createArrange(ctx),
-    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), sky: createSky(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
   }, lens = createPhoneView(ctx), filming = toggler(host, 'telefonda');
   hudEl.append(touch.el, hud.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez

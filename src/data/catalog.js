@@ -38,6 +38,7 @@ export const SLOTS = [
 const KIT = {
   marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim_s'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_guild', 'ti_krypta_beyaz'], sahin: ['br_h4', 'ti_dh'],
   kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim_s'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_spear'], ida: ['br_pro', 'ti_spear'], kasirga: ['br_cipher', 'ti_spear_sari'], devran: ['br_cipher', 'ti_spear'], yaman: ['br_trq', 'ti_tacky'], boran: ['br_cipher', 'ti_molly_turuncu'], kaya: ['br_guild', 'ti_hawk'], ari: ['br_pro_gumus', 'ti_kendo', 'di_faith_gumus'],
+  lodos: ['br_h4', 'ti_dh'], sis: ['br_h4', 'ti_spear_sari'],
 };
 /**
  * price: Coin. usd: örnek alınan gerçek bisikletin dolar fiyatı; yalnız sıra içindir, ekranda yazmaz. 1 Coin 1 dolardır (elliye yuvarlanır); ilk yedi bisiklet oyuna kolay başlansın diye
@@ -75,6 +76,10 @@ export const ITEMS = [
     { speed: 83, accel: 80, jump: 75, air: 73, susp: 79, agility: 78 }, { wheelR: 0.374, wheelbase: 1.278, hta: 63.5, travelF: 0.17, travelR: 0.17, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#77787a', accent: '#141517', text: '#221e21', fork: '#141518' }),
   B('devran', 'Gigant Rein', 6800, 6800, 'Climbs well, descends better',
     { speed: 85, accel: 84, jump: 74, air: 72, susp: 80, agility: 84 }, { wheelR: 0.374, wheelRr: 0.349, wheelbase: 1.247, hta: 63.9, travelF: 0.17, travelR: 0.16, disc: 0.22, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#c6c6cf', accent: '#262421', text: '#e6e6ee', fork: '#141517' }),
+  B('lodos', 'Skott Rambler', 5850, 5899, 'Low, long, never nervous',
+    { speed: 92, accel: 73, jump: 76, air: 72, susp: 96, agility: 71 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.253, hta: 62.4, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#ffb905', accent: '#141517', fork: '#17181a', text: '#dd9c00' }),
+  B('sis', 'Zerone G4', 7350, 7329, 'High pivot, hidden gears',
+    { speed: 95, accel: 82, jump: 82, air: 76, susp: 98, agility: 78 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.275, hta: 62.7, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#d3d7db', accent: '#141517', fork: '#17181a', text: '#141517' }),
   B('yaman', 'Commensal FRX', 5900, 5900, 'Built for huge drops',
     { speed: 84, accel: 72, jump: 92, air: 86, susp: 95, agility: 70 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.3207, hta: 63.4, travelF: 0.203, travelR: 0.18, fork: 'dual', shock: true, bars: 0.8, rise: 0.042, stem: 0.05 }, { frame: '#e8edf1', accent: '#17181b', text: '#17181b', fork: '#f04a10' }),
   B('ida', 'Kubik 220', 6350, 6356, 'Race bike for steep tracks',
