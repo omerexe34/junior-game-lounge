@@ -18,14 +18,78 @@ def ust(w=256, h=256, tur='tisort', renk=None, renk2='#ffffff', tohum=0):
     if tur == 'cizgili': y = np.where(govde, (v - .36) * 15, v * 15); C = boya(C, B, smooth(.42, .48, np.abs(y % 1 - .5) * 2) * smooth(.98, .92, np.abs(y % 1 - .5) * 2 * .0 + .5) * (govde | kol))
     if tur == 'forma': C = boya(C, B, smooth(.004, -.004, np.abs(u - .5) * .30 + .70 - v) * govde * smooth(.30, .29, np.abs(u - .5))); C = boya(C, B, kol * smooth(.075, .068, v)); C = boya(C, B, kol * 0. + govde * _hat(v - .52, .018, .003))
     if tur == 'yelek': C = boya(C, [.88, .90, .86], govde * np.maximum(_hat(v - .60, .020, .003), _hat(np.abs(u - .5) - .115, .012, .003) * (v > .60)))
+    if tur in DESEN: C = DESEN[tur](C, u, v, boya, renk2)
     sh = np.ones((h, w)); K = [(.30 + a, .80, .40 + b, .66, .022, .055) for a, b in ((0, 0), (-.02, -.03))] + [(1 - .30 - a, .80, .60 - b, .66, .022, .055) for a, b in ((0, 0), (-.02, -.03))] + [(.36, .50, .46, .47, .018, .05), (.64, .49, .54, .455, .018, .05), (.42, .425, .54, .41, .016, .04), (.27, .58, .33, .52, .018, .05), (.73, .58, .67, .52, .018, .05), (.05, .62, .18, .58, .02, .05), (.95, .62, .82, .58, .02, .05), (.03, .50, .15, .47, .02, .05), (.97, .50, .85, .47, .02, .05)] + [(.10, .20, .34, .15, .020, .055), (.62, .22, .90, .16, .020, .055), (.40, .11, .62, .08, .018, .05)]
     sh += _kiris(u, v, K) + .010 * gaussian_filter(g.normal(size=(h, w)), (9, 9), mode='wrap') / .022; sh -= .10 * _hat(v - .372, .0015, .0025) * govde + .10 * kol * _hat(v - .022, .0018, .0025) + .10 * kol * smooth(.285, .30, v)
-    if tur in ('gomlek', 'hirka'):
+    if tur in ('gomlek', 'hirka', 'cicek', 'dikey', 'kare', 'cicek2'):
         sh -= .16 * _hat(u - .515, .0008, .0018) * govde + .05 * _hat(u - .485, .0008, .0018) * govde; C = np.array(C)
-        for y in np.linspace(.42, .90, 6): r = np.hypot((u - .5) * w, (v - y) * h); C = boya(C, [.96, .95, .92] if tur == 'gomlek' else [.25, .2, .16], smooth(2.6, 1.8, r)); sh -= .15 * smooth(1.2, .4, np.abs(r - 2.8)) * (r < 5)
+        for y in np.linspace(.42, .90, 6): r = np.hypot((u - .5) * w, (v - y) * h); C = boya(C, [.96, .95, .92] if tur != 'hirka' else [.25, .2, .16], smooth(2.6, 1.8, r)); sh -= .15 * smooth(1.2, .4, np.abs(r - 2.8)) * (r < 5)
         for x in ((.335, .345), ): m = (np.abs(u - .60) < .045) & (np.abs(v - .775) < .040); e = _hat(np.maximum(np.abs(u - .60) / .045, np.abs(v - .775) / .040) - 1, .02, .03); sh -= .11 * e
     if tur in ('tisort', 'forma', 'cizgili'): sh -= .05 * smooth(.31, .33, v) * smooth(.36, .345, v)
     return np.clip(C * sh[..., None] * .97, 0, 1)
+# ---- üst giysi desenleri: C zemin (beyaz ya da kendi rengi), metre: karonun kumaştaki yeri
+def _metre(u, v): kol = v < .305; return np.where(kol, u * .36 + 3, u * .96), np.where(kol, v / .30 * .22 + 3, (v - .36) / .64 * .52)
+def _cicek(C, u, v, boya, renk, boy=.030, ara=.082, dal='#6f9a6c', tohum=3):
+    """Seyrek, iri, temiz çiçekler: beş yaprak, sarı orta, iki küçük yaprak."""
+    x, y = _metre(u, v); g = np.random.default_rng(tohum); P = []
+    for i in range(3000):
+        q = (g.uniform(0, .96), g.uniform(-.02, .52)) if i % 2 else (g.uniform(3, 3.36), g.uniform(3, 3.22))
+        if all(np.hypot(q[0] - p[0], q[1] - p[1]) > ara for p in P): P.append(q)
+    for i, (a, b) in enumerate(P):
+        for x0 in (0, .96, -.96) if a < 2 else (0,):
+            dx, dy = x - a - x0, y - b; r = np.hypot(dx, dy); t = np.arctan2(dy, dx) + i; k = boy * (.62 + .38 * np.abs(np.cos(t * 2.5))) * (.85 + .3 * (i * 7 % 5) / 5) * .5
+            for s in (1, -1): lx, ly = dx * np.cos(i) + dy * np.sin(i), -dx * np.sin(i) + dy * np.cos(i); C = boya(C, hexs(dal), smooth(1.05, .9, np.hypot((lx - s * boy * .72) / (boy * .34), ly / (boy * .15))) * .85)
+            C = boya(C, hexs(renk[i % len(renk)]), smooth(k + .002, k - .002, r)); C = boya(C, [1., .86, .38], smooth(boy * .15 + .0015, boy * .15 - .0015, r))
+    return C
+def _simsek(C, u, v, boya, renk):
+    """Göğüste baskı: üç basamak ve üstünde teker."""
+    x, y = (u - .5) * .96 / .10, ((v - .74) / .64 * .52) / .10; q = np.hypot(x - .15, y - .55); m = smooth(.10, .06, np.abs(q - .36)) + smooth(.10, .07, q); s = np.floor(x * 2 + 2); m = np.maximum(m, (np.abs(x) < 1) * (y < -.05 - .22 * (s - 1)) * (y > -.32 - .22 * (s - 1))); return boya(C, hexs(renk), np.clip(m, 0, 1) * (v > .355))
+def _reglan(C, u, v, boya, renk): kol = v < .305; o = np.minimum(np.abs(u - .25), np.abs(u - .75)); return boya(C, hexs(renk), np.maximum(kol * 1., (v > .355) * smooth(.004, -.004, o - .012 - np.clip(v - .80, 0, 1) * .62)))
+def _kusak(C, u, v, boya, renkler=('#f6efe0', '#14202b', '#f6efe0')):
+    for i, r in enumerate(renkler): C = boya(C, hexs(r), _hat(v - .78 + i * .055, .0265, .002) * (v > .355))
+    return C
+def _kare(C, u, v, boya, renk): x, y = _metre(u, v); a, b = _hat(x % .055 - .0275, .010, .002), _hat(y % .055 - .0275, .010, .002); return boya(boya(C, hexs(renk), a * .55), hexs(renk), b * .55)
+def _dikey(C, u, v, boya, renk): x, _ = _metre(u, v); return boya(C, hexs(renk), _hat(x % .040 - .020, .0045, .0015))
+def _kapsonlu(C, u, v, boya, renk):
+    """Kapüşonlu: göğüste ip, önde cep, lastikli etek ve kol ucu."""
+    g = v > .355; C = boya(C, [.62] * 3, g * _hat(np.maximum(np.abs(u - .5) / .085, np.abs(v - .475) / .055) - 1, .02, .03) * .8); C = boya(C, [.95, .94, .90], g * _hat(np.abs(u - .5) - .026, .0022, .0012) * (v > .80) * (v < .93)); return C * (1 - .12 * ((v < .395) & g | (v < .035)) * (np.sin(u * 2 * np.pi * 60) > 0))[..., None]
+def _tulum(C, u, v, boya, renk):
+    """Çizgili kazağın üstünde askılı tulum."""
+    y = v * 15; C = boya(C, hexs('#24446e'), smooth(.40, .44, np.abs((v - .36) * 15 % 1 - .5)) * (v > .355) + (v < .305) * smooth(.40, .44, np.abs(y % 1 - .5))); o = np.minimum(np.abs(u - .5), .5 - np.abs(u - .5)); on = np.abs(u - .5) < .25; g = (v > .355) * np.maximum(smooth(.003, -.003, v - .545), np.maximum(on * smooth(.004, -.004, np.abs(u - .5) - .105) * smooth(.003, -.003, v - .775), _hat(o - .085, .016, .002) * (v > .54))); C = boya(C, hexs(renk), g); return boya(C, hexs('#d9b45a'), smooth(1.2, .8, np.hypot((np.abs(u - .5) - .085) * 256, (v - .755) * 224) / 3.2) * on)
+def _ceket(C, u, v, boya, renk):
+    """Kumaş ceket: yaka dönüşü, gömlek, kravat; önde iki düğme."""
+    a = np.abs(u - .5); g = v > .355; V = .055 * np.clip((v - .62) / .30, 0, 1) ** .8; ic = g * (v > .62) * smooth(.002, -.002, a - V); C = boya(C, hexs('#f3efe6'), ic); C = boya(C, hexs(renk), ic * smooth(.002, -.002, a - .011 - .004 * (v < .90))); L = g * (v > .62) * (a < V + .034 * np.clip((v - .60) / .16, 0, 1)) * (1 - ic); C = C * (1 - .13 * L * smooth(.0, .004, a - V))[..., None] * (1 + .10 * g * _hat(a - V - .034 * np.clip((v - .60) / .16, 0, 1), .001, .002) * (v > .63))[..., None]
+    C = C * (1 - .45 * g * _hat(u - .505, .0008, .0018) * (v < .62))[..., None]; b = 0
+    for y in (.60, .50): b = np.maximum(b, smooth(3., 2., np.hypot((u - .517) * 256, (v - y) * 224)) * g)
+    C = boya(C, [.12, .10, .09], b); return C * (1 - .30 * g * _hat(np.maximum(np.abs(a - .125) / .045, np.abs(v - .49) / .012) - 1, .05, .10))[..., None]
+def _gorevli(C, u, v, boya, renk):
+    """Yarış görevlisinin parlak yeleği: önü fermuarlı, iki enine iki boyuna gümüş şerit; kollar altındaki tişörtün."""
+    a = np.minimum(np.abs(u - .5), .5 - np.abs(u - .5)); g = v > .355; C = boya(C, hexs(renk), 1. * (v < .305)); s = g * np.maximum(np.maximum(_hat(v - .455, .017, .002), _hat(v - .62, .017, .002)), _hat(a - .115, .012, .002) * (v > .62)); C = boya(C, [.98, .92, .30], g * np.clip(np.maximum(np.maximum(_hat(v - .455, .028, .002), _hat(v - .62, .028, .002)), _hat(a - .115, .019, .002) * (v > .62)), 0, 1)); C = boya(C, [.86, .88, .90], s); return boya(C, [.25, .25, .27], g * _hat(u - .5, .002, .0015))
+def _foto(C, u, v, boya, renk):
+    """Fotoğrafçı yeleği: dört cep, açık önünde tişört, kollar tişörtün."""
+    a = np.abs(u - .5); g = v > .355; C = boya(C, hexs(renk), 1. * (v < .305)); C = boya(C, hexs(renk), g * smooth(.003, -.003, a - .020 - .05 * np.clip(v - .72, 0, 1))); d = 0
+    for y, b in ((.50, .062), (.735, .040)): m = np.maximum(np.abs(a - .125) / .052, np.abs(v - y) / b); d = np.maximum(d, _hat(m - 1, .02, .035)); d = np.maximum(d, (m < 1) * _hat(v - y - b * .5, .002, .003))
+    C = C * (1 - .38 * g * d)[..., None]; return boya(C, [.98, .55, .16], g * _hat(v - .865, .006, .0015) * (a > .06) * (a < .2))
+def _yerel(C, u, v, boya, renk):
+    """Sahil kasabasının bayram yeleği: beyaz gömlek üstünde işlemeli koyu yelek, belde kuşak."""
+    a = np.abs(u - .5); g = v > .355; ac = .035 + .045 * np.clip((v - .50) / .4, 0, 1); C = boya(C, hexs('#f7f2e6'), 1. * (v < .305)); ic = g * smooth(.002, -.002, a - ac); C = boya(C, hexs('#f7f2e6'), ic); C = boya(C, hexs(renk), g * _hat(a - ac - .012, .0045, .0015)); k = a - ac - .040; C = boya(C, hexs(renk), g * (a < .23) * smooth(1.15, .85, np.hypot(k * 256, ((v * 14 + .5) % 1 - .5) * 16) / 3.4) * (v > .47)); C = boya(C, hexs('#ffd25a'), g * (a < .23) * smooth(1.2, .8, np.hypot(k * 256, ((v * 14) % 1 - .5) * 16) / 1.9) * (v > .47)); b = g * smooth(.003, -.003, v - .455); return boya(C, hexs(renk) * (1 - .22 * (np.sin(v * 420) > .3))[..., None], b)
+def _yerelk(C, u, v, boya, renk):
+    """Aynı kasabanın kadın gömleği: beyaz, yakada ve kol ucunda renkli işleme, önde bağcıklı korsaj."""
+    a = np.abs(u - .5); g = v > .355; ko = g * smooth(.003, -.003, v - .70 - .05 * np.cos(np.clip(a / .25, 0, 1) * np.pi)); C = boya(C, hexs(renk), ko)
+    for y in np.linspace(.47, .68, 5): C = boya(C, hexs('#f7f2e6'), ko * _hat(np.abs(v - y) - (a - .0) * .8 + .008, .0025, .0015) * (a < .030))
+    z = np.maximum(_hat(v - .885, .012, .002) * g, _hat(v - .050, .022, .003)); C = boya(C, hexs('#d8452f'), z); return boya(C, hexs('#ffd25a'), z * (np.abs(u * 40 % 1 - .5) < .22))
+DESEN = {'cicek': lambda C, u, v, b, r: _cicek(C, u, v, b, ['#1773b8', '#1f8a83', '#7fb4d8']), 'cicek2': lambda C, u, v, b, r: _cicek(C, u, v, b, ['#e0722c', '#1f8a83', '#d8352f'], .036, .092, tohum=5), 'cicek3': lambda C, u, v, b, r: _cicek(C, u, v, b, ['#c72a78', '#1747a6', '#e2557f'], .028, .072, tohum=8), 'simsek': lambda C, u, v, b, r: _simsek(C, u, v, b, '#14202b'), 'reglan': lambda C, u, v, b, r: _reglan(C, u, v, b, '#f6efe0'), 'reglan2': lambda C, u, v, b, r: _kapsonlu(_reglan(C, u, v, b, '#2a2e36'), u, v, b, r), 'kusak': lambda C, u, v, b, r: _kusak(C, u, v, b),
+         'kare': lambda C, u, v, b, r: _kare(C, u, v, b, '#8a2a22'), 'dikey': lambda C, u, v, b, r: _dikey(C, u, v, b, '#5f8fb4'), 'kapsonlu': _kapsonlu, 'tulum': _tulum, 'ceket': _ceket, 'gorevli': _gorevli, 'foto': _foto, 'yerel': _yerel, 'yerelk': _yerelk}
+# ---- eşyanın karosu: 32 noktalık hücreler
+HUCRE_AD = ['siyah', 'beyaz', 'turkuaz', 'pirasa', 'tahta', 'celik', 'pirinc', 'deri', 'kirmizi', 'turuncu', 'lacivert', 'ekran', 'orgu', 'ekmek', 'top', 'kova', 'balik', 'dama', 'tepsi', 'somun', 'mercek', 'cam', 'hasir', 'kurdele']
+HUCRE = {a: ((i % 6 + .06) / 6, 1 - (i // 6 + .94) / 4, (i % 6 + .94) / 6, 1 - (i // 6 + .06) / 4) for i, a in enumerate(HUCRE_AD)}
+def esya(w=192, h=128):
+    u, v = _uv(32, 32); D = lambda r: np.tile(hexs(r), (32, 32, 1)); kar = lambda C, r, a: C * (1 - np.clip(a, 0, 1)[..., None]) + hexs(r) * np.clip(a, 0, 1)[..., None]; T = {a: D(r) for a, r in dict(siyah='#202225', beyaz='#fbf9f3', turkuaz='#2b7d78', pirasa='#eef0dd', tahta='#7d5330', celik='#c3c8cc', pirinc='#ffffff', deri='#8a5a35', kirmizi='#c23b2a', turuncu='#d9622c', lacivert='#2c3a52', ekran='#1a1b1e', orgu='#e9d3a0', ekmek='#c98a45', top='#f5f2ea', kova='#1c78bd', balik='#a9bcc6', dama='#ffffff', tepsi='#96633c', somun='#c9843f', mercek='#f0ede6', cam='#26282c', hasir='#e6cf98', kurdele='#ffffff').items()}
+    T['pirasa'] = kar(T['pirasa'], '#4a8a3c', smooth(.35, .85, v)); T['ekran'] = kar(T['ekran'], '#8fc0d8', smooth(.46, .42, np.abs(u - .5)) * smooth(.46, .43, np.abs(v - .5))); T['orgu'] = kar(kar(T['orgu'], '#d9552c', _hat(v - .60, .10, .02)), '#2b7d78', _hat(v - .30, .07, .02)) * (.93 + .07 * np.sign(np.sin(u * 50) * np.sin(v * 50)))[..., None]; T['ekmek'] = kar(T['ekmek'], '#f0d8a0', _hat((v * 4) % 1 - .5, .08, .06) * (np.abs(u - .5) < .3)); t = np.hypot(((u * 5 + .5 * (v > .5)) % 1 - .5) * 1.15, (np.abs(v - .5) - .17) * 3.2); T['top'] = kar(T['top'], '#1c1d20', smooth(.36, .28, t) + (v < .07) + (v > .93)); T['kova'] = kar(T['kova'], '#dfe8ec', _hat(v - .45, .03, .02)); T['kova'][v > .76] = hexs('#6f98a8'); T['balik'] = kar(T['balik'], '#5f7480', smooth(.55, .8, u)); T['dama'] = kar(T['dama'], '#15181c', ((np.floor(u * 3) + np.floor(v * 4)) % 2) * 1.); T['tepsi'] *= (.94 + .06 * np.sin(u * 60))[..., None]
+    T['somun'] = kar(T['somun'], '#f3dca8', _hat((u * 7) % 1 - .5, .09, .07) * (v > .4) * (v < .9)); T['mercek'] = kar(T['mercek'], '#1a1b1e', _hat(v - .20, .03, .01) + _hat(v - .52, .03, .01) + (v > .80)); T['cam'] = kar(T['cam'], '#7fa8c0', smooth(.72, .85, v)); T['hasir'] = T['hasir'] * (.94 + .06 * np.sign(np.sin(u * 100) * np.sin(v * 80)))[..., None]
+    im = np.zeros((h, w, 3))
+    for i, a in enumerate(HUCRE_AD): im[(i // 6) * 32:(i // 6 + 1) * 32, (i % 6) * 32:(i % 6 + 1) * 32] = T[a]
+    return np.clip(im, 0, 1)
 def alt(w=160, h=224, tur='kot', tohum=1):
     """tur: kot, kumas, sort, etek."""
     u, v = _uv(w, h); g = np.random.default_rng(tohum); sh = np.ones((h, w)); b = v < .84
