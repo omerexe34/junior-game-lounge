@@ -14,7 +14,7 @@ def v4_lid(d=0): return fil([(-3 + d * -1, 18.6 + d, 3), (-3 - d, 37.0 - d, 3), 
 
 def v4_body():
     """Köşeli hazne, altında halkalı silindir; menteşeli kelepçe; kapakta üç frezelenmiş kanal ve dört vida."""
-    p = M.Part('v4.body'); p.opt = {'scale': .5}; x, z = PV; front = clamp1(p, w=6.4)
+    p = M.Part('v4.body'); p.opt = {'scale': 1.15}; x, z = PV; front = clamp1(p, w=6.4)
     tank = prism(v4_lid(-.4), 1, 12.2, 'y', c=1.1); tube = cyl((9, -2.4, 28.0), (-60, -2.4, 28.0), 8.4, c=1.0)
     ear = prism(inner(many(disc(x, z, 7.0), hull(disc(x, z, 6.2), rect(-10, 24, 9, 32))), 6), -9.4, 7.6, 'y', c=1.0)
     neck = prism(fil([(6, -11.5, 3), (14, -9.8, 5), (24, -10.2), (24, 7.0), (14, 8.6, 5), (6, 12.0, 3)]), -6.4, 6.4, c=.9)
@@ -44,7 +44,7 @@ def blade(p, piv, path, plan, front, holes, cut=(), knob=None, w=.45):
 
 def v4_blade():
     """Düz yüzlü frezelenmiş ağız: önünde büyükten küçüğe dört delik, üstünde boydan boya hafifletme cebi."""
-    p = M.Part('v4.blade'); p.opt = {'scale': .5}; x, z = PV
+    p = M.Part('v4.blade'); p.opt = {'scale': 1.15}; x, z = PV
     path = [(x, z), (18, 47.0), (29, 52.2), (40, 56.4), (51, 58.6), (61, 59.0), (70, 58.2), (77, 58.4), (83, 62.0)]
     plan = ribbon(path, [(0, 11.8), (.14, 11.4), (.32, 9.4), (.52, 7.6), (.74, 6.6), (.93, 6.8), (1, 7.0)], [disc(x, z, 6.2), hull(disc(x, z, 5.2), disc(-6, 40.8, 3.4)), disc(82.8, 61.8, 3.9)], 5, 1.6)
     front = fil([(-24, -5.2), (10, -5.4, 20), (30, -5.8, 30), (47, -7.8, 24), (90, -7.8, 6), (90, 7.0, 6), (47, 6.8, 24), (30, 4.2, 30), (10, 3.9, 20), (-24, 3.9)])
@@ -56,7 +56,7 @@ def v4_blade():
 # ---------------------------------------------------------------- V4: kaliper
 def v4_cal():
     """Bloktan frezelenmiş dört pistonlu kaliper: köprüde enine oluklar, her yanda iki vidalı kapak (anahtar delikli) ve ortalarında parlak piston, pencerede balatalar ve pimi."""
-    p = M.Part('v4.cal'); p.opt = {'scale': .5, 'ao_floor': {'alloy': .75}}; PZ = (13.3, -13.3); R = 12.2
+    p = M.Part('v4.cal'); p.opt = {'scale': 1.15, 'ao_floor': {'alloy': .75}}; PZ = (13.3, -13.3); R = 12.2
     side = fil([(-27, -14.0, 3), (27, -14.0, 3), (31.0, -8, 4), (31.0, 11.0, 5), (25.0, 20.6, 4), (-25.0, 20.6, 4), (-31.0, 11.0, 5), (-31.0, -8, 4)])
     sect = twin(fil([(-1, -15), (11.4, -15, 1), (14.6, -11.6, 1), (14.6, 10.6, 1.4), (10.4, 20.8, 1), (-1, 20.8)])); core = meet(prism(side, -18, 18), prism(sect, -40, 40, 'z'), c=.9)
     seat = cyl((3, HV[1], HV[2]), HV, 6.6, c=.7); solid = add(core, foot(r=6.2), gusset(), seat, k=.9); far = minus(solid, slot(), cyl(HV, (30, HV[1], HV[2]), 7.0))

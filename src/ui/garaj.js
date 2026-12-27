@@ -8,7 +8,7 @@ import { thumb, warmThumbs } from './thumbs.js';
 
 /** Takma sözü: pantolon takılmaz, giyilir. Yazmayanlar bisikletin parçasıdır. */
 const PUT = t('Wear|clothes'), STRAP = t('Wear|helmet, goggles, guards'), WORE = t('Wearing');
-const VERB = { bike: t('Ride this'), paint: t('Paint it'), paint2: t('Paint it'), jersey: PUT, pants: PUT, gloves: PUT, shoes: PUT, helmet: STRAP, goggles: STRAP, camera: STRAP, armor: STRAP, pads: STRAP }, WORN = { bike: t('Riding|the bike you ride now'), jersey: WORE, pants: WORE, gloves: WORE, shoes: WORE, helmet: WORE, goggles: WORE, camera: WORE, armor: WORE, pads: WORE };
+const VERB = { bike: t('Ride this'), paint: t('Paint it'), paint2: t('Paint it'), jersey: PUT, pants: PUT, gloves: PUT, shoes: PUT, helmet: STRAP, goggles: STRAP, camera: STRAP, armor: STRAP, pads: STRAP, neck: STRAP, bag: STRAP, socks: PUT }, WORN = { bike: t('Riding|the bike you ride now'), jersey: WORE, pants: WORE, gloves: WORE, shoes: WORE, helmet: WORE, goggles: WORE, camera: WORE, armor: WORE, pads: WORE, neck: WORE, bag: WORE, socks: WORE };
 /** Künyedeki çubuklar: [ad, sürüş istatistiğinden değer]. Bisiklet beşini de gösterir, parça en çok değiştirdiği ikisini. */
 const STAIRS = [t('Stairs'), s => s.susp + s.calm * 12], JUMPS = [t('Jumps'), s => s.jump], CLIMB = [t('Climbing'), s => s.accel], SPEED = [t('Speed'), s => s.speed], TRICKS = [t('Tricks'), s => (s.air + s.agility) / 2], GUARD = [t('Protection'), s => s.guard], GRIP = [t('Grip'), s => s.grip];
 const RIDE = [STAIRS, JUMPS, CLIMB, SPEED, TRICKS], FEEL = [STAIRS, JUMPS, CLIMB, SPEED, [t('Tricks'), s => s.air], [t('Turning'), s => s.agility], [t('Braking'), s => s.brake], GRIP, GUARD];
@@ -51,14 +51,14 @@ function shade(i, bike, frame) {
  */
 export function createGarage(ctx) {
   const store = () => ctx.store, L = () => store().data.loadout, bare = s => ITEMS.find(i => i.slot === s && /_yok$/.test(i.id)), nameOf = id => t(SLOTS.find(s => s.id === id).name);
-  const WALLS = { parca: SLOTS.filter(s => s.group === 'parca'), surucu: SLOTS.filter(s => /koruma|kiyafet/.test(s.group)) }, wallOf = s => (WALLS.parca.some(q => q.id === s) ? 'parca' : WALLS.surucu.some(q => q.id === s) ? 'surucu' : s === 'paint2' ? 'paint' : s);
+  const WALLS = { parca: SLOTS.filter(s => s.group === 'parca'), ek: SLOTS.filter(s => s.group === 'ek'), surucu: SLOTS.filter(s => /koruma|kiyafet/.test(s.group)) }, wallOf = s => Object.keys(WALLS).find(w => WALLS[w].some(q => q.id === s)) || (s === 'paint2' ? 'paint' : s);
   let place = t('Garage'), slot = 'bike', sel = null, tried = {}; // slot: açık yuva ya da duvarın adı; tried: boya sekmesinde denenen iki renk, biri seçilirken öbürü bisiklette kalır
   const sign = h('span', null, place), money = ctx.btn('cuzdan', '', () => ctx.open('coins')), soap = ctx.btn('cuzdan', t('Wash|the muddy bike'), rinse), fill = h('i'), wait = h('div.kurulum', { hidden: true }, h('b', null, t('Turning the lights on')), h('span', null, fill)), stage = h('div.sahne', { 'aria-hidden': 'true' }, wait);
   const names = h('nav.raf.scroll', { role: 'tablist', 'aria-label': t('Garage') }), items = h('div.asili.scroll'), swatches = h('div.renkler', { role: 'listbox', 'aria-label': t('Colour') }), acts = h('div.yap'), board = h('div.pano', null, names, items, swatches, acts), label = h('div.kunye');
   const el = h('section.screen.garaj', { role: 'dialog', 'aria-label': t('Garage') }, stage, h('header.ust', null, ctx.btn('geri', sign, () => { if (!up()) ctx.back(); }, { 'aria-label': t('Back'), 'data-sfx': 'close' }), soap, money), board, label);
   /** Çamur yarım saniyede akıp gider. */
   function rinse() { soap.hidden = true; const step = () => { MUD.multiplyScalar(0.88); if (MUD.x + MUD.y + MUD.z > 0.02) requestAnimationFrame(step); else MUD.set(0, 0, 0); }; step(); }
-  const tabs = [['bike', t('Bike')], ['paint', t('Paint')], ['parca', t('Parts')], ['surucu', t('Rider')]].map(([id, name]) => { const b = ctx.btn('rad', name, () => go(id), { role: 'tab' }); b._s = id; return b; }); names.append(...tabs);
+  const tabs = [['bike', t('Bike')], ['paint', t('Paint')], ['parca', t('Parts')], ['ek', t('Extras')], ['surucu', t('Rider')]].map(([id, name]) => { const b = ctx.btn('rad', name, () => go(id), { role: 'tab' }); b._s = id; return b; }); names.append(...tabs);
 
   // Künye bir kez kurulur: çubuklar yeni parçada yerinden kayarak değişsin
   const title = h('h3'), desc = h('p'), note = h('p.olcu'), rows = RIDE.map(() => { const q = { name: h('span'), now: h('i'), gap: h('i.pay') }; q.el = h('div', null, q.name, h('b', null, q.now, q.gap)); return q; }), chart = h('div.cubuklar', null, rows.map(r => r.el));

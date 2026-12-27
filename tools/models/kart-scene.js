@@ -53,7 +53,12 @@ function shoes() { // önde sol tekin dış yanı, arkada sağ tek hafif dönük
   return k => (k === B.foot || k === B.toe || k === B.shin || k === B.knee ? at(0) : k === B.foot + SIDE_N || k === B.toe + SIDE_N || k === B.shin + SIDE_N || k === B.knee + SIDE_N ? at(1) : null);
 }
 const has = (...s) => (slot, name) => s.includes(slot) && !/^corap/.test(name);
+/** Kadronun ön üçgeni: çıkartmanın kartı. */
+const EK_DIR = { plate: [0.28, 0.12, 1], fender: [0.75, 0.42, 0.62], carry: [0.92, 0.30, 0.42], light: [0.55, 0.22, 0.85], bell: [0.55, 0.45, 0.75] }, extra = i => ({ ...partShot({ ...i, bike: i.model === 'kafes' ? 'marti' : 'kaya' }, EK_DIR[i.slot], (s, m, [, , z]) => s === i.slot && (i.slot !== 'light' || z > 0.2)), env: i.krom ? 1.6 : 0 });
 const SHOT = {
+  plate: extra, fender: extra, carry: extra, light: extra, bell: extra, sticker: i => partShot({ ...i, bike: 'kaya' }, [1, 0.06, 0.12], s => s === 'frame'),
+  neck: i => gearShot({ neck: i.id }, [0.35, 0.40, 0.90], slot => slot === 'boyun'), bag: i => gearShot({ bag: i.id }, i.style === 'bel' ? [-0.35, 0.22, -0.92] : [-0.45, 0.10, -0.88], slot => slot === 'canta'),
+  socks: i => gearShot({ socks: i.id, pants: 'pt_sort' }, [0.12, 0.10, 1], slot => slot === 'corap', { bind: true, place: shoes() }),
   bike: i => bikeShot({ bike: i.id }, [-1, 0.10, 0.30]),
   fork: i => partShot(i, [-0.72, 0.1, 0.7], s => s === 'fork', { roll: -0.62 }),
   shock: i => partShot(i.kind === 'air' && i.fits.includes('dh') ? { bike: 'kackar', ...i } : i, [1, 0.1, 0.2], s => s === 'shock', { roll: (o, { shock: m = {} }) => { const e = m.body === 'P5' ? 1 : -1, y = e * (o.P6[0] - o.P5[0]), z = e * (o.P6[1] - o.P5[1]); return Math.atan2(y, -z) - 0.5 + (y * (m.pig || 1) < 0 ? Math.PI : 0); } }), // gövdedeki yazı düz okunur (bike-build.js)
@@ -76,7 +81,7 @@ const SHOT = {
   jersey: i => gearShot({ jersey: i.id }, [0.10, 0.06, 1], has('forma')),
   pants: i => gearShot({ pants: i.id }, [0.35, 0.05, 0.94], has('pantolon')),
   gloves: i => gearShot({ gloves: i.id }, [0, 0.06, 1], has('eldiven'), { bind: true, place: gloves(i) }),
-  shoes: i => gearShot({ shoes: i.id, pants: 'pt_sort' }, [0.12, 0.34, 1], (slot, name) => slot === 'ayak' && !name.startsWith('corap'), { bind: true, place: shoes() }),
+  shoes: i => gearShot({ shoes: i.id, pants: 'pt_sort' }, [0.12, 0.34, 1], (slot) => slot === 'ayak', { bind: true, place: shoes() }),
 };
 
 /** Fabrika parçasının resmi ('ma_orj.rox40', bike-kit.js pictureOf) o modeli taşıyan ilk bisikletten çekilir. */

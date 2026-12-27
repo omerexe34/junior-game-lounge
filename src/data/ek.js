@@ -9,16 +9,24 @@ export const EXTRA_SLOTS = [
   { id: 'light', name: 'Lights', group: 'ek' },
   { id: 'bell', name: 'Bell', group: 'ek' },
   { id: 'sticker', name: 'Frame stickers', group: 'ek' },
+  { id: 'neck', name: 'Neck brace', group: 'koruma' },
+  { id: 'bag', name: 'Bag', group: 'kiyafet' },
+  { id: 'socks', name: 'Socks', group: 'kiyafet' },
 ];
 const E = (slot, id, name, price, desc, x) => ({ slot, id, name, price, ...(desc && { desc }), ...x });
 // colors: [zemin, ikinci, yazı]; model: levhanın kalıbı, desen: baskısı (ek-art.js PLATE)
 const plate = (id, name, price, desc, model, desen, no, ...colors) => E('plate', id, name, price, desc, { model, desen, no, colors });
-const fender = (id, name, price, desc, model, ...colors) => E('fender', id, name, price, desc, { model, colors });
+// keep: sıçrayan çamurun ne kadarı bisiklete ve sürücüye varır (game/mud.js)
+const FEND = { kisa: 0.7, uzun: 0.5, 'uzun+': 0.35 };
+const fender = (id, name, price, desc, model, ...colors) => E('fender', id, name, price, desc, { model, keep: FEND[model], colors });
 // colors: [gövde, baskı ve kayış, yazı]; gidon çantasında üçüncüsü bezin rengi
 const carry = (id, name, price, desc, model, yazi, ...colors) => E('carry', id, name, price, desc, { model, yazi, colors });
-const light = (id, name, price, desc, model, ...colors) => E('light', id, name, price, desc, { model, colors });
+const light = (id, name, price, desc, model, beam, ...colors) => E('light', id, name, price, desc, { model, beam, colors }); // beam: gece ışığının gücüne çarpan (headlamp.js)
 const bell = (id, name, price, desc, model, colors, x) => E('bell', id, name, price, desc, { model, colors, ...x });
 const sticker = (id, name, price, desc, model) => E('sticker', id, name, price, desc, { model });
+const bag = (id, name, price, desc, style, ...colors) => E('bag', id, name, price, desc, { style, colors });
+const neck = (id, name, price, desc, a, b, x) => E('neck', id, name, price, desc, { style: 'halka', guard: 5, colors: [a, b], ...x });
+const sock = (id, name, price, desen, a, b, c, yazi) => E('socks', id, name, price, 'Seen with shorts', { desen, colors: [a, b, c], ...(yazi && { yazi }) });
 export const EXTRAS = [
   E('plate', 'pl_yok', 'No plate', 0),
   plate('pl_mini', 'Rostrum Mini 7 Yellow', 15, 'Small plate, street style', 'mini', 'duz', '7', '#ffcf1a', '#15161a', '#15161a'),
@@ -44,12 +52,12 @@ export const EXTRAS = [
   carry('yu_kafes', 'Dromedary Cage Bottle Clear', 40, 'Bottle on the down tube', 'kafes', 'DROMEDARY', '#dde5e9', '#1b72d8', '#1b72d8'),
   carry('yu_kafes_kor', 'Dromedary Cage Bottle Orange', 40, 'Bottle on the down tube', 'kafes', 'DROMEDARY', '#f0560f', '#17181b', '#f6f4ee'),
   E('light', 'is_yok', 'Standard lamps', 0),
-  light('is_ince', 'Lumeno Slim Silver', 90, 'Small light front and rear', 'ince', '#b9bec4'),
-  light('is_yassi', 'Lumeno Trail 1600 Black', 170, 'Finned body, front and rear', 'yassi', '#1a1b1e'),
-  light('is_dev', 'Lumeno Nova 3000 Orange', 320, 'Big lamp for night rides', 'dev', '#e65a12'),
+  light('is_ince', 'Lumeno Slim Silver', 90, 'Small light front and rear', 'ince', 1.1, '#b9bec4'),
+  light('is_yassi', 'Lumeno Trail 1600 Black', 170, 'Finned body, front and rear', 'yassi', 1.2, '#1a1b1e'),
+  light('is_dev', 'Lumeno Nova 3000 Orange', 320, 'Big lamp for night rides', 'dev', 1.35, '#e65a12'),
   E('bell', 'ze_yok', 'No bell', 0),
-  bell('ze_can', 'Dingo Brass Dome', 25, 'Clear, loud city ring', 'can', ['#c9973a', '#8f6a26']),
-  bell('ze_can_krom', 'Dingo Chrome Dome', 25, 'Clear, loud city ring', 'can', ['#e9edf0', '#aeb4ba'], { krom: 1 }),
+  bell('ze_can', 'Dingo Brass Dome', 25, 'Classic city bell', 'can', ['#c9973a', '#8f6a26']),
+  bell('ze_can_krom', 'Dingo Chrome Dome', 25, 'Classic city bell', 'can', ['#e9edf0', '#aeb4ba'], { krom: 1 }),
   bell('ze_halka', 'Dingo Ring Copper', 40, 'Slim ring around the bar', 'halka', ['#c4703f', '#24262a']),
   bell('ze_ordek', 'Dingo Duck Yellow', 15, 'Rubber duck with a helmet', 'ordek', ['#ffce12', '#f0700f', '#d8121e']),
   E('sticker', 'et_yok', 'No stickers', 0),
@@ -61,6 +69,27 @@ export const EXTRAS = [
   sticker('et_alev', 'Slaptag Flames', 20, 'Flames behind the head tube', 'alev'),
   sticker('et_zebra', 'Slaptag Zebra', 20, 'Wild stripes on tubes', 'zebra'),
   sticker('et_yaris', 'Slaptag Race Lines', 15, 'Clean lines along tubes', 'yaris'),
+
+  E('bag', 'cn_yok', 'No bag', 0, '', { style: 'none' }),
+  // style: 'sirt' sırt çantası, 'bel' bel çantası; colors: [bez, cepler, hortum ya da matara]
+  bag('cn_sirt', 'Dromedary Chaser 8 Black', 130, 'Small backpack with water hose', 'sirt', '#24272c', '#e8641c', '#2f7fd6'),
+  bag('cn_sirt_kum', 'Dromedary Chaser 8 Sand', 130, 'Small backpack with water hose', 'sirt', '#b9a47a', '#3b4a34', '#2b2e33'),
+  bag('cn_sirt_mavi', 'Dromedary Chaser 8 Teal', 130, 'Small backpack with water hose', 'sirt', '#11646e', '#f3c21b', '#e9ecee'),
+  bag('cn_bel', 'Dromedary Podium Belt Black', 75, 'Hip pack with a bottle', 'bel', '#24272c', '#3a3e45', '#d5202b'),
+  bag('cn_bel_kor', 'Dromedary Podium Belt Orange', 75, 'Hip pack with a bottle', 'bel', '#e4571a', '#23262b', '#dfe6ea'),
+  bag('cn_bel_zeytin', 'Dromedary Podium Belt Olive', 75, 'Hip pack with a bottle', 'bel', '#575d35', '#c9b27b', '#f0c420'),
+  E('neck', 'bo_yok', 'No neck brace', 0, '', { style: 'none' }),
+  neck('bo_siyah', 'Lett Collar Black', 290, 'Guards the neck in crashes', '#1d2024', '#d9202b'),
+  neck('bo_beyaz', 'Lett Collar White', 290, 'Guards the neck in crashes', '#eef0ee', '#1b62d8'),
+  neck('bo_karbon', 'Lett Collar Carbon Lime', 560, 'Lighter, for race days', '#1a1b1e', '#c8ee1b', { guard: 7, carbon: 1 }),
+  E('socks', 'co_duz', 'Plain Socks', 0, 'Matches your shoes'),
+  // desen: canta.js corap; uzun paçada görünmez
+  sock('co_halka', 'Rox Crew Stripes White', 15, 'halka', '#f1efe8', '#d3202a', '#1b3f9c'),
+  sock('co_blok', 'Rox Crew Block Navy', 15, 'blok', '#1c2a4a', '#f4c21b', '#f1efe8', 'ROX'),
+  sock('co_cizgi', 'Bambole Hoops Black', 10, 'cizgi', '#17181b', '#c9ee1c', '#c9ee1c'),
+  sock('co_damali', 'Bambole Chequer White', 10, 'damali', '#f1efe8', '#17181b', '#17181b', 'STEPDOWN'),
+  sock('co_zikzak', 'Bambole Zigzag Teal', 10, 'zikzak', '#0f7d84', '#f6d23a', '#f1efe8'),
+  sock('co_nokta', 'Bambole Dots Purple', 10, 'nokta', '#5a2ea6', '#ffd23a', '#ff7ab8'),
 ];
 /** Takılı bir şey yokken yuvalarda duranlar. */
-export const EXTRA_DEFAULTS = { plate: 'pl_yok', fender: 'fe_yok', carry: 'yu_yok', light: 'is_yok', bell: 'ze_yok', sticker: 'et_yok' };
+export const EXTRA_DEFAULTS = { plate: 'pl_yok', fender: 'fe_yok', carry: 'yu_yok', light: 'is_yok', bell: 'ze_yok', sticker: 'et_yok', neck: 'bo_yok', bag: 'cn_yok', socks: 'co_duz' };

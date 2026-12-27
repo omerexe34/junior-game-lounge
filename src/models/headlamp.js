@@ -32,7 +32,7 @@ export function createHeadlamp(bike) {
       const k = smooth(0.3, 0.75, env.nightFactor); far.visible = tail.visible = k > 0; if (!k) return env.setBeam(at, dir, 0);
       const { points: P, bones: B, group } = bike; far.matrix.copy(B[BONE.steer]).setPosition(P.lamp); tail.matrix.copy(B[BONE.frame]).setPosition(P.tail); far.matrixWorldNeedsUpdate = tail.matrixWorldNeedsUpdate = true;
       group.updateWorldMatrix(true, false); const M = group.matrixWorld; dir.set(0, 0, 1).transformDirection(B[BONE.steer]).transformDirection(M); up.set(0, 1, 0).transformDirection(B[BONE.steer]).transformDirection(M);
-      at.set(0, 0.036, 0.03).applyMatrix4(far.matrix).applyMatrix4(M); env.setBeam(at, dir.addScaledVector(up, DIP).normalize(), k * POWER);
+      at.set(0, 0.036, 0.03).applyMatrix4(far.matrix).applyMatrix4(M); env.setBeam(at, dir.addScaledVector(up, DIP).normalize(), k * POWER * P.beam);
     },
     dispose() { for (const m of [far, tail]) { m.removeFromParent(); m.geometry.dispose(); } mat.dispose(); },
   };

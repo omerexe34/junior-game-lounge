@@ -27,10 +27,12 @@ export const SLOTS = [
   { id: 'camera', name: 'Camera|on the helmet', group: 'koruma' },
   { id: 'armor', name: 'Chest guard', group: 'koruma' },
   { id: 'pads', name: 'Knee pads', group: 'koruma' },
+  ...EXTRA_SLOTS.filter(s => s.group === 'koruma'),
   { id: 'jersey', name: 'Jersey', group: 'kiyafet' },
   { id: 'pants', name: 'Trousers', group: 'kiyafet' },
   { id: 'gloves', name: 'Gloves', group: 'kiyafet' },
   { id: 'shoes', name: 'Shoes', group: 'kiyafet' },
+  ...EXTRA_SLOTS.filter(s => s.group === 'kiyafet'),
 ];
 
 // geo: wheelR / wheelRr ön ve arka teker yarıçapı (lastik dahil, m; wheelRr yoksa ikisi aynı), wheelbase dingil mesafesi, hta kafa açısı (derece),
@@ -300,7 +302,7 @@ export function deriveStats(l) {
   const g = s => worn(l, s), b = g('bike').stats, t = g('tires'), r = {
     speed: b.speed * 0.85 + t.roll * 0.15, accel: b.accel, jump: b.jump, air: b.air, susp: b.susp, agility: b.agility,
     brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, wet: t.wet || 0, calm: 0,
-    guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0)) * 100 / 78,
+    guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0) + (g('neck').guard || 0)) * 100 / 78,
   };
   for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } return r;
 }
