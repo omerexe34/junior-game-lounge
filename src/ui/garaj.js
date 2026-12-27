@@ -95,7 +95,7 @@ export function createGarage(ctx) {
 
   /** Sekme, kanca ya da dokunulan parça: s bir yuva ya da duvar. */
   function go(s, id) {
-    const wall = wallOf(s); if (wall !== 'paint') tried = {}; if (skills() && s !== 'beceri') school.leave(); slot = s; sel = WALLS[s] || skills() ? null : id || tried[s] || L()[s]; if (sel && /_yok$/.test(sel)) sel = range(s, bike())[0].id; text(sign, place); ctx.act('focus', skills() ? 'surucu' : s); ctx.act('preview', preview()); render(); items.scrollTop = 0; seek();
+    const wall = wallOf(s); if (wall !== 'paint') tried = {}; if (skills() && s !== 'beceri') school.leave(); slot = s; sel = WALLS[s] || skills() ? null : id || tried[s] || L()[s]; if (sel && /_yok$/.test(sel)) sel = range(s, bike())[0].id; text(sign, place); ctx.act('focus', skills() ? school.scene : s); ctx.act('preview', preview()); render(); items.scrollTop = 0; seek();
     for (const b of tabs) { b.setAttribute('aria-selected', b._s === wall); if (b._s === wall) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   }
   /** Yuvadan duvara döner; duvardaysa false. */
@@ -171,7 +171,7 @@ export function createGarage(ctx) {
   }
   ctx.bus.on('money', () => { if (!el.hidden) { text(money, coins(store().purse)); if (skills()) school.draw(); } });
   return {
-    el, resize, sync() { resize(); ctx.act('focus', skills() ? 'surucu' : slot); ctx.act('preview', preview()); }, esc: up,
+    el, resize, sync() { resize(); ctx.act('focus', skills() ? school.scene : slot); ctx.act('preview', preview()); }, esc: up,
     /** from 'beceri': beceri rafı. 'shop': sokaktaki dükkândan girildi, cebe göre sıradaki koruma parçası gösterilir. */
     open(from) { warmThumbs(); soap.hidden = MUD.x + MUD.y + MUD.z < 0.08; if (from) place = from === 'shop' ? t('Shop') : t('Garage'); const n = from === 'shop' && ctx.missions?.nextBuy, it = byId[from] || n && n.ok && byId[n.id]; go(from === 'beceri' ? from : it ? it.slot : slot, it?.id); resize(); },
     close() { tried = {}; ctx.act('preview', null); items.replaceChildren(); swatches.replaceChildren(); }, // resimler bellekte kalmasın

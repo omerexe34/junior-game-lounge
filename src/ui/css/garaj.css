@@ -115,6 +115,11 @@
   .rakamlar .sayi { font-size: var(--d1); }
   .rakamlar .fark { vertical-align: .15em; }
 }
+@media (max-height: 380px) {
+  .asili.beceriler { grid-auto-rows: minmax(34px, 1fr); }
+  .beceri { padding-top: 0; padding-bottom: 0; }
+  .basamaklar { height: 1.35rem; }
+}
 @media (max-height: 350px) {
   .garaj { --goz: 6rem; }
   .yap .ok { min-height: calc(max(60px, 4rem) + var(--sb)); }

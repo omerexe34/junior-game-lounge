@@ -4,7 +4,7 @@ import { CRUISE as ROLL } from './wheelie.js';
 import { BOUNDS } from '../world/layout.js';
 import { createLines } from './assist-lines.js';
 import { createLook, sea, CLEAR, WALL, WATER } from './assist-look.js';
-import { createFlight, ALONG, SIDE } from './assist-fly.js';
+import { createFlight, ALONG, SIDE, reachOf } from './assist-fly.js';
 import { createFit } from './assist-fit.js';
 import { createTrickPicker } from './assist-trick.js';
 import { createComeback } from './assist-comeback.js';
@@ -148,8 +148,8 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   /** Zıplayış başlıyor: merdivene inilecekse kalkış hızını seçilen basamak belirler. Transferin rampasında erken basan ya buradan kutuya uçar ya da rampaya inecek kadar alçak zıplar, dudakta bir daha (twice). lo: arka tekeri kenardan aşıran en alçak zıplayış. */
   function launch(who) {
     if (L.fly < 1 || P.mode !== 'ride') return false; const C = lines.cur, T = C?.kind === 'transfer' && lines.w * grip > 0.25 && sure < 0.95 ? C.t : null, vy = P.vel.y, up = Math.max(vy, 0), hi = up + P.pop * (T ? 1 + 0.3 * smooth(8, 11.5, P.speed) : 1), t = 1.25 / Math.max(P.speed, 2.5), lo = who > 1 ? vy - 0.6 : vy < -0.5 ? vy + 2.6 : Math.max(0.8, 6 * t - 0.1 / t);
-    const early = T && sure > 0.2 && !fit.inside(T.from, P.pos.x, P.pos.z), q = early ? null : fit.plan(P.vel.x, P.vel.z, lo, hi, ALONG, SIDE, T?.to); if (q) { q.auto = who > 1; flight.due = q; if (q.auto && q.vy - vy < 0.4) return true; return leap(q.vy, who, q.T - 0.1); } // kendi hızı yetiyorsa rampadan zıplamadan uçar
-    if (who > 1 || C?.T || !T) return false; if (T.bare && !early) { const r = fit.plan(P.vel.x, P.vel.z, lo, hi, ALONG, SIDE); if (r) { r.auto = false; flight.due = r; return leap(r.vy, who, r.T - 0.1); } } /* rampasız merdivende hız uzaktaki kola yetmiyor: sahanlığa çakılmaktansa yakındaki kola oturur */ let s = early ? 0 : fit.arc(P.vel.x, P.vel.z, Math.max(vy, lo), hi, ALONG, T.to); if (!s && sure > SAVE) twice = !!(s = fit.brief(P.vel.x, P.vel.z, up, P.pop, sure - 0.1)); return !!s && leap(s, who, 0.3);
+    const early = T && sure > 0.2 && !fit.inside(T.from, P.pos.x, P.pos.z), q = early ? null : fit.plan(P.vel.x, P.vel.z, lo, hi, ALONG * reachOf(P), SIDE * reachOf(P), T?.to); if (q) { q.auto = who > 1; flight.due = q; if (q.auto && q.vy - vy < 0.4) return true; return leap(q.vy, who, q.T - 0.1); } // kendi hızı yetiyorsa rampadan zıplamadan uçar
+    if (who > 1 || C?.T || !T) return false; if (T.bare && !early) { const r = fit.plan(P.vel.x, P.vel.z, lo, hi, ALONG * reachOf(P), SIDE * reachOf(P)); if (r) { r.auto = false; flight.due = r; return leap(r.vy, who, r.T - 0.1); } } /* rampasız merdivende hız uzaktaki kola yetmiyor: sahanlığa çakılmaktansa yakındaki kola oturur */ let s = early ? 0 : fit.arc(P.vel.x, P.vel.z, Math.max(vy, lo), hi, ALONG * reachOf(P), T.to); if (!s && sure > SAVE) twice = !!(s = fit.brief(P.vel.x, P.vel.z, up, P.pop, sure - 0.1)); return !!s && leap(s, who, 0.3);
   }
   function leap(vy, who, most) { out.hop = vy; out.leap = who; out.clear = Math.min(2 / Math.max(P.speed, 4), most); out.jump = false; sinceHop = 0; if (who === 1 && owed <= 0) owed = 0.2; return true; }
   function hops(input, v, s, dt) {

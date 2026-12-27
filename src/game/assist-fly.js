@@ -1,4 +1,5 @@
 import { clamp, damp, smooth } from '../core/math.js';
+import { gain } from '../data/skills.js';
 import { faceStairs, PUSH, SWAY } from './assist-fit.js';
 import { sea } from './assist-look.js';
 
@@ -9,6 +10,8 @@ import { sea } from './assist-look.js';
  */
 export const SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2; const G = 12;
 const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86, LIP = 1.1; // SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı), LIP: iki tekeri de basamağa sığdıran pay (m, assist-fit.js HEAD)
+/** Transfer ustalığının payı: uçuş bu kadar katı düzeltilebilir (data/skills.js). Boya dokunmaz: usta daha yükseğe değil, daha doğru yere uçar. */
+export const reachOf = P => 1 + gain('transfer', P.rules.skill?.transfer);
 // Denenecek düzeltmeler, küçükten büyüğe: [ileri, yana] (-1..1)
 const TRY = []; for (const a of [0, -0.5, 0.5, -1, 1]) for (const b of [0, -0.5, 0.5, -1, 1]) TRY.push([a, b]);
 TRY.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]));
@@ -35,8 +38,8 @@ export function createFlight({ ground, player: P, lines, fit }) {
   function target(b, x, z) { toBox(b, x, z, q); const w = b.w * 0.28, d = b.d * 0.27; fromBox(b, clamp(q.a, -w, w), clamp(q.b, -d, d), r); r.y = ground.height(r.x, r.z, (b.hi ?? b.y) + 2.2); if (r.y > (b.hi ?? b.y) + 2.4 || r.y < (b.lo ?? b.y) - 2.4) r.y = b.y; return r; }
 
   function begin(power, up) {
-    F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; power *= 1 + 0.05 * (P.rules.skill?.transfer || 0); much = power; /* transfer ustası havada çizgisini biraz daha çok düzeltir */ maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
-    P.aim.on = false; P.aim.g = 1; if (!due && P.lift.t < 0.4 && feat()) { F.on = false; F.line = F.plan = null; return; } F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
+    const bare = !power; if (bare) power = 0.35 * (reachOf(P) - 1) / reachOf(P); /* yardımsız düzeyde yalnız ustanın kendi eli vardır, o da yalnız transferde */ F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; much = power *= reachOf(P); maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
+    P.aim.on = false; P.aim.g = 1; if (!due && P.lift.t < 0.4 && feat()) { F.on = false; F.line = F.plan = null; return; } F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; if (bare) { F.on = !!F.line; F.plan = trail = null; return; } F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
   }
   /** Marifet isteyen üçlü: sürücü dudakta kendi gücüyle, kutuya yetecek hızda kalkmışsa uçuşu bozulmaz; yardım kısa bir basamağa indirmeye kalkmaz. */
   function feat() {

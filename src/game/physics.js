@@ -137,7 +137,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
   }
 
   /** Dudakta tam zamanında patlayan hızlı sürücü yolun bastırdığı yayı da kalkışa katar: 9,5 m/s'den sonra, yalnız kenarın bir buçuk metre içinde, en çok BRINK kadar. Düz yolda ve yavaşta yoktur. */
-  function brink() { const v = Math.abs(P.speed), q = smooth(9.5, 12.5, v); if (!q) return 1; const d = 2; return P.pos.y - ground.height(P.pos.x + f.x * d, P.pos.z + f.z * d, P.pos.y + 0.6) > 0.42 ? 1 + BRINK * q * (1 + 0.08 * (P.rules.skill?.transfer || 0)) : 1; }
+  function brink() { const v = Math.abs(P.speed), q = smooth(9.5, 12.5, v); if (!q) return 1; const d = 2; return P.pos.y - ground.height(P.pos.x + f.x * d, P.pos.z + f.z * d, P.pos.y + 0.6) > 0.42 ? 1 + BRINK * q : 1; }
   /**
    * k: 0..1 kurulma; want: yardımın istediği kalkış hızı (m/s), verilirse k yerine geçer.
    * leap: want hesaplanmış uçuşun düşey hızıdır, olduğu gibi verilir (assist-fit.js; 1 oyuncu bastı, 2 yardım kendiliğinden); clear: ayrılan tekerler bu süre kenara takılmaz (sn).
@@ -200,7 +200,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
   const timeLeft = () => (P.landing ? Math.max(0, P.landing.t - (0.1 - Math.max(0, predictT))) : 1.5);
 
   function land(vn, slope) {
-    const st = stats(), soft = clamp(P.rules.skill?.landing || 0, 0, 5), late = 1 + gain('tricks', P.rules.skill?.tricks), limit = (8 + st.susp * 0.042 + st.guard * 0.018) * (1 + 0.03 * soft), sweet = 13 * (1 + gain('landing', soft)), /* sweet: kusursuz sayılan sapma (derece) */ hs = Math.hypot(P.vel.x, P.vel.z), raw = vn;
+    const st = stats(), soft = clamp(P.rules.skill?.landing || 0, 0, 5), late = 1 + gain('tricks', P.rules.skill?.tricks), limit = (8 + st.susp * 0.042 + st.guard * 0.018) * (1 + 0.03 * soft), sweet = 13 * (1 + gain('landing', soft)), wide = P.from.y - P.pos.y > 0.6 ? gain('transfer', P.rules.skill?.transfer) : 0, /* sweet: kusursuz sayılan sapma (derece), wide: alçaktaki yere uçanın eğri inişe payı (0..1) */ hs = Math.hypot(P.vel.x, P.vel.z), raw = vn;
     // Merdivenden/yokuştan taşan iniş hızı sürücünün suçu değil: sertliği düşülen yükseklik belirler
     vn = Math.min(vn, Math.sqrt(2 * G * Math.max(0, topY - P.pos.y)) + 0.9);
     const rel = wrap(P.pitch - slope), pe = (tail || T1.on) && rel > 0.1 && rel < 1.3 ? Math.max(0, Math.abs(rel - 0.62) - 0.45) : fresh > 0 && rel < 0 ? Math.max(0, -rel - 0.5) : Math.abs(rel), // arka tekerin üstüne bilerek inen eğri inmiş sayılmaz
@@ -212,10 +212,10 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet =
     airborne = false; const flipped = Math.abs(P.flip) > 1.3, spun = Math.abs(P.spin) > 0.9;
     if (P.airTime > 0.25) {
       // Düşürme nedeni ya oyuncunun kendi hareketidir ya da gerçekten sert bir darbe; kendiliğinden yamulan bisiklet toparlanır
-      const R = P.rules, why = open > R.open * late ? mark('Trick not finished') : pe > R.tip * DEG && flipped ? (wrap(P.pitch - slope) > 0 ? mark('Fell off the back') : mark('Front wheel dug in'))
-        : yawErr > R.side * DEG && spun ? mark('Landed sideways') : vn > limit * 1.12 * R.fall ? mark('Landed too hard') : null;
+      const R = P.rules, why = open > R.open * late ? mark('Trick not finished') : pe > (R.tip + 20 * wide) * DEG && flipped ? (wrap(P.pitch - slope) > 0 ? mark('Fell off the back') : mark('Front wheel dug in'))
+        : yawErr > (R.side + 20 * wide) * DEG && spun ? mark('Landed sideways') : vn > limit * 1.12 * R.fall ? mark('Landed too hard') : null;
       if (why) { bus.emit('land', { ...info, quality: 'crash', tricks: [], score: 0 }); return crash(why, vn); }
-      if (pe > (32 + 2 * soft) * DEG || yawErr > (30 + 2 * soft) * DEG || vn > limit * 0.86 || open > 0.25 * late || cased || (fakie && !spun)) info.quality = 'sketchy';
+      if (pe > (32 + 2 * soft + 10 * wide) * DEG || yawErr > (30 + 2 * soft + 12 * wide) * DEG || vn > limit * 0.86 || open > 0.25 * late || cased || (fakie && !spun)) info.quality = 'sketchy';
       else if (seat || pe < sweet * DEG && yawErr < sweet * DEG && raw < limit * (0.6 + 0.03 * soft) && P.airTime > 0.45 && (P.from.y - P.pos.y > 0.6 || slope < -0.14 || P.airTime > 1.1)) info.quality = 'perfect'; // düz yolda zıplayış uçuş sayılmaz: aşağı inen, eğime oturan ya da uzun uçan kazanır
     }
     if (T) { const a = T.id === 'barspin' ? 'barspin' : T.id === 'tailwhip' ? 'whip' : null; if (a ? P[a] > TAU * 0.6 : T.hold > 0.05) P.done = { id: T.id, turns: a ? Math.round(P[a] / TAU) : 0, hold: T.hold, size: T.peak }; if (T.id === 'whip') { swingV = 0; const k = T.k; if (k > 0.08) bus.emit('skid', { k: Math.min(1, 0.3 + k) }); } }
