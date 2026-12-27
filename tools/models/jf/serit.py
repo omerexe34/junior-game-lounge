@@ -137,7 +137,9 @@ def bridge(keys, shape, soft=0.010, mat='leg', bevel=0.0008, plug=None):
     P = np.stack([np.column_stack([I + e * (np.broadcast_to(u, w.shape))[:, None], np.broadcast_to(z, w.shape)]) for u, z in q], 1)
     if len(a) > 14:
         P[:, :, 1] += a[14][:, None] * (P[:, :, 2] - a[4][:, None])
-    return Strip(P, mat, bevel, plug=plug)
+    q = Strip(P, mat, bevel, plug=plug)
+    q.keys = a  # tektac.py kemer: aynı kesitlerin katısı
+    return q
 
 
 def arm(keys, shape, soft=0.006, mat='crown', bevel=0.0009):

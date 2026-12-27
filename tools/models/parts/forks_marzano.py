@@ -5,9 +5,11 @@ from jf.catal import *
 from jf.catal import F, M, S
 from jf import serit
 from jf.dokum import *
+from jf.tektac import *
+from jf.kopru import *
 
-LIBS = ('jf/serit.py', 'jf/dokum.py')
-LOD.update(bombard58=(2.8, 3.0, 1.9, 1.6), z1=(1.8, 1.8, 1.7, 1.5), bombarddj=(1.8, 1.8, 1.7, 1.5))
+LIBS = ('jf/serit.py', 'jf/dokum.py', 'jf/tektac.py', 'jf/kopru.py')
+LOD.update(bombard58=(2.8, 3.0, 1.9, 1.6), z1=(1.4, 1.6, 1.7, 1.5), bombarddj=(1.4, 1.6, 1.7, 1.5))
 
 
 def collar(p, d, y, r, h=0.0050):
@@ -152,31 +154,21 @@ def bombard58_top():
 
 
 # ---------------------------------------------------------------- tek taçlılar
-def solo(id, d, foot, w, lip, neck, boots, mounts, axle, keys, hose, face, foot_r=(0.0092, 0.0130), cap20=None, bleed=True, y=-0.0222, blend=0.012):
-    p = Cast(id + '.lowers')
-    S0 = d.S0
-    column_ = leg(d, foot, w, lip, neck)
+def solo(id, d, w, lip, neck, boots, mounts, axle, keys, hose, face, foot_r=(0.0092, 0.0130), cap20=None, bleed=True, y=-0.0222, blend=0.012, soft=0.0050):
     bt = boot(*boots)
-    mount, holes = brake_mount(d, *mounts[:0], leg=mounts[0], up=mounts[1])
     slit, at = [], []
     if cap20:
         jaw, slit, at = capped_axle(d, *cap20)
         bt = S.union(bt, jaw, k=0.004)
-    legs = S.union(column_, bt, k=blend).mirror()
-    body = S.union(legs, mount, k=0.006)
-    lowers(p, d, lip, body, S.union(legs, mount, k=0.008), *bore(d, axle[0] + 0.0001, y, foot_r[0] + 0.0016), *slit, *holes, leg=axle[4])
+    p = kasa(id, d, w, lip, neck, bt, dict(leg=mounts[0], up=mounts[1]), [serit.bridge(keys, plate(), soft=soft)], axle[0], y, foot_r[0] + 0.0016, hose, axle[4], slit, blend)
     for q in at:
         screw(p, q, (0, 0, 1), 0.0046, 0.0038, both=True)
-    collar(p, d, S0 - neck - 0.0030, lip - 0.0006)
-    p.strip(serit.bridge(keys, plate(), soft=0.0060), FACE)
+    collar(p, d, d.S0 - neck - 0.0030, lip - 0.0006)
     badge(p, *face)
-    sleeve(p, d, w, neck=neck + 0.008)
-    wiper(p, d)
     axle_ends(p, d, 0.0430, axle[1], r=axle[0], ri=axle[0] - 0.0025, flange=axle[2], xr=axle[3], mat='knob')
     feet(p, d, y, *foot_r)
     if bleed:
-        bleeder(p, d, S0 - 0.0090, 180, r=0.0044, out=lip - 0.0004)
-    hose_guide(p, d, *hose)
+        bleeder(p, d, d.S0 - 0.0090, 180, r=0.0044, out=lip - 0.0004)
     return p.done()
 
 
@@ -187,13 +179,14 @@ HOSE_Z1 = (0.205, 214, 0.0222)
 def z1_lowers():
     """Yuvarlak, dolgun bacaklar; M köprüde omuzdan omuza inen geniş oluk, ortası çukur."""
     d = Z1
-    q = hoop(d, 0.0, 0.0, (0, 0.0010, 0.0050, 0.0058, 0.0062, 0.0062, 0.0046, 0.0010, 0, 0, 0))
-    q[0, 1], q[1, 1] = 0.4130, 0.4160
-    q[:, 6:8] += 0.0014
+    q = yuvar(d)
+    q[0, 1], q[1, 1], q[2, 1] = 0.4110, 0.4148, 0.4120  # M: orta çukur, iki yanı tümsek
+    q[3, 0], q[3, 1] = 0.0572, 0.3960
+    q[:, 12] = (0, 0, 0.0030, 0.0056, 0.0062, 0.0056, 0.0026, 0, 0, 0)
+    q[:, 10:12] += 0.0010
     return solo(
         'z1',
         d,
-        -0.0215,
         [(-0.0215, 0.0372), (0.02, 0.0392), (0.08, 0.0406), (0.16, 0.0420), (0.24, 0.0434), (0.31, 0.0446)],
         0.0244,
         0.0150,
@@ -214,7 +207,16 @@ def z1_crown():
     p = Cast('z1.crown')
     d = Z1
     top = -0.0150
-    fork_crown(p, d, 0.0222, d.low, top, 0.0290, low_crown(d, 0.0262, 0.0244, 0.0036, -0.0170, 0.0072))
+    keys = [
+        (0, 0.0282, -0.0272, -0.0094, -0.0300, 0.0070, 0.0074, 0),
+        (0.0140, 0.0280, -0.0264, -0.0095, -0.0304, 0.0070, 0.0074, 0),
+        (0.0250, 0.0266, -0.0190, -0.0102, -0.0330, 0.0076, 0.0084, 0.0020),
+        (0.0360, 0.0262, -0.0110, -0.0128, -0.0390, 0.0080, 0.0092, 0.0036),
+        (0.0460, 0.0268, -0.0070, -0.0158, -0.0452, 0.0082, 0.0098, 0.0020),
+        (0.0560, 0.0274, -0.0060, -0.0176, -0.0494, 0.0082, 0.0100, 0),
+        (0.0660, 0.0274, -0.0056, -0.0182, -0.0502, 0.0082, 0.0100, 0),
+    ]
+    tac(p, d, 0.0223, d.low, top, 0.0290, keys, k=0.0050, lip=0.0008)
     caps(p, d, top, 0.0124)
     return p.done()
 
@@ -229,7 +231,6 @@ def bombarddj_lowers():
     return solo(
         'bombarddj',
         d,
-        -0.0235,
         [(-0.0235, 0.0340), (0.004, 0.0384), (0.05, 0.0408), (0.13, 0.0422), (0.22, 0.0436), (0.27, 0.0450)],
         0.0246,
         0.0140,
@@ -261,22 +262,15 @@ def bombarddj_crown():
     """Alçak, köşeli taç: üstü tek düzlem."""
     p = Cast('bombarddj.crown')
     d = BDJ
-    fork_crown(
-        p,
-        d,
-        0.0250,
-        d.low,
-        -0.0088,
-        0.0288,
-        [
-            (0, 0.0312, -0.0284, -0.0090, -0.0272, 0.0090, 0.0070, 0),
-            (0.012, 0.0312, -0.0280, -0.0090, -0.0272, 0.0090, 0.0070, 0),
-            (0.024, 0.0326, -0.0224, -0.0092, -0.0276, 0.0096, 0.0074, 0),
-            (0.038, 0.0366, -0.0094, -0.0096, -0.0296, 0.0104, 0.0082, 0),
-            (0.050, 0.0398, -0.0044, -0.0100, -0.0322, 0.0110, 0.0088, 0),
-            (0.0655, 0.0408, -0.0034, -0.0102, -0.0338, 0.0110, 0.0088, 0),
-        ],
-    )
+    keys = [
+        (0, 0.0312, -0.0284, -0.0090, -0.0272, 0.0090, 0.0070, 0),
+        (0.012, 0.0312, -0.0280, -0.0090, -0.0272, 0.0090, 0.0070, 0),
+        (0.024, 0.0326, -0.0224, -0.0092, -0.0276, 0.0096, 0.0074, 0),
+        (0.038, 0.0366, -0.0094, -0.0096, -0.0296, 0.0104, 0.0082, 0),
+        (0.050, 0.0398, -0.0044, -0.0100, -0.0322, 0.0110, 0.0088, 0),
+        (0.0655, 0.0408, -0.0034, -0.0102, -0.0338, 0.0110, 0.0088, 0),
+    ]
+    tac(p, d, 0.0250, d.low, -0.0088, 0.0288, keys, k=0.0040, lip=0.0006, low=-0.0272)
     caps(p, d, -0.0088, 0.0124)
     return p.done()
 
