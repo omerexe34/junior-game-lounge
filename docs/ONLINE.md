@@ -5,7 +5,7 @@
 2. **Birlikte sür**: açık şehre girersin, orada o an kim varsa birliktesiniz. Çevrendekileri görürsün, uzaktakiler haritada noktadır. **Arkadaşlara yeni oda**: yalnız kodu bilen gelir; **Arkadaş çağır** kodu ve bağlantıyı WhatsApp ya da başka bir uygulamayla yollar. Arkadaşın bağlantıya basar ya da beş harfi yazıp **Katıl** der.
 3. Odadaki resmine basınca adını değiştirirsin. Arkadaşının resmine basınca **Yanına git** dersin.
 4. **Yarışı başlat**: odadaki herkes yan yana dizilir, 3 2 1, aynı anda kalkılır. Başka hat için **Hat seç**. Katılmak istemeyen **Ben yokum** der. Sonuçta **Bir daha** ya da **Sırada bu olsun** yenisini başlatır. Yabancıların da olduğu açık odada herkese önce sorulur.
-5. Odayı kuran odanın sahibidir: günün saatini ve havayı yalnız o seçer (oda sayfasında **Saat ve hava**), herkes aynı göğü görür. O giderse sahiplik en eski sürücüye geçer. Açık şehirde kimse seçmez, saat da hava da akar.
+5. Odayı kuran odanın sahibidir: günün saatini ve havayı yalnız o seçer (oda sayfasında **Oda ayarları**), herkes aynı göğü görür. O giderse sahiplik en eski sürücüye geçer. Açık şehirde kimse seçmez, saat da hava da akar.
 6. Sürerken duraklat düğmesinin yanındaki el resmi hazır sözleri açar.
 7. **Hesap** istersen: ad ve parola yeter, ilerlemen başka telefona gelir. Bir kez gösterilen kurtarma kodunu yaz.
 8. Kendi sunucun varsa: Çevrimiçi sayfasında altta **Sunucu**'ya bas, adresini yaz, **Bağlan** de.
@@ -146,13 +146,13 @@ JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve 
 | `POST /api/name` | `{ name }` → kart |
 | `POST /api/register` | `{ name, password }` → kart + `code` (kurtarma kodu, bir kez gösterilir) |
 | `POST /api/login` | `{ name, password }` → kart + `token`. Misafirin belirteciyle yollanırsa misafirin dereceleri hesaba geçer, misafir silinir, açık bağlantısı `bye account` alır: oyun yeni belirteçle bağlanır. |
-| `POST /api/recover` | `{ name, code, password }` → `token`, yeni `code`; açık bütün oturumlar kapanır |
+| `POST /api/recover` | `{ name, code, password }` → `token`, yeni `code`; açık bütün oturumlar kapanır. Girişteki gibi: istek misafirin belirteciyle gelirse makbuzları, dereceleri ve açık odası hesaba geçer |
 | `POST /api/password` | `{ old, password }`; öbür telefonlar çıkar |
 | `POST /api/logout`, `POST /api/delete` | silmede `{ password }` (misafirde gerekmez) |
 | `GET /api/save` | → `{ rev, at, money, time, v, save }` ya da 404 `none`. `v` kaydın sürümüdür: 4'ten küçükse `money` eski birimledir (100 eski Coin = 1 Coin). Sunucu çevirmez, oyun çevirir; bu yüzden yeni sunucu oyundan önce yüklenir |
 | `PUT /api/save` | Yalnız hesap (misafire 409 `guest`). `{ base, save }` → `{ rev, at, money, time, v }`. `base`: telefonun son gördüğü `rev` (hiç yoksa 0). Tutmuyorsa 409 `conflict` ve `save`: sunucudakinin `rev`, `money`, `time`, `v` değerleri. Oyuncu telefondakini seçerse o `rev` ile yeniden yollanır. En çok 400 KB, art arda 8, sonra 15 saniyede bir. |
 | `POST /api/purchase` | `{ id: ürün, token: mağazanın makbuzu, store }` → `{ receipt, pass? }`; oda geçişiyse `pass` yeni hâlidir. `store: 'apple'` App Store'un imzalı yazısıdır (en çok 16 KB), yoksa Google'ın makbuzu. Sunucu doğrular, hesaba yazar (misafire de). Aynı hesap yeniden sorabilir. 409 `used`, `unpaid`, `pending`, `test`; 503 `shop`. |
-| `GET /api/purchases` | → `{ list: [{ id, receipt }], pass, sells }`, eskiden yeniye; iade edilenler listede yoktur. `sells`: bu sunucunun doğrulayabildiği mağazalar, `google` ve `apple` |
+| `GET /api/purchases` | → `{ list: [{ id, receipt }], pass, sells }`, eskiden yeniye; iade edilenler listede yoktur. `sells`: bu sunucunun oda geçişi sattığı mağazalar (bedava bulutta hep boş), `google` ve `apple` |
 | `POST /api/ride` | `{ course }` → `{ ride }`: tek başına inişin başı |
 | `POST /api/ride/end` | `{ ride, ms, fine }` → `{ ms, record, rank }`. Her başlangıcın tek sonucu olur; telefon çekmiyorsa 15 dakika içinde yollanabilir. |
 | `POST /api/board` | `{ course, of: 'room' }` → `{ top: [{ id, name, v }], of, me: { v, rank } }`. `of` verilmezse dünya (ilk 50); `v` ms |
@@ -161,7 +161,7 @@ JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve 
 | `POST /api/wheelie` | `{ m, time }` → `{ v, rank, record }`. En uzun tek teker (tam metre). Bir önceki rekordan beri geçen zamana (ilk seferde `time`, sürüş süresi) 16 m/s ile sığmayan 422 `odd`. |
 | `POST /api/board/wheelie` | `{ of }` → aynı biçim; `v` metre |
 | `POST /api/report` | `{ id, why: 'name' \| 'cheat' }` |
-| `GET /health` | → `{ ok, game: 'junior-freeride', protocol, version, up, riders, rooms, used }`. Oyun sunucuyu bununla tanır. `used`: yalnız bulutta, günün hakkının yüzde kaçı harcandı. |
+| `GET /health` | → `{ ok, game: 'junior-freeride', protocol, version, up, riders, rooms, sells, used }`. `sells`: oda geçişi hangi mağazalardan alınabilir (boşsa oyunda satın al düğmesi çıkmaz). Oyun sunucuyu bununla tanır. `used`: yalnız bulutta, günün hakkının yüzde kaçı harcandı. |
 | `GET /k/KOD` | Davet sayfası: Android'de oyunu o odada açar, oyun yoksa kodu gösterir. |
 | `GET /privacy`, `GET /delete`, `GET /` | Mağazaların istediği gizlilik ve hesap silme sayfaları; `/` sunucunun çalıştığını ve adresini yazar, düğmesi oyunu açar (`juniorfreeride://k/?s=SUNUCU`). |
 
@@ -356,8 +356,11 @@ Arkadaş odası sahibiyle birlikte **5 kişiliktir**, bedavadır. Büyüğü iç
 - **Misafir** geçiş alabilir; kaydolunca aynı hesaptır, var olan hesaba girince makbuzuyla oraya taşınır. Hesap silinince biter.
 - **Kalabalık arkadaş odasında** (16'dan çok) durumlar seyrelir: en yakın 8 kişi her vuruşta, 24'e dek üçte bir, ötekiler sekizde bir. Telefon en yakın 24 kişiyi çizer (`net.near`), ötekiler haritada noktadır (`net.dots`). Yarış burada da en çok 16 kişidir: önerenin en yakınındakiler.
 - **Deneme ayarı, satışta kapalı:** kiralık sunucuda `/etc/junior-freeride/ayar` dosyasına `JF_ROOM_TEST=30` (12, 30 ya da 100) yazıp servisi yeniden başlat; bulutta gizli değişken `ROOM_TEST`. Her arkadaş odası geçişsiz o büyüklükte açılır. Başka değer sayılmaz. `kur.sh` yeniden koşunca `ayar` baştan yazılır, ayar kapanır. `/health` yanıtındaki `room` geçişsiz yeri söyler: 5 değilse ayar açıktır.
-- **Ekranı** `ui/odayeri.js` (`roomsize`): dört boy kart, seçilenin altında ne alındığı (30 gün, yenilenmez, yalnız sen ödersin) ve satın al düğmesi; solda şimdiki hak, kalan gün, arkasında bekleyenler. Oraya oyuncu kendisi gelir: girişte "New room for friends" (oda oradan açılır), odanın sahibine üstte "Room size". Fiyatı mağaza söyler (`till.prices`); kasa kapalıysa satın al düğmesi yoktur, "Not on sale yet" yazar.
+- **Ekranı** `ui/odayeri.js` (`roomsize`): dört boy kart, seçilenin altında ne alındığı (30 gün, yenilenmez, yalnız sen ödersin) ve satın al düğmesi; solda şimdiki hak, kalan gün, arkasında bekleyenler. Oraya oyuncu kendisi gelir: girişte "New room for friends" (oda oradan açılır), odanın sahibine üstte "Room settings" (boy, saat ve hava tek sayfada, `gok.js`). Satın al düğmesi her boyda görünür, kayan kartlardır. 30 ve 100 kişide yarışın 16, çizilenin 24 kişi olduğu ödemeden önce yazar; misafire hesap açması önerilir. Fiyatı mağaza söyler (`till.prices`); kasa kapalıysa satın al düğmesi yoktur, "Not on sale yet" yazar.
 - **Oda dolunca** oda sayfasında çağırma düğmesi gider, neden yazılır; sahibine aynı yerde "Bigger room" çıkar, biri giremediyse (`knock`, `net.room.knock`) o da yazar, moladaki "Online" levhasında "The room is full" durur. Sürerken hiçbir şey çıkmaz, bildirim yoktur. Girmek isteyen "The room is full. It holds 5 riders." görür.
+- **Bedava bulutta satılmaz.** Günlük hakkı olan evde (`core.js` `day`) `sells` boştur, satış anahtarı konsa da: dolu bir 100 kişilik oda günün hakkını 80 dakikada bitirip sunucuyu herkese kapatır, oradaki adres sınırı da 24 bağlantıdır. Geçiş kiralık sunucuda satılır. Daha önce ödenmiş makbuz yine yazılır.
+- **Aynı internetten kalabalık.** Kodla girişte adres başına yalnız tutmayan kod sayılır (40, sonra üç saniyede bir): 100 kişilik oda tek adresten de dolar, kod denemek yine kapalıdır.
+- **Google ve Apple ile giriş** gelince o yol da `http.js` `moved`'dan geçmeli, misafirin makbuzu taşınmalıdır (`accounts.js` `absorb`).
 - **Sınama.** `tests/online-gecis.test.mjs` (iki evde de), makbuzlar `online-satis` ve `online-apple`, kasa `kasa.test.mjs`.
 
 ## Bulut: bedava ev (`server/bulut`)
