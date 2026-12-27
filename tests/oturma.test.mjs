@@ -31,7 +31,7 @@ test('robot dünyanın her oturağına oturur ve kalkar: duvara girmez, düşmez
 });
 test('öneri yalnız yanında ve boşken çıkar; dolu yerin yanındaki boş yarı önerilir', () => {
   const q = good.find(o => o.tip === 'bank' && good.some(p => p !== o && Math.hypot(p.x - o.x, p.z - o.z) < 0.9) && start(G.S, o)), a = start(G.S, q); G.walk(a.x, a.y, a.z, q.yaw + Math.PI); G.S.scan(1); const first = G.S.offer; assert.ok(first);
-  const w = [{ x: first.x, y: first.sy, z: first.z, gone: false }], H = game({ people: w }); H.walk(a.x, a.y, a.z, q.yaw + Math.PI); H.S.scan(1); assert.notEqual(H.S.offer && H.S.offer.x, first.x, 'dolu yer önerilmez'); assert.ok(H.S.offer, 'yanındaki boş yarı önerilir'); assert.ok(Math.hypot(H.S.offer.x - first.x, H.S.offer.z - first.z) < 1);
+  const w = [{ x: first.x, y: first.sy, z: first.z, gone: false }], H = game({ people: w }); H.walk(a.x, a.y, a.z, q.yaw + Math.PI); for (let i = 0; i < 6; i++) H.S.scan(1); /* çağrıda bir yeni yer ölçülür */ assert.notEqual(H.S.offer && H.S.offer.x, first.x, 'dolu yer önerilmez'); assert.ok(H.S.offer, 'yanındaki boş yarı önerilir'); assert.ok(Math.hypot(H.S.offer.x - first.x, H.S.offer.z - first.z) < 1);
   G.walk(a.x + Math.sin(q.yaw) * 4, a.y, a.z + Math.cos(q.yaw) * 4, 0); G.S.scan(1); assert.ok(!G.S.offer || G.S.offer !== q);
 });
 test('bisikletin üstünden de oturulur: durur, iner, bisiklet olduğu yerde kalır', () => {

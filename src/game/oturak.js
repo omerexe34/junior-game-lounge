@@ -40,10 +40,10 @@ export function createSeats({ ground, world }) {
     all, check, way, turn,
     /** Oyuncunun yanındaki en uygun yer ya da null. busy(yer): orada şimdi biri var mı. */
     near(P, busy, last = null) {
-      const walk = P.mode === 'walk', p = P.pos, R = walk ? NEAR.walk : NEAR.ride, a = Math.floor(p.x / CELL), b = Math.floor(p.z / CELL); let best = null, bd = 1e9;
+      const walk = P.mode === 'walk', p = P.pos, R = walk ? NEAR.walk : NEAR.ride, a = Math.floor(p.x / CELL), b = Math.floor(p.z / CELL); let best = null, bd = 1e9, first = true; /* bir çağrıda en çok bir yeni yer ölçülür: 144 karelik ekranda takılmasın */
       for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const L = grid.get(key(a + i, b + j)); if (L) for (const q of L) {
         const dx = q.x - p.x, dz = q.z - p.z, d = Math.sqrt(dx * dx + dz * dz), wall = q.tip === 'duvar'; if (d > (wall ? WALL + 0.25 : R) || wall && !walk || q.ok === false || Math.abs(p.y - q.y + 0.45) > 0.75) continue;
-        const k = d + (wall ? 0.7 : 0) + 0.35 * Math.abs(wrap(Math.atan2(dx, dz) - P.yaw)) / Math.PI - (q === last ? 0.25 : 0); if (k < bd && check(q) && !busy(q) && way(q, p)) { bd = k; best = q; }
+        const k = d + (wall ? 0.7 : 0) + 0.35 * Math.abs(wrap(Math.atan2(dx, dz) - P.yaw)) / Math.PI - (q === last ? 0.25 : 0); if (k >= bd) continue; if (q.ok === null) { if (!first) continue; first = false; } if (check(q) && !busy(q) && way(q, p)) { bd = k; best = q; }
       } } return best;
     },
   };
